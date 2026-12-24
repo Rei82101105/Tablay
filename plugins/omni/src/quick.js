@@ -36,7 +36,7 @@
     function placeQuick() {
         const rect = dock.getBoundingClientRect();
         const w = quick.offsetWidth, h = quick.offsetHeight;
-        const {width, height} = viewport();
+        const {width, height} = embedded ? {width:innerWidth,height:innerHeight} : viewport();
         if (isManager) {
             quick.style.left = (width - w) / 2 + 'px';
             quick.style.top = (height - h) / 2 + 'px';
@@ -203,7 +203,7 @@
             inputText = queryInput.value;
             if (restore) document.querySelector('#q')?.focus({preventScroll:true});
         } else if (isManager) queueMicrotask(() => {
-            if (!dialog.open && quick.hidden) openSettings('groups');
+            if (!dialog.hasAttribute('open') && quick.hidden) openSettings('groups');
         });
         else if (restore) quickButton.focus({preventScroll:true});
         deferHide();

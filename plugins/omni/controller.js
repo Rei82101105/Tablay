@@ -1,5 +1,6 @@
 // Returned by createTablayOmni, after the shared UI and storage are ready.
 let localEnabled = false;
+let lastPage = 'favorites';
 let inputText = '';
 function showQuick(keyword) {
     inputText = String(keyword || '');
@@ -20,7 +21,7 @@ quick.addEventListener('click', event => {
         event.clientY < rect.top || event.clientY > rect.bottom) closeQuick(false);
 });
 function localShortcut(event) {
-    if (!localEnabled || dialog.open || !quick.hidden || event.defaultPrevented ||
+    if (!localEnabled || dialog.hasAttribute('open') || !quick.hidden || event.defaultPrevented ||
         !event.isTrusted || event.isComposing || event.repeat) return;
     const field=document.querySelector('#q');
     const target=event.composedPath()[0];
@@ -37,7 +38,7 @@ function localShortcut(event) {
     else search(engine,event);
 }
 return {
-    active:()=>dialog.open || !quick.hidden,
+    active:()=>dialog.hasAttribute('open') || !quick.hidden,
     enable(value) {
         localEnabled=!!value;
         if (localEnabled) document.addEventListener('keydown',localShortcut);
@@ -46,10 +47,28 @@ return {
             if (!quick.hidden) closeQuick(false);
         }
     },
-    open(page,keyword){
+    mount(container,page,keyword) {
+        const key = Object.hasOwn(pages,page) ? page : lastPage;
+        if (dialog.hasAttribute('open')) {
+            if (page && section.dataset.page !== key) showPage(key);
+            return;
+        }
         inputText = String(keyword || '');
-        if (dialog.open) showPage(Object.hasOwn(pages,page) ? page : 'favorites');
-        else openSettings(page);
+        host.classList.add('mounted');
+        container.append(host);
+        dialog.setAttribute('open','');
+        showPage(key);
+    },
+    unmount() {
+        if (!dialog.hasAttribute('open')) return true;
+        if (!canLeave()) return false;
+        lastPage = section.dataset.page;
+        dialog.removeAttribute('open');
+        resetManager();
+        host.replaceChildren();
+        host.classList.remove('mounted');
+        document.body.append(host);
+        return true;
     },
     quick:showQuick,
     async get() {

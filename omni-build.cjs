@@ -43,8 +43,13 @@ module.exports = function buildOmni(dir, manifest, browser) {
   const routes = src('routes')
   const start = "(() => { 'use strict';"
   const end = '})();'
-  const style = manager => ['base', ...(manager ? ['manager','groups','plans','backup','tablay'] : [])]
-    .map(name => read('src/' + name + '.css')).join('\n')
+  const style = (manager, embedded) => ['base', ...(manager ? ['manager','groups','plans','backup','tablay'] : [])]
+    .map(name => {
+      const css = read('src/' + name + '.css')
+      // In the studio, the available width is that of the right pane.
+      if (!embedded || name === 'base' || name === 'tablay') return css
+      return css.replace(/@media\s*\((?=(?:min|max)-width:)/g, '@container omni (')
+    }).join('\n')
   function ui(manager, embedded) {
     const pages = ['recommendations','helpers','manager','group-history','filters','library',
       'presets','plans','groups','preferences','backup']
@@ -57,7 +62,7 @@ module.exports = function buildOmni(dir, manifest, browser) {
       'const BUILTIN_ENGINES = ' + JSON.stringify(builtins) + ';',
       'const catalog = ' + JSON.stringify(manager ? catalog : slim) + ';',
       src('engines'), src('model'),
-      'const styles = ' + JSON.stringify(style(manager)) + ';',
+      'const styles = ' + JSON.stringify(style(manager, embedded)) + ';',
       src('sidebar'), src('quick'),
       ...(manager ? pages.map(src) : [ext('content')]),
       src('events')
@@ -66,7 +71,7 @@ module.exports = function buildOmni(dir, manifest, browser) {
   manifest.permissions = [...new Set([...manifest.permissions, 'storage'])]
   const sidebar = browser === 'edge' || browser === 'chrome'
   emit('bridge.js',[start,'const supportsSidebar = '+sidebar+';',read('bridge.js'),end])
-  emit('manager.js',[start,'globalThis.createTablayOmni = async function(chrome) {',
+  emit('manager.js',[start,'globalThis.createTablayOmni = async function(chrome, openPanel) {',
     ...ui(true,true),read('controller.js'),'};',end])
   if (!sidebar) return
   manifest.permissions.push('scripting')

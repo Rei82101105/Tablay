@@ -106,13 +106,13 @@ body.dragging{cursor:grabbing;user-select:none}
 #modal .line{flex-wrap:wrap}
 #modal .warn{background:#ffebee}
 #modal .shelf{max-height:46vh;overflow:auto;scrollbar-width:thin}
-#modal .bookmark{display:flex;align-items:center;gap:4px}
+:is(#modal,#bookmarkPanel) .bookmark{display:flex;align-items:center;gap:4px}
 .bookmark .name{flex:1;min-width:0;padding:11px 6px;justify-content:start;text-align:left}
 .name span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .name svg,.bookmark .icon{color:var(--blue)}
-#modal .crumb{display:flex;align-items:center;gap:7px;margin:5px 0 9px;color:#405574}
-#modal .crumb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#modal .crumb button{color:var(--blue);padding:6px}
+:is(#modal,#bookmarkPanel) .crumb{display:flex;align-items:center;gap:7px;margin:5px 0 9px;color:#405574}
+:is(#modal,#bookmarkPanel) .crumb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(#modal,#bookmarkPanel) .crumb button{color:var(--blue);padding:6px}
 @media(max-height:770px){body.full header{height:60px;padding-block:9px}body.full main{height:calc(100dvh - 60px)}body.full #clock{margin:0 0 14px}body.full time{font-size:64px}body.full #date{margin-top:2px;font-size:14px}.full #extras{padding:24px 0 13px}}
 @media(max-width:850px),(max-height:680px){body.full{--glyph:52px;--tile:80px;--unit:83px}.app .caption{font-size:12px}.app .launch{gap:6px}#pager{right:1vw}#pager button{width:22px}.plane{width:86vw}}
 @media(max-width:550px){#bookmarks span,#dock #manage span{display:none}#bookmarks{width:37px;padding:0}body.full header{gap:6px;padding-inline:12px}#dock button{padding:0 11px;font-size:13px}#tray{padding:13px}#pager button{width:18px}#dock #pageTitle{max-width:26vw}.full #extras{padding-top:16px}body.full #clock{margin-bottom:16px}body.full time{font-size:70px}}
@@ -182,10 +182,10 @@ input:focus-visible:not(#q){outline:2px solid #69b2fb}
 .skip{padding:5px 12px;color:#697e96}
 .wide{width:100%;margin-top:8px;height:44px!important}
 .action small{white-space:normal}
-#modal .btn{background:#e6eefc}
-#modal .btn.primary{color:white;background:#0a66d9}
-#modal .btn.warn{background:#ffebee}
-#modal .btn:hover{filter:brightness(.96)}
+:is(#modal,#bookmarkPanel) .btn{background:#e6eefc}
+:is(#modal,#bookmarkPanel) .btn.primary{color:white;background:#0a66d9}
+:is(#modal,#bookmarkPanel) .btn.warn{background:#ffebee}
+:is(#modal,#bookmarkPanel) .btn:hover{filter:brightness(.96)}
 #hint{top:calc(100% + 9px);width:100%;left:0;white-space:nowrap}
 .settingsBlock label{padding:7px 0}
 .settingsBlock label small{line-height:1.5}

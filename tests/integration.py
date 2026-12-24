@@ -164,15 +164,25 @@ def music_test(p):
     expect(p.locator('#nowPlaying')).to_be_hidden()
 
 
+def workspace(p, section=None):
+    """Every manager entry point must use the same host inside the main dialog."""
+    expect(p.locator('#studio[open]')).to_be_visible()
+    manager = p.locator('#studio #tablay-omnisearch #workspace[open]')
+    expect(manager).to_be_visible()
+    expect(p.locator('#tablay-omnisearch')).to_have_count(1)
+    expect(p.locator('dialog[open]')).to_have_count(1)
+    expect(manager.get_by_role('button', name='关闭设置', exact=True)).to_have_count(0)
+    expect(p.locator('#studioClose')).to_be_visible()
+    page = f'section[data-page={section}]' if section else 'section[data-page]'
+    expect(manager.locator(page)).to_be_visible()
+    return manager
+
+
 def manager_test(p):
     plugin_list(p)
     toggle(p, 'omni', True)
     p.click('#studioContent [data-plugin=omni]')
-    expect(p.locator('#studioContent [data-omni]')).to_have_count(7)
-    expect(p.locator('#omniSidebar')).not_to_be_checked()
-    p.click('#omniManage')
-    manager = p.locator('#tablay-omnisearch dialog[open]')
-    expect(manager).to_be_visible()
+    manager = workspace(p)
     manager.locator('nav [data-page=favorites]').click()
     logos = manager.locator('.fav-list .row .logo')
     ids = logos.evaluate_all('nodes=>nodes.map(n=>n.dataset.id)')
@@ -183,12 +193,34 @@ def manager_test(p):
     for section in ('groups', 'library', 'preferences', 'keys', 'data', 'presets'):
         manager.locator(f'nav [data-page={section}]').click()
         expect(manager.locator(f'section[data-page={section}]')).to_be_visible()
+        sidebar = p.locator('#studio #omniSidebar')
+        if section == 'preferences':
+            expect(sidebar).to_be_visible()
+            expect(sidebar).not_to_be_checked()
+            assert sidebar.evaluate('el => el.getRootNode() === document')
+        else:
+            expect(sidebar).to_be_hidden()
     shopping = manager.locator('[data-preset=shopping]')
     shopping.get_by_role('button', name='添加', exact=True).click()
     expect(shopping).to_contain_text('已添加')
-    manager.get_by_role('button', name='关闭设置', exact=True).click()
+    # Switch plugins without closing the settings dialog or duplicating the host.
+    p.click('#studio [data-section=music]')
+    expect(p.locator('#studioPower [data-toggle=music]')).to_be_visible()
     expect(manager).to_be_hidden()
+    p.click('#studio [data-section=omni]')
+    manager = workspace(p, 'presets')
+    manager.locator('nav [data-page=favorites]').click()
+    expect(logos.first).to_have_attribute('data-id', ids[0])
+    manager.locator('nav [data-page=presets]').click()
+    expect(shopping).to_contain_text('已添加')
+
+    # Tablay backup settings should jump straight to the embedded export page.
+    p.click('#studio [data-section=data]')
+    expect(manager).to_be_hidden()
+    p.click('#studio #omniBackup')
+    workspace(p, 'data')
     leave_studio(p)
+    expect(manager).to_be_hidden()
     expect(p.locator('#quickOpen')).to_be_visible()
     return ids
 
@@ -206,8 +238,37 @@ def suggestions_test(p):
     expect(p.locator('#choices .choice')).to_have_count(3)
     expect(p.locator('#modal .query')).to_contain_text(TERM)
     p.click('#close')
+    p.click('#q')
+    suggestions.get_by_role('button', name='管理搜索组', exact=True).click()
+    manager = workspace(p, 'groups')
+    manager.get_by_role('button', name='新建搜索组', exact=True).click()
+    draft = manager.locator('input.g-name')
+    draft.fill('未提交的修改')
+    p.once('dialog', lambda d: d.dismiss())
+    p.click('#studioNav [data-section=music]')
+    expect(draft).to_have_value('未提交的修改')
+    p.once('dialog', lambda d: d.dismiss())
+    p.keyboard.press('Escape')
+    expect(draft).to_have_value('未提交的修改')
+    p.once('dialog', lambda d: d.accept())
+    leave_studio(p)
+    expect(p.locator('#q')).to_have_value(TERM)
     p.click('#full')
     expect(tile(p, 'GitHub')).to_be_visible()
+
+
+def quick_manager_test(p):
+    p.fill('#q', TERM)
+    p.click('#quickOpen')
+    quick = p.locator('#tablay-omnisearch #quick')
+    expect(quick).to_be_visible()
+    quick.get_by_role('button', name='管理中心', exact=True).click()
+    manager = workspace(p)
+    expect(quick).to_be_hidden()
+    leave_studio(p)
+    expect(manager).to_be_hidden()
+    expect(quick).to_be_hidden()
+    expect(p.locator('#q')).to_have_value(TERM)
 
 
 def quick_test(p, expected_ids):
@@ -230,6 +291,30 @@ def quick_test(p, expected_ids):
     quick.locator('#quickHeader [aria-label="关闭"]').click()
     expect(quick).to_be_hidden()
     expect(p.locator('#q')).to_have_value(TERM)
+
+
+def bookmark_test(p):
+    studio(p)
+    p.set_viewport_size({'width':390,'height':844})
+    p.click('#studioNav [data-section=omni]')
+    manager = workspace(p)
+    manager.locator('nav [data-page=presets]').click()
+    workspace(p, 'presets')
+    expect(p.locator('#studioNav [data-section=music]')).to_be_visible()
+    p.set_viewport_size(VIEW)
+    p.click('#studioNav [data-section=bookmarks]')
+    with p.expect_file_chooser() as chooser:
+        p.click('#htmlCopy')
+    chooser.value.set_files(dict(name='test.html', mimeType='text/html',
+        buffer=b'<dl><dt><a href="https://example.org/">Example</a></dt></dl>'))
+    row = p.locator('#studio #bookmarkPanel .bookmark')
+    expect(row).to_contain_text('Example')
+    row.locator('[title="添加到桌面"]').click()
+    expect(p.locator('dialog[open]')).to_have_count(1)
+    expect(tile(p,'Example')).to_have_count(1)
+    p.locator('#bookmarkPanel #note button').click()
+    expect(tile(p,'Example')).to_have_count(0)
+    leave_studio(p)
 
 
 def folder_test(p):
@@ -278,9 +363,11 @@ def run(ctx, url, target):
     p.reload()
     expect(p.locator('#quickOpen')).to_be_visible()
     suggestions_test(p)
+    quick_manager_test(p)
     quick_test(p, ids)
     folder_test(p)
-    print(target, 'OmniSearch manager, favorites, groups and quick search')
+    bookmark_test(p)
+    print(target, 'inline OmniSearch, plugin switching, deep links, favorites, groups and quick search')
     plugin_list(p)
     toggle(p, 'omni', False)
     leave_studio(p)

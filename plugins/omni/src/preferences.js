@@ -34,6 +34,7 @@
             swatches.append(btn);
         }
         section.append(swatches,el('h3','pref-heading','侧栏'));
+        if (embedded) section.append(el('slot'));
         selectSetting('显示范围','预设搜索页与已启用平台的结果页','scope',scopes,() => syncVisibility());
         const pos = el('div','line setting');
         const sides = filters(['左侧','右侧'],label => {

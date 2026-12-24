@@ -7,7 +7,8 @@
     const nav = el('nav');
     nav.setAttribute('aria-label','管理中心导航');
     const section = el('section');
-    dialog.append(header,nav,section);
+    if (!embedded) dialog.append(header);
+    dialog.append(nav,section);
     const pages = {
         favorites:['常用引擎','star',favoritesPage],
         groups:['搜索组','layers',groupsPage],
@@ -22,7 +23,7 @@
     const resumeQuick = overlay ? globalThis.omniSuspend?.() : null;
     let previewGroup;
     function openGroupPreview(id) {
-        dialog.close();
+        if (!embedded) dialog.close();
         if (resumeQuick) previewGroup = id;
         else openQuick(id);
     }
@@ -33,7 +34,7 @@
         }
     }
     function refreshManager(changed) {
-        if (!dialog.open || leaveCheck || section.querySelector('form')) return;
+        if (!dialog.hasAttribute('open') || leaveCheck || section.querySelector('form')) return;
         if (section.dataset.page === 'preferences' ||
             changed.some(key => !['collapsed','position'].includes(key))) showPage(section.dataset.page);
     }
@@ -55,22 +56,21 @@
         const r = dialog.getBoundingClientRect();
         if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) requestClose();
     };
-    dialog.onclose = () => {
-        if (dialog.open) return;
+    function resetManager() {
         toast.hidden = feedback.hidden = true;
         groupHistory.length = 0;
         leaveCheck = null;
         section.replaceChildren();
+    }
+    dialog.onclose = () => {
+        if (dialog.hasAttribute('open')) return;
+        resetManager();
         if (overlay && quick.hidden) {
             chrome.storage.local.onChanged.removeListener(onSidebarState);
             chrome.storage.onChanged.removeListener(receiveSettings);
             detachUI();
             delete globalThis.omniManager;
             resumeQuick?.(previewGroup);
-            return;
-        }
-        if (embedded) {
-            globalThis.dispatchEvent(new Event('tablay-omni-close'));
             return;
         }
         deferHide();
@@ -99,8 +99,10 @@
     function openSettings(key = 'favorites') {
         hideTip();
         closeQuick(false);
+        const page = typeof key === 'string' && Object.hasOwn(pages,key) ? key : 'favorites';
+        if (embedded) return openPanel(page,inputText);
         dialog.showModal();
-        showPage(typeof key === 'string' && Object.hasOwn(pages,key) ? key : 'favorites');
+        showPage(page);
     }
 
     function pageHead(title,...actions) {

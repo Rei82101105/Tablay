@@ -6,7 +6,7 @@ const sidebarKey = 'tablay.omni.sidebar'
 const base = new URL('.',document.currentScript.src)
 const api = native ? globalThis.browser || globalThis.chrome : previewStorage()
 let enabled = false
-let pending, controller
+let pending, controller, openPanel
 
 function previewStorage() {
     const key = 'tablay.omni.preview'
@@ -55,7 +55,7 @@ async function init(){
         script.onerror=()=>reject(Error('无法加载 OmniSearch'))
         document.head.append(script)
     })
-    controller=await globalThis.createTablayOmni(api)
+    controller=await globalThis.createTablayOmni(api, openPanel)
     if(!controller)throw Error('无法读取 OmniSearch 配置')
     controller.enable(enabled)
     return controller
@@ -90,7 +90,13 @@ async function enable(on){
 globalThis.TablayOmni=Object.freeze({
     enable, sidebar, setSidebar, canSidebar,
     active:()=>!!controller?.active(),
-    open:async(page='favorites',keyword='')=>(await load()).open(page,keyword),
+    connect:navigate=>{openPanel=navigate},
+    open:(page='favorites',keyword='')=>openPanel(page,keyword),
+    async mount(container,page,keyword){
+        const ui=controller || await load()
+        if(container.isConnected)ui.mount(container,page,keyword)
+    },
+    unmount:()=>controller?.unmount() ?? true,
     quick:async(keyword='')=>(await load()).quick(keyword),
     get:async()=>(await load()).get()
 })

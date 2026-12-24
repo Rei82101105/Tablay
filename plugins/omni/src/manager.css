@@ -45,7 +45,7 @@ section .soft:hover {background:var(--strong); color:white}
 section .confirm {margin-bottom:12px; background:var(--panel)}
 section .logo {--size:22px}
 section form {margin-top:24px}
-dialog input[type=checkbox]:not(.switch),dialog input[type=radio] {appearance:auto; width:16px; height:16px; flex:none; cursor:pointer; accent-color:var(--accent)}
+:is(dialog,#workspace) input[type=checkbox]:not(.switch),:is(dialog,#workspace) input[type=radio] {appearance:auto; width:16px; height:16px; flex:none; cursor:pointer; accent-color:var(--accent)}
 .findbox {height:38px; color:var(--sub); padding:0 12px; border-radius:9px; background:var(--panel)}
 .findbox input {height:100%; outline:none; color:var(--ink)}
 .findbox:focus-within {background:var(--paper); box-shadow:0 0 0 2px var(--accent)}

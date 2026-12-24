@@ -38,46 +38,91 @@ function statusText(text,error=false){
  clearTimeout(statusTimer)
  if(!error)statusTimer=setTimeout(()=>label.textContent='',2200)
 }
-function settings(page='home'){
+function settings(page='home',target,keyword=q.value){
+ if(studio.open&&section===page){
+  if(page==='omni'&&target)return omniPage($('#moduleBody'),target,keyword)
+  return
+ }
+ if(section==='omni'&&!TablayOmni.unmount())return
  hidePanel()
  if(opened)closeFolder()
  section=page
  if(!studio.open)studio.showModal()
- renderStudio()
+ return renderStudio(target,keyword)
 }
+TablayOmni.connect((target,keyword)=>settings('omni',target,keyword))
 function studioNav(){
  const s=$('#studioNav')
  s.innerHTML=navPages.map(([id,label,symbol])=>'<button data-section="'+id+'">'+icon(symbol)+label+'</button>').join('')+
   '<strong>插件设置</strong>'+modules.map(m=>'<button data-section="'+m.id+'">'+icon(m.symbol)+m.name+(enabled(m.id)?'<i></i>':'')+'</button>').join('')
  s.querySelectorAll('button').forEach(b=>{
+  b.title=b.textContent
+  b.setAttribute('aria-label',b.title)
   b.setAttribute('aria-current',b.dataset.section===section?'page':'false')
   b.onclick=()=>settings(b.dataset.section)
  })
  s.querySelector('[aria-current=page]')?.scrollIntoView({block:'nearest',inline:'nearest'})
 }
-function renderStudio(){
+function renderStudio(target,keyword){
+ if(section==='omni'&&content.querySelector('#tablay-omnisearch')){
+  studioNav()
+  updatePower()
+  updateSidebar()
+  return
+ }
  studioNav()
  const m=moduleFor(section)
- $('#studioBack').hidden=!m
+ updatePower()
  $('#studioTitle').textContent=m?.name||navPages.find(([id])=>id===section)[1]
  content.scrollTop=0
  content.className='view-'+section
  content.replaceChildren()
  if(m){
-  content.innerHTML='<div class="detailHero">'+badge(m)+'<div><b>'+m.name+'</b><p>'+m.about+'</p></div>'+toggle(m.id,m.name)+'</div><div id="moduleBody"></div>'
-  m.settings($('#moduleBody'))
- }else ({home:homePage,plugins:pluginsPage,search:searchPage,data:dataPage})[section]()
+  content.innerHTML='<div id="moduleBody"></div>'
+  const shown=m.settings($('#moduleBody'),target,keyword)
+  bindSettings()
+  return shown
+ }
+ const views={home:homePage,plugins:pluginsPage,search:searchPage,data:dataPage}
+ views[section]()
  bindSettings()
 }
+function updatePower(){
+ const m=moduleFor(section)
+ const power=$('#studioPower')
+ power.hidden=!m
+ if(!m){power.replaceChildren();return}
+ power.innerHTML='<label>'+(enabled(m.id)?'已启用':'已停用')+toggle(m.id,m.name)+'</label>'
+ power.querySelector('input').onchange=e=>{
+  const on=e.target.checked
+  if(m.id==='full')view(on).then(()=>renderStudio())
+  else{
+   state[m.id]=on
+   if(m.id==='clock')state.date=on
+   if(choosing&&!state.omni)toggleSelect()
+   draw()
+   renderStudio()
+  }
+ }
+}
+function closeStudio(){
+ if(section!=='omni'||TablayOmni.unmount())studio.close()
+}
 $('#studioClose').innerHTML=icon('close')
-$('#studioClose').onclick=()=>studio.close()
-$('#studioBack').innerHTML=icon('left')
-$('#studioBack').onclick=()=>settings('plugins')
-studio.addEventListener('close',()=>{content.replaceChildren();$('#savedLabel').textContent='';refreshActions()})
+$('#studioClose').onclick=closeStudio
+studio.addEventListener('cancel',e=>{
+ if(section==='omni'&&!TablayOmni.unmount())e.preventDefault()
+})
+studio.addEventListener('close',()=>{
+ if(studio.open)return
+ content.replaceChildren()
+ $('#savedLabel').textContent=''
+ refreshActions()
+})
 studio.addEventListener('click',e=>{
  if(e.target!==studio)return
  const r=studio.getBoundingClientRect()
- if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)studio.close()
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeStudio()
 })
 function toggle(key,title,checked=enabled(key)){
  return '<input aria-label="'+title+'" type="checkbox" role="switch" data-key="'+key+'" data-toggle="'+key+'" '+(checked?'checked':'')+'>'
@@ -237,13 +282,16 @@ function shortcutPage(el){
  $('#unhide').onclick=()=>{for(const p of folders())for(const x of p.items)delete x.hidden;draw();statusText('已恢复隐藏项')}
 }
 function bookmarkPage(el){
- el.innerHTML='<div class="sectionTitle">浏览器书签</div><div class="surface">'+
+ el.innerHTML='<div class="surface">'+
  row('书签管理','打开时才申请权限。从这里修改原生书签，会同步改变浏览器里的收藏。','<button class="soft" id="manageOriginal" '+(state.bookmarks?'':'disabled')+'>打开书签</button>')+
- row('导入书签 HTML','把书签复制到当前桌面，无需授权。','<button class="soft" id="htmlCopy">选择文件</button>')+'</div>'
+ row('导入书签 HTML','先预览，再选择要固定到桌面的网址。','<button class="soft" id="htmlCopy">选择文件</button>')+'</div>'
  async function library(copy){
-  if(!state.full)await view(true)
-  studio.close();await openLibrary(copy)
-  if(copy)box.querySelector('#import')?.click()
+  const panel=document.createElement('div')
+  panel.id='bookmarkPanel';panel.className='surface'
+  el.querySelector('#bookmarkPanel')?.remove()
+  el.append(panel)
+  await openLibrary(copy,panel)
+  if(copy)panel.querySelector('#import')?.click()
  }
  $('#manageOriginal').onclick=()=>library(false)
  $('#htmlCopy').onclick=()=>library(true)
@@ -269,25 +317,28 @@ async function openOmni(key){
  try{await TablayOmni.open(key,q.value)}
  catch{statusText('OmniSearch 加载失败，请刷新重试',true)}
 }
-function omniPage(el){
- const links=[
-  ['favorites','常用引擎','排序、隐藏与自定义搜索','star'],
-  ['groups','搜索组','组合网站、设置快捷键','group'],
-  ['library','平台库','浏览 579 个搜索入口','grid'],
-  ['presets','预设中心','搜索组和整套方案','library'],
-  ['preferences','外观与交互','主题、位置与快搜顺序','settings'],
-  ['keys','快捷键','管理搜索组合键','keyboard'],
-  ['data','数据与备份','迁移和恢复配置','archive']
- ]
- el.innerHTML='<div class="sectionTitle">搜索管理</div><div class="omniLinks">'+links.map(([id,title,detail,symbol],i)=>
-  '<button '+(!i?'id="omniManage"':'')+' data-omni="'+id+'">'+icon(symbol)+'<div><b>'+title+'</b><p>'+detail+'</p></div>'+icon('right')+'</button>').join('')+
- '</div><div class="sectionTitle">网页侧栏</div><div class="surface">'+row('在网页中使用 OmniSearch',
- TablayOmni.canSidebar?'开启时需授权访问网站。如果已装独立侧栏，建议只启用一个，避免重复显示。':'本地预览和 Firefox 仅支持新标签页内的搜索功能。',
- '<input type="checkbox" role="switch" aria-label="网页侧栏" id="omniSidebar" disabled>')+'</div>'
- el.querySelectorAll('[data-omni]').forEach(b=>b.onclick=()=>openOmni(b.dataset.omni))
+async function omniPage(el,target,keyword){
+ try{
+  await TablayOmni.mount(el,target,keyword)
+  const host=el.querySelector('#tablay-omnisearch')
+  if(!host||host.querySelector('#omniSidebar'))return
+  host.innerHTML='<div class="prefRow">'+
+   '<div><b>在网页中使用 OmniSearch</b><p id="sidebarNote"></p></div>'+
+   '<input type="checkbox" role="switch" aria-label="网页侧栏" id="omniSidebar" disabled></div>'
+  updateSidebar()
+ }catch{
+  el.textContent='OmniSearch 加载失败，请刷新重试。'
+ }
+}
+function updateSidebar(){
  const control=$('#omniSidebar')
+ if(!control)return
+ control.disabled=true
+ control.checked=false
+ $('#sidebarNote').textContent=!TablayOmni.canSidebar?'本地预览和 Firefox 仅支持新标签页内的搜索功能。':
+  state.omni?'开启需授权访问网站。已安装独立版时建议只启用一个侧栏。':'请先启用 OmniSearch。'
  if(TablayOmni.canSidebar&&state.omni){
-  TablayOmni.sidebar().then(on=>{control.checked=on;control.disabled=false}).catch(()=>statusText('读取侧栏状态失败',true))
+  TablayOmni.sidebar().then(on=>{if(state.omni){control.checked=on;control.disabled=false}}).catch(()=>statusText('读取侧栏状态失败',true))
   control.onchange=async()=>{
    control.disabled=true
    const wanted=control.checked

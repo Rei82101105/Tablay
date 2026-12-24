@@ -300,7 +300,7 @@
         const input = section.querySelector('input[type=file]');
         try {
             const data = JSON.parse(await file.text());
-            if (dialog.open && input?.isConnected) previewBackup(data);
+            if (dialog.hasAttribute('open') && input?.isConnected) previewBackup(data);
         } catch { notify('无法导入，请检查文件格式、搜索组和搜索网址'); }
     }
 

@@ -21,7 +21,7 @@
 
     function onKeyDown(e) {
         if (!hasManagementTools && globalThis.omniManager) return;
-        if (!e.isTrusted || dialog.open || e.defaultPrevented || e.isComposing || dragging) return;
+        if (!e.isTrusted || dialog.hasAttribute('open') || e.defaultPrevented || e.isComposing || dragging) return;
         if (e.key === 'Escape') {
             if (!quick.hidden) {
                 if (embedded) e.preventDefault();
@@ -103,7 +103,7 @@
             closeQuick(false);
             onBlur();
             // 在普通页面切回「仅生效网址」时允许用户先完成其他设置。
-            if (dialog.open) return;
+            if (dialog.hasAttribute('open')) return;
             detachUI();
             return;
         }
@@ -145,7 +145,7 @@
         window.removeEventListener('popstate',routeChanged);
         window.removeEventListener('hashchange',routeChanged);
         window.removeEventListener('pageshow',restorePage);
-        if (dialog.open) dialog.close();
+        if (dialog.hasAttribute('open')) dialog.close();
         detachUI();
         if (!isManager) {
             delete globalThis.omniGate;

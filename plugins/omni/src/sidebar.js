@@ -166,7 +166,11 @@
     quick.id = 'quick';
     quick.setAttribute('aria-label','OmniSearch 快搜');
     app.append(quick);
-    const dialog = el('dialog');
+    const dialog = el(embedded ? 'div' : 'dialog');
+    if (embedded) {
+        dialog.id = 'workspace';
+        dialog.setAttribute('role','region');
+    }
     dialog.setAttribute('aria-label','OmniSearch 设置');
     app.append(dialog);
     const toast = part('toast');
@@ -175,7 +179,7 @@
 
     let toastTimer;
     function notify(message) {
-        (dialog.open ? dialog : app).append(toast);
+        (dialog.hasAttribute('open') ? dialog : app).append(toast);
         toast.textContent = message;
         toast.hidden = false;
         clearTimeout(toastTimer);
@@ -292,7 +296,7 @@
         const show = () => {
             hideTip();
             tipTimer = setTimeout(() => {
-                if (dragging || !isOpen() || !quick.hidden || dialog.open || !btn.isConnected) return;
+                if (dragging || !isOpen() || !quick.hidden || dialog.hasAttribute('open') || !btn.isConnected) return;
                 tooltip.textContent = text();
                 tooltip.hidden = false;
                 const rect = btn.getBoundingClientRect();
