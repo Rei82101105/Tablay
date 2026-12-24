@@ -180,7 +180,7 @@ main.snapCenter::before{
 
 :is(main,.miniScene) .miniBrand{
  position:fixed;left:var(--brand-x);top:var(--brand-y);transform:translate(-50%,-50%);
- width:var(--brand-size);height:var(--brand-size);border-radius:12px;visibility:var(--brand-visible,hidden);
+ width:var(--brand-width);height:var(--brand-height);border-radius:12px;visibility:var(--brand-visible,hidden);
  background:transparent;user-select:none;color:white
 }
 .darkInk .miniBrand{color:#173051}
@@ -190,3 +190,20 @@ body:not(.managing) #brand{pointer-events:none}
 }
 .miniControls>.miniTabs{flex-wrap:wrap}
 .miniControls>.miniTabs button{padding-inline:6px}
+
+.miniBrand[data-mark=sogou]>span:first-child{overflow:hidden}
+.miniBrand[data-mark=sogou]>span:first-child img.mini{
+ width:170%;height:auto;max-width:none;transform:translate(-18.6%,-26.4%)
+}
+.miniBrand[data-mark=bing]{--text-start:18%}
+.miniBrand[data-mark=duckduckgo]{--text-start:30%}
+.miniBrand[data-mark=so360]{--text-start:27%}
+.miniBrand[data-mark=sogou]{--text-start:28%}
+.miniBrand>span:first-child{position:relative}
+body:not(.darkInk) .miniBrand:is([data-mark=bing],[data-mark=so360],[data-mark=sogou],[data-mark=duckduckgo],[data-mark=yahoo])>span:first-child::after{
+ content:"";position:absolute;inset:0;clip-path:inset(0 0 0 var(--text-start,0%));
+ background:var(--wordmark) center/contain no-repeat;filter:brightness(0) invert(1)
+}
+body:not(.darkInk) .miniBrand[data-mark=sogou]>span:first-child::after{
+ background-size:170% auto;background-position:45.17% 48.3%
+}

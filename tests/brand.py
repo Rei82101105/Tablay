@@ -16,36 +16,58 @@ def check(ctx,url):
         p.click('#studioNav [data-section=minimal]')
         p.click('#mini-brand')
 
+    # With no explicit decoration set, named engines should supply the full logo.
+    for key in ('google','bing','baidu','browser'):
+        p.click('#engine')
+        p.locator('#engineRow [data-engine='+key+']').click()
+        if key=='browser':
+            expect(widget).to_be_hidden()
+            continue
+        expect(widget).to_be_visible()
+        p.wait_for_function("document.querySelector('#brand img').naturalWidth>0")
+        box=widget.bounding_box()
+        field=p.locator('form').first.bounding_box()
+        assert abs(box['x']+box['width']/2-field['x']-field['width']/2)<1
+        assert box['width']>box['height']*2
+        assert box['y']+box['height']<field['y']
+        if key=='google':
+            initial_y=field['y']
+        assert abs(initial_y-field['y'])<1
+        assert widget.locator('img').get_attribute('src').startswith('wordmark-'+key+'.')
     layout()
     mode=p.locator('#mini-brandMode')
-    mode.select_option('google')
+    for key in ('sogou','so360','duckduckgo','yahoo','google'):
+        mode.select_option(key)
+        p.wait_for_function("document.querySelector('#brand img').naturalWidth>0")
+        assert widget.locator('img').get_attribute('src').startswith('wordmark-'+key+'.')
+        assert p.evaluate('Core.validate(state,TARGET_INDEX).brand.mode')==key
     p.fill('#mini-size','84')
     expect(p.locator('#miniPreview .miniBrand img')).to_be_visible()
     expect(widget).to_be_visible()
     p.wait_for_function('document.querySelector("#brand img").naturalWidth>0')
-    assert p.evaluate("document.querySelector('#brand img').src===builtin.google.icon")
+    assert p.evaluate("document.querySelector('#brand img').src.endsWith('wordmark-google.svg')")
     assert p.evaluate('state.engine')==original
-    assert widget.bounding_box()['width']==84
+    assert abs(widget.bounding_box()['width']-272*84/72)<1
     p.locator('[data-part=brand]').press('ArrowRight')
     assert p.evaluate('state.brand.x')==51
     leave_studio(p)
     expect(p.locator('#brand .sizeEdge:visible')).to_have_count(0)
     start_edit(p)
-    move(p,'#brand',360,360)
+    move(p,'#brand',360,450)
     resize(p,'#brand','e',15,0,cancel=True)
     resize(p,'#brand','e',15,0)
-    assert p.evaluate('state.brand')==dict(x=25,y=40,mode='google',size=114)
+    assert p.evaluate('state.brand')==dict(x=25,y=50,mode='google',size=92)
     p.click('#doneEditing')
     p.reload()
     p.wait_for_function('ready')
     expect(widget).to_be_visible()
-    assert widget.bounding_box()['width']==114
+    assert abs(widget.bounding_box()['width']-272*92/72)<1
     layout()
     mode.select_option('auto')
     leave_studio(p)
     p.click('#engine')
     p.click('#engineRow [data-engine=bing]')
-    assert p.evaluate("document.querySelector('#brand img').src===builtin.bing.icon")
+    assert p.evaluate("document.querySelector('#brand img').src.endsWith('wordmark-bing.svg')")
     if not p.evaluate('Core.lite'):
         p.evaluate("()=>view(true,'directory')")
         expect(widget).to_be_hidden()

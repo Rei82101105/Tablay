@@ -59,6 +59,7 @@ const Minimal=(()=>{
   typography(root,style,'time')
   typography(root,style,'date')
   const layout=geometry(clock,desktop,style,coords)
+  if(!desktop)Brand.place(root,layout,root===$('main')&&drag?.widget===Brand.widget?drag.draft:null)
   const {cx,cy,ch,sx,sy,barWidth,barHeight,scale}=layout,h=innerHeight
   for(const [k,v] of Object.entries({'clock-x':cx,'clock-y':cy,'bar-x':sx,'bar-y':sy,
    'bar-width':barWidth,'bar-height':barHeight,'field-size':clamp(barHeight*.31,14,26)})){
@@ -67,7 +68,6 @@ const Minimal=(()=>{
   root.style.setProperty('--clock-scale',scale)
   search.classList.toggle('above',sy>h*.5)
   search.classList.toggle('compactBar',barWidth<450)
-  if(!desktop)Brand.place(root,layout,root===$('main')&&drag?.widget===Brand.widget?drag.draft:null)
   if(root!==$('main'))return layout
   if(!desktop)return layout
   if(state.layout==='tablet'&&state.snapGrid&&desktopGrid(desktopWidgets(layout),state.pages[homeIndex()]).capacity){
@@ -258,7 +258,7 @@ const Minimal=(()=>{
    for(const f of fields){
     const key=f.dataset.value,p=values(key)
     if(f.value!==String(p[key]))f.value=p[key]
-    if(f.type==='range')f.nextElementSibling.textContent=p[key]+(percent(key)?'%':' px')
+    if(f.type==='range')f.nextElementSibling.textContent=key==='size'?Math.round(p[key]*100/Brand.ranges.size[2])+'%':p[key]+(percent(key)?'%':' px')
     if(f.tagName==='SELECT')f.nextElementSibling.hidden=f.value!=='custom'
    }
    apply()
@@ -439,7 +439,8 @@ const Minimal=(()=>{
     set(axisKey(part,'X'),snap?50:100*cx/innerWidth)
     set(axisKey(part,'Y'),100*cy/innerHeight)
    }else if(widget===Brand.widget){
-    set('size',rect.width+2*(dx+dy)/(Math.abs(x)+Math.abs(y)))
+    const w=x?rect.width:0,h=y?rect.height:0
+    set('size',initial.size*(1+2*(dx*w+dy*h)/(w*w+h*h)))
    }else if(widget===clock){
     // Project a corner drag onto the diagonal to preserve the type proportions.
     const w=x?rect.width:0,h=y?rect.height:0

@@ -7,19 +7,22 @@
  background:white;box-shadow:0 6px 22px #07183330;container-type:inline-size
 }
 #engineRow.up{top:auto;bottom:calc(100% + 9px)}
-#engineRow button{position:relative;flex:1 0 86px;min-width:0;height:34px;gap:6px;color:#334860;font-size:13px}
-#engineRow button span{max-width:calc(100% - 34px);overflow:hidden;text-overflow:ellipsis}
-#engineRow:not(:has(.preview)) button:hover,#engineRow button.preview{background:#eaf3fc;color:#125faa}
+#engineRow button{
+ position:relative;flex:1 0 78px;min-width:0;height:62px;padding:6px 4px;gap:5px;
+ flex-direction:column;justify-content:center;align-items:center;color:#334860;font-size:12px;line-height:16px
+}
+#engineRow button span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#engineRow button:hover{background:#edf5fc;color:#125faa}
 #engineRow button[aria-pressed=true]::after{
  content:'';position:absolute;right:6px;top:5px;width:3px;height:6px;border:solid #1671ce;
  border-width:0 1.5px 1.5px 0;transform:rotate(45deg)
 }
 #engineRow button[aria-pressed=true]{color:#0866bc;background:#e4f2ff;font-weight:600}
-#engineRow :is(svg,img){width:18px;height:18px}
+#engineRow :is(svg,img){width:23px;height:23px;flex:none;object-fit:contain}
 @container (max-width:535px){
- #engineRow button{flex-basis:42px}
- #engineRow button span{display:none}
- #engineRow button[aria-pressed=true]::after{right:4px;top:4px}
+ #engineRow button{flex-basis:55px;padding-inline:2px;height:57px;gap:4px}
+ #engineRow :is(svg,img){width:21px;height:21px}
+ #engineRow button[aria-pressed=true]::after{right:6px;top:6px}
 }
 #suggest{
  position:absolute;left:0;top:calc(100% + 9px);width:100%;background:#fff;

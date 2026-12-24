@@ -242,7 +242,7 @@ const Core = (() => {
     }
     if(data.brand!==undefined){
       const {mode,x,y,size}=data.brand||{}
-      check(['default','hidden','auto','google','bing'].includes(mode))
+      check(['default','hidden','auto','google','bing','baidu','so360','sogou','duckduckgo','yahoo'].includes(mode))
       check([x,y,size].every(Number.isInteger)&&x>=0&&x<=100&&y>=0&&y<=100&&size>=24&&size<=200)
       out.brand={mode,x,y,size}
     }

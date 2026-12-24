@@ -25,7 +25,22 @@ def check(p, url, target):
     assert abs(row.bounding_box()['width']-p.locator('form').first.bounding_box()['width'])<1
     row.locator('[data-engine=bing]').hover()
     p.mouse.wheel(0,120)
-    expect(row.locator('.preview')).to_have_attribute('data-engine', 'baidu')
+    expect(row.locator('.preview')).to_have_count(0)
+    assert row.evaluate('el=>el.scrollWidth===el.clientWidth && el.scrollLeft===0')
+    assert row.locator('button').evaluate_all("""items=>items.every(b=>
+        b.lastElementChild.getBoundingClientRect().top>b.firstElementChild.getBoundingClientRect().bottom)""")
+    viewport=p.viewport_size
+    p.set_viewport_size({'width':340,'height':740})
+    row.hover()
+    p.mouse.wheel(0,65)
+    p.wait_for_function("document.querySelector('#engineRow').scrollLeft>0")
+    expect(row.locator('.preview')).to_have_count(0)
+    assert p.evaluate("state.engine==='browser' && document.querySelector('#q').value==='天文台'")
+    p.mouse.wheel(0,900)
+    p.wait_for_function("()=>{const r=document.querySelector('#engineRow');return r.scrollLeft+r.clientWidth>=r.scrollWidth-1}")
+    p.mouse.wheel(0,-900)
+    p.wait_for_function("document.querySelector('#engineRow').scrollLeft===0")
+    p.set_viewport_size(viewport)
     expect(row.locator('[aria-pressed=true]')).to_have_attribute('data-engine', 'browser')
     expect(p.locator('#pager .current')).to_have_attribute('aria-label', '第 1 屏，主屏')
     p.keyboard.press('Escape')
@@ -108,7 +123,7 @@ def check(p, url, target):
     p.click('#studioNav [data-section=search]')
     expect(fields).to_have_count(0)
     assert not errors,errors
-    print(target,'engine selection, wheel preview, import, editing, persistence and layout OK')
+    print(target,'engine selection, wheel scrolling, import, editing, persistence and layout OK')
 
 
 if __name__ == '__main__':

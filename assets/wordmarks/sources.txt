@@ -1,0 +1,13 @@
+Tablay search engine wordmarks
+
+These files identify the search providers. All marks belong to their respective owners.
+The artworks are stored locally. The DuckDuckGo SVG contains only the static paths,
+without the homepage's optional HTML placeholder for a customized logo.
+
+Google     https://commons.wikimedia.org/wiki/File:Google_2015_logo.svg
+Bing       https://commons.wikimedia.org/wiki/File:Microsoft_Bing_logo.svg
+Yahoo      https://commons.wikimedia.org/wiki/File:Yahoo!_(2019).svg
+Baidu      https://www.baidu.com/img/flexible/logo/pc/result@2.png
+Sogou      https://search.sogoucdn.com/websearch/pc/static/img/logo_880x280.06c74768.png
+360 Search https://www.so.com/ (embedded SVG, 268 x 60)
+DuckDuckGo https://duckduckgo.com/ (horizontal homepage logo, 189 x 53)

@@ -127,6 +127,7 @@ function picker(){
    state.engine=id
    if(!save())state.engine=previous
    renderEngine()
+   Minimal.apply()
    q.focus({preventScroll:true})
    closeEngines()
   }
@@ -137,18 +138,13 @@ function picker(){
  positionEngines()
  engineRow.querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'nearest'})
 }
-function browseEngines(e){
+function scrollEngines(e){
  if(e.ctrlKey||e.metaKey)return
- e.preventDefault()
  const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY
- if(!delta)return
- if(engineRow.hidden)picker()
- const items=[...engineRow.children]
- const active=engineRow.querySelector('.preview')||engineRow.querySelector('[aria-pressed=true]')
- const next=items[(items.indexOf(active)+Math.sign(delta)+items.length)%items.length]
- active.classList.remove('preview')
- next.classList.add('preview')
- next.scrollIntoView({block:'nearest',inline:'nearest'})
+ if(!delta||engineRow.scrollWidth<=engineRow.clientWidth)return
+ e.preventDefault()
+ const unit=e.deltaMode===1?16:e.deltaMode===2?engineRow.clientWidth:1
+ engineRow.scrollLeft+=delta*unit
 }
 let viewRequest=0,requestedFull
 function updateTargets(){
@@ -189,9 +185,7 @@ async function boot(){
  $('#cornerSettings').onclick=()=>settings()
  if(!Core.lite)$('#multi').onclick=toggleSelect
  engineButton.onclick=picker
- for(const el of [engineButton,engineRow])el.addEventListener('wheel',browseEngines,{passive:false})
- engineRow.onpointermove=()=>engineRow.querySelector('.preview')?.classList.remove('preview')
- engineRow.onpointerleave=engineRow.onpointermove
+ engineRow.addEventListener('wheel',scrollEngines,{passive:false})
  engineButton.onkeydown=e=>{
   if(e.key!=='ArrowDown')return
   e.preventDefault()

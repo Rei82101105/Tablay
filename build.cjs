@@ -85,6 +85,9 @@ for (const browser of ['edge','chrome','firefox']) {
   }
   write('manifest.json', JSON.stringify(manifest,null,2))
   for(const name of ['128.png','icon-license.txt']) write(name,fs.readFileSync('assets/'+name))
+  for(const name of fs.readdirSync('assets/wordmarks')){
+    if(/^[a-z0-9]+\.(svg|png|txt)$/.test(name))write('wordmark-'+name,fs.readFileSync('assets/wordmarks/'+name))
+  }
   for(const name of lite?liteFiles:fs.readdirSync('src')){
     const data=fs.readFileSync('src/'+name)
     write(name,lite&&name==='index.html'?liteHtml(String(data)):data)
