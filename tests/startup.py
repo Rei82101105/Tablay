@@ -176,6 +176,10 @@ def check_restore(pw, target, configs):
             assert page.evaluate('state.pages') == data['pages']
             assert page.locator('#q').input_value() == 'g'
             if scenario == 'thousand':
+                assert 0 < page.locator('#pages .launch').count() < 1000
+                page.evaluate('goPage(pages.childElementCount-1,false)')
+                assert page.locator('#pages .sheet').last.locator('.launch').last.evaluate('b=>b.member.uid')=='site-999'
+                page.evaluate('()=>{for(let i=0;i<pages.childElementCount;i++)goPage(i,false)}')
                 assert page.locator('#pages .launch').count() == 1000
                 assert page.evaluate("byId['local-search'].url") == data['custom'][0]['url']
             page.keyboard.press('Alt+m')

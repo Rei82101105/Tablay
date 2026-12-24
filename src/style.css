@@ -100,7 +100,7 @@ body.deskGrid #extras{inset:0;padding:0}
 @media(hover:hover){.launch:hover .glyph{box-shadow:0 0 0 2px #9edaff,0 2px 7px #0a183239}}
 .managing :is(.launch,.siteLink){cursor:grab}
 .managing #deskMenu{width:auto}
-.managing #deskMenu>:not(#editMode),.managing #cornerSettings{display:none!important}
+.managing #deskMenu>:not(#editMode,#syncSize),.managing #cornerSettings{display:none!important}
 .managing:not(:has(.source)) .glyph{outline:2px solid #ffffff94;outline-offset:3px}
 #pager{position:absolute;right:1.7vw;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;border-radius:40px;padding:5px 0;max-height:80%;overflow:auto;scrollbar-width:none}
 #pager button{width:30px;height:28px;flex:none}

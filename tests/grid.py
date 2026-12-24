@@ -406,6 +406,8 @@ def overflow_test(p, grid):
     p.set_viewport_size({'width': 390, 'height': 780})
     expect(sheets.nth(3)).to_be_attached()
     expect(sheets.nth(1)).to_be_in_viewport(ratio=.99)
+    # Long grids mount their tiles on demand. Visit every sheet, then restore the active one.
+    p.evaluate('()=>{for(let i=0;i<pages.childElementCount;i++)goPage(i,false);goPage(1,false)}')
     expect(p.locator('#pages .app')).to_have_count(count)
     p.set_viewport_size({'width': 1440, 'height': 900})
     expect(sheets).to_have_count(3)

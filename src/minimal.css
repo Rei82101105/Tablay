@@ -56,7 +56,6 @@ body .compactBar #engine{padding-inline:0}
 .miniRange input{height:24px}
 .miniIntro .miniTabs{background:#edf2f9;max-width:100%}
 .miniIntro .miniTabs button{height:31px;padding:0 11px;border-radius:8px}
-.miniTool{font-size:12px;padding:6px 4px;color:#2363ab}
 .miniControls>.miniCaption{margin-bottom:12px}
 .miniCaption{flex-wrap:wrap;gap:4px}
 .miniCaption b{margin-right:auto}

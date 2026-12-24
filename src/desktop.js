@@ -280,8 +280,21 @@ function updateDock(){
   else rail.scrollTop=b.offsetTop+(b.offsetHeight-rail.clientHeight)/2
  }
 }
+// Long grids keep their scroll geometry and drop slots. Create the tiles
+// before a navigation or drop, or as the sheet scrolls into view.
+function mountSheet(sheet,appendIcon){
+ if(!sheet?.pending)return
+ sheet.pending=false
+ nearby.unobserve(sheet)
+ const plane=sheet.firstElementChild
+ layout(plane,plane.model,plane.metrics,appendIcon)
+}
+const nearby=new IntersectionObserver(entries=>{
+ for(const entry of entries)if(entry.target.isConnected&&entry.intersectionRatio>0)mountSheet(entry.target)
+},{root:pages,threshold:.01})
 function selectSheet(i){
  const sheet=pages.children[i]
+ mountSheet(sheet)
  sheetIndex=i
  if(state.pages[sheet.page]){
   state.page=sheet.page
@@ -305,6 +318,7 @@ function goPage(i,smooth=true){
  if(smooth&&!drag)save()
 }
 function renderDesk(){
+ nearby.disconnect()
  Directory.cancelResize()
  Directory.dismiss()
  if(!LiveBar.available())LiveBar.leave()
@@ -472,7 +486,7 @@ function deleteDesktop(p=current()){
  $('#confirmPage').onclick=apply
  $('#cancelPage').focus()
 }
-function appendSheet(p,page,m,draft=false,appendIcon){
+function appendSheet(p,page,m,draft=false,appendIcon,defer=false){
  const sheet=document.createElement('section'),plane=document.createElement('div'),nav=document.createElement('button')
  const index=pages.childElementCount
  const label=draft?'新桌面':p.toolbar?'收藏夹栏副本'+(m?.part?' · '+(m.part+1):''):'第 '+(index+1)+' 屏'
@@ -480,21 +494,28 @@ function appendSheet(p,page,m,draft=false,appendIcon){
  sheet.className='sheet';sheet.setAttribute('aria-label',label);plane.className='plane'
  if(m)plane.style.width=m.width+'px'
  else if(state.limitWidth)plane.style.maxWidth=DeskGrid.planeWidth(innerWidth)+'px'
- sheet.append(plane);pages.append(sheet);layout(plane,p,m,appendIcon)
+ sheet.append(plane);pages.append(sheet)
+ if(defer){
+  sheet.pending=true
+  plane.model=p;plane.metrics=m
+  nearby.observe(sheet)
+ }else layout(plane,p,m,appendIcon)
  nav.innerHTML='<b></b>';nav.setAttribute('aria-label',label);nav.onclick=()=>goPage(index)
  nav.classList.toggle('draft',draft)
  $('#pager').append(nav)
  return index
 }
 function renderDeskPages(grid,appendIcon){
+ const defer=grid?.capacity&&state.pages.reduce((n,p)=>n+p.items.length,0)>4*grid.capacity
  let active=0
  for(const [i,p] of state.pages.entries()){
   const list=grid?.capacity?DeskGrid.partition(grid,p.items.filter(x=>x.hidden!==state.layout)):[null]
   for(const [j,m] of list.entries()){
-   const index=appendSheet(p,i,m,false,appendIcon)
+   const index=appendSheet(p,i,m,false,appendIcon,defer)
    if(state.page===i&&(!j||m.part<=currentPart()))active=index
   }
  }
+ mountSheet(pages.children[active],appendIcon)
  const home=homeSheet()
  if(home>=0){
   const nav=$('#pager').children[home]
@@ -692,6 +713,7 @@ function release(e){
   cancelDrag();msg('不能移入自身或子文件夹，请检查文件夹层级');return
  }
  const to=pages.children[sheet]
+ mountSheet(to)
  const destGrid=to?.firstElementChild.metrics
  let free
  if(destGrid?.size){
@@ -809,6 +831,7 @@ function setupDesk(){
 let deskEvents
 function syncDesktop(on){
  if(!on){
+  nearby.disconnect()
   deskEvents?.abort()
   deskEvents=null
   clearTimeout(resizeTimer)

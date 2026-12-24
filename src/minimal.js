@@ -17,7 +17,8 @@ const Minimal=(()=>{
   root.style.setProperty('--'+part+'-size',p[part+'Size']+'px')
  }
  const position=desktop=>desktop?state.desktopPosition:state.minimal
- function geometry(clock,desktop,style=state.minimal,p=position(desktop)){
+ const styleFor=desktop=>desktop?state.desktopStyle:state.minimal
+ function geometry(clock,desktop,style=styleFor(desktop),p=position(desktop)){
   const w=innerWidth,h=innerHeight,edge=Math.min(16,w*.035)
   const display=state.clock||state.date
   const barWidth=Math.min(w-edge*2,style.searchWidth)
@@ -54,7 +55,7 @@ const Minimal=(()=>{
   if(state.music)widgets.push({left:0,right:300,top:innerHeight-78,bottom:innerHeight})
   return widgets
  }
- function arrange(root,clock,search,desktop,style=state.minimal,coords){
+ function arrange(root,clock,search,desktop,style=styleFor(desktop),coords){
   typography(root,style,'time')
   typography(root,style,'date')
   const layout=geometry(clock,desktop,style,coords)
@@ -86,7 +87,8 @@ const Minimal=(()=>{
  }
  function apply(){
   const draft=drag?.draft
-  const style=draft&&!drag.moving?{...state.minimal,...draft}:state.minimal
+  const currentStyle=styleFor(state.full)
+  const style=draft&&!drag.moving?{...currentStyle,...draft}:currentStyle
   const coords=draft&&drag.moving?{...position(state.full),...draft}:position(state.full)
   arrange($('main'),$('#clock'),$('main form'),state.full,style,coords)
   const viewport=$('#miniPreview')
@@ -165,11 +167,10 @@ const Minimal=(()=>{
    <div class="miniLayout">
     <div class="miniLeft">
      <div class="miniIntro">
-      <div class="miniTabs" role="group" aria-label="编辑位置">
+      <div class="miniTabs" role="group" aria-label="编辑布局">
        <button id="miniMinimal">${icon('minimal')}极简模式</button>
        <button id="miniDesktop">${icon('grid')}桌面</button>
       </div>
-      <button class="miniTool" id="miniCopy"></button>
      </div>
      <div id="miniPreview">
       <div class="miniScene">
@@ -188,7 +189,7 @@ const Minimal=(()=>{
      </div>
     </div>
     <div class="miniControls">
-     <div class="miniCaption"><b>通用样式</b><button id="miniStyleReset">${icon('restore')}重置样式</button></div>
+     <div class="miniCaption"><b id="miniStyleLabel"></b><button id="miniStyleReset">${icon('restore')}重置样式</button></div>
      <div class="miniTabs">
       <button id="mini-clock">${icon('time')}时钟与日期</button>
       <button id="mini-search">${icon('lens')}搜索框</button>
@@ -201,7 +202,6 @@ const Minimal=(()=>{
      <div data-for="search">
       <div class="miniCard"><b>尺寸</b>${slider('searchWidth','宽度')}${slider('searchHeight','高度')}</div>
      </div>
-     <p>字体和尺寸在两种模式下保持一致。拖动预览中的组件或用方向键微调位置。</p>
     </div>
    </div>`
   const preview=$('#miniPreview')
@@ -215,7 +215,7 @@ const Minimal=(()=>{
   scene.prepend(picture)
   const fields=[...content.querySelectorAll('[data-value]')]
   let selected=on?'clock':'search'
-  const values=key=>/[XY]$/.test(key)?position(desktop):state.minimal
+  const values=key=>/[XY]$/.test(key)?position(desktop):styleFor(desktop)
   function update(){
    for(const f of fields){
     const key=f.dataset.value,p=values(key)
@@ -237,7 +237,7 @@ const Minimal=(()=>{
    for(const card of content.querySelectorAll('[data-for]'))card.hidden=card.dataset.for!==part
   }
   $('#mini-clock').hidden=!installed('clock')
-  $('#miniDesktop').hidden=$('#miniCopy').hidden=!installed('full')
+  $('#miniDesktop').hidden=!installed('full')
   $('#mini-clock').onclick=()=>select('clock')
   $('#mini-search').onclick=()=>select('search')
   function switchPreview(full){
@@ -245,8 +245,7 @@ const Minimal=(()=>{
    preview.dataset.view=full?'desktop':'minimal'
    $('#miniMinimal').setAttribute('aria-pressed',String(!full))
    $('#miniDesktop').setAttribute('aria-pressed',String(full))
-   $('#miniCopy').textContent=full?'沿用极简位置':'沿用桌面位置'
-   $('#miniCopy').title='将另一种模式的时钟和搜索框位置复制到当前预览'
+   $('#miniStyleLabel').textContent=full?'桌面样式':'极简样式'
    for(const el of content.querySelectorAll('.miniGrid,#miniCapacity'))el.hidden=!full
    update()
   }
@@ -254,18 +253,15 @@ const Minimal=(()=>{
   $('#miniMinimal').onclick=()=>choose(false)
   $('#miniDesktop').onclick=()=>choose(true)
   $('#miniCenter').onclick=()=>{position(desktop)[selected+'X']=50;transition(scene,update);save()}
-  $('#miniCopy').onclick=()=>{
-   Object.assign(position(desktop),Core.positionOf(position(!desktop)))
-   transition(scene,update);save()
-  }
   $('#miniReset').onclick=()=>{
    const defaults=desktop?Core.desktopDefaults():Core.minimalDefaults()
    for(const axis of ['X','Y'])position(desktop)[selected+axis]=defaults[selected+axis]
    transition(scene,update);save()
   }
   $('#miniStyleReset').onclick=()=>{
-   const p=state.minimal
-   Object.assign(p,Core.minimalDefaults(),Core.positionOf(p))
+   const p=styleFor(desktop)
+   const defaults=Core.minimalDefaults()
+   for(const key of Object.keys(p))if(!/[XY]$/.test(key))p[key]=defaults[key]
    transition(scene,update);save()
   }
   for(const field of fields){
@@ -331,10 +327,16 @@ const Minimal=(()=>{
   widget.classList.remove('sizing','movingWidget')
   $('main').classList.remove('snapCenter')
   if(handle.hasPointerCapture(id))handle.releasePointerCapture(id)
-  if(commit&&organizing&&initial===state.minimal&&draft){
+  if(commit&&organizing&&initial===styleFor(state.full)&&draft){
    Object.assign(moving?position(state.full):initial,draft)
    draw()
   }else apply()
+ }
+ const sizeKeys=clock=>clock?['timeSize','dateSize']:['searchWidth','searchHeight']
+ function syncSize(clock){
+  if(!organizing||drag||!installed('full'))return
+  for(const key of sizeKeys(clock))state.desktopStyle[key]=state.minimal[key]
+  draw()
  }
  function setupWidgets(){
   const clock=$('#clock'),search=q.form
@@ -391,8 +393,7 @@ const Minimal=(()=>{
     edge.ondblclick=e=>{
      e.stopPropagation()
      if(!organizing)return
-     const keys=widget===clock?['timeSize','dateSize']:['searchWidth','searchHeight']
-     for(const key of keys)state.minimal[key]=Core.minimalRanges[key][2]
+     for(const key of sizeKeys(widget===clock))styleFor(state.full)[key]=Core.minimalRanges[key][2]
      draw()
     }
     widget.append(edge)
@@ -408,7 +409,7 @@ const Minimal=(()=>{
     drag={handle,widget,moving,id:e.pointerId,startX:e.clientX,startY:e.clientY,
      x:moving||side.includes('e')?1:side.includes('w')?-1:0,
      y:moving||side.includes('s')?1:side.includes('n')?-1:0,
-     rect:widget.getBoundingClientRect(),initial:state.minimal,
+     rect:widget.getBoundingClientRect(),initial:styleFor(state.full),
      scale:Number($('main').style.getPropertyValue('--clock-scale'))||1}
     widget.classList.add(moving?'movingWidget':'sizing')
    }
@@ -423,5 +424,5 @@ const Minimal=(()=>{
   window.addEventListener('storage',e=>{if(e.key===storeKey)finish()})
  }
  window.addEventListener('resize',apply)
- return {apply,editor,desktopWidgets,transition,setupWidgets,cancelGesture:()=>finish()}
+ return {apply,editor,desktopWidgets,transition,setupWidgets,syncSize,cancelGesture:()=>finish()}
 })()

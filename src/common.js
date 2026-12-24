@@ -59,7 +59,7 @@ function pop(title,content){
  if(!dlg.open)dlg.showModal()
  box.scrollTop=0
 }
-function img(e){return e?.icon?'<img draggable="false" class="mini" alt="" src="'+esc(e.icon)+'">':icon('globe')}
+function img(e){return e?.icon?'<img draggable="false" class="mini" alt="" loading="lazy" decoding="async" src="'+esc(e.icon)+'">':icon('globe')}
 function tick(){
  const t=new Date(),pad=n=>String(n).padStart(2,'0')
  const digits=[state.use24?t.getHours():t.getHours()%12||12,t.getMinutes()]

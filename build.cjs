@@ -19,6 +19,13 @@ if (Object.keys(catalog).length !== entries.length || entries.some(e => !core.te
 for (const group of groups) if (group.ids.some(id => !catalog[id])) throw Error(group.id)
 for (const id of Object.keys(core.hosts)) if (!catalog[id]) throw Error('Missing '+id)
 const targetIndex = Object.fromEntries(entries.map(e => [e.id, 1]))
+// Reuse the packaged raster files. Keep SVGs inline, and do not decode
+// hundreds of base64 payloads every time a desktop opens.
+const metadata = require('./plugins/omni/metadata.json')
+const compact = entries.map(entry=>{
+  const file=metadata[entry.id]?.logoFile
+  return file?{...entry,icon:'omni/sites/'+file}:entry
+})
 const basic = entries.filter(e => ['google','bing','baidu','bilibili','github'].includes(e.id))
 for (const browser of ['edge','chrome','firefox']) {
   const dir = path.join('dist',browser)
@@ -42,6 +49,6 @@ for (const browser of ['edge','chrome','firefox']) {
   for(const name of ['128.png','icon-license.txt']) write(name,fs.readFileSync('assets/'+name))
   for(const name of fs.readdirSync('src')) write(name,fs.readFileSync('src/'+name))
   write('basic.js','const BASIC = '+JSON.stringify(basic)+'\nconst TARGET_INDEX = '+JSON.stringify(targetIndex))
-  write('catalog.js','loadCatalog('+JSON.stringify(entries)+','+JSON.stringify(groups)+')')
+  write('catalog.js','loadCatalog('+JSON.stringify(compact)+','+JSON.stringify(groups)+')')
   console.log(browser,version,entries.length,'targets,',groups.length,'folder templates')
 }

@@ -75,7 +75,7 @@ function paint(){
  if(state.bg)$('#photo').src=state.bg
  if(painted!==state.mode){landscape(state.mode);painted=state.mode}
  Minimal.apply()
- hidePanel();renderDesk();refreshActions()
+ hidePanel();renderDesk();refreshSelection()
 }
 function hidePanel(){closeEngines();Suggestions.close()}
 function configure(button,item){
@@ -89,6 +89,9 @@ function configure(button,item){
 }
 function refreshActions(){
  for(const b of document.querySelectorAll('.launch,.siteLink'))if(b.member&&!b.nativeEntry)configure(b,b.member)
+ refreshSelection()
+}
+function refreshSelection(){
  $('#review').hidden=!choosing
  if(choosing)$('#review').textContent='预览所选网站 · '+selection.size
  $('body').classList.toggle('searching',!!enhanced())

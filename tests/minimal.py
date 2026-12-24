@@ -184,7 +184,7 @@ def run(ctx, url, target):
     expect(p.locator('#miniMinimal')).to_have_attribute('aria-pressed', 'true')
     p.click('#miniDesktop')
     expect(p.locator('#miniCapacity')).to_be_visible()
-    p.click('#miniCopy')
+    expect(p.locator('#miniCopy')).to_have_count(0)
     p.click('#mini-clock')
     p.fill('#mini-clockX', '64')
     p.fill('#mini-clockY', '18')
@@ -198,18 +198,18 @@ def run(ctx, url, target):
     same_layout(layout(p), changed)
     desktop = switch_view(p, True)
     for part in ('time', 'date', 'input'):
-        assert desktop[part]['size'] == changed[part]['size']
-        assert desktop[part]['font'] == changed[part]['font']
+        assert desktop[part]['size'] == default_desktop[part]['size']
+        assert desktop[part]['font'] == default_desktop[part]['font']
     for part, x, y in [('clock', .64, .18), ('search', .44, .36)]:
         assert abs(desktop[part]['x'] - x * VIEW['width']) < 2
         assert abs(desktop[part]['y'] - y * VIEW['height']) < 2
-    assert desktop['search']['width'] == changed['search']['width']
+    assert desktop['search']['width'] == default_desktop['search']['width']
     p.reload()
     same_layout(layout(p), desktop)
     same_layout(switch_view(p, False), changed)
     p.reload()
     same_layout(layout(p), changed)
-    print(target, 'independent widget positions, shared styles and persistence')
+    print(target, 'independent widget positions, sizes, fonts and persistence')
 
     # Several switches in the same frame should leave no stale animation or grid.
     p.emulate_media(reduced_motion='no-preference')

@@ -88,7 +88,24 @@ test('minimal layout defaults, round trip and validation',()=>{
   assert.throws(()=>C.validate({...s,minimal:bad},targets))
  }
 })
-test('split desktop coordinates migrate once and stay independent of shared styles',()=>{
+test('legacy widget style is copied once without sharing positions or fonts',()=>{
+ const s=seed()
+ delete s.desktopStyle
+ Object.assign(s.minimal,{timeSize:93,searchHeight:75,dateFont:'mono'})
+ const updated=C.validate(s,targets)
+ assert.equal(updated.desktopStyle.timeSize,93)
+ assert.equal(updated.desktopStyle.searchHeight,75)
+ assert.equal(updated.desktopStyle.dateFont,'mono')
+ assert.ok(!('clockX' in updated.desktopStyle))
+ updated.desktopStyle.timeSize=57
+ updated.minimal.searchHeight=50
+ const restored=C.validate(JSON.parse(JSON.stringify(updated)),targets)
+ assert.deepEqual(restored.desktopStyle,updated.desktopStyle)
+ assert.equal(restored.minimal.timeSize,93)
+ assert.equal(restored.desktopStyle.searchHeight,75)
+ assert.throws(()=>C.validate({...s,desktopStyle:{searchHeight:200}},targets))
+})
+test('split desktop coordinates migrate once and stay independent of styles',()=>{
  const s=seed()
  delete s.desktopPosition
  s.minimal.searchY=71

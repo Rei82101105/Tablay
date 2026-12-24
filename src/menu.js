@@ -101,10 +101,18 @@ function setupMenu(){
   menu.hidden=true
   if(restore&&returnTo?.isConnected)returnTo.focus({preventScroll:true})
  }
- function show(x,y,keyboard=false){
+ const syncSize=$('#syncSize')
+ function show(x,y,keyboard=false,target=null){
   if(busy())return
   hideModes()
   hidePanel()
+  const widget=organizing&&installed('full')&&target?.closest('#clock,main form')
+  syncSize.hidden=!widget
+  if(widget){
+   const isClock=widget===clock
+   syncSize.innerHTML=icon('layout')+(state.full?'使用极简模式的尺寸':'将尺寸同步到桌面')
+   syncSize.onclick=()=>Minimal.syncSize(isClock)
+  }
   if(menu.hidden)returnTo=document.activeElement
   $('#switchMode').innerHTML=icon(state.full?'minimal':'grid')+(state.full?'切回极简':state.layout==='tablet'?'显示桌面':'显示导航')+'<kbd>Alt + M</kbd>'
   syncMenuPlugins()
@@ -137,7 +145,7 @@ function setupMenu(){
   if(!organizing||busy()||inside(e.target))return
   e.preventDefault()
   e.stopPropagation()
-  show(e.clientX,e.clientY)
+  show(e.clientX,e.clientY,false,e.target)
  },true)
  document.addEventListener('contextmenu',e=>{
   if(inside(e.target)){e.preventDefault();return}
@@ -151,7 +159,7 @@ function setupMenu(){
  document.addEventListener('keydown',e=>{
   if(busy()||e.isComposing)return
   if((e.key==='ContextMenu'||e.shiftKey&&e.key==='F10')&&(organizing||blank(e.target))){
-   e.preventDefault();e.stopPropagation();show(innerWidth/2,innerHeight/2,true);return
+   e.preventDefault();e.stopPropagation();show(innerWidth/2,innerHeight/2,true,e.target);return
   }
   if(menu.hidden)return
   if(!modes.hidden&&(e.key==='Escape'||e.key==='ArrowLeft')){

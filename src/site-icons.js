@@ -1,4 +1,50 @@
-// Icons stay in memory and never enter backups.
+// Persist small decoded icons outside the configuration and its backups.
+// Keys are digests, never raw bookmark URLs. Storage failure is non-fatal.
+const iconStore=(()=>{
+ let opening
+ function open(){
+  return opening??=new Promise(resolve=>{
+   const req=indexedDB.open('tablay.icons',1)
+   req.onupgradeneeded=()=>req.result.createObjectStore('icons').createIndex('expires','expires')
+   req.onerror=req.onblocked=()=>resolve(null)
+   req.onsuccess=()=>resolve(req.result)
+  })
+ }
+ async function lookup(url){
+  try{
+   const db=await open()
+   if(!db)return {}
+   const key=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(url))
+   const entry=await new Promise(resolve=>{
+    const req=db.transaction('icons').objectStore('icons').get(key)
+    req.onsuccess=()=>resolve(req.result)
+    req.onerror=()=>resolve(null)
+   })
+   return {key,entry}
+  }catch{return {}}
+ }
+ async function put(key,src,n,ttl,online){
+  if(!key)return
+  try{
+   const db=await open()
+   const store=db.transaction('icons','readwrite').objectStore('icons')
+   store.put({src,n,online,expires:Date.now()+ttl},key)
+   const count=store.count()
+   count.onsuccess=()=>{
+    if(count.result<=1024)return
+    let drop=count.result-960
+    const oldest=store.index('expires').openKeyCursor()
+    oldest.onsuccess=()=>{
+     const cursor=oldest.result
+     if(!cursor)return
+     store.delete(cursor.primaryKey)
+     if(--drop)cursor.continue()
+    }
+   }
+  }catch{} // Private browsing and quota limits must not break the desktop.
+ }
+ return {lookup,put}
+})()
 const siteIcon=(()=>{
  const bundled=new Map(),remoteCache=new Map(),misses=new Map()
  const hostOf=url=>new URL(url).hostname.replace(/^www\./,'')
@@ -29,11 +75,35 @@ const siteIcon=(()=>{
   if(u.protocol!=='https:'||u.port||!u.hostname.includes('.')||u.hostname.endsWith('.')||/\.(?:local|lan|internal|localhost|\d+)$/i.test(u.hostname))return ''
   return u.origin
  }
- function load(src){
+ // Do not let probes for a higher resolution icon delay the tab's load event.
+ const loaded=document.readyState==='complete'?Promise.resolve():new Promise(resolve=>
+  window.addEventListener('load',()=>setTimeout(resolve,0),{once:true}))
+ function limit(max){
+  const queue=[]
+  let active=0
+  function pump(){
+   if(!queue.length||active>=max)return
+   active++
+   const {task,done}=queue.shift()
+   task().then(done,()=>done(null)).finally(()=>{active--;pump()})
+  }
+  return task=>new Promise(done=>{queue.push({task,done});pump()})
+ }
+ const network=limit(4),local=limit(8)
+ function load(src,cors=false){
   const image=new Image()
   image.referrerPolicy='no-referrer'
+  if(cors)image.crossOrigin='anonymous'
   image.src=src
-  return image.decode().then(()=>image,()=>null)
+  return new Promise(resolve=>{
+   const timer=setTimeout(()=>{image.removeAttribute('src');resolve(null)},2500)
+   image.decode().then(()=>resolve(image),()=>{
+    // A server can reject anonymous reads while still permitting display.
+    // Only retry a genuine network source, never a timed-out or invalid image.
+    if(cors==='displayFallback'&&image.src.startsWith('https:')&&online())resolve(load(src))
+    else resolve(null)
+   }).finally(()=>clearTimeout(timer))
+  })
  }
  function draw(image,width,height=width){
   const canvas=document.createElement('canvas')
@@ -89,12 +159,15 @@ const siteIcon=(()=>{
  function remote(host){
   if(!remoteCache.has(host)){
    if(remoteCache.size>=128)remoteCache.delete(remoteCache.keys().next().value)
-   remoteCache.set(host,(async()=>{
-    const touch=await load(host+'/apple-touch-icon.png')
+   remoteCache.set(host,network(async()=>{
+    if(!online())return null
+    // Prefer a readable touch icon. A conventional favicon can still be
+    // displayed by the browser even when the server disallows canvas reads.
+    const touch=await load(host+'/apple-touch-icon.png',true)
     if((touch&&size(touch)>=64)||!online())return touch
-    const ico=await load(host+'/favicon.ico')
+    const ico=await load(host+'/favicon.ico','displayFallback')
     return ico&&(!touch||size(ico)>size(touch))?ico:touch
-   })())
+   }))
   }
   return remoteCache.get(host)
  }
@@ -111,10 +184,34 @@ const siteIcon=(()=>{
   span.textContent=el.dataset.letter
   reveal(el,span)
  }
+ const day=86400000,probes=new Map()
+ function probe(url){
+  if(!probes.has(url)){
+   if(probes.size>=512)probes.delete(probes.keys().next().value)
+   probes.set(url,local(async()=>{
+    const image=await load(url)
+    return {image,n:await cacheSize(image)}
+   }))
+  }
+  return probes.get(url)
+ }
+ const bitmaps=new WeakMap()
+ function bitmap(image){
+  if(!bitmaps.has(image)){
+   let data=''
+   try{
+    const scale=Math.min(1,192/Math.max(image.naturalWidth,image.naturalHeight))
+    data=draw(image,Math.max(1,Math.round(image.naturalWidth*scale)),
+     Math.max(1,Math.round(image.naturalHeight*scale))).canvas.toDataURL()
+   }catch{} // Display-only cross-origin image.
+   bitmaps.set(image,data)
+  }
+  return bitmaps.get(image)
+ }
  async function resolve(event){
   const el=event.target
   if(!el.matches?.('img[data-letter]')||!el.isConnected)return
-  const {cache,origin}=el.dataset
+  const {cache,origin,localKey}=el.dataset
   if(!el.hasAttribute('data-resolve')){
    if(event.type==='error')letter(el)
    else reveal(el,el)
@@ -123,35 +220,63 @@ const siteIcon=(()=>{
   delete el.dataset.resolve
   delete el.dataset.cache
   delete el.dataset.origin
+  delete el.dataset.localKey
   let best=event.type==='load'?el:null
   let n=best?size(best):0
-  if(cache){
-   if(el.src===cache){
-    n=await cacheSize(best)
-    if(n<8){
-     if(misses.size>=512)misses.delete(misses.keys().next().value)
-     misses.set(cache,performance.now()+60000)
-    }
-   }
-   else if(n<64&&!el.src.startsWith('data:image/svg')){
-    const local=await load(cache),pixels=await cacheSize(local)
-    if(pixels>n){best=local;n=pixels}
-   }
-  }
+  if(n>=64||best?.src.startsWith('data:image/svg'))return reveal(el,el)
+  await loaded
   if(!el.isConnected)return
-  if(n<64&&origin&&online()){
+  const {entry,key}=cache||localKey?await iconStore.lookup(cache||localKey):{}
+  if(!el.isConnected)return
+  let fresh=entry&&entry.expires>Date.now()
+  if(entry?.src&&entry.n>n&&entry.src.startsWith('data:image/png;base64,')){
+   const stored=await load(entry.src)
+   if(stored){best=stored;n=entry.n}
+   else fresh=false
+  }
+  // A miss while offline must never prevent a later opt-in upgrade.
+  const upgrade=origin&&online()&&n<64
+  const reuse=fresh&&(n>=64||!upgrade||entry.online)
+  if(!reuse&&cache){
+   const hit=await probe(cache)
+   if(!el.isConnected)return
+   if(hit?.n>n){best=hit.image;n=hit.n}
+  }
+  const localBest=best,localSize=n
+  if(!reuse&&n<64&&origin&&online()){
+   if(n>=8&&best!==el)el.src=bitmap(best)||best.src
    const candidate=await remote(origin)
    if(candidate&&online()&&size(candidate)>n){best=candidate;n=size(candidate)}
   }
   if(!el.isConnected)return
-  if(n<8)return letter(el)
-  const src=state.enhanceIcons&&Core.active(state,'bookmarks')&&n<64&&!best.src.startsWith('data:image/svg')?enhance(best,n):best.src
+  const downloaded=best!==localBest
+  const png=!reuse&&n>=8&&best!==el?bitmap(best):''
+  if(!reuse&&key){
+   const fallback=!png&&downloaded&&localSize>=8&&localBest!==el?bitmap(localBest):''
+   const pixels=png?n:fallback?localSize:0
+   const ttl=pixels>=64?30*day:pixels?day:600000
+   iconStore.put(key,png||fallback,pixels,ttl,!!origin&&online()&&(!downloaded||!!png))
+  }
+  if(n<8){
+   if(cache){
+    if(misses.size>=512)misses.delete(misses.keys().next().value)
+    misses.set(cache,performance.now()+60000)
+   }
+   return letter(el)
+  }
+  if(downloaded&&!png&&!best.isConnected){
+   best.className='mini';best.alt='';best.draggable=false
+   if(keys.has(el))keys.set(best,keys.get(el))
+   return reveal(el,best)
+  }
+  const src=state.enhanceIcons&&Core.active(state,'bookmarks')&&n<64?enhance(best,n):png||best.src
   if(src!==el.src)el.src=src
   else reveal(el,el)
  }
  document.addEventListener('error',resolve,true)
  document.addEventListener('load',resolve,true)
- function markup(item){
+ const placeholderPixel='data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='
+ function markup(item,defer=false){
   if(item.items)return icon('folder')
   const letter=Array.from(item.name||'?')[0]
   const text='<span class="siteLetter mini">'+esc(letter)+'</span>'
@@ -166,20 +291,46 @@ const siteIcon=(()=>{
   const known=selected?.icon&&hostOf(selected.url)===hostOf(item.url)
    ?selected:byId[Core.identify(item.url)]||bundled.get(hostOf(item.url))
   if(known?.icon&&(!item.bookmarkId||known.icon.startsWith('data:image/svg')))return img(known)
-  const host=item.bookmarkId&&online()?origin(item.url):''
+  const site=item.bookmarkId&&Platform.extension?origin(item.url):''
+  const host=site&&online()?site:''
   const cache=chromium?cached(item.url):''
   if(!known?.icon&&!host&&misses.get(cache)>performance.now())return text
   // Even without a browser cache, start locally. Lazy-loaded images can
   // become visible after access has been revoked or the plugin disabled.
-  const src=known?.icon||cache||(host?'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=':'')
-  if(!src)return text
+  if(!known?.icon&&!cache&&!site)return text
+  const src=known?.icon||(defer===true?'':placeholderPixel)
   const image='<img class="mini" draggable="false" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-resolve data-letter="'+esc(letter)+'"'+
    (cache?' data-cache="'+esc(cache)+'"':'')+
-   (host?' data-origin="'+esc(host)+'"':'')+' src="'+esc(src)+'">'
+   (site&&!cache?' data-local-key="'+esc(site)+'"':'')+
+   (host?' data-origin="'+esc(host)+'"':'')+(src?' src="'+esc(src)+'"':'')+'>'
   return known?.icon?image:'<span class="mini pendingIcon" aria-hidden="true">'+esc(letter)+image+'</span>'
  }
  // Reuse validated, decoded images for one synchronous redraw. Do not keep
  // detached desktops or failed placeholders alive across renders.
+ // Only start a cache probe for a visible tile, not for nearby hidden pages.
+ const pending=new Set()
+ const visible=new IntersectionObserver(entries=>{
+  for(const {target:el,isIntersecting} of entries){
+   if(!isIntersecting&&el.isConnected)continue
+   visible.unobserve(el)
+   pending.delete(el)
+   if(el.isConnected&&!el.hasAttribute('src'))el.src=placeholderPixel
+  }
+ })
+ let cleanup=false
+ function observe(el){
+  visible.observe(el)
+  pending.add(el)
+  if(cleanup)return
+  cleanup=true
+  queueMicrotask(()=>{
+   cleanup=false
+   for(const image of pending)if(!image.isConnected){
+    visible.unobserve(image)
+    pending.delete(image)
+   }
+  })
+ }
  const keys=new WeakMap()
  markup.renderer=root=>{
   const pool=new Map()
@@ -199,9 +350,10 @@ const siteIcon=(()=>{
     parent.append(image)
     return
    }
-   parent.innerHTML=markup(item)
+   parent.innerHTML=markup(item,true)
    const fresh=parent.querySelector('img.mini')
    if(fresh&&key)keys.set(fresh,key)
+   if(fresh&&!fresh.hasAttribute('src'))observe(fresh)
   }
  }
  return markup

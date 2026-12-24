@@ -57,7 +57,7 @@ def regression(ctx,url):
         openFolder(f)
     }""")
     expect(p.locator('#inside .app')).to_have_count(2)
-    p.wait_for_function("Array.from(inside.querySelectorAll('img')).every(i=>i.complete)")
+    p.evaluate("()=>Promise.all(Array.from(inside.querySelectorAll('img'),i=>i.decode()))")
     names=p.evaluate("opened.items.map(x=>x.name)")
     watch(p)
     move(p,0,2)

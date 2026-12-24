@@ -34,7 +34,7 @@ def resize(p, part, edge, dx, dy, cancel=False):
     expect(p.locator('.sizing')).to_have_count(0)
     if cancel:
         assert p.evaluate("localStorage.getItem(storeKey)") == before
-    return p.evaluate('state.minimal')
+    return p.evaluate('state.full ? state.desktopStyle : state.minimal')
 
 
 def center(p, selector):
@@ -178,7 +178,7 @@ def check(ctx, url):
     }""")
     expect(p.locator('.sizing')).to_have_count(0)
     p.mouse.up()
-    assert p.evaluate("state.minimal.searchWidth") == 304
+    assert p.evaluate("state.desktopStyle.searchWidth") == 304
     p.click('#doneEditing')
     p.click('#engine')
     expect(p.locator('#engineRow')).to_be_visible()
@@ -199,7 +199,36 @@ def check(ctx, url):
     p.click('#editMode')
     expect(p.locator('#doneEditing')).to_be_hidden()
     p.locator('form .sizeEdge.e').dispatch_event('dblclick')
-    assert p.evaluate('state.minimal.searchWidth') > 1000
+    assert p.evaluate('state.desktopStyle.searchWidth') > 1000
+    assert p.evaluate('state.minimal') == initial
+    # Each command copies exactly one pair of dimensions, never positions or fonts.
+    p.evaluate("""()=>{
+        Object.assign(state.minimal,{timeSize:80,dateSize:18,searchWidth:724,searchHeight:57,timeFont:'mono'})
+        Object.assign(state.desktopPosition,{clockX:29,searchX:60})
+        draw()
+    }""")
+    pos, minimal, style = p.evaluate('[state.desktopPosition,state.minimal,state.desktopStyle]')
+    start_edit(p)
+    def sync(part):
+        p.mouse.click(*center(p,part),button='right')
+        expect(p.locator('#syncSize')).to_be_visible()
+        p.click('#syncSize')
+        assert p.evaluate('[state.desktopPosition,state.minimal]') == [pos,minimal]
+    sync('#clock')
+    style.update(timeSize=80,dateSize=18)
+    assert p.evaluate('state.desktopStyle') == style
+    p.click('#doneEditing')
+    p.keyboard.press('Alt+m')
+    p.wait_for_function('!state.full')
+    start_edit(p)
+    sync('form')
+    style.update(searchWidth=724,searchHeight=57)
+    assert p.evaluate('state.desktopStyle') == style
+    resize(p, 'form', 'e', 31, 0)
+    p.reload()
+    p.wait_for_function('ready')
+    assert p.evaluate('[state.desktopPosition,state.desktopStyle]') == [pos,style]
+    assert p.evaluate('state.minimal.searchWidth') != style['searchWidth']
     assert not errors, errors
 
 

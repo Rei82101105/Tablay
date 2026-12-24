@@ -12,10 +12,8 @@ const Core = (() => {
   }
   const uid=()=>crypto.randomUUID()
   const home=id=>Object.hasOwn(hosts,id)?'https://'+hosts[id]+'/':''
-  const identify=url=>{
-    const host=new URL(url).hostname.replace(/^www\./,'')
-    return Object.keys(hosts).find(id=>hosts[id].replace(/^www\./,'')===host)
-  }
+  const hostIds=new Map(Object.entries(hosts).map(([id,host])=>[host.replace(/^www\./,''),id]))
+  const identify=url=>hostIds.get(new URL(url).hostname.replace(/^www\./,''))
   function web(url) {
     if(typeof url!=='string'||url.length>8192||!/^https?:\/\/[^/\\]/i.test(url)||/[\x00-\x1f]/.test(url))return false
     try{const u=new URL(url);return !u.username&&!u.password&&!!u.hostname}catch{return false}
@@ -66,6 +64,8 @@ const Core = (() => {
     return {...values,timeFont:'system',dateFont:'system',timeFamily:'',dateFamily:''}
   }
   const positionOf=({clockX,clockY,searchX,searchY})=>({clockX,clockY,searchX,searchY})
+  const styleOf=({timeSize,dateSize,timeFont,dateFont,timeFamily,dateFamily,searchWidth,searchHeight})=>
+    ({timeSize,dateSize,timeFont,dateFont,timeFamily,dateFamily,searchWidth,searchHeight})
   const desktopDefaults=()=>({clockX:50,clockY:14,searchX:50,searchY:24})
   const validFamily=name=>typeof name==='string'&&/^[\p{L}\p{N}\p{M} _.-]{0,80}$/u.test(name)
   function validateMinimal(data){
@@ -170,7 +170,7 @@ const Core = (() => {
   const palettes=new Map(Object.entries(wallpapers).flatMap(([group,rows])=>
     rows.map(([id,name,...colors])=>[id,{name,group,colors:colors.map(hex=>'#'+hex)}])))
   const legacyWalls=new Map([['linen','breeze'],['coast','mist'],['sky','ice'],['night','ink'],['dawn','coral']])
-  const initial=()=>({schemaVersion:1,...pluginDefaults,uninstalled:[],engineOptions:[...defaults],suggestTabs:[...suggestTabs],hiddenTabs:[],suggestSource:'local',suggestRows:6,minimal:minimalDefaults(),desktopPosition:desktopDefaults(),motion:true,mode:'mist',snapGrid:true,limitWidth:true,iconSpacing:'balanced',gridColumns:0,gridRows:0,allowRepeats:true,linkedBar:false,onlineIcons:false,shade:12,use24:true,seconds:false,large:false,layout:'tablet',
+  const initial=()=>({schemaVersion:1,...pluginDefaults,uninstalled:[],engineOptions:[...defaults],suggestTabs:[...suggestTabs],hiddenTabs:[],suggestSource:'local',suggestRows:6,minimal:minimalDefaults(),desktopPosition:desktopDefaults(),desktopStyle:styleOf(minimalDefaults()),motion:true,mode:'mist',snapGrid:true,limitWidth:true,iconSpacing:'balanced',gridColumns:0,gridRows:0,allowRepeats:true,linkedBar:false,onlineIcons:false,shade:12,use24:true,seconds:false,large:false,layout:'tablet',
     pinSettings:false,horizontal:false,dotsLeft:false,enhanceIcons:false,desktopSearch:false,basicSuggestions:true,engine:'browser',page:0,pages:[{uid:uid(),items:[]}],custom:[]})
   function entry(e,slot){return {uid:uid(),name:e.name,id:e.id,url:home(e.id),slot}}
   function folder(g,catalog,slot){
@@ -248,6 +248,8 @@ const Core = (() => {
       out.suggestRows=data.suggestRows
     }
     if(data.minimal!==undefined)out.minimal=validateMinimal(data.minimal)
+    // Before independent styling both modes used the minimal style.
+    out.desktopStyle=styleOf(data.desktopStyle===undefined?out.minimal:validateMinimal(data.desktopStyle))
     // Preserve both views of an existing single-layout configuration.
     if(data.desktopPosition!==undefined)out.desktopPosition=positionOf(validateMinimal(data.desktopPosition))
     else if(data.minimal!==undefined)out.desktopPosition=positionOf(out.minimal)
