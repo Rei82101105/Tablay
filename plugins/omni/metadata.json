@@ -1,0 +1,7623 @@
+{
+  "duckduckgo": {
+    "color": "#BD4022",
+    "mark": "D",
+    "tags": [
+      "网页",
+      "隐私"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "duckduckgo.png"
+  },
+  "sogou": {
+    "color": "#BC4505",
+    "mark": "搜",
+    "tags": [
+      "网页",
+      "中文"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "sogou.png"
+  },
+  "so360": {
+    "color": "#087645",
+    "mark": "好",
+    "tags": [
+      "网页",
+      "中文"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "so360.png"
+  },
+  "brave": {
+    "color": "#C53D0F",
+    "mark": "Br",
+    "tags": [
+      "网页",
+      "隐私"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "brave.png"
+  },
+  "yahoo": {
+    "color": "#6200C2",
+    "mark": "Y!",
+    "tags": [
+      "网页",
+      "门户"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "yahoo.jpg"
+  },
+  "yandex": {
+    "color": "#CB2417",
+    "mark": "Ya",
+    "tags": [
+      "网页",
+      "俄语"
+    ],
+    "regions": [
+      "俄罗斯"
+    ],
+    "logoFile": "yandex.png"
+  },
+  "startpage": {
+    "color": "#4042AD",
+    "mark": "S",
+    "tags": [
+      "网页",
+      "隐私"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "startpage.png"
+  },
+  "ecosia": {
+    "color": "#127752",
+    "mark": "E",
+    "tags": [
+      "网页",
+      "环保"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "ecosia.png"
+  },
+  "qwant": {
+    "color": "#02677D",
+    "mark": "Q",
+    "tags": [
+      "网页",
+      "隐私"
+    ],
+    "regions": [
+      "法国"
+    ],
+    "logoFile": "qwant.png"
+  },
+  "naver": {
+    "color": "#007938",
+    "mark": "N",
+    "tags": [
+      "门户",
+      "韩语"
+    ],
+    "regions": [
+      "韩国"
+    ],
+    "logoFile": "naver.png"
+  },
+  "yahoojp": {
+    "color": "#C30726",
+    "mark": "日",
+    "tags": [
+      "门户",
+      "日语"
+    ],
+    "regions": [
+      "日本"
+    ],
+    "logoFile": "yahoojp.png"
+  },
+  "googlehk": {
+    "color": "#275EB9",
+    "mark": "港",
+    "tags": [
+      "网页",
+      "繁体中文"
+    ],
+    "regions": [
+      "中国香港"
+    ],
+    "logoFile": "googlehk.png"
+  },
+  "taobao": {
+    "color": "#C94202",
+    "mark": "淘",
+    "tags": [
+      "电商",
+      "百货",
+      "服饰"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "taobao.jpg"
+  },
+  "jd": {
+    "color": "#D91626",
+    "mark": "JD",
+    "tags": [
+      "电商",
+      "数码",
+      "家电"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "jd.ico"
+  },
+  "tmall": {
+    "color": "#151515",
+    "mark": "猫",
+    "tags": [
+      "电商",
+      "品牌",
+      "百货"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "tmall.png"
+  },
+  "xianyu": {
+    "color": "#FFDA22",
+    "ink": "#1E1D15",
+    "mark": "闲",
+    "tags": [
+      "二手",
+      "数码",
+      "闲置"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "xianyu.png"
+  },
+  "smzdm": {
+    "color": "#BD233B",
+    "mark": "值",
+    "tags": [
+      "比价",
+      "优惠",
+      "评测"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "smzdm.jpg"
+  },
+  "amazon": {
+    "color": "#253648",
+    "mark": "a",
+    "tags": [
+      "电商",
+      "百货",
+      "海淘"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "amazon.png"
+  },
+  "amazonjp": {
+    "color": "#364764",
+    "mark": "日亚",
+    "tags": [
+      "电商",
+      "日淘",
+      "海淘"
+    ],
+    "regions": [
+      "日本"
+    ],
+    "logoFile": "amazonjp.png"
+  },
+  "ebay": {
+    "color": "#2253AD",
+    "mark": "eb",
+    "tags": [
+      "二手",
+      "拍卖",
+      "海淘"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "ebay.png"
+  },
+  "etsy": {
+    "color": "#B74708",
+    "mark": "Et",
+    "tags": [
+      "手作",
+      "设计",
+      "礼物"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "etsy.png"
+  },
+  "walmart": {
+    "color": "#065EB2",
+    "mark": "W",
+    "tags": [
+      "百货",
+      "超市",
+      "家居"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "walmart.png"
+  },
+  "bestbuy": {
+    "color": "#103AAB",
+    "mark": "BB",
+    "tags": [
+      "数码",
+      "家电"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "bestbuy.png"
+  },
+  "newegg": {
+    "color": "#264973",
+    "mark": "Ne",
+    "tags": [
+      "数码",
+      "硬件",
+      "装机"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "newegg.jpg"
+  },
+  "mercari": {
+    "color": "#CB2F37",
+    "mark": "m",
+    "tags": [
+      "二手",
+      "日淘"
+    ],
+    "regions": [
+      "日本"
+    ],
+    "logoFile": "mercari.png"
+  },
+  "dangdang": {
+    "color": "#C72B25",
+    "mark": "当",
+    "tags": [
+      "图书",
+      "阅读",
+      "电商"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "dangdang.png"
+  },
+  "zhihu": {
+    "color": "#085DD2",
+    "mark": "知",
+    "tags": [
+      "问答",
+      "经验",
+      "知识"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "zhihu.png"
+  },
+  "xiaohongshu": {
+    "color": "#C71532",
+    "mark": "红",
+    "tags": [
+      "生活",
+      "美妆",
+      "攻略",
+      "购物"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "xiaohongshu.ico"
+  },
+  "weibo": {
+    "color": "#CA2819",
+    "mark": "微",
+    "tags": [
+      "社交",
+      "热点",
+      "资讯"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "weibo.png"
+  },
+  "weixin": {
+    "color": "#067946",
+    "mark": "信",
+    "tags": [
+      "公众号",
+      "文章",
+      "阅读"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "weixin.png"
+  },
+  "tieba": {
+    "color": "#265AC8",
+    "mark": "贴",
+    "tags": [
+      "论坛",
+      "兴趣"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "tieba.png"
+  },
+  "douban": {
+    "color": "#00753B",
+    "mark": "豆",
+    "tags": [
+      "书影音",
+      "影评",
+      "书评"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "douban.png"
+  },
+  "sspai": {
+    "color": "#B62D2A",
+    "mark": "派",
+    "tags": [
+      "数码",
+      "效率",
+      "评测"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "sspai.png"
+  },
+  "reddit": {
+    "color": "#C73D00",
+    "mark": "R",
+    "tags": [
+      "论坛",
+      "兴趣",
+      "问答"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "reddit.png"
+  },
+  "twitter": {
+    "color": "#19202A",
+    "mark": "X",
+    "tags": [
+      "社交",
+      "资讯",
+      "热点"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "twitter.png"
+  },
+  "threads": {
+    "color": "#282730",
+    "mark": "@",
+    "tags": [
+      "社交",
+      "动态"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "threads.png"
+  },
+  "quora": {
+    "color": "#AF251D",
+    "mark": "Q",
+    "tags": [
+      "问答",
+      "知识"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "quora.png",
+    "backplate": true
+  },
+  "medium": {
+    "color": "#242424",
+    "mark": "M",
+    "tags": [
+      "阅读",
+      "文章",
+      "写作"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "medium.png"
+  },
+  "hackernews": {
+    "color": "#BB4800",
+    "mark": "HN",
+    "tags": [
+      "开发",
+      "科技",
+      "创业"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "hackernews.png"
+  },
+  "youtube": {
+    "color": "#D11218",
+    "mark": "YT",
+    "tags": [
+      "长视频",
+      "教程",
+      "音乐"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "youtube.png"
+  },
+  "douyin": {
+    "color": "#1B1C26",
+    "mark": "抖",
+    "tags": [
+      "短视频",
+      "直播",
+      "生活"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "douyin.png"
+  },
+  "tencentvideo": {
+    "color": "#1467A8",
+    "mark": "腾",
+    "tags": [
+      "影视",
+      "剧集",
+      "电影"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "tencentvideo.jpg"
+  },
+  "iqiyi": {
+    "color": "#087936",
+    "mark": "奇",
+    "tags": [
+      "影视",
+      "剧集",
+      "综艺"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "iqiyi.png"
+  },
+  "youku": {
+    "color": "#006AA8",
+    "mark": "优",
+    "tags": [
+      "影视",
+      "综艺"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "youku.png"
+  },
+  "tiktok": {
+    "color": "#15191D",
+    "mark": "Tk",
+    "tags": [
+      "短视频",
+      "直播"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "tiktok.png"
+  },
+  "twitch": {
+    "color": "#6A31C0",
+    "mark": "Tw",
+    "tags": [
+      "直播",
+      "游戏"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "twitch.png"
+  },
+  "vimeo": {
+    "color": "#006E98",
+    "mark": "V",
+    "tags": [
+      "短片",
+      "创作"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "vimeo.png"
+  },
+  "imdb": {
+    "color": "#806102",
+    "mark": "IM",
+    "tags": [
+      "影视",
+      "评分",
+      "演员"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "imdb.jpg"
+  },
+  "tmdb": {
+    "color": "#093754",
+    "mark": "TM",
+    "tags": [
+      "影视",
+      "电影",
+      "海报"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "tmdb.png"
+  },
+  "letterboxd": {
+    "color": "#354755",
+    "mark": "Lb",
+    "tags": [
+      "电影",
+      "影评",
+      "社区"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "letterboxd.png",
+    "backplate": true
+  },
+  "github": {
+    "color": "#24292F",
+    "mark": "GH",
+    "tags": [
+      "开源",
+      "代码",
+      "仓库"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "github.png"
+  },
+  "gitee": {
+    "color": "#B51A25",
+    "mark": "码",
+    "tags": [
+      "开源",
+      "代码",
+      "仓库"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "gitee.png"
+  },
+  "gitlab": {
+    "color": "#B3360B",
+    "mark": "GL",
+    "tags": [
+      "开源",
+      "代码",
+      "仓库"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "gitlab.png"
+  },
+  "stackoverflow": {
+    "color": "#B54A00",
+    "mark": "SO",
+    "tags": [
+      "编程",
+      "问答",
+      "社区"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "stackoverflow.png"
+  },
+  "juejin": {
+    "color": "#155FCD",
+    "mark": "掘",
+    "tags": [
+      "编程",
+      "社区",
+      "教程"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "juejin.png"
+  },
+  "csdn": {
+    "color": "#BD3629",
+    "mark": "CS",
+    "tags": [
+      "编程",
+      "博客",
+      "教程"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "csdn.png"
+  },
+  "cnblogs": {
+    "color": "#295585",
+    "mark": "博",
+    "tags": [
+      "编程",
+      "博客"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "cnblogs.png"
+  },
+  "segmentfault": {
+    "color": "#00744E",
+    "mark": "思",
+    "tags": [
+      "编程",
+      "问答"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "segmentfault.png"
+  },
+  "devto": {
+    "color": "#222628",
+    "mark": "DV",
+    "tags": [
+      "编程",
+      "博客",
+      "社区"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "devto.png"
+  },
+  "mdn": {
+    "color": "#1C354B",
+    "mark": "MD",
+    "tags": [
+      "前端",
+      "文档",
+      "网页"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "mdn.png"
+  },
+  "npm": {
+    "color": "#B52A2A",
+    "mark": "np",
+    "tags": [
+      "软件包",
+      "前端",
+      "JavaScript"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "npm.png"
+  },
+  "pypi": {
+    "color": "#216392",
+    "mark": "Py",
+    "tags": [
+      "软件包",
+      "Python"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "pypi.png"
+  },
+  "crates": {
+    "color": "#854725",
+    "mark": "Rs",
+    "tags": [
+      "软件包",
+      "Rust"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "crates.png"
+  },
+  "golang": {
+    "color": "#006880",
+    "mark": "Go",
+    "tags": [
+      "软件包",
+      "Go",
+      "文档"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "golang.ico"
+  },
+  "nuget": {
+    "color": "#004F88",
+    "mark": "Nu",
+    "tags": [
+      "软件包",
+      ".NET"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "nuget.png",
+    "backplate": true
+  },
+  "packagist": {
+    "color": "#A44E15",
+    "mark": "Pk",
+    "tags": [
+      "软件包",
+      "PHP"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "packagist.png"
+  },
+  "docker": {
+    "color": "#085CAC",
+    "mark": "D",
+    "tags": [
+      "容器",
+      "镜像",
+      "运维"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "docker.png"
+  },
+  "huggingface": {
+    "color": "#8B5900",
+    "mark": "HF",
+    "tags": [
+      "AI",
+      "模型",
+      "数据集",
+      "开源"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "huggingface.png"
+  },
+  "greasyfork": {
+    "color": "#733327",
+    "mark": "GF",
+    "tags": [
+      "浏览器",
+      "脚本",
+      "工具"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "greasyfork.png",
+    "backplate": true
+  },
+  "scholar": {
+    "color": "#2D58BA",
+    "mark": "学",
+    "tags": [
+      "论文",
+      "文献",
+      "引用"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "scholar.png"
+  },
+  "arxiv": {
+    "color": "#A32020",
+    "mark": "ar",
+    "tags": [
+      "论文",
+      "预印本",
+      "计算机"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "arxiv.png",
+    "backplate": true
+  },
+  "pubmed": {
+    "color": "#245287",
+    "mark": "PM",
+    "tags": [
+      "医学",
+      "文献",
+      "健康"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "pubmed.png",
+    "backplate": true
+  },
+  "cnki": {
+    "color": "#1D5995",
+    "mark": "知网",
+    "tags": [
+      "论文",
+      "期刊",
+      "中文"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "cnki.ico"
+  },
+  "europepmc": {
+    "color": "#246570",
+    "mark": "EP",
+    "tags": [
+      "医学",
+      "文献",
+      "生命科学"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "europepmc.png"
+  },
+  "baiduxueshu": {
+    "color": "#303EBB",
+    "mark": "度",
+    "tags": [
+      "论文",
+      "文献",
+      "中文"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "baiduxueshu.png"
+  },
+  "semantic": {
+    "color": "#1B455F",
+    "mark": "S2",
+    "tags": [
+      "论文",
+      "引用",
+      "AI"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "semantic.png",
+    "backplate": true
+  },
+  "crossref": {
+    "color": "#246378",
+    "mark": "CR",
+    "tags": [
+      "文献",
+      "DOI",
+      "引用"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "crossref.png"
+  },
+  "dblp": {
+    "color": "#1D537D",
+    "mark": "db",
+    "tags": [
+      "计算机",
+      "论文",
+      "会议"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "dblp.png",
+    "backplate": true
+  },
+  "ieee": {
+    "color": "#006293",
+    "mark": "IE",
+    "tags": [
+      "论文",
+      "工程",
+      "会议"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "ieee.jpg"
+  },
+  "acm": {
+    "color": "#006792",
+    "mark": "AC",
+    "tags": [
+      "计算机",
+      "论文",
+      "期刊"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "acm.png"
+  },
+  "springer": {
+    "color": "#114A76",
+    "mark": "Sp",
+    "tags": [
+      "论文",
+      "期刊",
+      "图书"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "springer.png"
+  },
+  "sciencedirect": {
+    "color": "#B54409",
+    "mark": "SD",
+    "tags": [
+      "论文",
+      "期刊",
+      "文献"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "sciencedirect.png"
+  },
+  "nature": {
+    "color": "#333438",
+    "mark": "n",
+    "tags": [
+      "论文",
+      "期刊",
+      "科学"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "nature.png",
+    "backplate": true
+  },
+  "biorxiv": {
+    "color": "#873327",
+    "mark": "bR",
+    "tags": [
+      "预印本",
+      "生命科学"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "biorxiv.png"
+  },
+  "patents": {
+    "color": "#205FC2",
+    "mark": "专",
+    "tags": [
+      "专利",
+      "技术",
+      "文献"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "patents.ico"
+  },
+  "wikipedia": {
+    "color": "#42464A",
+    "mark": "维",
+    "tags": [
+      "百科",
+      "知识",
+      "中文"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "wikipedia.png"
+  },
+  "wikipediaen": {
+    "color": "#303438",
+    "mark": "W",
+    "tags": [
+      "百科",
+      "知识",
+      "英语"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "wikipediaen.png"
+  },
+  "baike": {
+    "color": "#235FC1",
+    "mark": "百",
+    "tags": [
+      "百科",
+      "知识",
+      "中文"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "baike.png"
+  },
+  "wiktionary": {
+    "color": "#464963",
+    "mark": "词",
+    "tags": [
+      "词典",
+      "语言"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "wiktionary.png"
+  },
+  "mooc": {
+    "color": "#167341",
+    "mark": "慕",
+    "tags": [
+      "课程",
+      "大学",
+      "公开课"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "mooc.png"
+  },
+  "coursera": {
+    "color": "#0056C7",
+    "mark": "Co",
+    "tags": [
+      "课程",
+      "大学",
+      "证书"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "coursera.png",
+    "backplate": true
+  },
+  "edx": {
+    "color": "#063B3F",
+    "mark": "ed",
+    "tags": [
+      "课程",
+      "大学",
+      "公开课"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "edx.png",
+    "backplate": true
+  },
+  "udemy": {
+    "color": "#702DB4",
+    "mark": "Ud",
+    "tags": [
+      "课程",
+      "职场",
+      "技能"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "udemy.png"
+  },
+  "khan": {
+    "color": "#067466",
+    "mark": "KA",
+    "tags": [
+      "课程",
+      "基础教育",
+      "数学"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "khan.png"
+  },
+  "doubanbook": {
+    "color": "#674731",
+    "mark": "读",
+    "tags": [
+      "图书",
+      "书评",
+      "阅读"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "doubanbook.png"
+  },
+  "goodreads": {
+    "color": "#654B32",
+    "mark": "g",
+    "tags": [
+      "图书",
+      "书评",
+      "阅读"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "goodreads.png"
+  },
+  "openlibrary": {
+    "color": "#355A7A",
+    "mark": "OL",
+    "tags": [
+      "图书",
+      "图书馆",
+      "阅读"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "openlibrary.png"
+  },
+  "gutenberg": {
+    "color": "#683D40",
+    "mark": "古",
+    "tags": [
+      "图书",
+      "电子书",
+      "公版"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "gutenberg.png"
+  },
+  "translate": {
+    "color": "#2056B0",
+    "mark": "译",
+    "tags": [
+      "多语言",
+      "机器翻译"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "translate.png"
+  },
+  "deepl": {
+    "color": "#102D49",
+    "mark": "DL",
+    "tags": [
+      "多语言",
+      "机器翻译",
+      "写作"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "deepl.png"
+  },
+  "youdao": {
+    "color": "#CB2636",
+    "mark": "道",
+    "tags": [
+      "词典",
+      "英语",
+      "例句"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "youdao.png"
+  },
+  "bingdict": {
+    "color": "#01676F",
+    "mark": "必",
+    "tags": [
+      "词典",
+      "英语",
+      "例句"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "bingdict.png"
+  },
+  "cambridge": {
+    "color": "#213E74",
+    "mark": "剑",
+    "tags": [
+      "词典",
+      "英语",
+      "发音"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "cambridge.jpg"
+  },
+  "merriam": {
+    "color": "#A22135",
+    "mark": "MW",
+    "tags": [
+      "词典",
+      "英语"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "merriam.png"
+  },
+  "jisho": {
+    "color": "#3F7536",
+    "mark": "辞",
+    "tags": [
+      "词典",
+      "日语"
+    ],
+    "regions": [
+      "日本"
+    ],
+    "logoFile": "jisho.png"
+  },
+  "zdic": {
+    "color": "#8B282A",
+    "mark": "汉",
+    "tags": [
+      "字典",
+      "中文",
+      "汉字"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "zdic.png"
+  },
+  "googleimages": {
+    "color": "#265FBC",
+    "mark": "图",
+    "tags": [
+      "搜图",
+      "素材"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "googleimages.png"
+  },
+  "baiduimages": {
+    "color": "#334FCB",
+    "mark": "图",
+    "tags": [
+      "搜图",
+      "素材"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "baiduimages.png"
+  },
+  "bingimages": {
+    "color": "#006576",
+    "mark": "图",
+    "tags": [
+      "搜图",
+      "素材"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "bingimages.png"
+  },
+  "unsplash": {
+    "color": "#222225",
+    "mark": "U",
+    "tags": [
+      "摄影",
+      "图库",
+      "素材"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "unsplash.png"
+  },
+  "pexels": {
+    "color": "#006D60",
+    "mark": "P",
+    "tags": [
+      "摄影",
+      "图库",
+      "视频"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "pexels.png"
+  },
+  "pixabay": {
+    "color": "#00714F",
+    "mark": "px",
+    "tags": [
+      "图库",
+      "插画",
+      "素材"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "pixabay.png"
+  },
+  "flickr": {
+    "color": "#B50063",
+    "mark": "Fl",
+    "tags": [
+      "摄影",
+      "社区",
+      "相册"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "flickr.png"
+  },
+  "pinterest": {
+    "color": "#BD081C",
+    "mark": "P",
+    "tags": [
+      "设计",
+      "灵感",
+      "家居",
+      "美妆"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "pinterest.png"
+  },
+  "behance": {
+    "color": "#1556CF",
+    "mark": "Bē",
+    "tags": [
+      "设计",
+      "作品集",
+      "灵感"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "behance.png"
+  },
+  "dribbble": {
+    "color": "#B52361",
+    "mark": "Dr",
+    "tags": [
+      "设计",
+      "界面",
+      "灵感"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "dribbble.png"
+  },
+  "commons": {
+    "color": "#006397",
+    "mark": "共",
+    "tags": [
+      "图库",
+      "素材",
+      "百科"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "commons.png"
+  },
+  "netease": {
+    "color": "#BC2026",
+    "mark": "云",
+    "tags": [
+      "歌曲",
+      "歌单",
+      "社区"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "netease.png"
+  },
+  "qqmusic": {
+    "color": "#007643",
+    "mark": "QQ",
+    "tags": [
+      "歌曲",
+      "歌单"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "qqmusic.png"
+  },
+  "spotify": {
+    "color": "#006B36",
+    "mark": "Sp",
+    "tags": [
+      "歌曲",
+      "歌单",
+      "播客"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "spotify.png"
+  },
+  "ytmusic": {
+    "color": "#C71622",
+    "mark": "YM",
+    "tags": [
+      "歌曲",
+      "音乐视频"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "ytmusic.png"
+  },
+  "soundcloud": {
+    "color": "#BB3D06",
+    "mark": "SC",
+    "tags": [
+      "独立音乐",
+      "创作",
+      "社区"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "soundcloud.jpg"
+  },
+  "bandcamp": {
+    "color": "#246579",
+    "mark": "bc",
+    "tags": [
+      "独立音乐",
+      "专辑"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "bandcamp.png"
+  },
+  "discogs": {
+    "color": "#363636",
+    "mark": "Di",
+    "tags": [
+      "唱片",
+      "专辑",
+      "收藏"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "discogs.png",
+    "backplate": true
+  },
+  "amap": {
+    "color": "#195BC3",
+    "mark": "高",
+    "tags": [
+      "导航",
+      "出行",
+      "地点"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "amap.png"
+  },
+  "baidumap": {
+    "color": "#1F52BD",
+    "mark": "度",
+    "tags": [
+      "导航",
+      "出行",
+      "地点"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "baidumap.png"
+  },
+  "googlemaps": {
+    "color": "#18743B",
+    "mark": "G",
+    "tags": [
+      "导航",
+      "出行",
+      "地点"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "googlemaps.png"
+  },
+  "osm": {
+    "color": "#487439",
+    "mark": "OS",
+    "tags": [
+      "开源",
+      "地点",
+      "地理"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "osm.jpg"
+  },
+  "wolfram": {
+    "color": "#B73609",
+    "mark": "Wα",
+    "tags": [
+      "数学",
+      "计算",
+      "学习"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "wolfram.png"
+  },
+  "caniuse": {
+    "color": "#68492D",
+    "mark": "CI",
+    "tags": [
+      "前端",
+      "开发",
+      "兼容性"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "caniuse.png"
+  },
+  "alternativeto": {
+    "color": "#1B5282",
+    "mark": "At",
+    "tags": [
+      "软件",
+      "替代品"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "alternativeto.png"
+  },
+  "chromewebstore": {
+    "color": "#265CB5",
+    "mark": "Cr",
+    "tags": [
+      "浏览器",
+      "扩展",
+      "软件"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "chromewebstore.png"
+  },
+  "firefoxaddons": {
+    "color": "#7333AC",
+    "mark": "Fx",
+    "tags": [
+      "浏览器",
+      "扩展",
+      "软件"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "firefoxaddons.png"
+  },
+  "googleplay": {
+    "color": "#157248",
+    "mark": "GP",
+    "tags": [
+      "安卓",
+      "应用",
+      "游戏"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "googleplay.png"
+  },
+  "vscode": {
+    "color": "#0665A6",
+    "mark": "VS",
+    "tags": [
+      "编辑器",
+      "扩展",
+      "开发"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "vscode.ico"
+  },
+  "steam": {
+    "color": "#1B3751",
+    "mark": "St",
+    "tags": [
+      "游戏",
+      "商店",
+      "评测"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "steam.png",
+    "backplate": true
+  },
+  "perplexity": {
+    "color": "#0C6268",
+    "mark": "Pe",
+    "tags": [
+      "问答",
+      "引用",
+      "研究"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "perplexity.png"
+  },
+  "braveai": {
+    "color": "#BD3917",
+    "mark": "AI",
+    "tags": [
+      "问答",
+      "隐私"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "braveai.png"
+  },
+  "baiduai": {
+    "color": "#3F4CBE",
+    "mark": "AI",
+    "tags": [
+      "问答",
+      "中文"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "baiduai.ico"
+  },
+  "felo": {
+    "color": "#6340BA",
+    "mark": "Fe",
+    "tags": [
+      "问答",
+      "多语言",
+      "研究"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "felo.jpg"
+  },
+  "cqvip": {
+    "mark": "维",
+    "color": "#135AA1",
+    "tags": [
+      "中文文献",
+      "学术期刊",
+      "科技论文"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "cqvip.ico"
+  },
+  "xmol": {
+    "mark": "Xm",
+    "color": "#235986",
+    "tags": [
+      "科研动态",
+      "论文检索",
+      "化学",
+      "材料科学"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "xmol.png"
+  },
+  "mathworld": {
+    "mark": "Mw",
+    "color": "#A33120",
+    "tags": [
+      "数学",
+      "数学百科",
+      "公式"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "mathworld.png"
+  },
+  "mathse": {
+    "mark": "M",
+    "color": "#8C2020",
+    "tags": [
+      "数学",
+      "解题思路",
+      "数学问答"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "mathse.png",
+    "backplate": true
+  },
+  "geogebra": {
+    "mark": "Gg",
+    "color": "#55469A",
+    "tags": [
+      "数学",
+      "动态几何",
+      "教学资源"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "geogebra.png",
+    "backplate": true
+  },
+  "dlmf": {
+    "mark": "Dl",
+    "color": "#184B82",
+    "tags": [
+      "数学",
+      "特殊函数",
+      "公式"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "dlmf.png"
+  },
+  "zbmath": {
+    "mark": "Zb",
+    "color": "#12568A",
+    "tags": [
+      "数学",
+      "数学文献",
+      "论文评论"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "zbmath.ico",
+    "backplate": true
+  },
+  "mathoverflow": {
+    "mark": "Mo",
+    "color": "#263E58",
+    "tags": [
+      "数学",
+      "数学研究",
+      "研究问答"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "mathoverflow.png"
+  },
+  "physicsse": {
+    "mark": "Ph",
+    "color": "#234F7E",
+    "tags": [
+      "物理",
+      "物理问答",
+      "学习解疑"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "physicsse.png"
+  },
+  "inspirehep": {
+    "mark": "In",
+    "color": "#276198",
+    "tags": [
+      "物理",
+      "高能物理",
+      "论文检索"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "inspirehep.ico"
+  },
+  "nasaads": {
+    "mark": "Ad",
+    "color": "#1A4175",
+    "tags": [
+      "天文学",
+      "天体物理",
+      "论文检索"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "nasaads.png",
+    "backplate": true
+  },
+  "nasa": {
+    "mark": "Na",
+    "color": "#164398",
+    "tags": [
+      "天文学",
+      "航天",
+      "太空探索"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "nasa.png",
+    "backplate": true
+  },
+  "acspubs": {
+    "mark": "Ac",
+    "color": "#1E5684",
+    "tags": [
+      "化学",
+      "化工",
+      "学术期刊"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "acspubs.png",
+    "backplate": true
+  },
+  "rscpubs": {
+    "mark": "Rs",
+    "color": "#3455A1",
+    "tags": [
+      "化学",
+      "材料科学",
+      "学术期刊"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "rscpubs.png"
+  },
+  "nistwebbook": {
+    "mark": "Ni",
+    "color": "#163D70",
+    "tags": [
+      "化学",
+      "物性数据",
+      "热力学"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "nistwebbook.png"
+  },
+  "pubchem": {
+    "mark": "Pc",
+    "color": "#2460A0",
+    "tags": [
+      "化学",
+      "化合物",
+      "物质信息"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "pubchem.png"
+  },
+  "usgs": {
+    "mark": "U",
+    "color": "#185A43",
+    "tags": [
+      "地球科学",
+      "地质",
+      "地震",
+      "水文"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "usgs.png"
+  },
+  "iplant": {
+    "mark": "植",
+    "color": "#236943",
+    "tags": [
+      "植物学",
+      "物种资料",
+      "植物志"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "iplant.png"
+  },
+  "kewpowo": {
+    "mark": "Kw",
+    "color": "#18563B",
+    "tags": [
+      "植物学",
+      "物种资料",
+      "分类学"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "kewpowo.png"
+  },
+  "inaturalist": {
+    "mark": "iN",
+    "color": "#4B7122",
+    "tags": [
+      "自然观察",
+      "物种资料",
+      "动植物"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "inaturalist.png"
+  },
+  "gbif": {
+    "mark": "Gb",
+    "color": "#426836",
+    "tags": [
+      "生物多样性",
+      "物种资料",
+      "生物地理"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "gbif.png"
+  },
+  "ncbigene": {
+    "mark": "Ge",
+    "color": "#215587",
+    "tags": [
+      "生命科学",
+      "基因信息",
+      "遗传学"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "ncbigene.png",
+    "backplate": true
+  },
+  "ncbiprotein": {
+    "mark": "Pr",
+    "color": "#215587",
+    "tags": [
+      "生命科学",
+      "蛋白质",
+      "生物化学"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "ncbiprotein.png",
+    "backplate": true
+  },
+  "uniprot": {
+    "mark": "Up",
+    "color": "#195B79",
+    "tags": [
+      "生命科学",
+      "蛋白质",
+      "功能注释"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "uniprot.png",
+    "backplate": true
+  },
+  "clinicaltrials": {
+    "mark": "Ct",
+    "color": "#184B78",
+    "tags": [
+      "循证医学",
+      "临床试验",
+      "研究登记"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "clinicaltrials.png"
+  },
+  "euctr": {
+    "mark": "Eu",
+    "color": "#234E8F",
+    "tags": [
+      "循证医学",
+      "临床试验",
+      "研究登记"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "euctr.png",
+    "backplate": true
+  },
+  "pangaea": {
+    "mark": "Pg",
+    "color": "#135D89",
+    "tags": [
+      "地球科学",
+      "科研数据",
+      "环境科学",
+      "海洋"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "pangaea.png"
+  },
+  "earthdata": {
+    "mark": "Ed",
+    "color": "#215D88",
+    "tags": [
+      "地球科学",
+      "遥感",
+      "卫星数据",
+      "气候"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "earthdata.png",
+    "backplate": true
+  },
+  "pmc": {
+    "mark": "Pm",
+    "color": "#22578B",
+    "tags": [
+      "医学文献",
+      "期刊全文",
+      "开放获取",
+      "循证医学"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "pmc.png"
+  },
+  "nice": {
+    "mark": "Ni",
+    "color": "#315870",
+    "tags": [
+      "循证医学",
+      "临床指南",
+      "公共卫生"
+    ],
+    "regions": [
+      "英国"
+    ],
+    "logoFile": "nice.png"
+  },
+  "ntrs": {
+    "mark": "Nt",
+    "color": "#154878",
+    "tags": [
+      "航空航天",
+      "工程",
+      "技术报告"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "ntrs.png",
+    "backplate": true
+  },
+  "aiaa": {
+    "mark": "Aa",
+    "color": "#1D5277",
+    "tags": [
+      "航空航天",
+      "学术期刊",
+      "会议论文"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "aiaa.png",
+    "backplate": true
+  },
+  "apa": {
+    "mark": "Ap",
+    "color": "#245C81",
+    "tags": [
+      "心理学",
+      "行为科学",
+      "心理健康"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "apa.png"
+  },
+  "psychologyse": {
+    "mark": "Ps",
+    "color": "#49507D",
+    "tags": [
+      "心理学",
+      "认知科学",
+      "神经科学"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "psychologyse.png"
+  },
+  "stanfordsep": {
+    "mark": "Se",
+    "color": "#863232",
+    "tags": [
+      "哲学",
+      "百科概念",
+      "参考文献"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "stanfordsep.png"
+  },
+  "philosophyse": {
+    "mark": "Ph",
+    "color": "#325771",
+    "tags": [
+      "哲学",
+      "哲学问答",
+      "逻辑学"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "philosophyse.png"
+  },
+  "linguisticsse": {
+    "mark": "Li",
+    "color": "#813B51",
+    "tags": [
+      "语言学",
+      "语法",
+      "语音学"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "linguisticsse.png"
+  },
+  "tatoeba": {
+    "mark": "Ta",
+    "color": "#155F7C",
+    "tags": [
+      "语言学",
+      "双语例句",
+      "平行语料"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "tatoeba.png"
+  },
+  "oercommons": {
+    "mark": "Oe",
+    "color": "#9F3C24",
+    "tags": [
+      "教学资源",
+      "开放教育",
+      "教案"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "oercommons.png"
+  },
+  "tesresources": {
+    "mark": "Ts",
+    "color": "#195485",
+    "tags": [
+      "教学资源",
+      "备课",
+      "教案"
+    ],
+    "regions": [
+      "英国"
+    ],
+    "logoFile": "tesresources.png"
+  },
+  "philpapers": {
+    "mark": "Pp",
+    "color": "#31556F",
+    "tags": [
+      "哲学",
+      "文献索引",
+      "学术论文"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "philpapers.png"
+  },
+  "artstation": {
+    "mark": "AS",
+    "color": "#047FB6",
+    "tags": [
+      "概念美术",
+      "游戏美术",
+      "原画",
+      "角色设计"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "artstation.png"
+  },
+  "pixiv": {
+    "mark": "P",
+    "color": "#007AB8",
+    "tags": [
+      "插画",
+      "漫画",
+      "动漫",
+      "角色设计"
+    ],
+    "regions": [
+      "日本"
+    ],
+    "logoFile": "pixiv.png"
+  },
+  "deviantart": {
+    "mark": "DA",
+    "color": "#167859",
+    "tags": [
+      "插画",
+      "概念美术",
+      "角色设计"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "deviantart.png"
+  },
+  "sketchfab": {
+    "mark": "SF",
+    "color": "#107FBA",
+    "tags": [
+      "三维模型",
+      "游戏美术",
+      "资产"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "sketchfab.png"
+  },
+  "fab": {
+    "mark": "F",
+    "color": "#26272C",
+    "tags": [
+      "三维模型",
+      "游戏美术",
+      "材质",
+      "资产"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "fab.png",
+    "backplate": true
+  },
+  "unityassets": {
+    "mark": "U",
+    "color": "#323235",
+    "tags": [
+      "游戏美术",
+      "三维模型",
+      "资产",
+      "插件"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "unityassets.png"
+  },
+  "opengameart": {
+    "mark": "OG",
+    "color": "#295587",
+    "tags": [
+      "游戏美术",
+      "精灵图",
+      "像素画",
+      "素材"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "opengameart.png"
+  },
+  "blenderdocs": {
+    "mark": "Bl",
+    "color": "#C85F0E",
+    "tags": [
+      "动画制作",
+      "三维建模",
+      "官方文档"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "blenderdocs.png"
+  },
+  "blenderse": {
+    "mark": "B",
+    "color": "#3074A0",
+    "tags": [
+      "动画制作",
+      "三维建模",
+      "技术问答"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "blenderse.png"
+  },
+  "blenderartists": {
+    "mark": "BA",
+    "color": "#C55D15",
+    "tags": [
+      "动画制作",
+      "三维建模",
+      "技术讨论"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "blenderartists.png"
+  },
+  "kritadocs": {
+    "mark": "K",
+    "color": "#5454AC",
+    "tags": [
+      "动画制作",
+      "原画",
+      "绘画",
+      "官方文档"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "kritadocs.png"
+  },
+  "clipstudiotips": {
+    "mark": "CS",
+    "color": "#303841",
+    "tags": [
+      "动画制作",
+      "漫画",
+      "插画",
+      "教程"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "clipstudiotips.ico"
+  },
+  "lottiefiles": {
+    "mark": "L",
+    "color": "#008777",
+    "tags": [
+      "动画制作",
+      "动效",
+      "矢量动画",
+      "素材"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "lottiefiles.png"
+  },
+  "sakugabooru": {
+    "mark": "作",
+    "color": "#414D67",
+    "tags": [
+      "动画资料",
+      "作画参考",
+      "动画片段"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "sakugabooru.png"
+  },
+  "cartoonbrew": {
+    "mark": "CB",
+    "color": "#AA2632",
+    "tags": [
+      "动画资料",
+      "动画制作",
+      "行业新闻",
+      "访谈"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "cartoonbrew.png"
+  },
+  "nofilmschool": {
+    "mark": "NF",
+    "color": "#C32D35",
+    "tags": [
+      "影视创作",
+      "摄影",
+      "剪辑",
+      "教程"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "nofilmschool.png"
+  },
+  "pexelsvideos": {
+    "mark": "P",
+    "color": "#047967",
+    "tags": [
+      "影视创作",
+      "视频素材",
+      "空镜"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "pexelsvideos.png"
+  },
+  "pixabayvideos": {
+    "mark": "PX",
+    "color": "#177D50",
+    "tags": [
+      "影视创作",
+      "视频素材",
+      "空镜"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "pixabayvideos.png"
+  },
+  "adobefonts": {
+    "mark": "AF",
+    "color": "#C2261B",
+    "tags": [
+      "字体",
+      "排印",
+      "字库"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "adobefonts.png"
+  },
+  "dafont": {
+    "mark": "Da",
+    "color": "#C62828",
+    "tags": [
+      "字体",
+      "排印",
+      "字库"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "dafont.png"
+  },
+  "fontsinuse": {
+    "mark": "FU",
+    "color": "#333333",
+    "tags": [
+      "字体",
+      "排印",
+      "案例"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "fontsinuse.png"
+  },
+  "studiobinder": {
+    "mark": "SB",
+    "color": "#30468D",
+    "tags": [
+      "影视创作",
+      "分镜",
+      "摄影",
+      "教程"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "studiobinder.png"
+  },
+  "videomaker": {
+    "mark": "VM",
+    "color": "#C22F2C",
+    "tags": [
+      "影视创作",
+      "摄影",
+      "剪辑",
+      "教程"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "videomaker.png"
+  },
+  "animationforadults": {
+    "mark": "AF",
+    "color": "#C0394B",
+    "tags": [
+      "动画资料",
+      "动画评论",
+      "访谈"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "animationforadults.png"
+  },
+  "cartoonresearch": {
+    "mark": "CR",
+    "color": "#AC6219",
+    "tags": [
+      "动画资料",
+      "经典动画",
+      "影史"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "cartoonresearch.jpg"
+  },
+  "cgchannel": {
+    "mark": "CG",
+    "color": "#12638C",
+    "tags": [
+      "动画制作",
+      "游戏美术",
+      "视觉特效",
+      "三维建模"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "cgchannel.png"
+  },
+  "blendernation": {
+    "mark": "BN",
+    "color": "#C85811",
+    "tags": [
+      "动画制作",
+      "三维建模",
+      "教程"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "blendernation.png",
+    "backplate": true
+  },
+  "film35mmc": {
+    "mark": "35",
+    "color": "#383E42",
+    "tags": [
+      "胶片摄影",
+      "相机",
+      "镜头",
+      "评测"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "film35mmc.png",
+    "backplate": true
+  },
+  "casualphotophile": {
+    "mark": "CP",
+    "color": "#224953",
+    "tags": [
+      "胶片摄影",
+      "相机",
+      "镜头",
+      "评测"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "casualphotophile.png"
+  },
+  "emulsive": {
+    "mark": "EM",
+    "color": "#353136",
+    "tags": [
+      "胶片摄影",
+      "相机",
+      "胶卷",
+      "评测"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "emulsive.png"
+  },
+  "camerawiki": {
+    "mark": "CW",
+    "color": "#854D26",
+    "tags": [
+      "胶片摄影",
+      "相机",
+      "镜头",
+      "百科"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "camerawiki.png",
+    "backplate": true
+  },
+  "sarahmaker": {
+    "mark": "SM",
+    "color": "#9F4F5D",
+    "tags": [
+      "手工",
+      "钩编",
+      "针织",
+      "编织图样"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "sarahmaker.png"
+  },
+  "mamainastitch": {
+    "mark": "MS",
+    "color": "#8C554F",
+    "tags": [
+      "手工",
+      "针织",
+      "钩编",
+      "编织图样"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "mamainastitch.jpg"
+  },
+  "craftpassion": {
+    "mark": "CP",
+    "color": "#A74754",
+    "tags": [
+      "手工",
+      "缝纫",
+      "钩编",
+      "编织图样"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "craftpassion.png"
+  },
+  "seamwork": {
+    "mark": "Se",
+    "color": "#805346",
+    "tags": [
+      "手工",
+      "缝纫",
+      "服装纸样",
+      "裁剪"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "seamwork.png"
+  },
+  "closetcore": {
+    "mark": "CC",
+    "color": "#27635F",
+    "tags": [
+      "手工",
+      "缝纫",
+      "服装纸样",
+      "裁剪"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "closetcore.png"
+  },
+  "synthtopia": {
+    "mark": "ST",
+    "color": "#285C91",
+    "tags": [
+      "合成器",
+      "音频设备",
+      "乐器",
+      "评测"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "synthtopia.png",
+    "backplate": true
+  },
+  "gearnews": {
+    "mark": "GN",
+    "color": "#353943",
+    "tags": [
+      "合成器",
+      "音频设备",
+      "吉他",
+      "评测"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "gearnews.png"
+  },
+  "synthanatomy": {
+    "mark": "SA",
+    "color": "#9C311D",
+    "tags": [
+      "合成器",
+      "音频设备",
+      "乐器",
+      "评测"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "synthanatomy.png"
+  },
+  "modulargrid": {
+    "mark": "MG",
+    "color": "#4C5365",
+    "tags": [
+      "合成器",
+      "音频设备",
+      "模块",
+      "器材参数"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "modulargrid.png",
+    "backplate": true
+  },
+  "meeplemountain": {
+    "mark": "MM",
+    "color": "#576835",
+    "tags": [
+      "桌游",
+      "评测",
+      "玩法"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "meeplemountain.png"
+  },
+  "susd": {
+    "mark": "SU",
+    "color": "#B74234",
+    "tags": [
+      "桌游",
+      "评测",
+      "玩法"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "susd.png"
+  },
+  "boardgameprices": {
+    "mark": "BP",
+    "color": "#2B5C81",
+    "tags": [
+      "桌游",
+      "比价",
+      "价格查询"
+    ],
+    "regions": [
+      "英国"
+    ],
+    "logoFile": "boardgameprices.png"
+  },
+  "tapas": {
+    "mark": "Ta",
+    "color": "#995400",
+    "tags": [
+      "漫画",
+      "条漫",
+      "连载",
+      "网络小说"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "tapas.png"
+  },
+  "globalcomix": {
+    "mark": "GC",
+    "color": "#A63532",
+    "tags": [
+      "漫画",
+      "独立出版",
+      "连载"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "globalcomix.png"
+  },
+  "chessgames": {
+    "mark": "CG",
+    "color": "#506532",
+    "tags": [
+      "国际象棋",
+      "棋谱",
+      "对局"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "chessgames.png"
+  },
+  "chessdom": {
+    "mark": "CD",
+    "color": "#275A85",
+    "tags": [
+      "国际象棋",
+      "赛事",
+      "战报"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "chessdom.png"
+  },
+  "opentoonzdocs": {
+    "mark": "OT",
+    "color": "#84572D",
+    "tags": [
+      "动画制作",
+      "二维动画",
+      "官方文档"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "opentoonzdocs.png"
+  },
+  "kdenlivedocs": {
+    "mark": "KD",
+    "color": "#285595",
+    "tags": [
+      "影视创作",
+      "剪辑",
+      "关键帧",
+      "官方文档"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "kdenlivedocs.png"
+  },
+  "godotdocs": {
+    "mark": "Go",
+    "color": "#3976A3",
+    "tags": [
+      "动画制作",
+      "游戏美术",
+      "游戏引擎",
+      "官方文档"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "godotdocs.png"
+  },
+  "fstoppers": {
+    "mark": "Fs",
+    "color": "#235D8D",
+    "tags": [
+      "摄影",
+      "相机",
+      "镜头",
+      "教程"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "fstoppers.png",
+    "backplate": true
+  },
+  "knitpicks": {
+    "mark": "KP",
+    "color": "#A02F4F",
+    "tags": [
+      "手工",
+      "针织",
+      "纱线",
+      "编织图样"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "knitpicks.png"
+  },
+  "thomann": {
+    "mark": "Th",
+    "color": "#196485",
+    "tags": [
+      "合成器",
+      "音频设备",
+      "乐器",
+      "器材参数"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "thomann.png"
+  },
+  "dicetower": {
+    "mark": "DT",
+    "color": "#2C6992",
+    "tags": [
+      "桌游",
+      "评测",
+      "玩法"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "dicetower.png",
+    "backplate": true
+  },
+  "fideratings": {
+    "mark": "FI",
+    "color": "#18508A",
+    "tags": [
+      "国际象棋",
+      "棋手档案",
+      "排名"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "fideratings.png"
+  },
+  "cplusplus": {
+    "mark": "C+",
+    "color": "#164A78",
+    "tags": [
+      "标准库",
+      "语言参考",
+      "编程"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "cplusplus.png"
+  },
+  "fluentcpp": {
+    "mark": "F+",
+    "color": "#155B75",
+    "tags": [
+      "现代编程",
+      "代码质量",
+      "标准库"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "fluentcpp.png"
+  },
+  "learncpp": {
+    "mark": "LC",
+    "color": "#295C91",
+    "tags": [
+      "编程学习",
+      "语法",
+      "面向对象"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "learncpp.jpg"
+  },
+  "vcpkg": {
+    "mark": "vc",
+    "color": "#0E5996",
+    "tags": [
+      "软件包",
+      "编译",
+      "依赖管理"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "vcpkg.png"
+  },
+  "qtdocs": {
+    "mark": "Qt",
+    "color": "#007947",
+    "tags": [
+      "桌面开发",
+      "跨平台",
+      "开发文档"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "qtdocs.png"
+  },
+  "cmake": {
+    "mark": "CM",
+    "color": "#155A9E",
+    "tags": [
+      "构建工具",
+      "编译",
+      "文档"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "cmake.png"
+  },
+  "runoob": {
+    "mark": "菜",
+    "color": "#407330",
+    "tags": [
+      "编程学习",
+      "语法",
+      "教程"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "runoob.png"
+  },
+  "codewars": {
+    "mark": "CW",
+    "color": "#A83029",
+    "tags": [
+      "编程学习",
+      "题库",
+      "算法"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "codewars.jpg"
+  },
+  "leetcodecn": {
+    "mark": "力",
+    "color": "#8C5700",
+    "tags": [
+      "算法",
+      "题库",
+      "面试"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "leetcodecn.png",
+    "backplate": true
+  },
+  "leetcode": {
+    "mark": "LC",
+    "color": "#744816",
+    "tags": [
+      "算法",
+      "题库",
+      "面试"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "leetcode.png",
+    "backplate": true
+  },
+  "luogu": {
+    "mark": "洛",
+    "color": "#00688A",
+    "tags": [
+      "算法",
+      "题库",
+      "信息学竞赛"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "luogu.png"
+  },
+  "nowcoder": {
+    "mark": "牛",
+    "color": "#007060",
+    "tags": [
+      "面试",
+      "笔试",
+      "编程"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "nowcoder.png"
+  },
+  "espidf": {
+    "mark": "乐",
+    "color": "#BB2426",
+    "tags": [
+      "嵌入式",
+      "单片机",
+      "开发文档"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "espidf.png"
+  },
+  "zephyr": {
+    "mark": "Ze",
+    "color": "#464088",
+    "tags": [
+      "嵌入式",
+      "实时系统",
+      "开发文档"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "zephyr.png"
+  },
+  "wpilib": {
+    "mark": "WP",
+    "color": "#124E91",
+    "tags": [
+      "机器人",
+      "竞赛",
+      "开发文档"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "wpilib.png"
+  },
+  "rosdocs": {
+    "mark": "R2",
+    "color": "#243659",
+    "tags": [
+      "机器人",
+      "中间件",
+      "开发文档"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "rosdocs.png"
+  },
+  "roboticsse": {
+    "mark": "Ro",
+    "color": "#36516D",
+    "tags": [
+      "机器人",
+      "控制",
+      "问答"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "roboticsse.png"
+  },
+  "engineeringse": {
+    "mark": "En",
+    "color": "#294C70",
+    "tags": [
+      "机械工程",
+      "工程技术",
+      "问答"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "engineeringse.ico"
+  },
+  "electronicsse": {
+    "mark": "EE",
+    "color": "#324F70",
+    "tags": [
+      "电路设计",
+      "电子",
+      "问答"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "electronicsse.png"
+  },
+  "arduinoforum": {
+    "mark": "Ar",
+    "color": "#006868",
+    "tags": [
+      "嵌入式",
+      "开源硬件",
+      "问答"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "arduinoforum.png"
+  },
+  "kicadforum": {
+    "mark": "Ki",
+    "color": "#264680",
+    "tags": [
+      "电路设计",
+      "封装",
+      "布线"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "kicadforum.png"
+  },
+  "askubuntu": {
+    "mark": "Ub",
+    "color": "#AC3511",
+    "tags": [
+      "系统管理",
+      "发行版",
+      "问答"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "askubuntu.png"
+  },
+  "unixstack": {
+    "mark": "U",
+    "color": "#374A60",
+    "tags": [
+      "系统管理",
+      "命令行",
+      "问答"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "unixstack.png",
+    "backplate": true
+  },
+  "serverfault": {
+    "mark": "SF",
+    "color": "#A43E34",
+    "tags": [
+      "系统管理",
+      "运维",
+      "问答"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "serverfault.png",
+    "backplate": true
+  },
+  "ubuntupkg": {
+    "mark": "包",
+    "color": "#AC3815",
+    "tags": [
+      "系统管理",
+      "软件包",
+      "发行版"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "ubuntupkg.png"
+  },
+  "alldatasheet": {
+    "mark": "DS",
+    "color": "#1D4F84",
+    "tags": [
+      "数据手册",
+      "元器件",
+      "引脚"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "alldatasheet.jpg"
+  },
+  "gisstack": {
+    "mark": "GI",
+    "color": "#24689A",
+    "tags": [
+      "地理信息",
+      "空间分析",
+      "问答"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "gisstack.png"
+  },
+  "epsg": {
+    "mark": "EP",
+    "color": "#065E98",
+    "tags": [
+      "地理信息",
+      "坐标系",
+      "投影"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "epsg.png",
+    "backplate": true
+  },
+  "qgisdocs": {
+    "mark": "Q",
+    "color": "#496D1D",
+    "tags": [
+      "地理信息",
+      "空间分析",
+      "用户手册"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "qgisdocs.png"
+  },
+  "arcgis": {
+    "mark": "AG",
+    "color": "#09649D",
+    "tags": [
+      "地理信息",
+      "地图",
+      "图层"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "arcgis.png",
+    "backplate": true
+  },
+  "szlcsc": {
+    "mark": "立",
+    "color": "#1154B2",
+    "tags": [
+      "元器件",
+      "电子",
+      "采购"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "szlcsc.png"
+  },
+  "digikey": {
+    "mark": "DK",
+    "color": "#B92122",
+    "tags": [
+      "元器件",
+      "电子",
+      "选型"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "digikey.png"
+  },
+  "mouser": {
+    "mark": "M",
+    "color": "#084B81",
+    "tags": [
+      "元器件",
+      "电子",
+      "选型"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "mouser.png"
+  },
+  "lcsc": {
+    "mark": "LC",
+    "color": "#155CAE",
+    "tags": [
+      "元器件",
+      "电子",
+      "采购"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "lcsc.png"
+  },
+  "grabcad": {
+    "mark": "GC",
+    "color": "#A7282E",
+    "tags": [
+      "机械设计",
+      "工业零件",
+      "模型库"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "grabcad.png"
+  },
+  "traceparts": {
+    "mark": "TP",
+    "color": "#125587",
+    "tags": [
+      "机械设计",
+      "标准件",
+      "模型库"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "traceparts.jpg"
+  },
+  "freecadforum": {
+    "mark": "FC",
+    "color": "#114FA5",
+    "tags": [
+      "机械设计",
+      "参数化建模",
+      "问答"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "freecadforum.png"
+  },
+  "printables": {
+    "mark": "Pr",
+    "color": "#B43A04",
+    "tags": [
+      "三维打印",
+      "模型库",
+      "创客"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "printables.png"
+  },
+  "makerworld": {
+    "mark": "MW",
+    "color": "#04733D",
+    "tags": [
+      "三维打印",
+      "模型库",
+      "创客"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "makerworld.png"
+  },
+  "thingiverse": {
+    "mark": "Th",
+    "color": "#1F57BE",
+    "tags": [
+      "三维打印",
+      "模型库",
+      "创客"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "thingiverse.png"
+  },
+  "archdaily": {
+    "mark": "AD",
+    "color": "#105D8D",
+    "tags": [
+      "建筑设计",
+      "建筑案例",
+      "景观设计"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "archdaily.png"
+  },
+  "archdigest": {
+    "mark": "AD",
+    "color": "#252525",
+    "tags": [
+      "建筑设计",
+      "室内设计",
+      "家居"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "archdigest.png"
+  },
+  "dezeen": {
+    "mark": "Dz",
+    "color": "#242428",
+    "tags": [
+      "建筑设计",
+      "室内设计",
+      "设计资讯"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "dezeen.png"
+  },
+  "designboom": {
+    "mark": "db",
+    "color": "#303036",
+    "tags": [
+      "建筑设计",
+      "产品设计",
+      "设计资讯"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "designboom.png"
+  },
+  "yankodesign": {
+    "mark": "YD",
+    "color": "#191C23",
+    "tags": [
+      "工业设计",
+      "产品设计",
+      "设计资讯"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "yankodesign.png",
+    "backplate": true
+  },
+  "ikeacn": {
+    "mark": "宜",
+    "color": "#0058A3",
+    "tags": [
+      "家居",
+      "家具",
+      "购物"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "ikeacn.png"
+  },
+  "ikeaus": {
+    "mark": "IK",
+    "color": "#0058A3",
+    "tags": [
+      "家居",
+      "家具",
+      "购物"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "ikeaus.png"
+  },
+  "sephora": {
+    "mark": "S",
+    "color": "#202124",
+    "tags": [
+      "美妆",
+      "护肤",
+      "香水"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "sephora.png",
+    "backplate": true
+  },
+  "ultabeauty": {
+    "mark": "U",
+    "color": "#B64F16",
+    "tags": [
+      "美妆",
+      "护肤",
+      "美发"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "ultabeauty.png"
+  },
+  "petmd": {
+    "mark": "P",
+    "color": "#00778D",
+    "tags": [
+      "宠物",
+      "养护",
+      "科普"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "petmd.png"
+  },
+  "runnersworld": {
+    "mark": "RW",
+    "color": "#17447F",
+    "tags": [
+      "跑步",
+      "训练",
+      "装备"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "runnersworld.png"
+  },
+  "ifixit": {
+    "mark": "iF",
+    "color": "#1375AD",
+    "tags": [
+      "维修",
+      "数码",
+      "教程",
+      "工具"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "ifixit.png"
+  },
+  "instructables": {
+    "mark": "In",
+    "color": "#995212",
+    "tags": [
+      "手作",
+      "教程",
+      "家居"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "instructables.png"
+  },
+  "rtings": {
+    "mark": "RT",
+    "color": "#B72829",
+    "tags": [
+      "评测",
+      "数码",
+      "家电"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "rtings.png"
+  },
+  "tpt": {
+    "mark": "Tp",
+    "color": "#126B68",
+    "tags": [
+      "基础教育",
+      "教学资源",
+      "练习题"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "tpt.png",
+    "backplate": true
+  },
+  "zillow": {
+    "mark": "Z",
+    "color": "#006AFF",
+    "tags": [
+      "房产",
+      "住房",
+      "地点"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "zillow.png"
+  },
+  "dongchedi": {
+    "mark": "懂",
+    "color": "#9A5F00",
+    "tags": [
+      "汽车",
+      "评测",
+      "报价"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "dongchedi.png"
+  },
+  "hamstack": {
+    "mark": "HR",
+    "color": "#355474",
+    "tags": [
+      "业余无线电",
+      "天线",
+      "问答"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "hamstack.png"
+  },
+  "keebtalk": {
+    "mark": "KT",
+    "color": "#355DAC",
+    "tags": [
+      "机械键盘",
+      "客制化",
+      "经验交流"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "keebtalk.png",
+    "backplate": true
+  },
+  "mechanics": {
+    "mark": "修",
+    "color": "#414F60",
+    "tags": [
+      "汽修",
+      "摩托车",
+      "问答"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "mechanics.png"
+  },
+  "bicycles": {
+    "mark": "骑",
+    "color": "#30597A",
+    "tags": [
+      "骑行",
+      "自行车",
+      "问答"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "bicycles.png"
+  },
+  "webbikeworld": {
+    "mark": "WB",
+    "color": "#164986",
+    "tags": [
+      "摩托车",
+      "骑士装备",
+      "评测"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "webbikeworld.png"
+  },
+  "ultimatemoto": {
+    "mark": "UM",
+    "color": "#AC1A28",
+    "tags": [
+      "摩托车",
+      "车型",
+      "评测"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "ultimatemoto.png"
+  },
+  "caferacers": {
+    "mark": "CR",
+    "color": "#323434",
+    "tags": [
+      "摩托车",
+      "改装",
+      "复古机车"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "caferacers.jpg"
+  },
+  "rtlsdr": {
+    "mark": "SD",
+    "color": "#264E80",
+    "tags": [
+      "软件无线电",
+      "接收机",
+      "硬件评测"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "rtlsdr.png"
+  },
+  "swling": {
+    "mark": "SW",
+    "color": "#365B41",
+    "tags": [
+      "短波收听",
+      "收音机",
+      "器材评测"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "swling.png",
+    "backplate": true
+  },
+  "hackaday": {
+    "mark": "Ha",
+    "color": "#292B30",
+    "tags": [
+      "开源硬件",
+      "电子制作",
+      "创客"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "hackaday.png"
+  },
+  "dxengineering": {
+    "mark": "DX",
+    "color": "#103863",
+    "tags": [
+      "业余无线电",
+      "天线",
+      "电台设备"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "dxengineering.png"
+  },
+  "kbdfans": {
+    "mark": "KB",
+    "color": "#222933",
+    "tags": [
+      "机械键盘",
+      "键帽",
+      "键盘套件"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "kbdfans.png",
+    "backplate": true
+  },
+  "novelkeys": {
+    "mark": "NK",
+    "color": "#2A3856",
+    "tags": [
+      "机械键盘",
+      "轴体",
+      "键帽"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "novelkeys.png"
+  },
+  "keychron": {
+    "mark": "K",
+    "color": "#26282B",
+    "tags": [
+      "机械键盘",
+      "轴体",
+      "客制化"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "keychron.png",
+    "backplate": true
+  },
+  "adafruit": {
+    "mark": "Ad",
+    "color": "#1D2428",
+    "tags": [
+      "开源硬件",
+      "开发板",
+      "电子套件"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "adafruit.png"
+  },
+  "sparkfun": {
+    "mark": "SF",
+    "color": "#B71D21",
+    "tags": [
+      "开源硬件",
+      "开发板",
+      "传感器"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "sparkfun.jpg"
+  },
+  "seeedstudio": {
+    "mark": "Se",
+    "color": "#427120",
+    "tags": [
+      "开源硬件",
+      "传感器",
+      "物联网"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "seeedstudio.png"
+  },
+  "fcpeuro": {
+    "mark": "FC",
+    "color": "#17457E",
+    "tags": [
+      "汽车配件",
+      "欧洲车",
+      "维修"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "fcpeuro.png"
+  },
+  "rockauto": {
+    "mark": "RA",
+    "color": "#154784",
+    "tags": [
+      "汽车配件",
+      "零件号",
+      "维修"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "rockauto.png"
+  },
+  "summitracing": {
+    "mark": "SR",
+    "color": "#0C4582",
+    "tags": [
+      "汽车配件",
+      "改装",
+      "性能件"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "summitracing.png"
+  },
+  "adafruitlearn": {
+    "mark": "学",
+    "color": "#282A2F",
+    "tags": [
+      "开源硬件",
+      "教程",
+      "电子制作"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "adafruitlearn.png"
+  },
+  "sigidwiki": {
+    "mark": "波",
+    "color": "#175175",
+    "tags": [
+      "无线电",
+      "信号识别",
+      "频谱"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "sigidwiki.png",
+    "backplate": true
+  },
+  "flightsimto": {
+    "mark": "Ft",
+    "color": "#2A5B99",
+    "tags": [
+      "模拟飞行",
+      "插件",
+      "模组"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "flightsimto.png"
+  },
+  "msfsforum": {
+    "mark": "FS",
+    "color": "#145783",
+    "tags": [
+      "模拟飞行",
+      "飞机",
+      "社区"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "msfsforum.png"
+  },
+  "xplane": {
+    "mark": "XP",
+    "color": "#1F4667",
+    "tags": [
+      "模拟飞行",
+      "飞机",
+      "模拟器"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "xplane.png"
+  },
+  "flightgearwiki": {
+    "mark": "FG",
+    "color": "#285A92",
+    "tags": [
+      "模拟飞行",
+      "模拟器",
+      "百科"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "flightgearwiki.png"
+  },
+  "hardcoregaming": {
+    "mark": "HG",
+    "color": "#7B362C",
+    "tags": [
+      "怀旧游戏",
+      "游戏史",
+      "经典回顾"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "hardcoregaming.png",
+    "backplate": true
+  },
+  "retrorgb": {
+    "mark": "RG",
+    "color": "#194994",
+    "tags": [
+      "怀旧游戏",
+      "画面输出",
+      "游戏硬件"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "retrorgb.png"
+  },
+  "vogons": {
+    "mark": "Vo",
+    "color": "#533D6D",
+    "tags": [
+      "怀旧游戏",
+      "复古电脑",
+      "模拟器"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "vogons.png"
+  },
+  "factorio": {
+    "mark": "Fa",
+    "color": "#795326",
+    "tags": [
+      "模组",
+      "游戏扩展",
+      "自动化"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "factorio.png"
+  },
+  "luanti": {
+    "mark": "Lu",
+    "color": "#285F37",
+    "tags": [
+      "模组",
+      "材质包",
+      "沙盒游戏"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "luanti.png"
+  },
+  "libretro": {
+    "mark": "LR",
+    "color": "#383838",
+    "tags": [
+      "怀旧游戏",
+      "模拟器",
+      "社区"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "libretro.png"
+  },
+  "bikepacking": {
+    "mark": "BP",
+    "color": "#345043",
+    "tags": [
+      "骑行",
+      "骑行路线",
+      "露营"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "bikepacking.png"
+  },
+  "bikeradar": {
+    "mark": "BR",
+    "color": "#1E498D",
+    "tags": [
+      "自行车",
+      "骑行",
+      "装备评测"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "bikeradar.png",
+    "backplate": true
+  },
+  "facebook": {
+    "mark": "f",
+    "color": "#1877F2",
+    "tags": [
+      "社交",
+      "社群",
+      "话题"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "facebook.png"
+  },
+  "instagram": {
+    "mark": "IG",
+    "color": "#C13584",
+    "tags": [
+      "影像",
+      "短视频",
+      "社交",
+      "图片"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "instagram.png"
+  },
+  "bluesky": {
+    "mark": "BS",
+    "color": "#087EDD",
+    "tags": [
+      "动态",
+      "话题",
+      "社交"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "bluesky.png"
+  },
+  "tumblr": {
+    "mark": "t",
+    "color": "#35465C",
+    "tags": [
+      "插画",
+      "同人",
+      "博客",
+      "图片"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "tumblr.png"
+  },
+  "dcard": {
+    "mark": "D",
+    "color": "#006AA6",
+    "tags": [
+      "校园",
+      "生活",
+      "讨论"
+    ],
+    "regions": [
+      "中国台湾"
+    ],
+    "logoFile": "dcard.png"
+  },
+  "notejp": {
+    "mark": "n",
+    "color": "#25896B",
+    "tags": [
+      "专栏",
+      "生活",
+      "随笔"
+    ],
+    "regions": [
+      "日本"
+    ],
+    "logoFile": "notejp.png"
+  },
+  "boardgamegeek": {
+    "mark": "BG",
+    "color": "#E56223",
+    "tags": [
+      "桌游",
+      "规则",
+      "评分"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "boardgamegeek.png"
+  },
+  "taptap": {
+    "mark": "T",
+    "color": "#008E94",
+    "tags": [
+      "手游",
+      "评测",
+      "攻略",
+      "社区"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "taptap.png"
+  },
+  "epicgames": {
+    "mark": "E",
+    "color": "#303033",
+    "tags": [
+      "电脑游戏",
+      "商店",
+      "折扣"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "epicgames.png",
+    "backplate": true
+  },
+  "gog": {
+    "mark": "G",
+    "color": "#7731AA",
+    "tags": [
+      "单机游戏",
+      "经典游戏",
+      "商店"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "gog.png"
+  },
+  "itchio": {
+    "mark": "it",
+    "color": "#DB4147",
+    "tags": [
+      "独立游戏",
+      "游戏素材"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "itchio.png"
+  },
+  "steamdb": {
+    "mark": "SD",
+    "color": "#276992",
+    "tags": [
+      "价格",
+      "历史低价",
+      "游戏数据",
+      "比价"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "steamdb.png"
+  },
+  "igdb": {
+    "mark": "IG",
+    "color": "#6944AD",
+    "tags": [
+      "游戏资料",
+      "发售日期",
+      "评分"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "igdb.png"
+  },
+  "ign": {
+    "mark": "IG",
+    "color": "#BF1313",
+    "tags": [
+      "游戏资讯",
+      "评测",
+      "攻略"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "ign.png",
+    "backplate": true
+  },
+  "gamefaqs": {
+    "mark": "GF",
+    "color": "#24579F",
+    "tags": [
+      "攻略",
+      "问答"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "gamefaqs.png"
+  },
+  "modrinth": {
+    "mark": "M",
+    "color": "#12814D",
+    "tags": [
+      "我的世界",
+      "模组"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "modrinth.png"
+  },
+  "bangumi": {
+    "mark": "番",
+    "color": "#D9568A",
+    "tags": [
+      "动漫",
+      "漫画",
+      "游戏",
+      "评分",
+      "追番"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "bangumi.ico"
+  },
+  "moegirl": {
+    "mark": "萌",
+    "color": "#6A9827",
+    "tags": [
+      "动漫",
+      "角色",
+      "百科",
+      "学习"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "moegirl.png"
+  },
+  "myanimelist": {
+    "mark": "M",
+    "color": "#2E51A2",
+    "tags": [
+      "动漫",
+      "评分",
+      "追番",
+      "社区"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "myanimelist.png"
+  },
+  "anilist": {
+    "mark": "A",
+    "color": "#157FC4",
+    "tags": [
+      "动漫",
+      "追番",
+      "评分"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "anilist.png"
+  },
+  "doubanmovie": {
+    "mark": "影",
+    "color": "#228B49",
+    "tags": [
+      "电影",
+      "剧集",
+      "影评",
+      "影视"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "doubanmovie.png"
+  },
+  "kuaishou": {
+    "mark": "快",
+    "color": "#EB4D19",
+    "tags": [
+      "短视频",
+      "直播",
+      "生活"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "kuaishou.png"
+  },
+  "acfun": {
+    "mark": "A",
+    "color": "#DB415A",
+    "tags": [
+      "弹幕",
+      "动漫",
+      "长视频"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "acfun.png"
+  },
+  "mgtv": {
+    "mark": "芒",
+    "color": "#E86D12",
+    "tags": [
+      "综艺",
+      "剧集",
+      "影视"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "mgtv.png"
+  },
+  "douyu": {
+    "mark": "斗",
+    "color": "#EB5D18",
+    "tags": [
+      "直播",
+      "游戏",
+      "电竞"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "douyu.png"
+  },
+  "huya": {
+    "mark": "虎",
+    "color": "#DF7313",
+    "tags": [
+      "直播",
+      "游戏",
+      "电竞"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "huya.png"
+  },
+  "netflix": {
+    "mark": "N",
+    "color": "#D70E1B",
+    "tags": [
+      "电影",
+      "剧集",
+      "流媒体"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "netflix.png",
+    "backplate": true
+  },
+  "rottentomatoes": {
+    "mark": "番",
+    "color": "#DE321A",
+    "tags": [
+      "影评",
+      "电影",
+      "剧集"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "rottentomatoes.png"
+  },
+  "niconico": {
+    "mark": "ニ",
+    "color": "#303033",
+    "tags": [
+      "弹幕",
+      "动漫",
+      "音乐",
+      "追番"
+    ],
+    "regions": [
+      "日本"
+    ],
+    "logoFile": "niconico.png",
+    "backplate": true
+  },
+  "dailymotion": {
+    "mark": "d",
+    "color": "#1647E6",
+    "tags": [
+      "短片",
+      "资讯",
+      "长视频"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "dailymotion.png",
+    "backplate": true
+  },
+  "qidian": {
+    "mark": "起",
+    "color": "#C82231",
+    "tags": [
+      "网络文学",
+      "小说",
+      "连载"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "qidian.png"
+  },
+  "fanqie": {
+    "mark": "番",
+    "color": "#E64B23",
+    "tags": [
+      "网络文学",
+      "小说",
+      "连载"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "fanqie.png"
+  },
+  "bilimanga": {
+    "mark": "漫",
+    "color": "#DB5481",
+    "tags": [
+      "漫画",
+      "国漫",
+      "日漫",
+      "动漫"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "bilimanga.png"
+  },
+  "webtoon": {
+    "mark": "W",
+    "color": "#079150",
+    "tags": [
+      "漫画",
+      "条漫",
+      "连载",
+      "动漫"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "webtoon.png"
+  },
+  "wattpad": {
+    "mark": "W",
+    "color": "#DF4F16",
+    "tags": [
+      "小说",
+      "连载",
+      "网络文学"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "wattpad.png"
+  },
+  "googlebooks": {
+    "mark": "书",
+    "color": "#2378B8",
+    "tags": [
+      "图书",
+      "书目",
+      "试读"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "googlebooks.png"
+  },
+  "worldcat": {
+    "mark": "WC",
+    "color": "#26689E",
+    "tags": [
+      "图书馆",
+      "馆藏",
+      "书目"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "worldcat.png"
+  },
+  "kakuyomu": {
+    "mark": "カ",
+    "color": "#247DAC",
+    "tags": [
+      "轻小说",
+      "连载",
+      "网络文学"
+    ],
+    "regions": [
+      "日本"
+    ],
+    "logoFile": "kakuyomu.png"
+  },
+  "ximalaya": {
+    "mark": "喜",
+    "color": "#E74B21",
+    "tags": [
+      "有声书",
+      "播客",
+      "相声"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "ximalaya.png"
+  },
+  "kuwo": {
+    "mark": "酷",
+    "color": "#1680C0",
+    "tags": [
+      "歌曲",
+      "歌手",
+      "专辑"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "kuwo.png"
+  },
+  "applemusic": {
+    "mark": "音",
+    "color": "#DF264A",
+    "tags": [
+      "歌曲",
+      "专辑",
+      "歌手"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "applemusic.png"
+  },
+  "applepodcasts": {
+    "mark": "播",
+    "color": "#9040CC",
+    "tags": [
+      "播客",
+      "节目",
+      "访谈"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "applepodcasts.png"
+  },
+  "listennotes": {
+    "mark": "LN",
+    "color": "#CA522F",
+    "tags": [
+      "播客",
+      "节目",
+      "访谈"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "listennotes.png"
+  },
+  "lastfm": {
+    "mark": "fm",
+    "color": "#C5141A",
+    "tags": [
+      "歌手",
+      "相似推荐",
+      "歌曲"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "lastfm.png"
+  },
+  "musicbrainz": {
+    "mark": "MB",
+    "color": "#7440B8",
+    "tags": [
+      "歌手",
+      "乐队",
+      "唱片"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "musicbrainz.png"
+  },
+  "genius": {
+    "mark": "G",
+    "color": "#8D7D00",
+    "tags": [
+      "歌词",
+      "歌曲",
+      "注释"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "genius.png"
+  },
+  "weread": {
+    "mark": "读",
+    "color": "#1873C5",
+    "tags": [
+      "电子书",
+      "书评",
+      "读书笔记",
+      "图书"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "weread.jpg"
+  },
+  "gamersky": {
+    "mark": "游",
+    "color": "#CB302E",
+    "tags": [
+      "攻略",
+      "单机游戏",
+      "任务"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "gamersky.png"
+  },
+  "hupu": {
+    "mark": "虎",
+    "color": "#B41E21",
+    "tags": [
+      "篮球",
+      "足球",
+      "赛事讨论",
+      "社区"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "hupu.png"
+  },
+  "espn": {
+    "mark": "E",
+    "color": "#C41623",
+    "tags": [
+      "体育新闻",
+      "赛事",
+      "比分",
+      "资讯"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "espn.png"
+  },
+  "basketballref": {
+    "mark": "BR",
+    "color": "#A24922",
+    "tags": [
+      "篮球",
+      "球员数据",
+      "赛季统计"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "basketballref.png"
+  },
+  "fbref": {
+    "mark": "FB",
+    "color": "#14619C",
+    "tags": [
+      "足球",
+      "球员数据",
+      "赛季统计"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "fbref.png",
+    "backplate": true
+  },
+  "transfermarkt": {
+    "mark": "TM",
+    "color": "#244C76",
+    "tags": [
+      "足球",
+      "球员身价",
+      "转会"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "transfermarkt.jpg"
+  },
+  "baseballref": {
+    "mark": "BR",
+    "color": "#992827",
+    "tags": [
+      "棒球",
+      "球员数据",
+      "赛季统计"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "baseballref.png"
+  },
+  "toutiao": {
+    "mark": "头",
+    "color": "#D33131",
+    "tags": [
+      "热点",
+      "新闻",
+      "文章"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "toutiao.png"
+  },
+  "cctv": {
+    "mark": "央",
+    "color": "#C22437",
+    "tags": [
+      "新闻",
+      "访谈",
+      "电视节目"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "cctv.png",
+    "backplate": true
+  },
+  "sinanews": {
+    "mark": "新",
+    "color": "#C82E24",
+    "tags": [
+      "时事",
+      "新闻",
+      "报道"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "sinanews.png"
+  },
+  "cnatw": {
+    "mark": "中",
+    "color": "#245389",
+    "tags": [
+      "新闻",
+      "时事",
+      "报道"
+    ],
+    "regions": [
+      "中国台湾"
+    ],
+    "logoFile": "cnatw.png"
+  },
+  "googlenews": {
+    "mark": "G",
+    "color": "#276BC7",
+    "tags": [
+      "新闻聚合",
+      "时事",
+      "热点"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "googlenews.png"
+  },
+  "bingnews": {
+    "mark": "B",
+    "color": "#16758A",
+    "tags": [
+      "新闻聚合",
+      "时事",
+      "热点"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "bingnews.png"
+  },
+  "yahoonewsjp": {
+    "mark": "Y",
+    "color": "#B92A2A",
+    "tags": [
+      "日本新闻",
+      "时事",
+      "热点"
+    ],
+    "regions": [
+      "日本"
+    ],
+    "logoFile": "yahoonewsjp.png"
+  },
+  "bbc": {
+    "mark": "B",
+    "color": "#252525",
+    "tags": [
+      "新闻",
+      "英语报道",
+      "节目"
+    ],
+    "regions": [
+      "英国"
+    ],
+    "logoFile": "bbc.png"
+  },
+  "reuters": {
+    "mark": "R",
+    "color": "#DB5712",
+    "tags": [
+      "国际新闻",
+      "商业",
+      "时事"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "reuters.png"
+  },
+  "apnews": {
+    "mark": "AP",
+    "color": "#AB2427",
+    "tags": [
+      "国际新闻",
+      "时事",
+      "报道"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "apnews.png"
+  },
+  "nytimes": {
+    "mark": "NY",
+    "color": "#262626",
+    "tags": [
+      "新闻",
+      "深度报道",
+      "评论"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "nytimes.png"
+  },
+  "mvnrepository": {
+    "mark": "Mv",
+    "color": "#2E6DA4",
+    "tags": [
+      "依赖",
+      "Java包",
+      "构建工具",
+      "软件包"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "mvnrepository.png"
+  },
+  "gradleplugins": {
+    "mark": "G",
+    "color": "#064D55",
+    "tags": [
+      "构建工具",
+      "插件",
+      "安卓开发",
+      "扩展"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "gradleplugins.png",
+    "backplate": true
+  },
+  "hexpm": {
+    "mark": "Hx",
+    "color": "#704697",
+    "tags": [
+      "依赖",
+      "函数式编程",
+      "软件包"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "hexpm.png"
+  },
+  "debianpkg": {
+    "mark": "Db",
+    "color": "#A80030",
+    "tags": [
+      "系统软件",
+      "软件包",
+      "命令行"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "debianpkg.png",
+    "backplate": true
+  },
+  "archpkg": {
+    "mark": "A",
+    "color": "#1476AE",
+    "tags": [
+      "系统软件",
+      "软件包",
+      "命令行"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "archpkg.png"
+  },
+  "pythonorg": {
+    "mark": "Py",
+    "color": "#356A95",
+    "tags": [
+      "编程语言",
+      "官方资料",
+      "开发文档",
+      "文档"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "pythonorg.png"
+  },
+  "rubygems": {
+    "mark": "Rb",
+    "color": "#B42923",
+    "tags": [
+      "软件包",
+      "依赖",
+      "网站开发"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "rubygems.png"
+  },
+  "pubdev": {
+    "mark": "Da",
+    "color": "#125E9C",
+    "tags": [
+      "移动开发",
+      "跨平台",
+      "软件包"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "pubdev.png",
+    "backplate": true
+  },
+  "docsrs": {
+    "mark": "Rs",
+    "color": "#2D3A44",
+    "tags": [
+      "开发文档",
+      "依赖",
+      "系统编程",
+      "文档",
+      "Rust"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "docsrs.png",
+    "backplate": true
+  },
+  "pythonzh": {
+    "mark": "Py",
+    "color": "#336A94",
+    "tags": [
+      "开发文档",
+      "标准库",
+      "中文教程",
+      "文档",
+      "Python"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "pythonzh.png"
+  },
+  "microsoftlearn": {
+    "mark": "Ms",
+    "color": "#1560A5",
+    "tags": [
+      "开发文档",
+      "云计算",
+      "办公软件",
+      "文档",
+      "学习"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "microsoftlearn.png"
+  },
+  "ollama": {
+    "mark": "Ol",
+    "color": "#303030",
+    "tags": [
+      "本地部署",
+      "大语言模型",
+      "模型库",
+      "模型"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "ollama.png"
+  },
+  "hfspaces": {
+    "mark": "Sp",
+    "color": "#A65D00",
+    "tags": [
+      "模型演示",
+      "在线体验",
+      "开源应用",
+      "模型"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "hfspaces.png"
+  },
+  "hfpapers": {
+    "mark": "Pa",
+    "color": "#A65D00",
+    "tags": [
+      "人工智能",
+      "论文追踪",
+      "机器学习",
+      "论文",
+      "学术"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "hfpapers.png"
+  },
+  "kaggledatasets": {
+    "mark": "K",
+    "color": "#00769D",
+    "tags": [
+      "公开数据",
+      "训练集",
+      "数据科学",
+      "数据集"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "kaggledatasets.jpg"
+  },
+  "hfdatasets": {
+    "mark": "Ds",
+    "color": "#A65D00",
+    "tags": [
+      "训练集",
+      "语料库",
+      "机器学习",
+      "数据集"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "hfdatasets.png"
+  },
+  "researchgate": {
+    "mark": "Rg",
+    "color": "#04756A",
+    "tags": [
+      "论文",
+      "科研成果",
+      "作者主页"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "researchgate.png"
+  },
+  "eric": {
+    "mark": "Er",
+    "color": "#1A6144",
+    "tags": [
+      "教育研究",
+      "论文",
+      "研究报告",
+      "文献"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "eric.png"
+  },
+  "wanfang": {
+    "mark": "万",
+    "color": "#17579C",
+    "tags": [
+      "中文",
+      "学位论文",
+      "期刊",
+      "论文",
+      "文献"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "wanfang.ico"
+  },
+  "zenodo": {
+    "mark": "Ze",
+    "color": "#176588",
+    "tags": [
+      "科研数据",
+      "开放获取",
+      "研究软件",
+      "数据集"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "zenodo.jpg"
+  },
+  "openreview": {
+    "mark": "Or",
+    "color": "#842641",
+    "tags": [
+      "同行评议",
+      "会议论文",
+      "人工智能",
+      "论文"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "openreview.png",
+    "backplate": true
+  },
+  "xuetangx": {
+    "mark": "学",
+    "color": "#762880",
+    "tags": [
+      "高校课程",
+      "在线学习",
+      "中文课程",
+      "课程"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "xuetangx.png"
+  },
+  "mitocw": {
+    "mark": "Mi",
+    "color": "#A31F34",
+    "tags": [
+      "高校课程",
+      "公开课",
+      "课程讲义",
+      "课程"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "mitocw.png",
+    "backplate": true
+  },
+  "classcentral": {
+    "mark": "Cc",
+    "color": "#194C9D",
+    "tags": [
+      "公开课",
+      "课程比较",
+      "在线学习",
+      "课程"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "classcentral.png"
+  },
+  "freecodecamp": {
+    "mark": "Fc",
+    "color": "#132044",
+    "tags": [
+      "编程教程",
+      "前端开发",
+      "自学",
+      "编程",
+      "开发"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "freecodecamp.png"
+  },
+  "iciba": {
+    "mark": "词",
+    "color": "#C13E26",
+    "tags": [
+      "中英词典",
+      "例句",
+      "词形变化",
+      "词典",
+      "英语"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "iciba.png"
+  },
+  "dictcn": {
+    "mark": "海",
+    "color": "#1370A5",
+    "tags": [
+      "中英词典",
+      "发音",
+      "例句",
+      "词典",
+      "英语"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "dictcn.png"
+  },
+  "collins": {
+    "mark": "Co",
+    "color": "#1C5E88",
+    "tags": [
+      "英英词典",
+      "例句",
+      "词义辨析",
+      "词典",
+      "英语"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "collins.png"
+  },
+  "thesaurus": {
+    "mark": "Th",
+    "color": "#AB3716",
+    "tags": [
+      "近义词",
+      "反义词",
+      "写作润色",
+      "英语"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "thesaurus.png"
+  },
+  "etymonline": {
+    "mark": "Et",
+    "color": "#764936",
+    "tags": [
+      "英语词源",
+      "构词法",
+      "历史语言学",
+      "英语"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "etymonline.png"
+  },
+  "reversocontext": {
+    "mark": "Re",
+    "color": "#2956A7",
+    "tags": [
+      "例句",
+      "语境翻译",
+      "英语写作",
+      "英语"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "reversocontext.png"
+  },
+  "forvo": {
+    "mark": "Fo",
+    "color": "#166990",
+    "tags": [
+      "发音",
+      "多语言",
+      "口语"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "forvo.png"
+  },
+  "moedict": {
+    "mark": "萌",
+    "color": "#8F253C",
+    "tags": [
+      "国语辞典",
+      "繁体中文",
+      "发音",
+      "词典"
+    ],
+    "regions": [
+      "中国台湾"
+    ],
+    "logoFile": "moedict.png",
+    "backplate": true
+  },
+  "mdbg": {
+    "mark": "汉",
+    "color": "#863335",
+    "tags": [
+      "中英词典",
+      "汉语学习",
+      "汉字拆解",
+      "词典"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "mdbg.png"
+  },
+  "iconfont": {
+    "mark": "图",
+    "color": "#5169E5",
+    "tags": [
+      "界面图标",
+      "矢量素材",
+      "字体图标",
+      "素材"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "iconfont.png"
+  },
+  "zcool": {
+    "mark": "站",
+    "color": "#8E5500",
+    "tags": [
+      "灵感",
+      "海报",
+      "品牌设计"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "zcool.png",
+    "backplate": true
+  },
+  "flaticon": {
+    "mark": "F",
+    "color": "#096E58",
+    "tags": [
+      "界面图标",
+      "矢量素材",
+      "图标套装",
+      "素材"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "flaticon.png"
+  },
+  "svgrepo": {
+    "mark": "Sv",
+    "color": "#1267A9",
+    "tags": [
+      "矢量素材",
+      "界面图标",
+      "许可筛选",
+      "素材"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "svgrepo.png"
+  },
+  "icons8": {
+    "mark": "I8",
+    "color": "#177547",
+    "tags": [
+      "界面图标",
+      "风格套装",
+      "矢量素材",
+      "素材"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "icons8.png"
+  },
+  "fontspace": {
+    "mark": "Fs",
+    "color": "#B72F74",
+    "tags": [
+      "字体下载",
+      "排版",
+      "英文字体",
+      "字体"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "fontspace.png",
+    "backplate": true
+  },
+  "googlefonts": {
+    "mark": "Gf",
+    "color": "#1769B2",
+    "tags": [
+      "网页字体",
+      "开源字体",
+      "排版",
+      "字体"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "googlefonts.png"
+  },
+  "canva": {
+    "mark": "Ca",
+    "color": "#5948BD",
+    "tags": [
+      "办公模板",
+      "演示文稿",
+      "设计素材",
+      "素材"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "canva.png"
+  },
+  "ourworldindata": {
+    "mark": "Ow",
+    "color": "#18365A",
+    "tags": [
+      "全球统计",
+      "数据可视化",
+      "公开数据"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "ourworldindata.png"
+  },
+  "sourceforge": {
+    "mark": "Sf",
+    "color": "#BA4100",
+    "tags": [
+      "开源软件",
+      "工具下载",
+      "软件比较"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "sourceforge.png"
+  },
+  "undata": {
+    "mark": "UN",
+    "color": "#166A9B",
+    "tags": [
+      "公开数据",
+      "人口统计",
+      "国际组织"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "undata.png",
+    "backplate": true
+  },
+  "datasetsearch": {
+    "mark": "Ds",
+    "color": "#1669BA",
+    "tags": [
+      "公开数据",
+      "数据目录",
+      "科研数据",
+      "数据集"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "datasetsearch.png"
+  },
+  "notiontemplates": {
+    "mark": "N",
+    "color": "#232323",
+    "tags": [
+      "办公模板",
+      "项目管理",
+      "知识管理"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "notiontemplates.png"
+  },
+  "workspace": {
+    "mark": "Gw",
+    "color": "#2764BD",
+    "tags": [
+      "办公软件",
+      "插件",
+      "表格处理"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "workspace.png"
+  },
+  "superuser": {
+    "mark": "Su",
+    "color": "#1D6592",
+    "tags": [
+      "办公软件",
+      "操作系统",
+      "故障排查",
+      "问答"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "superuser.png",
+    "backplate": true
+  },
+  "medlineplus": {
+    "mark": "M+",
+    "color": "#135D83",
+    "tags": [
+      "健康科普",
+      "药物信息",
+      "患者教育",
+      "医学"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "medlineplus.png"
+  },
+  "nhs": {
+    "mark": "N",
+    "color": "#005EB8",
+    "tags": [
+      "健康科普",
+      "患者教育",
+      "公共卫生",
+      "医学"
+    ],
+    "regions": [
+      "英国"
+    ],
+    "logoFile": "nhs.png"
+  },
+  "who": {
+    "mark": "W",
+    "color": "#206CAA",
+    "tags": [
+      "公共卫生",
+      "健康报告",
+      "国际组织"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "who.png"
+  },
+  "msdmanuals": {
+    "mark": "Ms",
+    "color": "#076965",
+    "tags": [
+      "临床参考",
+      "医学词条",
+      "中文资料",
+      "医学"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "msdmanuals.png"
+  },
+  "eastmoney": {
+    "mark": "财",
+    "color": "#BD4025",
+    "tags": [
+      "证券行情",
+      "上市公司",
+      "基金"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "eastmoney.png"
+  },
+  "edgar": {
+    "mark": "Se",
+    "color": "#174276",
+    "tags": [
+      "监管披露",
+      "财务报告",
+      "公告全文"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "edgar.png"
+  },
+  "worldbank": {
+    "mark": "Wb",
+    "color": "#0068A3",
+    "tags": [
+      "发展经济",
+      "研究报告",
+      "国际组织"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "worldbank.png",
+    "backplate": true
+  },
+  "fred": {
+    "mark": "Fr",
+    "color": "#29673F",
+    "tags": [
+      "经济指标",
+      "时间序列",
+      "公开数据"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "fred.png"
+  },
+  "cninfo": {
+    "mark": "巨",
+    "color": "#14569A",
+    "tags": [
+      "监管披露",
+      "财务报告",
+      "上市公司"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "cninfo.png"
+  },
+  "suning": {
+    "mark": "苏",
+    "color": "#A65400",
+    "tags": [
+      "家电",
+      "数码",
+      "比价"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "suning.png"
+  },
+  "kongfz": {
+    "mark": "孔",
+    "color": "#8A3124",
+    "tags": [
+      "旧书",
+      "二手",
+      "古籍",
+      "图书",
+      "阅读"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "kongfz.ico"
+  },
+  "pricehk": {
+    "mark": "格",
+    "color": "#075A99",
+    "tags": [
+      "比价",
+      "数码",
+      "港货"
+    ],
+    "regions": [
+      "中国香港"
+    ],
+    "logoFile": "pricehk.png"
+  },
+  "pchome": {
+    "mark": "PC",
+    "color": "#BE1228",
+    "tags": [
+      "电商",
+      "数码",
+      "百货"
+    ],
+    "regions": [
+      "中国台湾"
+    ],
+    "logoFile": "pchome.png"
+  },
+  "shopeetw": {
+    "mark": "虾",
+    "color": "#BA3714",
+    "tags": [
+      "电商",
+      "百货",
+      "二手"
+    ],
+    "regions": [
+      "中国台湾"
+    ],
+    "logoFile": "shopeetw.png"
+  },
+  "rakuten": {
+    "mark": "楽",
+    "color": "#A50000",
+    "tags": [
+      "电商",
+      "日淘",
+      "百货"
+    ],
+    "regions": [
+      "日本"
+    ],
+    "logoFile": "rakuten.png"
+  },
+  "yahooshoppingjp": {
+    "mark": "Y!",
+    "color": "#C20A30",
+    "tags": [
+      "日淘",
+      "百货",
+      "比价"
+    ],
+    "regions": [
+      "日本"
+    ],
+    "logoFile": "yahooshoppingjp.png"
+  },
+  "coupang": {
+    "mark": "쿠",
+    "color": "#1D62AA",
+    "tags": [
+      "韩淘",
+      "电商",
+      "百货"
+    ],
+    "regions": [
+      "韩国"
+    ],
+    "logoFile": "coupang.png"
+  },
+  "shopeesg": {
+    "mark": "S",
+    "color": "#C03915",
+    "tags": [
+      "电商",
+      "百货",
+      "跨境购物"
+    ],
+    "regions": [
+      "新加坡"
+    ],
+    "logoFile": "shopeesg.png"
+  },
+  "lazadamy": {
+    "mark": "Lz",
+    "color": "#312494",
+    "tags": [
+      "电商",
+      "百货",
+      "东南亚"
+    ],
+    "regions": [
+      "马来西亚"
+    ],
+    "logoFile": "lazadamy.jpg"
+  },
+  "tokopedia": {
+    "mark": "To",
+    "color": "#157A38",
+    "tags": [
+      "电商",
+      "百货",
+      "东南亚"
+    ],
+    "regions": [
+      "印度尼西亚"
+    ],
+    "logoFile": "tokopedia.png"
+  },
+  "shopeeph": {
+    "mark": "S",
+    "color": "#BA3714",
+    "tags": [
+      "东南亚",
+      "电商",
+      "百货"
+    ],
+    "regions": [
+      "菲律宾"
+    ],
+    "logoFile": "shopeeph.png"
+  },
+  "lazadath": {
+    "mark": "Lz",
+    "color": "#312494",
+    "tags": [
+      "东南亚",
+      "电商",
+      "百货"
+    ],
+    "regions": [
+      "泰国"
+    ],
+    "logoFile": "lazadath.jpg"
+  },
+  "tiki": {
+    "mark": "Ti",
+    "color": "#075EB2",
+    "tags": [
+      "电商",
+      "图书",
+      "东南亚"
+    ],
+    "regions": [
+      "越南"
+    ],
+    "logoFile": "tiki.png"
+  },
+  "flipkart": {
+    "mark": "Fk",
+    "color": "#1957C3",
+    "tags": [
+      "电商",
+      "数码",
+      "家电"
+    ],
+    "regions": [
+      "印度"
+    ],
+    "logoFile": "flipkart.png"
+  },
+  "darazpk": {
+    "mark": "Da",
+    "color": "#BE4007",
+    "tags": [
+      "电商",
+      "百货",
+      "南亚"
+    ],
+    "regions": [
+      "巴基斯坦"
+    ],
+    "logoFile": "darazpk.png"
+  },
+  "argos": {
+    "mark": "Ar",
+    "color": "#BD151F",
+    "tags": [
+      "英淘",
+      "家电",
+      "家居"
+    ],
+    "regions": [
+      "英国"
+    ],
+    "logoFile": "argos.png"
+  },
+  "fnac": {
+    "mark": "Fn",
+    "color": "#855501",
+    "tags": [
+      "图书",
+      "数码",
+      "音像"
+    ],
+    "regions": [
+      "法国"
+    ],
+    "logoFile": "fnac.png"
+  },
+  "idealo": {
+    "mark": "id",
+    "color": "#063869",
+    "tags": [
+      "比价",
+      "德淘",
+      "数码"
+    ],
+    "regions": [
+      "德国"
+    ],
+    "logoFile": "idealo.png"
+  },
+  "otto": {
+    "mark": "Ot",
+    "color": "#BF0530",
+    "tags": [
+      "德淘",
+      "家居",
+      "百货"
+    ],
+    "regions": [
+      "德国"
+    ],
+    "logoFile": "otto.png"
+  },
+  "bol": {
+    "mark": "bo",
+    "color": "#0018A8",
+    "tags": [
+      "电商",
+      "图书",
+      "荷语"
+    ],
+    "regions": [
+      "荷兰"
+    ],
+    "logoFile": "bol.png",
+    "backplate": true
+  },
+  "allegro": {
+    "mark": "al",
+    "color": "#BE4401",
+    "tags": [
+      "电商",
+      "中欧",
+      "数码"
+    ],
+    "regions": [
+      "波兰"
+    ],
+    "logoFile": "allegro.png"
+  },
+  "ozon": {
+    "mark": "Oz",
+    "color": "#1554D6",
+    "tags": [
+      "电商",
+      "跨境购物",
+      "百货"
+    ],
+    "regions": [
+      "俄罗斯"
+    ],
+    "logoFile": "ozon.png"
+  },
+  "trendyol": {
+    "mark": "Tr",
+    "color": "#AA4109",
+    "tags": [
+      "服饰",
+      "电商",
+      "百货"
+    ],
+    "regions": [
+      "土耳其"
+    ],
+    "logoFile": "trendyol.png"
+  },
+  "hepsiburada": {
+    "mark": "Hb",
+    "color": "#AD4300",
+    "tags": [
+      "电商",
+      "数码",
+      "百货"
+    ],
+    "regions": [
+      "土耳其"
+    ],
+    "logoFile": "hepsiburada.png"
+  },
+  "noon": {
+    "mark": "no",
+    "color": "#544721",
+    "tags": [
+      "百货",
+      "中东",
+      "电商"
+    ],
+    "regions": [
+      "阿联酋"
+    ],
+    "logoFile": "noon.png"
+  },
+  "jumia": {
+    "mark": "Ju",
+    "color": "#AB4900",
+    "tags": [
+      "百货",
+      "西非",
+      "电商"
+    ],
+    "regions": [
+      "尼日利亚"
+    ],
+    "logoFile": "jumia.png"
+  },
+  "takealot": {
+    "mark": "Ta",
+    "color": "#005E92",
+    "tags": [
+      "百货",
+      "数码",
+      "电商"
+    ],
+    "regions": [
+      "南非"
+    ],
+    "logoFile": "takealot.png"
+  },
+  "target": {
+    "mark": "T",
+    "color": "#B90010",
+    "tags": [
+      "超市",
+      "百货",
+      "家居"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "target.png"
+  },
+  "costco": {
+    "mark": "Co",
+    "color": "#00528D",
+    "tags": [
+      "超市",
+      "会员店",
+      "囤货"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "costco.png"
+  },
+  "canadiantire": {
+    "mark": "CT",
+    "color": "#B42124",
+    "tags": [
+      "五金",
+      "汽车",
+      "户外"
+    ],
+    "regions": [
+      "加拿大"
+    ],
+    "logoFile": "canadiantire.png"
+  },
+  "mercadolivre": {
+    "mark": "ML",
+    "color": "#244479",
+    "tags": [
+      "拉美",
+      "葡语",
+      "电商"
+    ],
+    "regions": [
+      "巴西"
+    ],
+    "logoFile": "mercadolivre.png"
+  },
+  "magalu": {
+    "mark": "Ma",
+    "color": "#00669E",
+    "tags": [
+      "拉美",
+      "家电",
+      "葡语"
+    ],
+    "regions": [
+      "巴西"
+    ],
+    "logoFile": "magalu.png"
+  },
+  "mercadolibremx": {
+    "mark": "MX",
+    "color": "#1C4278",
+    "tags": [
+      "拉美",
+      "西语",
+      "电商"
+    ],
+    "regions": [
+      "墨西哥"
+    ],
+    "logoFile": "mercadolibremx.png"
+  },
+  "kogan": {
+    "mark": "Ko",
+    "color": "#1B539B",
+    "tags": [
+      "澳洲",
+      "家电",
+      "百货"
+    ],
+    "regions": [
+      "澳大利亚"
+    ],
+    "logoFile": "kogan.png"
+  },
+  "daum": {
+    "mark": "Da",
+    "color": "#1261B5",
+    "tags": [
+      "韩语",
+      "门户",
+      "网页"
+    ],
+    "regions": [
+      "韩国"
+    ],
+    "logoFile": "daum.png"
+  },
+  "seznam": {
+    "mark": "Se",
+    "color": "#B71919",
+    "tags": [
+      "捷克语",
+      "门户",
+      "网页"
+    ],
+    "regions": [
+      "捷克"
+    ],
+    "logoFile": "seznam.png"
+  },
+  "applemaps": {
+    "mark": "苹",
+    "color": "#176738",
+    "tags": [
+      "地点",
+      "导航",
+      "苹果",
+      "出行"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "applemaps.png"
+  },
+  "bingmaps": {
+    "mark": "必",
+    "color": "#00667C",
+    "tags": [
+      "导航",
+      "微软",
+      "地点",
+      "出行"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "bingmaps.jpg"
+  },
+  "yandexmaps": {
+    "mark": "Ya",
+    "color": "#BD3311",
+    "tags": [
+      "俄语",
+      "地点",
+      "导航",
+      "出行"
+    ],
+    "regions": [
+      "俄罗斯"
+    ],
+    "logoFile": "yandexmaps.png"
+  },
+  "navermap": {
+    "mark": "N",
+    "color": "#007643",
+    "tags": [
+      "韩语",
+      "公交",
+      "导航",
+      "出行"
+    ],
+    "regions": [
+      "韩国"
+    ],
+    "logoFile": "navermap.png"
+  },
+  "kakaomap": {
+    "mark": "K",
+    "color": "#57461D",
+    "tags": [
+      "韩语",
+      "地点",
+      "导航",
+      "出行"
+    ],
+    "regions": [
+      "韩国"
+    ],
+    "logoFile": "kakaomap.png"
+  },
+  "xiachufang": {
+    "mark": "厨",
+    "color": "#B8490E",
+    "tags": [
+      "菜谱",
+      "烹饪",
+      "家常菜"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "xiachufang.png"
+  },
+  "openrice": {
+    "mark": "饭",
+    "color": "#8C5400",
+    "tags": [
+      "餐厅",
+      "探店",
+      "港式美食"
+    ],
+    "regions": [
+      "中国香港"
+    ],
+    "logoFile": "openrice.png"
+  },
+  "cookpad": {
+    "mark": "Cp",
+    "color": "#A4470A",
+    "tags": [
+      "日料",
+      "菜谱",
+      "烹饪"
+    ],
+    "regions": [
+      "日本"
+    ],
+    "logoFile": "cookpad.png"
+  },
+  "allrecipes": {
+    "mark": "AR",
+    "color": "#BA390C",
+    "tags": [
+      "菜谱",
+      "烘焙",
+      "西餐"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "allrecipes.png"
+  },
+  "bbcgoodfood": {
+    "mark": "GF",
+    "color": "#18456B",
+    "tags": [
+      "菜谱",
+      "英式料理",
+      "烘焙"
+    ],
+    "regions": [
+      "英国"
+    ],
+    "logoFile": "bbcgoodfood.png",
+    "backplate": true
+  },
+  "yelp": {
+    "mark": "Y",
+    "color": "#BB1516",
+    "tags": [
+      "本地服务",
+      "餐厅",
+      "点评"
+    ],
+    "regions": [
+      "美国",
+      "加拿大"
+    ],
+    "logoFile": "yelp.png"
+  },
+  "booking": {
+    "mark": "B",
+    "color": "#003B87",
+    "tags": [
+      "酒店",
+      "住宿",
+      "目的地",
+      "旅行"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "booking.png"
+  },
+  "airbnb": {
+    "mark": "A",
+    "color": "#BA2349",
+    "tags": [
+      "民宿",
+      "短租",
+      "旅行",
+      "住宿"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "airbnb.png"
+  },
+  "tripadvisor": {
+    "mark": "Ta",
+    "color": "#007459",
+    "tags": [
+      "旅游攻略",
+      "景点",
+      "酒店点评",
+      "旅行"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "tripadvisor.png"
+  },
+  "getyourguide": {
+    "mark": "Gy",
+    "color": "#B53A00",
+    "tags": [
+      "门票",
+      "当地体验",
+      "一日游",
+      "旅行"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "getyourguide.png"
+  },
+  "mafengwo": {
+    "mark": "蜂",
+    "color": "#875D00",
+    "tags": [
+      "旅游攻略",
+      "游记",
+      "自由行",
+      "旅行"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "mafengwo.png"
+  },
+  "bosszhipin": {
+    "mark": "聘",
+    "color": "#007571",
+    "tags": [
+      "求职",
+      "招聘",
+      "岗位"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "bosszhipin.png"
+  },
+  "liepin": {
+    "mark": "猎",
+    "color": "#B64904",
+    "tags": [
+      "求职",
+      "社招",
+      "猎头"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "liepin.png"
+  },
+  "jobs104": {
+    "mark": "职",
+    "color": "#AB4600",
+    "tags": [
+      "求职",
+      "招聘",
+      "职缺"
+    ],
+    "regions": [
+      "中国台湾"
+    ],
+    "logoFile": "jobs104.png"
+  },
+  "linkedin": {
+    "mark": "in",
+    "color": "#0A62B5",
+    "tags": [
+      "求职",
+      "招聘",
+      "海外工作"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "linkedin.png"
+  },
+  "indeed": {
+    "mark": "i",
+    "color": "#184ABB",
+    "tags": [
+      "招聘",
+      "求职",
+      "海外工作"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "indeed.png"
+  },
+  "usajobs": {
+    "mark": "US",
+    "color": "#1D4167",
+    "tags": [
+      "政府招聘",
+      "求职",
+      "美国联邦"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "usajobs.png"
+  },
+  "reed": {
+    "mark": "Re",
+    "color": "#123675",
+    "tags": [
+      "求职",
+      "招聘",
+      "海外工作"
+    ],
+    "regions": [
+      "英国"
+    ],
+    "logoFile": "reed.png"
+  },
+  "stepstone": {
+    "mark": "St",
+    "color": "#154682",
+    "tags": [
+      "求职",
+      "招聘",
+      "德语"
+    ],
+    "regions": [
+      "德国"
+    ],
+    "logoFile": "stepstone.png"
+  },
+  "seekau": {
+    "mark": "Sk",
+    "color": "#163976",
+    "tags": [
+      "求职",
+      "招聘",
+      "海外工作"
+    ],
+    "regions": [
+      "澳大利亚"
+    ],
+    "logoFile": "seekau.png"
+  },
+  "jobstreetsg": {
+    "mark": "Js",
+    "color": "#103B71",
+    "tags": [
+      "求职",
+      "招聘",
+      "东南亚"
+    ],
+    "regions": [
+      "新加坡"
+    ],
+    "logoFile": "jobstreetsg.png"
+  },
+  "upwork": {
+    "mark": "Up",
+    "color": "#11742A",
+    "tags": [
+      "远程工作",
+      "接单",
+      "外包",
+      "求职"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "upwork.png",
+    "backplate": true
+  },
+  "fiverr": {
+    "mark": "Fi",
+    "color": "#067247",
+    "tags": [
+      "接单",
+      "外包",
+      "自由职业",
+      "求职"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "fiverr.png"
+  },
+  "courtlistener": {
+    "mark": "C",
+    "color": "#235986",
+    "tags": [
+      "法律",
+      "判例",
+      "司法"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "courtlistener.png"
+  },
+  "vlexlaw": {
+    "mark": "V",
+    "color": "#7A5044",
+    "tags": [
+      "法律",
+      "判例",
+      "司法"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "vlexlaw.png",
+    "backplate": true
+  },
+  "legislation": {
+    "mark": "英",
+    "color": "#7550A4",
+    "tags": [
+      "法律",
+      "法规",
+      "政策"
+    ],
+    "regions": [
+      "英国"
+    ],
+    "logoFile": "legislation.jpg"
+  },
+  "govuk": {
+    "mark": "G",
+    "color": "#37577A",
+    "tags": [
+      "政策",
+      "法律",
+      "政务"
+    ],
+    "regions": [
+      "英国"
+    ],
+    "logoFile": "govuk.png"
+  },
+  "nber": {
+    "mark": "N",
+    "color": "#235986",
+    "tags": [
+      "经济学",
+      "工作论文",
+      "财经"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "nber.png",
+    "backplate": true
+  },
+  "econpapers": {
+    "mark": "E",
+    "color": "#7A5044",
+    "tags": [
+      "经济学",
+      "工作论文",
+      "财经"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "econpapers.png"
+  },
+  "loc": {
+    "mark": "美",
+    "color": "#7550A4",
+    "tags": [
+      "史料",
+      "档案",
+      "图书"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "loc.png"
+  },
+  "europeana": {
+    "mark": "E",
+    "color": "#37577A",
+    "tags": [
+      "史料",
+      "档案",
+      "博物馆"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "europeana.png"
+  },
+  "internetarchive": {
+    "mark": "I",
+    "color": "#235986",
+    "tags": [
+      "档案",
+      "史料",
+      "电子书"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "internetarchive.png"
+  },
+  "metmuseum": {
+    "mark": "大",
+    "color": "#7A5044",
+    "tags": [
+      "博物馆",
+      "馆藏",
+      "艺术史"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "metmuseum.png"
+  },
+  "rijks": {
+    "mark": "荷",
+    "color": "#7550A4",
+    "tags": [
+      "博物馆",
+      "馆藏",
+      "艺术史"
+    ],
+    "regions": [
+      "荷兰"
+    ],
+    "logoFile": "rijks.png"
+  },
+  "vam": {
+    "mark": "V",
+    "color": "#37577A",
+    "tags": [
+      "博物馆",
+      "馆藏",
+      "工艺",
+      "设计"
+    ],
+    "regions": [
+      "英国"
+    ],
+    "logoFile": "vam.png"
+  },
+  "ctext": {
+    "mark": "中",
+    "color": "#235986",
+    "tags": [
+      "古籍",
+      "国学",
+      "古典文学"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "ctext.png"
+  },
+  "shidian": {
+    "mark": "识",
+    "color": "#7A5044",
+    "tags": [
+      "古籍",
+      "国学",
+      "古典文学"
+    ],
+    "regions": [
+      "中国大陆"
+    ],
+    "logoFile": "shidian.png",
+    "backplate": true
+  },
+  "wikisourcezh": {
+    "mark": "中",
+    "color": "#7550A4",
+    "tags": [
+      "古籍",
+      "史料",
+      "公版书"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "wikisourcezh.png"
+  },
+  "xenocanto": {
+    "mark": "X",
+    "color": "#37577A",
+    "tags": [
+      "观鸟",
+      "自然观察",
+      "鸟鸣"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "xenocanto.png"
+  },
+  "birdwatching": {
+    "mark": "B",
+    "color": "#235986",
+    "tags": [
+      "观鸟",
+      "自然观察",
+      "摄影"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "birdwatching.png",
+    "backplate": true
+  },
+  "gardenersworld": {
+    "mark": "G",
+    "color": "#7A5044",
+    "tags": [
+      "园艺",
+      "植物",
+      "种植"
+    ],
+    "regions": [
+      "英国"
+    ],
+    "logoFile": "gardenersworld.png"
+  },
+  "gardeningse": {
+    "mark": "G",
+    "color": "#7550A4",
+    "tags": [
+      "园艺",
+      "种植",
+      "问答"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "gardeningse.png"
+  },
+  "outdoorsse": {
+    "mark": "T",
+    "color": "#37577A",
+    "tags": [
+      "户外",
+      "露营",
+      "徒步",
+      "问答"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "outdoorsse.png"
+  },
+  "hikingproject": {
+    "mark": "H",
+    "color": "#235986",
+    "tags": [
+      "户外",
+      "步道",
+      "徒步"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "hikingproject.png"
+  },
+  "trailrun": {
+    "mark": "T",
+    "color": "#7A5044",
+    "tags": [
+      "户外",
+      "步道",
+      "越野跑"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "trailrun.png"
+  },
+  "runrepeat": {
+    "mark": "R",
+    "color": "#7550A4",
+    "tags": [
+      "跑鞋",
+      "跑步",
+      "装备"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "runrepeat.png",
+    "backplate": true
+  },
+  "fitnessse": {
+    "mark": "P",
+    "color": "#37577A",
+    "tags": [
+      "健身",
+      "体育",
+      "训练"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "fitnessse.png"
+  },
+  "fdc": {
+    "mark": "U",
+    "color": "#235986",
+    "tags": [
+      "营养",
+      "食品成分",
+      "食材"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "fdc.png"
+  },
+  "kingarthur": {
+    "mark": "K",
+    "color": "#7A5044",
+    "tags": [
+      "烘焙",
+      "食谱",
+      "面包"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "kingarthur.png",
+    "backplate": true
+  },
+  "cookingse": {
+    "mark": "S",
+    "color": "#7550A4",
+    "tags": [
+      "烘焙",
+      "烹饪",
+      "问答"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "cookingse.png"
+  },
+  "petsse": {
+    "mark": "P",
+    "color": "#37577A",
+    "tags": [
+      "宠物",
+      "饲养",
+      "问答"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "petsse.png"
+  },
+  "akc": {
+    "mark": "美",
+    "color": "#235986",
+    "tags": [
+      "宠物",
+      "犬种",
+      "养犬"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "akc.png"
+  },
+  "brickset": {
+    "mark": "B",
+    "color": "#7A5044",
+    "tags": [
+      "乐高",
+      "玩具",
+      "收藏"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "brickset.png"
+  },
+  "bricklink": {
+    "mark": "B",
+    "color": "#7550A4",
+    "tags": [
+      "乐高",
+      "玩具",
+      "零件"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "bricklink.png"
+  },
+  "rebrickable": {
+    "mark": "R",
+    "color": "#37577A",
+    "tags": [
+      "乐高",
+      "拼搭",
+      "图纸"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "rebrickable.jpg"
+  },
+  "scalemates": {
+    "mark": "S",
+    "color": "#235986",
+    "tags": [
+      "模型",
+      "拼装",
+      "比例模型"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "scalemates.png"
+  },
+  "origamime": {
+    "mark": "O",
+    "color": "#7A5044",
+    "tags": [
+      "折纸",
+      "手工",
+      "图解"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "origamime.png"
+  },
+  "origamirc": {
+    "mark": "O",
+    "color": "#7550A4",
+    "tags": [
+      "折纸",
+      "手工",
+      "图解"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "origamirc.jpg"
+  },
+  "astronomyse": {
+    "mark": "A",
+    "color": "#37577A",
+    "tags": [
+      "天文",
+      "观星",
+      "问答"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "astronomyse.png"
+  },
+  "spacecom": {
+    "mark": "S",
+    "color": "#235986",
+    "tags": [
+      "天文",
+      "航天",
+      "观星"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "spacecom.png"
+  },
+  "scryfall": {
+    "mark": "S",
+    "color": "#7A5044",
+    "tags": [
+      "集换式卡牌",
+      "万智牌",
+      "卡牌"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "scryfall.jpg"
+  },
+  "pkmncards": {
+    "mark": "P",
+    "color": "#7550A4",
+    "tags": [
+      "集换式卡牌",
+      "宝可梦",
+      "卡牌"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "pkmncards.jpg"
+  },
+  "tcgplayer": {
+    "mark": "T",
+    "color": "#37577A",
+    "tags": [
+      "集换式卡牌",
+      "卡牌",
+      "收藏"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "tcgplayer.png"
+  },
+  "coffeese": {
+    "mark": "C",
+    "color": "#235986",
+    "tags": [
+      "咖啡",
+      "冲煮",
+      "问答"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "coffeese.png"
+  },
+  "sprudge": {
+    "mark": "S",
+    "color": "#7A5044",
+    "tags": [
+      "咖啡",
+      "咖啡馆",
+      "饮品"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "sprudge.png",
+    "backplate": true
+  },
+  "perfectdailygrind": {
+    "mark": "P",
+    "color": "#7550A4",
+    "tags": [
+      "咖啡",
+      "冲煮",
+      "饮品"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "perfectdailygrind.png",
+    "backplate": true
+  },
+  "steepster": {
+    "mark": "S",
+    "color": "#37577A",
+    "tags": [
+      "茶",
+      "品鉴",
+      "饮品"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "steepster.png"
+  },
+  "jetpens": {
+    "mark": "J",
+    "color": "#235986",
+    "tags": [
+      "文具",
+      "钢笔",
+      "手账"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "jetpens.png"
+  },
+  "gouletpens": {
+    "mark": "G",
+    "color": "#7A5044",
+    "tags": [
+      "文具",
+      "钢笔",
+      "墨水"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "gouletpens.png"
+  },
+  "hodinkee": {
+    "mark": "H",
+    "color": "#7550A4",
+    "tags": [
+      "腕表",
+      "收藏",
+      "钟表"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "hodinkee.ico"
+  },
+  "watchuseek": {
+    "mark": "W",
+    "color": "#37577A",
+    "tags": [
+      "腕表",
+      "收藏",
+      "钟表"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "watchuseek.jpg"
+  },
+  "airliners": {
+    "mark": "A",
+    "color": "#235986",
+    "tags": [
+      "航空",
+      "飞机",
+      "摄影"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "airliners.png",
+    "backplate": true
+  },
+  "headphones": {
+    "mark": "H",
+    "color": "#7A5044",
+    "tags": [
+      "耳机",
+      "音响",
+      "评测"
+    ],
+    "regions": [
+      "美国"
+    ],
+    "logoFile": "headphones.png"
+  },
+  "kanjipedia": {
+    "mark": "漢",
+    "color": "#7550A4",
+    "tags": [
+      "日语",
+      "汉字",
+      "字典"
+    ],
+    "regions": [
+      "日本"
+    ],
+    "logoFile": "kanjipedia.png"
+  },
+  "weblio": {
+    "mark": "W",
+    "color": "#37577A",
+    "tags": [
+      "日语",
+      "词典",
+      "日文"
+    ],
+    "regions": [
+      "日本"
+    ],
+    "logoFile": "weblio.png"
+  },
+  "kotobank": {
+    "mark": "コ",
+    "color": "#235986",
+    "tags": [
+      "日语",
+      "词典",
+      "百科"
+    ],
+    "regions": [
+      "日本"
+    ],
+    "logoFile": "kotobank.png"
+  },
+  "spanishdict": {
+    "mark": "S",
+    "color": "#7A5044",
+    "tags": [
+      "西班牙语",
+      "词典",
+      "西语"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "spanishdict.png"
+  },
+  "rae": {
+    "mark": "西",
+    "color": "#7550A4",
+    "tags": [
+      "西班牙语",
+      "词典",
+      "西语"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "rae.png"
+  },
+  "cnrtl": {
+    "mark": "C",
+    "color": "#37577A",
+    "tags": [
+      "法语",
+      "词典",
+      "词源"
+    ],
+    "regions": [
+      "法国"
+    ],
+    "logoFile": "cnrtl.jpg"
+  },
+  "wordreference": {
+    "mark": "W",
+    "color": "#235986",
+    "tags": [
+      "法语",
+      "词典",
+      "例句"
+    ],
+    "regions": [
+      "全球"
+    ],
+    "logoFile": "wordreference.jpg"
+  },
+  "duden": {
+    "mark": "D",
+    "color": "#7A5044",
+    "tags": [
+      "德语",
+      "词典",
+      "拼写"
+    ],
+    "regions": [
+      "德国"
+    ],
+    "logoFile": "duden.png"
+  },
+  "dwds": {
+    "mark": "D",
+    "color": "#7550A4",
+    "tags": [
+      "德语",
+      "词典",
+      "语料库"
+    ],
+    "regions": [
+      "德国"
+    ],
+    "logoFile": "dwds.png"
+  }
+}

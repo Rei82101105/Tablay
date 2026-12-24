@@ -1,0 +1,151 @@
+/* 排序手柄与放置位置 */
+.g-sortable { position:relative; cursor:grab; user-select:none }
+.g-grip { display:grid; place-items:center; width:20px; height:36px; flex:none; color:var(--quiet); touch-action:none }
+.g-grip svg { width:16px; height:16px }
+.g-sortable:hover .g-grip { color:var(--sub) }
+.g-dragging { cursor:grabbing; opacity:.6; background:var(--tint) }
+.g-before::after,.g-after::after { content:""; position:absolute; left:0; right:0; height:3px; background:var(--accent); border-radius:4px }
+.g-before::after { top:0 }
+.g-after::after { bottom:0 }
+
+/* 搜索组 */
+.page-head.g-head { flex-wrap:wrap; gap:12px; margin-bottom:16px }
+.g-head h2 { margin-right:auto }
+.g-head .findbox { flex:1; max-width:272px; height:36px; font-size:13px }
+.g-head .findbox svg { width:17px; height:17px }
+.g-head .btn { min-height:36px }
+.g-grid { display:grid; grid-template-columns:20px 36px minmax(0,1fr) 110px 88px; gap:12px; align-items:center; padding:0 8px }
+.g-labels { min-height:38px; text-align:center; background:var(--wash); color:var(--sub);
+    border-radius:8px; font-size:12px; font-weight:500 }
+.g-labels > span:first-child { grid-column:span 3; padding-left:32px; text-align:left }
+.g-hint { color:var(--sub); font-weight:400; border-left:1px solid var(--line); padding-left:10px; line-height:1.15 }
+.g-row { min-height:68px; padding-block:10px; border-radius:9px }
+.g-row:nth-child(even) { background:var(--panel) }
+.g-row:nth-child(even) .g-symbol:not(:has(.group-photo)) { background:var(--paper) }
+.g-row:hover { background:var(--soft) }
+.g-row.g-saved { background:var(--tint) }
+.g-symbol { display:grid; place-items:center; width:100%; aspect-ratio:1; background:var(--soft); border-radius:10px; color:var(--accent) }
+.g-row:hover .g-symbol { background:var(--tint) }
+.g-symbol svg { width:20px; height:20px }
+.g-name-row { gap:8px }
+.g-row strong { font-size:15px; line-height:22px }
+.g-badge,.g-extra { flex:none; background:var(--wash); color:var(--sub); border-radius:5px; padding:0 6px; font-size:11px; line-height:18px }
+.g-samples { margin-top:4px; gap:4px 14px; flex-wrap:wrap }
+.g-samples .line { gap:5px; max-width:100% }
+.g-row .toggle { justify-self:center }
+.g-tools,.g-menu { justify-content:center }
+.g-menu { grid-column:1 / -1; flex-wrap:wrap; justify-content:flex-end; gap:6px }
+.g-row .text { font-size:13px; font-weight:500; min-height:32px }
+.g-tools { gap:6px }
+.g-tools .text { padding-inline:7px }
+/* 固定在内容区下方，列表滚动不会把撤销入口带走。 */
+.group-feedback { grid-column:2; padding:7px 24px; min-height:48px; border-top:1px solid var(--line);
+    background:var(--soft); font-size:13px }
+.group-feedback > svg { color:var(--accent); width:17px; height:17px }
+.group-feedback .text { font-size:13px; min-height:32px; font-weight:600 }
+.group-feedback .tool { width:28px }
+@media(min-width:761px) {
+    dialog:has(.group-feedback:not([hidden])) nav { grid-row:2 / span 2 }
+}
+@media(max-width:760px) {
+    .group-feedback { grid-column:1; padding:6px 12px; gap:6px }
+}
+@media(max-width:460px) {
+    .group-feedback > svg { display:none }
+    .group-feedback:has(.text + .text) { flex-wrap:wrap }
+    .group-feedback:has(.text + .text) .grow { flex-basis:100% }
+}
+
+/* 编辑搜索组 */
+.text.g-back { padding:0; font-size:14px; color:var(--sub) }
+.g-title { padding:13px 0 10px; gap:5px }
+.g-icon.tool { color:var(--accent); width:36px; height:36px }
+.g-icon.tool svg { width:24px; height:24px }
+.g-icons { padding:8px 0; flex-wrap:wrap; gap:4px }
+.g-icons [aria-pressed=true],.btn.g-reset {
+    color:var(--accent); background:var(--tint); border-color:transparent; font-weight:600 }
+.field.g-name { font-size:22px; font-weight:650; padding:3px 5px; border-color:transparent; min-width:0; text-overflow:ellipsis }
+.g-name:hover { border-color:var(--line) }
+.g-display { flex-wrap:wrap; gap:6px 18px; padding:10px 0; font-size:13px }
+.g-display .toggle { flex-direction:row-reverse }
+.g-display .text { min-height:32px }
+.g-name-row .g-pin-mark { width:14px; height:14px; color:var(--accent) }
+.g-symbol .group-photo,.g-icon .group-photo { width:100%; height:100%; max-width:36px; max-height:36px }
+.g-symbol:has(.group-photo) { background:transparent }
+.g-panes { display:grid; grid-template-columns:minmax(0,48fr) minmax(0,52fr); gap:10px }
+.g-pane { display:flex; flex-direction:column; height:clamp(288px,calc(100dvh - 365px),604px); padding:14px; min-width:0; background:var(--panel); border-radius:12px }
+.g-pane .findbox,.g-pane .library-select { background:var(--paper) }
+.g-pane strong { font-size:16px }
+.g-search.findbox { width:100%; margin:11px 0 }
+.g-filters { gap:7px; margin-bottom:12px; flex-wrap:wrap }
+.g-filters .library-select { flex:1; height:31px; border-radius:6px }
+.g-options,.g-selected { flex:1; overflow:auto; scrollbar-width:thin }
+.g-option,.g-member { width:100%; border-radius:7px; text-align:left; min-height:41px; padding:4px; gap:10px; font-weight:500 }
+.g-option:nth-child(odd),.g-member:nth-child(odd) { background:var(--paper) }
+.g-option:hover,.g-member:hover { background:var(--tint) }
+.g-option:focus-visible { outline-offset:-2px }
+.g-member .logo { --size:20px }
+.g-option > svg { color:var(--accent); margin-right:5px }
+.g-option .grow strong,.g-option .grow small {display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.g-option .grow strong {font-size:14px; font-weight:500}
+.g-option .grow small {margin-top:1px; font-weight:400}
+.g-option {padding:8px 5px}
+.g-list.searching .g-row,.g-list.searching .g-grip {cursor:default}
+.g-list.searching .g-grip {opacity:.25}
+.g-list.searching .g-menu .text:nth-child(-n+2) {display:none}
+.g-member { min-height:46px; gap:5px; padding-inline:1px }
+.g-member .logo { margin:0 6px }
+.g-member .tool { width:25px }
+.g-chosen { margin-bottom:6px; gap:3px }
+.g-chosen .tool { color:var(--accent) }
+.g-redo svg { transform:scaleX(-1) }
+.g-note { padding-top:10px; font-size:13px }
+.g-empty { padding:24px 8px; text-align:center }
+.g-footer { padding-top:16px }
+.g-footer .btn { padding-inline:19px }
+@media(hover:hover) and (pointer:fine) {
+    .g-member:not(:hover,:focus-within) .g-move { opacity:0 }
+}
+@media(max-width:960px) {
+    .g-head .findbox { padding-inline:9px; gap:6px }
+    .g-labels > span:first-child { padding-left:26px }
+    .g-grid { grid-template-columns:18px 34px minmax(0,1fr) 94px 78px; gap:8px; padding-inline:4px }
+    .g-samples { column-gap:10px }
+    .g-tools { gap:2px }
+}
+@media(max-width:760px) {
+    .g-grid { grid-template-columns:19px 36px minmax(0,1fr) 88px 74px; padding-inline:1px; gap:6px }
+    .g-labels > span:first-child { padding-left:25px }
+    .g-symbol svg { width:19px; height:19px }
+    .g-pane { padding-inline:10px }
+}
+@media(max-width:580px) {
+    .page-head.g-head { gap:10px 4px; margin-bottom:10px }
+    .g-head .findbox { order:1; flex-basis:100%; max-width:none }
+    .g-actions { gap:6px }
+    .g-head .btn,.g-footer .btn,.g-reset.btn { padding-inline:10px }
+    .g-labels { display:none }
+    .g-row { grid-template-columns:16px 32px minmax(0,1fr) auto auto; padding-block:8px; row-gap:1px }
+    .g-row .g-grip { width:16px }
+    .g-tools .text { padding-inline:4px }
+    .g-row .grow { display:contents }
+    .g-row .g-grip,.g-row .g-symbol { grid-row:span 2 }
+    .g-samples { grid-column:3 / -1; grid-row:2; margin-top:0; gap:9px; font-size:12px }
+    .g-samples .line { gap:4px }
+    .g-samples .logo { --size:15px }
+    .g-row strong { font-size:14px }
+    .g-badge { display:none }
+    .field.g-name { font-size:18px }
+    .g-search input { font-size:16px }
+    .g-title { gap:2px }
+    .g-panes { grid-template-columns:minmax(0,1fr) }
+    .g-pane { height:290px }
+    .g-pane + .g-pane { height:230px }
+    .g-footer { position:sticky; bottom:0; background:var(--paper); padding:8px 0; gap:6px }
+}
+@media(max-width:400px) {
+    .g-head .btn { padding-inline:8px }
+    .g-actions .btn:first-child svg { display:none }
+    .g-head .library-total { display:none }
+    .g-samples { gap:4px 7px }
+}

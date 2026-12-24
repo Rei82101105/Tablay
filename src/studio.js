@@ -1,0 +1,381 @@
+// Installed modules are defined here. Imported settings only supply validated values.
+Object.assign(icons,{
+ minimal:'M4 12h16',right:'m9 6 6 6-6 6',left:'m15 6-6 6 6 6',
+ layout:'M4 4h16v16H4zM4 10h16M10 10v10',
+ music:'M9 17V5l12-2v12M9 17a3 3 0 1 1-3-3h3M21 15a3 3 0 1 1-3-3h3',
+ cloud:'M8 18H6a4 4 0 1 1 0-8 6 6 0 0 1 12 0 4 4 0 1 1 0 8h-2M12 21V11m-3 3 3-3 3 3',
+ plugin:'M4 4h6a3 3 0 1 1 6 0h4v6a3 3 0 1 0 0 6v4h-6a3 3 0 1 0-6 0H4v-6a3 3 0 1 1 0-6Z',
+ time:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
+ restore:'M4 10a8 8 0 1 1 1 8M4 4v6h6M12 8v4l3 2',
+ archive:'M4 7v13h16V7M3 3h18v4H3zM9 12h6',
+ keyboard:'M2 5h20v14H2zM6 9h1m3 0h1m3 0h1m3 0h.1M6 12h1m3 0h1m3 0h1m3 0h.1M8 15h8',
+ library:'M4 4v16M9 4v16M14 5l5 14',
+ sliders:'M4 7h5m4 0h7M4 17h10m4 0h2M13 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+ downfile:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
+ upload:'M12 16V3m-5 5 5-5 5 5M4 16v4h16v-4',
+ sidebar:'M3 4h18v16H3zM9 4v16',moreRight:'M7 17 17 7M7 7h10v10'
+})
+const studio=$('#studio'), content=$('#studioContent')
+let section='home',statusTimer,omniData=null,omniEnabled,playerEnabled
+const navPages=[
+ ['home','主页外观','paint'],['search','基础搜索','lens'],
+ ['plugins','插件管理','plugin'],['data','数据与备份','archive']
+]
+const modules=[
+ {id:'omni',name:'OmniSearch',symbol:'lens',tint:'blue',type:'功能',about:'常用引擎、搜索组、平台库和预设。输入一次，在多个网站搜索。',settings:omniPage},
+ {id:'music',name:'背景音乐',symbol:'music',tint:'purple',type:'功能',about:'用本地音频创建歌单，在桌面角落控制播放。',settings:musicPage},
+ {id:'full',name:'网站快捷方式',symbol:'grid',tint:'indigo',type:'界面',about:'自由摆放网站图标和文件夹，或切换成分类导航。',settings:shortcutPage},
+ {id:'bookmarks',name:'浏览器书签',symbol:'book',tint:'amber',type:'功能',about:'浏览、查找和整理原生书签，固定常用网站到桌面。',settings:bookmarkPage},
+ {id:'clock',name:'时钟与日期',symbol:'time',tint:'slate',type:'界面',about:'设置时间格式、秒钟和日期，也可以只保留搜索框。',settings:clockPage}
+]
+const enabled=id=>id==='clock'?state.clock||state.date:state[id]
+const moduleFor=id=>modules.find(m=>m.id===id)
+const badge=m=>'<span class="moduleIcon '+m.tint+'">'+icon(m.symbol)+'</span>'
+function statusText(text,error=false){
+ if(!studio.open){if(error)msg(text);return}
+ const label=$('#savedLabel')
+ label.textContent=text;label.classList.toggle('error',error)
+ clearTimeout(statusTimer)
+ if(!error)statusTimer=setTimeout(()=>label.textContent='',2200)
+}
+function settings(page='home'){
+ hidePanel()
+ if(opened)closeFolder()
+ section=page
+ if(!studio.open)studio.showModal()
+ renderStudio()
+}
+function studioNav(){
+ const s=$('#studioNav')
+ s.innerHTML=navPages.map(([id,label,symbol])=>'<button data-section="'+id+'">'+icon(symbol)+label+'</button>').join('')+
+  '<strong>插件设置</strong>'+modules.map(m=>'<button data-section="'+m.id+'">'+icon(m.symbol)+m.name+(enabled(m.id)?'<i></i>':'')+'</button>').join('')
+ s.querySelectorAll('button').forEach(b=>{
+  b.setAttribute('aria-current',b.dataset.section===section?'page':'false')
+  b.onclick=()=>settings(b.dataset.section)
+ })
+ s.querySelector('[aria-current=page]')?.scrollIntoView({block:'nearest',inline:'nearest'})
+}
+function renderStudio(){
+ studioNav()
+ const m=moduleFor(section)
+ $('#studioBack').hidden=!m
+ $('#studioTitle').textContent=m?.name||navPages.find(([id])=>id===section)[1]
+ content.scrollTop=0
+ content.className='view-'+section
+ content.replaceChildren()
+ if(m){
+  content.innerHTML='<div class="detailHero">'+badge(m)+'<div><b>'+m.name+'</b><p>'+m.about+'</p></div>'+toggle(m.id,m.name)+'</div><div id="moduleBody"></div>'
+  m.settings($('#moduleBody'))
+ }else ({home:homePage,plugins:pluginsPage,search:searchPage,data:dataPage})[section]()
+ bindSettings()
+}
+$('#studioClose').innerHTML=icon('close')
+$('#studioClose').onclick=()=>studio.close()
+$('#studioBack').innerHTML=icon('left')
+$('#studioBack').onclick=()=>settings('plugins')
+studio.addEventListener('close',()=>{content.replaceChildren();$('#savedLabel').textContent='';refreshActions()})
+studio.addEventListener('click',e=>{
+ if(e.target!==studio)return
+ const r=studio.getBoundingClientRect()
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)studio.close()
+})
+function toggle(key,title,checked=enabled(key)){
+ return '<input aria-label="'+title+'" type="checkbox" role="switch" data-key="'+key+'" data-toggle="'+key+'" '+(checked?'checked':'')+'>'
+}
+function row(title,desc,action){
+ return '<div class="prefRow"><div><b>'+title+'</b>'+(desc?'<p>'+desc+'</p>':'')+'</div>'+action+'</div>'
+}
+function flagRow(key,title,desc=''){
+ return row(title,desc,toggle(key,title,state[key]))
+}
+function layoutChoice(){
+ return '<select id="style" aria-label="网站布局"><option value="tablet">手机桌面</option><option value="directory">网页导航</option></select>'
+}
+function bindSettings(){
+ const style=content.querySelector('#style')
+ if(style){
+  style.value=state.layout
+  style.onchange=()=>{const y=content.scrollTop;state.layout=style.value;draw();renderStudio();content.scrollTop=y;$('#style').focus({preventScroll:true})}
+ }
+ for(const b of content.querySelectorAll('[data-toggle]')){
+  b.onchange=async()=>{
+   const id=b.dataset.toggle
+   const on=b.checked
+   if(id==='full')await view(on)
+   else{
+    state[id]=on
+    if(id==='clock'&&!b.hasAttribute('data-only'))state.date=on
+    if(choosing&&!state.omni)toggleSelect()
+    draw()
+   }
+   const y=content.scrollTop
+   renderStudio();content.scrollTop=y
+   content.querySelector('[data-toggle="'+id+'"]'+(b.hasAttribute('data-only')?'[data-only]':''))?.focus({preventScroll:true})
+  }
+ }
+ content.querySelectorAll('[data-plugin]').forEach(b=>b.onclick=()=>settings(b.dataset.plugin))
+}
+function pluginsPage(){
+ content.innerHTML='<div class="filters"><div id="segments">'+['全部','已启用','功能','界面'].map((s,i)=>'<button aria-pressed="'+(i===0)+'">'+s+'</button>').join('')+'</div><label>'+icon('lens')+'<input id="findPlugin" placeholder="查找插件" type="search" aria-label="查找插件"></label></div>'+
+ '<div class="pluginGrid">'+modules.map(m=>'<article data-module="'+m.id+'"><div>'+badge(m)+'<div><b>'+m.name+'</b><small>'+m.type+'插件</small></div>'+toggle(m.id,m.name)+'</div><p>'+m.about+'</p><footer><span>'+(enabled(m.id)?'已启用':'已停用')+'</span><button data-plugin="'+m.id+'">插件设置 '+icon('right')+'</button></footer></article>').join('')+'</div><p id="noModule" hidden>没有匹配的插件</p>'
+ const filter=$('#findPlugin')
+ filter.value=studio.dataset.filter||''
+ const buttons=Array.from($('#segments').children)
+ function show(){
+  let count=0
+  const tab=studio.dataset.tab||'全部'
+  buttons.forEach(b=>b.setAttribute('aria-pressed',b.textContent===tab))
+  for(const card of content.querySelectorAll('article')){
+   const m=moduleFor(card.dataset.module)
+   card.hidden=!(tab==='全部'||tab===m.type||(tab==='已启用'&&enabled(m.id)))||
+     !(m.name+m.about).toLowerCase().includes(filter.value.trim().toLowerCase())
+   if(!card.hidden)count++
+  }
+  $('#noModule').hidden=!!count
+ }
+ buttons.forEach(b=>b.onclick=()=>{studio.dataset.tab=b.textContent;show()})
+ filter.oninput=()=>{studio.dataset.filter=filter.value;show()};show()
+}
+const wallpaperThumbs=new Map()
+function homePage(){
+ const modes=[['coast','月湾'],['sky','远山'],['dawn','晚霞'],['night','星夜']]
+ const presets=[['极简','时间与基础搜索'],['日常','图标与文件夹'],['效率','分类导航与多站搜索']]
+ const chosen=!state.full?'0':state.layout==='directory'?'2':'1'
+ content.innerHTML='<div class="sectionTitle">主页预设</div><div class="presetGrid">'+presets.map(([t,d],i)=>'<button data-preset="'+i+'" class="presetTile" aria-pressed="'+(chosen===String(i))+'"><div class="mock"><b>10:24</b><i></i><div>'+Array.from({length:12},()=>'<em></em>').join('')+'</div></div><div><b>'+t+'</b><small>'+d+'</small></div></button>').join('')+'</div>'+
+ '<div class="sectionTitle">壁纸</div><div class="wallGrid">'+modes.map(([id,t])=>'<button data-mode="'+id+'" aria-pressed="'+(!state.bg&&state.mode===id)+'"><span>'+t+'</span></button>').join('')+'<button id="photoPick">'+icon('plus')+'本地图片</button></div><input id="wall" type="file" accept="image/png,image/jpeg,image/webp" hidden>'+
+ '<div class="surface">'+row('壁纸遮罩','', '<input id="shadeLevel" type="range" aria-label="壁纸遮罩" min="0" max="70" value="'+state.shade+'"><output id="shadeValue">'+state.shade+'%</output>')+flagRow('glass','半透明搜索框')+'</div>'+
+ '<div class="sectionTitle">桌面显示</div><div class="surface">'+row('布局','两种布局共用网站和文件夹',layoutChoice())+flagRow('full','显示网站快捷方式')+flagRow('large','放大网站图标')+flagRow('clock','显示时间').replace('data-toggle','data-only data-toggle')+flagRow('date','显示日期')+'</div>'
+ for(const b of content.querySelectorAll('[data-mode]')){
+  const mode=b.dataset.mode
+  if(!wallpaperThumbs.has(mode)){
+   const c=document.createElement('canvas'),thumb=document.createElement('canvas')
+   thumb.width=340;thumb.height=200
+   landscape(mode,c,true);thumb.getContext('2d').drawImage(c,0,0,340,200)
+   wallpaperThumbs.set(mode,thumb.toDataURL('image/jpeg',.9))
+  }
+  b.style.backgroundImage='url('+wallpaperThumbs.get(mode)+')'
+  b.onclick=()=>{state.mode=mode;delete state.bg;draw();renderStudio()}
+ }
+ content.querySelectorAll('.mock').forEach((el,i)=>el.style.backgroundImage='url('+wallpaperThumbs.get(['coast','sky','dawn'][i])+')')
+ if(state.bg)$('#photoPick').style.backgroundImage='url('+state.bg+')'
+ $('#shadeLevel').oninput=e=>{
+  state.shade=Number(e.target.value)
+  $('#shadeValue').textContent=state.shade+'%'
+  document.body.style.setProperty('--veil',state.shade/100)
+ }
+ $('#shadeLevel').onchange=save
+ $('#photoPick').onclick=()=>$('#wall').click()
+ $('#wall').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return
+  try{
+   const im=await createImageBitmap(file),c=document.createElement('canvas')
+   const ratio=Math.min(1,1920/Math.max(im.width,im.height))
+   c.width=im.width*ratio;c.height=im.height*ratio;c.getContext('2d').drawImage(im,0,0,c.width,c.height);im.close()
+   state.bg=c.toDataURL('image/jpeg',.8);draw();renderStudio()
+  }catch{statusText('图片读取失败',true)}
+ }
+ content.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
+  const i=Number(b.dataset.preset),old=structuredClone(state)
+  const info='将'+(i?'开启网站快捷方式':'隐藏网站快捷方式')+'，'+(i===2?'开启':'关闭')+' OmniSearch，显示日期和时间。保留原来的网址、壁纸和搜索目标。'
+  pop('应用「'+presets[i][0]+'」','<p>'+info+'</p><div class="line"><button class="btn" id="back">取消</button><button class="btn primary" id="apply">应用预设</button></div>')
+  $('#back').onclick=()=>dlg.close()
+  $('#apply').onclick=async()=>{
+   state.omni=i===2;state.clock=state.date=true
+   if(i)state.layout=i===1?'tablet':'directory'
+   await view(!!i);studio.close();finish('预设已应用',()=>{state=old})
+  }
+ })
+}
+function dataPage(){
+ content.innerHTML='<div class="sectionTitle">Tablay 配置</div><div class="surface">'+
+  row('导出 JSON','保存布局、网址、文件夹、基础搜索和插件开关。','<button class="soft" id="export">'+icon('downfile')+'导出</button>')+
+  row('导入配置或搜索组','支持 Tablay 配置与 OmniSearch 4.0 备份。写入前可预览。','<button class="soft" id="import">'+icon('upload')+'选择文件</button>')+
+  '</div><input type="file" id="backup" accept=".json" hidden><div class="sectionTitle">插件数据</div><div class="surface">'+
+  row('OmniSearch','常用引擎、组和方案单独备份。导入旧版设置请从此处进入。','<button class="soft" id="omniBackup">数据与备份'+icon('right')+'</button>')+
+  row('本机内容','JSON 不包含壁纸文件、音乐、浏览器书签原件和浏览器权限。','')+'</div>'
+ $('#omniBackup').onclick=()=>openOmni('data')
+ $('#export').onclick=()=>{
+  const {bg,...data}=state
+  const a=document.createElement('a')
+  a.download='Tablay.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ }
+ $('#import').onclick=()=>$('#backup').click()
+ $('#backup').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return
+  try{
+   if(file.size>3000000)throw Error('配置文件超过 3 MB')
+   await ensureCatalog()
+   const data=JSON.parse(await file.text()),old=structuredClone(state)
+   const legacy=data.schemaVersion===undefined
+   const change=legacy?Core.migrate(data,state,builtin):{state:Core.validate(data,builtin)}
+   const next=change.state
+   if(state.bg)next.bg=state.bg
+   const summary=legacy?'合并 '+change.added+' 个文件夹，跳过 '+change.skipped.length+' 项。仅迁移自定义入口和搜索组，原侧栏设置不变。'+change.skipped.join('、'):'用备份中的 '+next.pages.length+' 页网站和设置替换当前配置。'
+   pop('导入预览','<p>'+esc(summary)+'</p><small>不会自动申请书签权限。导入后可以撤销。</small><button id="apply" class="btn primary wide">确认导入</button>')
+   $('#apply').onclick=()=>{studio.close();closeFolder();state=next;updateTargets();finish('已导入',()=>{state=old;updateTargets()})}
+  }catch(err){pop('无法导入','<p>'+esc(err.message)+'</p><small>原配置未改变。</small>')}
+ }
+}
+
+function clockPage(el){
+ el.innerHTML='<div class="sectionTitle">时间显示</div><div class="surface">'+
+ flagRow('clock','显示时钟').replace('data-toggle','data-only data-toggle')+
+ flagRow('date','显示日期')+flagRow('use24','24 小时制')+flagRow('seconds','显示秒数')+'</div>'
+}
+function searchPage(){
+ content.innerHTML='<div class="sectionTitle">回车搜索</div><div class="surface engineList">'+
+ ['browser',...BASIC.map(e=>e.id)].map(id=>'<button data-id="'+id+'" aria-pressed="'+(state.engine===id)+'">'+img(byId[id])+(byId[id]?.name||'浏览器默认搜索')+icon('check')+'</button>').join('')+
+ '</div><div class="sectionTitle">搜索框</div><div class="surface">'+flagRow('glass','半透明搜索框')+
+ row('OmniSearch','管理常用引擎、快搜与快捷键。','<button data-plugin="omni" class="soft">插件设置'+icon('right')+'</button>')+'</div>'
+ content.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{state.engine=b.dataset.id;draw();renderStudio()})
+}
+function shortcutPage(el){
+ el.innerHTML='<div class="sectionTitle">布局</div><div class="surface">'+row('网站布局','切换布局后保留网站和文件夹。',layoutChoice())+
+ flagRow('large','放大桌面图标')+row('恢复隐藏项','重新显示所有布局中隐藏的图标。','<button id="unhide" class="soft">全部恢复</button>')+'</div>'+
+ '<div class="sectionTitle">操作</div><div class="surface">'+row('Alt + M','在极简和当前网站布局之间切换。','')+row('整理桌面','拖到空位自由摆放，拖到另一个网站中央建立文件夹。右键可编辑。','')+'</div>'
+ $('#unhide').onclick=()=>{for(const p of folders())for(const x of p.items)delete x.hidden;draw();statusText('已恢复隐藏项')}
+}
+function bookmarkPage(el){
+ el.innerHTML='<div class="sectionTitle">浏览器书签</div><div class="surface">'+
+ row('书签管理','打开时才申请权限。从这里修改原生书签，会同步改变浏览器里的收藏。','<button class="soft" id="manageOriginal" '+(state.bookmarks?'':'disabled')+'>打开书签</button>')+
+ row('导入书签 HTML','把书签复制到当前桌面，无需授权。','<button class="soft" id="htmlCopy">选择文件</button>')+'</div>'
+ async function library(copy){
+  if(!state.full)await view(true)
+  studio.close();await openLibrary(copy)
+  if(copy)box.querySelector('#import')?.click()
+ }
+ $('#manageOriginal').onclick=()=>library(false)
+ $('#htmlCopy').onclick=()=>library(true)
+}
+let playerReady
+function loadPlayer(){
+ if(!playerReady)playerReady=new Promise((resolve,reject)=>{
+  const script=document.createElement('script')
+  script.src='music.js'
+  script.onload=()=>resolve(window.TablayMusic)
+  script.onerror=()=>{playerReady=null;reject(Error('无法加载音乐模块'))}
+  document.head.append(script)
+ })
+ return playerReady
+}
+async function musicPage(el){
+ try{
+  const player=await loadPlayer()
+  if(el.isConnected)player.settings(el)
+ }catch{el.textContent='音乐模块未能加载，请重新打开此页。'}
+}
+async function openOmni(key){
+ try{await TablayOmni.open(key,q.value)}
+ catch{statusText('OmniSearch 加载失败，请刷新重试',true)}
+}
+function omniPage(el){
+ const links=[
+  ['favorites','常用引擎','排序、隐藏与自定义搜索','star'],
+  ['groups','搜索组','组合网站、设置快捷键','group'],
+  ['library','平台库','浏览 579 个搜索入口','grid'],
+  ['presets','预设中心','搜索组和整套方案','library'],
+  ['preferences','外观与交互','主题、位置与快搜顺序','settings'],
+  ['keys','快捷键','管理搜索组合键','keyboard'],
+  ['data','数据与备份','迁移和恢复配置','archive']
+ ]
+ el.innerHTML='<div class="sectionTitle">搜索管理</div><div class="omniLinks">'+links.map(([id,title,detail,symbol],i)=>
+  '<button '+(!i?'id="omniManage"':'')+' data-omni="'+id+'">'+icon(symbol)+'<div><b>'+title+'</b><p>'+detail+'</p></div>'+icon('right')+'</button>').join('')+
+ '</div><div class="sectionTitle">网页侧栏</div><div class="surface">'+row('在网页中使用 OmniSearch',
+ TablayOmni.canSidebar?'开启时需授权访问网站。如果已装独立侧栏，建议只启用一个，避免重复显示。':'本地预览和 Firefox 仅支持新标签页内的搜索功能。',
+ '<input type="checkbox" role="switch" aria-label="网页侧栏" id="omniSidebar" disabled>')+'</div>'
+ el.querySelectorAll('[data-omni]').forEach(b=>b.onclick=()=>openOmni(b.dataset.omni))
+ const control=$('#omniSidebar')
+ if(TablayOmni.canSidebar&&state.omni){
+  TablayOmni.sidebar().then(on=>{control.checked=on;control.disabled=false}).catch(()=>statusText('读取侧栏状态失败',true))
+  control.onchange=async()=>{
+   control.disabled=true
+   const wanted=control.checked
+   try{
+    control.checked=await TablayOmni.setSidebar(wanted)
+    if(wanted!==control.checked)statusText('未获授权，网页侧栏仍已关闭',true)
+    else statusText('已保存')
+   }catch{control.checked=!wanted;statusText('未能修改侧栏设置',true)}
+   control.disabled=false
+  }
+ }
+}
+async function refreshOmni(){
+ if(!state.omni)return
+ try{
+  const data=await TablayOmni.get()
+  if(!state.omni)return
+  omniData=data
+  if(!sug.hidden)renderSuggestions()
+ }catch{statusText('无法读取增强搜索设置',true)}
+}
+window.addEventListener('tablay-omni-change',refreshOmni)
+function syncModules(){
+ $('#quickOpen').hidden=!state.omni
+ if(omniEnabled!==state.omni){
+  omniEnabled=state.omni
+  if(!omniEnabled)omniData=null
+  if(window.TablayOmni)TablayOmni.enable(omniEnabled).then(refreshOmni).catch(()=>statusText('未能加载增强搜索',true))
+ }
+ if(playerEnabled!==state.music){
+  playerEnabled=state.music
+  if(playerEnabled)loadPlayer().then(player=>player.sync(playerEnabled)).catch(()=>statusText('无法加载音乐模块，请刷新重试',true))
+  else window.TablayMusic?.sync(false)
+ }
+}
+async function launchQuick(){
+ hidePanel()
+ try{await TablayOmni.quick(q.value)}
+ catch{msg('快搜未能打开，请刷新重试')}
+}
+function renderSuggestions(){
+ const word=q.value.trim()
+ sug.replaceChildren()
+ if(!word||!state.omni||state.full)return
+ const engines=omniData?.engines||BASIC
+ const buttons=[{name:'浏览器默认搜索',id:'browser'},...engines]
+ const all=new Map((omniData?.allEngines||[]).map(e=>[e.id,e]))
+ function column(label){
+  const part=document.createElement('div')
+  const title=document.createElement('strong');title.textContent=label
+  part.append(title);sug.append(part);return part
+ }
+ const targets=column('常用引擎')
+ const sets=column('搜索组')
+ if(omniData?.quickOrder==='groups')sug.prepend(sets)
+ for(const e of buttons.slice(0,6)){
+  const b=document.createElement('button');b.type='button'
+  b.innerHTML=img(e)+'<span>'+esc(e.name)+'</span>'
+  b.onclick=async()=>{
+   if(e.id==='browser')return search('browser')
+   const url=Core.query(e.url,word)
+   if(!url)return msg('该入口的搜索模板不可用')
+   if(omniData?.newTab)await Platform.open(url).catch(()=>msg('未能打开标签页'))
+   else location.assign(url)
+   hidePanel()
+  }
+  targets.append(b)
+ }
+ for(const g of (omniData?.groups||[]).slice(0,5)){
+  const b=document.createElement('button');b.type='button'
+  b.innerHTML=icon('group')+'<span>'+esc(g.name)+'</span><small>'+g.ids.length+'</small>'
+  b.onclick=()=>preview(g.name,g.ids.map(id=>all.get(id)||{name:id,id}),Object.fromEntries(all))
+  sets.append(b)
+ }
+ if(omniData&&!omniData.groups.length){
+  const intro=document.createElement('p')
+  intro.className='emptyGroups'
+  intro.textContent='把常用网站放进一组，一次搜索多个平台。'
+  const browse=document.createElement('button');browse.type='button'
+  browse.innerHTML=icon('library')+'浏览 200 个组预设'
+  browse.onclick=()=>{hidePanel();openOmni('presets')}
+  sets.append(intro,browse)
+ }
+ const manage=document.createElement('button');manage.type='button'
+ manage.innerHTML=icon('plus')+'管理搜索组'
+ manage.onclick=()=>{hidePanel();openOmni('groups')}
+ sets.append(manage)
+ const more=document.createElement('button');more.type='button';more.innerHTML=icon('more')+'打开快搜'
+ more.onclick=launchQuick;sets.append(more)
+ sug.hidden=false
+}

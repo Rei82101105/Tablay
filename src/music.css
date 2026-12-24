@@ -1,0 +1,240 @@
+/* The player and its settings live outside the search and shortcut layouts. */
+#nowPlaying,.bgm-settings {
+  --bgm-blue:#1464de;
+  --bgm-text:#192b49;
+  --bgm-soft:#627592;
+  --bgm-tint:#e8f1ff;
+  color:var(--bgm-text);
+  font-size:14px;
+  line-height:1.45;
+  text-align:left;
+}
+#nowPlaying {
+  position:fixed;
+  left:clamp(16px,2vw,30px);
+  bottom:clamp(16px,2.6vh,29px);
+  z-index:4;
+}
+#nowPlaying[hidden],#nowPlaying [hidden],.bgm-settings [hidden],
+body:has(#folderLayer:not([hidden])) #nowPlaying {display:none!important}
+:is([id=nowPlaying],.bgm-settings) button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  flex:none;
+  height:34px;
+  min-width:34px;
+  padding:0;
+  border:none;
+  border-radius:50%;
+  background:transparent;
+  color:inherit;
+  font:inherit;
+  cursor:pointer;
+}
+:is([id=nowPlaying],.bgm-settings) button:hover {background:#205aac12;color:var(--bgm-blue)}
+:is([id=nowPlaying],.bgm-settings) :is(button,input):focus-visible {outline:2px solid #53a6ff;outline-offset:2px}
+:is([id=nowPlaying],.bgm-settings) svg {height:17px;width:17px;flex:none}
+:is([id=nowPlaying],.bgm-settings) .bgm-play {
+  color:white;
+  background:var(--bgm-blue);
+  box-shadow:0 3px 8px #115de627;
+}
+:is([id=nowPlaying],.bgm-settings) .bgm-play:hover,
+:is([id=nowPlaying],.bgm-settings) .bgm-heading .bgm-add:hover {background:#084fbd;color:white}
+:is([id=nowPlaying],.bgm-settings) button.bgm-play:not(:hover){color:white}
+:is([id=nowPlaying],.bgm-settings) .bgm-play svg {width:15px;height:15px}
+.bgm-art {
+  width:36px;
+  height:36px;
+  display:grid;
+  flex:none;
+  place-items:center;
+  isolation:isolate;
+  position:relative;
+  border-radius:50%;
+  background:repeating-radial-gradient(circle at center,transparent 0 1.8px,#6c95ea20 2px 2.6px),
+    conic-gradient(from 25deg,#142552,#1b3260,#496b9c,#11234e,#071332,#203971,#6088ba,#1b3567,#142552);
+  box-shadow:0 3px 8px #0f2e6833,inset 0 0 0 1px #101c4366;
+}
+.bgm-art span {
+  width:41%;
+  height:41%;
+  border-radius:50%;
+  background:radial-gradient(circle at center,#e9f8ff 0 12%,#1151ab 13% 15%,transparent 17%),
+    linear-gradient(145deg,#7fecfd,#529fff 57%,#3468ff);
+}
+.bgm-running .bgm-art {animation:bgm-roll 6s linear infinite}
+@keyframes bgm-roll {to{transform:rotate(360deg)}}
+#nowPlaying .bgm-pill,#nowPlaying .bgm-panel {
+  background:#f8fbffdc;
+  backdrop-filter:blur(28px) saturate(140%);
+  box-shadow:0 8px 30px #061b4126,inset 0 1px #ffffffa6;
+}
+#nowPlaying .bgm-pill {
+  display:flex;
+  align-items:center;
+  gap:4px;
+  border-radius:30px;
+  padding:7px 8px;
+}
+#nowPlaying .bgm-pill .bgm-display {height:36px;gap:11px;justify-content:flex-start;border-radius:22px}
+#nowPlaying .bgm-display .bgm-name {
+  font-size:13px;
+  font-weight:600;
+  padding-right:6px;
+  max-width:124px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+#nowPlaying .bgm-display:hover {background:transparent}
+#nowPlaying .bgm-pill .bgm-next svg {height:15px;width:15px}
+#nowPlaying .bgm-pill .bgm-add {color:var(--bgm-blue);background:white}
+#nowPlaying .bgm-panel {
+  position:absolute;
+  bottom:calc(100% + 12px);
+  left:0;
+  padding:15px 18px;
+  border-radius:24px;
+  width:min(336px,calc(100vw - 36px));
+  max-height:calc(100dvh - 108px);
+  overflow:auto;
+  scrollbar-width:thin;
+  background:#f8fbfff7;
+}
+.bgm-heading,.bgm-bottom,.bgm-level,.bgm-progress,.bgm-controls,.bgm-current,.bgm-row {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+}
+.bgm-heading b {font-size:15px;font-weight:600;margin-right:auto}
+.bgm-heading b span {font-size:13px;color:var(--bgm-soft);font-weight:400;margin-left:3px}
+.bgm-current {gap:15px;overflow:hidden}
+.bgm-track {display:grid;min-width:0;gap:4px}
+.bgm-track strong {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;font-weight:600}
+.bgm-sub,.bgm-muted,.bgm-percent,.bgm-progress {font-size:12px;color:var(--bgm-soft)}
+.bgm-controls {justify-content:center;gap:14px}
+.bgm-controls .bgm-play {height:40px!important;width:40px}
+.bgm-level,.bgm-progress {font-variant-numeric:tabular-nums}
+.bgm-level .bgm-percent {min-width:36px;text-align:right}
+:is([id=nowPlaying],.bgm-settings) input[type=range] {
+  display:block;
+  cursor:pointer;
+  accent-color:var(--bgm-blue);
+  height:18px;
+  min-width:36px;
+  margin:0;
+  padding:0;
+  flex:1;
+  width:100%;
+}
+:is([id=nowPlaying],.bgm-settings) input:disabled {opacity:.45;cursor:default}
+#nowPlaying .bgm-player {display:grid;gap:15px;padding:14px 0 5px}
+#nowPlaying .bgm-current .bgm-art {width:54px;height:54px}
+#nowPlaying .bgm-level {margin:8px 0}
+#nowPlaying .bgm-bottom {justify-content:space-between;gap:5px}
+#nowPlaying .bgm-panel .bgm-add,#nowPlaying .bgm-bottom .bgm-list {
+  color:var(--bgm-blue);
+  border-radius:12px;
+  padding:0 10px;
+  font-size:13px;
+}
+#nowPlaying .bgm-panel>.bgm-add {background:var(--bgm-tint);width:100%;margin:12px auto 3px;height:39px}
+#nowPlaying .bgm-panel>div.bgm-list {max-height:188px;margin:10px 0 0;overflow-y:auto;scrollbar-width:thin}
+.bgm-settings {display:grid;gap:16px;min-width:0}
+.bgm-hero,.bgm-options,.bgm-empty,.bgm-settings div.bgm-list {border-radius:20px;background:white}
+.bgm-hero {
+  overflow:hidden;
+  padding:24px 26px;
+  position:relative;
+  isolation:isolate;
+  background:radial-gradient(ellipse at 95% -5%,#b2e7ff,#d9eaff00 58%),linear-gradient(125deg,#e9eeff,#dcecff 49%,#edf7ff);
+}
+.bgm-hero::after {
+  content:'';
+  width:280px;height:280px;
+  border:1px solid #ffffff6b;
+  border-radius:50%;
+  box-shadow:0 0 0 23px #ffffff2b,0 0 0 57px #ffffff26,0 0 0 110px #ffffff14;
+  position:absolute;
+  right:-55px;
+  top:-128px;
+  z-index:-1;
+}
+.bgm-hero .bgm-player {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:20px 16px}
+.bgm-hero .bgm-current {padding:5px 4px;gap:21px}
+.bgm-hero .bgm-current .bgm-art {width:74px;height:74px}
+.bgm-hero .bgm-track strong {font-size:19px}
+.bgm-hero .bgm-sub {font-size:13px;color:#465e82}
+.bgm-hero .bgm-progress {grid-column:1/-1;gap:15px}
+.bgm-hero .bgm-controls .bgm-play {width:46px;height:46px!important}
+.bgm-options {display:grid;gap:6px;padding:14px 22px}
+.bgm-options>div {display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:43px}
+.bgm-options b {font-weight:500;white-space:nowrap}
+.bgm-options .bgm-level {width:min(262px,62%)}
+.bgm-modes {padding:4px;background:#eff3fa;border-radius:13px;display:flex}
+.bgm-settings .bgm-modes button {padding:0 10px;font-size:13px;border-radius:10px;height:31px;color:#526784}
+.bgm-settings .bgm-modes button[aria-pressed=true] {background:white;color:var(--bgm-blue);font-weight:600;box-shadow:0 1px 5px #062b5e12}
+.bgm-settings button.bgm-switch {width:38px;height:22px;padding:3px;border-radius:22px;background:#9eacc0;justify-content:flex-start}
+.bgm-settings .bgm-switch::before {content:'';border-radius:50%;width:16px;height:16px;background:white;box-shadow:0 1px 4px #15204219;transition:transform .15s}
+.bgm-settings button.bgm-switch[aria-checked=true] {background:var(--bgm-blue)}
+.bgm-settings .bgm-switch[aria-checked=true]::before {transform:translateX(16px)}
+.bgm-settings .bgm-heading {margin-top:5px}
+.bgm-settings .bgm-heading .bgm-clear,.bgm-settings .bgm-heading .bgm-add {font-size:13px;border-radius:12px;padding:0 13px}
+.bgm-settings .bgm-heading .bgm-clear {color:#637491}
+.bgm-settings .bgm-heading .bgm-add {background:var(--bgm-blue);color:white}
+.bgm-empty {color:#657a96;display:flex;flex-direction:column;align-items:center;gap:12px;padding:30px}
+.bgm-empty svg {color:#91a7c6;width:29px;height:29px}
+.bgm-settings div.bgm-list {display:grid;gap:3px;padding:10px;max-height:370px;overflow:auto;scrollbar-width:thin}
+.bgm-row {padding:3px 6px;border-radius:12px}
+.bgm-row:hover {background:#edf3fc}
+:is([id=nowPlaying],.bgm-settings) .bgm-row [data-bgm=item] {
+  flex:1;
+  min-width:0;
+  justify-content:flex-start;
+  border-radius:12px;
+  font-size:13px;
+  gap:10px;
+}
+:is([id=nowPlaying],.bgm-settings) .bgm-row [data-bgm=item]:hover {background:none}
+.bgm-row [data-bgm=item][aria-pressed=true] {color:var(--bgm-blue)}
+.bgm-row .bgm-track-state {width:28px;display:grid;place-items:center;flex:none;font-size:12px;color:var(--bgm-soft)}
+.bgm-row .bgm-track-state svg {width:14px;height:14px;color:var(--bgm-blue)}
+.bgm-file {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is([id=nowPlaying],.bgm-settings) .bgm-row .bgm-remove {color:#7587a3}
+:is([id=nowPlaying],.bgm-settings) .bgm-row .bgm-remove:hover,
+.bgm-settings .bgm-heading .bgm-clear:hover {color:#c54353;background:#fff0f0}
+.bgm-muted {margin:0;line-height:1.8}
+.bgm-note {padding:10px 12px;background:#ebf1ff;color:#385f95;font-size:13px;border-radius:12px}
+#nowPlaying.bgm-compact .bgm-pill>*:not(.bgm-display),
+#nowPlaying.bgm-compact .bgm-name:not(.bgm-track *),
+body.pure #nowPlaying .bgm-pill>*:not(.bgm-display),
+body.pure #nowPlaying .bgm-display .bgm-name {display:none}
+#nowPlaying.bgm-compact .bgm-pill,body.pure #nowPlaying .bgm-pill {padding:5px}
+@media(max-width:1130px) {
+ body.full #nowPlaying .bgm-pill>*:not(.bgm-display),body.full #nowPlaying .bgm-display .bgm-name {display:none}
+ body.full #nowPlaying .bgm-pill {padding:5px}
+}
+@media(max-width:610px) {
+ #nowPlaying {bottom:14px;left:10px}
+ #nowPlaying .bgm-pill>*:not(.bgm-display),#nowPlaying .bgm-display .bgm-name {display:none}
+ #nowPlaying .bgm-pill {padding:4px}
+ #nowPlaying .bgm-pill .bgm-display,#nowPlaying .bgm-pill .bgm-art {height:32px;width:32px;min-width:32px}
+ #nowPlaying .bgm-panel {width:min(336px,calc(100vw - 20px))}
+ body.full:has(#nowPlaying:not([hidden])) #dock {margin-left:46px;max-width:calc(100vw - 62px);overflow:auto;scrollbar-width:none}
+ .bgm-settings {gap:12px}
+ .bgm-hero {padding:14px}
+ .bgm-options {padding:12px}
+ .bgm-options>div {flex-wrap:wrap}
+ .bgm-hero .bgm-player {grid-template-columns:minmax(0,1fr);gap:10px}
+ .bgm-hero .bgm-current .bgm-art {width:54px;height:54px}
+ .bgm-hero .bgm-current {gap:14px}
+ .bgm-settings .bgm-modes button {padding:0 7px;font-size:12px}
+ .bgm-settings .bgm-heading .bgm-clear,.bgm-settings .bgm-heading .bgm-add {padding:0 8px}
+}
+@media(prefers-reduced-motion:reduce) {
+ .bgm-running .bgm-art {animation:none}
+ .bgm-settings .bgm-switch::before {transition:none}
+}

@@ -55,7 +55,7 @@ const Core = (() => {
     }
     return failures
   }
-  const initial=()=>({schemaVersion:1,mode:'sky',clock:true,date:true,full:false,layout:'tablet',
+  const initial=()=>({schemaVersion:1,mode:'coast',music:false,glass:true,shade:12,use24:true,seconds:false,large:false,clock:true,date:true,full:false,layout:'tablet',
     omni:false,bookmarks:false,engine:'browser',page:0,pages:[{uid:uid(),name:'主屏幕',items:[]}],custom:[]})
   function entry(e,slot){return {uid:uid(),name:e.name,id:e.id,url:home(e.id),slot}}
   function folder(g,catalog,slot){
@@ -81,12 +81,19 @@ const Core = (() => {
   function validate(data,catalog){
     check(data?.schemaVersion===1)
     const out=initial(), ids=new Set(), all=new Set(Object.keys(catalog))
+    for(const k of ['music','glass','use24','seconds','large']){
+      if(data[k]!==undefined){check(typeof data[k]==='boolean');out[k]=data[k]}
+    }
+    if(data.shade!==undefined){
+      check(Number.isInteger(data.shade)&&data.shade>=0&&data.shade<=70)
+      out.shade=data.shade
+    }
     if(data.initialized===true)out.initialized=true
     for(const k of ['clock','date','full','omni','bookmarks']){
       check(typeof data[k]==='boolean')
       out[k]=data[k]
     }
-    for(const [k,values] of Object.entries({mode:['sky','dawn','night'],layout:['directory','tablet'],engine:['browser','google','bing','baidu','github','bilibili']})){
+    for(const [k,values] of Object.entries({mode:['coast','sky','dawn','night'],layout:['directory','tablet'],engine:['browser','google','bing','baidu','github','bilibili']})){
       check(values.includes(data[k]));out[k]=data[k]
     }
     check(Array.isArray(data.custom)&&data.custom.length<=1000)

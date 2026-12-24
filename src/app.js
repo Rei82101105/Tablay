@@ -8,13 +8,18 @@ function save(){
   const next=JSON.stringify(state)
   if(next===saved)return
   const old=localStorage.getItem(storeKey)
-  if(old!==saved&&old!==null){msg('其他页面已修改配置，请刷新后重试');return}
+  if(old!==saved&&old!==null){statusText('其他页面已修改配置，请刷新后重试',true);return}
   if(old)localStorage.setItem(storeKey+'.previous',old)
-  localStorage.setItem(storeKey,next);saved=next
- }catch{msg('未能写入本机，请导出备份后再刷新')}
+  localStorage.setItem(storeKey,next);saved=next;statusText('已保存')
+ }catch{statusText('保存失败，请导出备份',true)}
 }
 function draw(){
  document.body.classList.toggle('full',state.full)
+ document.body.classList.toggle('glass',state.glass)
+ document.body.classList.toggle('large',state.large)
+ document.body.style.setProperty('--veil',state.shade/100)
+ tick()
+ syncModules()
  document.body.classList.toggle('pure',!state.full&&!state.clock&&!state.date)
  $('#clock').hidden=!state.clock&&!state.date
  $('time').hidden=!state.clock;$('#date').hidden=!state.date
@@ -109,14 +114,14 @@ function renderDirectory(){
   row.append(links);region.append(row)
  }
 }
-function preview(name,items){
+function preview(name,items,targets=byId){
  const word=q.value.trim(),excluded=new Set()
  let deep=false
  function show(){
-  const {results,skipped}=Core.plan(items,word,byId,deep)
+  const {results,skipped}=Core.plan(items,word,targets,deep)
   pop(name,'<div class="query">'+icon('lens')+'<span>'+esc(word)+'</span></div>'+
    (items.some(t=>t.items)?'<label class="option"><input id="deep" type="checkbox" '+(deep?'checked':'')+'>包含子文件夹</label>':'')+
-   '<div id="choices">'+results.map(({item,host},i)=>'<label class="choice"><input type="checkbox" data-i="'+i+'" '+(excluded.has(item)?'':'checked')+'>'+img(byId[item.id])+'<span>'+esc(item.name)+'</span><small>'+esc(host)+'</small></label>').join('')+
+   '<div id="choices">'+results.map(({item,host},i)=>'<label class="choice"><input type="checkbox" data-i="'+i+'" '+(excluded.has(item)?'':'checked')+'>'+img(targets[item.id])+'<span>'+esc(item.name)+'</span><small>'+esc(host)+'</small></label>').join('')+
    skipped.map(({item,why})=>'<div class="skip">'+esc(item.name)+' · '+why+'</div>').join('')+'</div><small>本次勾选不会改动文件夹。结果在后台标签页中打开。</small><button class="btn primary wide" id="run"></button><small id="report" role="status"></small>')
   const run=$('#run'),report=$('#report')
   if($('#deep'))$('#deep').onchange=e=>{deep=e.target.checked;show()}
@@ -127,7 +132,7 @@ function preview(name,items){
   let failures=null
   run.onclick=async()=>{
    const list=failures||selected()
-   if(list.length>5&&!confirm('将打开 '+list.length+' 个标签页，继续吗？'))return
+   if(omniData?.limit!=='off'&&list.length>(Number(omniData?.limit)||5)&&!confirm('将打开 '+list.length+' 个标签页，继续吗？'))return
    run.disabled=true;box.querySelectorAll('input').forEach(i=>i.disabled=true)
    failures=await Core.execute(list,Platform.open)
    report.textContent='本次已打开 '+(list.length-failures.length)+' 个标签页'+(failures.length?'。未打开 '+failures.map(f=>f.item.name).join('、'):'')
@@ -141,13 +146,7 @@ function preview(name,items){
 function suggest(){
  hidePanel();refreshActions()
  if(!enhanced()||choosing||state.full)return
- const buttons=[['browser','浏览器默认搜索'],...BASIC.map(e=>[e.id,e.name])]
- for(const [id,name] of buttons){
-  const b=document.createElement('button');b.type='button'
-  b.innerHTML=img(byId[id])+esc(name)
-  b.onclick=()=>search(id);sug.append(b)
- }
- sug.hidden=false
+ renderSuggestions()
 }
 async function search(id=state.engine){
  const word=q.value.trim();if(!word)return q.focus()
@@ -240,71 +239,6 @@ function editItem(parent,item,isFolder=!!item?.items){
   $('#hide').onclick=()=>{const undo=snapshot();item.hidden=state.layout;finish('已在当前布局隐藏，可在设置中恢复',undo)}
  }
 }
-const presets=[
- ['极简','壁纸、时间与基础搜索','mini'],
- ['日常','自由摆放图标和文件夹','grid'],
- ['效率','分类导航与 OmniSearch','group']
-]
-function settings(){
- pop('Tablay 设置','<div class="presets">'+presets.map(([name,desc,k],i)=>'<button class="preset" data-preset="'+i+'">'+icon(k)+'<b>'+name+'</b><small>'+desc+'</small></button>').join('')+'</div>'+
- '<h3>界面</h3><div class="modes"><button data-mode="sky">远山</button><button data-mode="dawn">晚霞</button><button data-mode="night">星夜</button><button id="photoPick">本地图片</button></div><input id="wall" type="file" accept="image/png,image/jpeg,image/webp" hidden>'+
- '<div class="settingsBlock">'+flag('clock','时间')+flag('date','日期')+'<label>网站布局<select id="style"><option value="tablet">手机桌面</option><option value="directory">网页导航</option></select></label></div>'+
- '<h3>功能</h3><div class="settingsBlock">'+flag('full','网站快捷方式','关闭后保留网址、文件夹和排列')+flag('omni','OmniSearch','输入后点网站搜索，点文件夹选多个目标')+flag('bookmarks','书签管理','仅在打开书签时请求浏览器授权')+'</div>'+
- '<h3>数据</h3><div class="line"><button class="btn" id="export">导出 JSON</button><button class="btn" id="import">导入配置或组</button><button class="btn" id="unhide">恢复隐藏项</button></div><input type="file" id="backup" accept=".json" hidden><small>配置保存在本机。导出不包含壁纸图片、原生书签或搜索记录。</small>')
- function flag(key,name,desc=''){return '<label><span>'+name+(desc?'<small>'+desc+'</small>':'')+'</span><input type="checkbox" role="switch" data-key="'+key+'" '+(state[key]?'checked':'')+'></label>'}
- $('#style').value=state.layout
- $('#style').onchange=e=>{state.layout=e.target.value;closeFolder();draw()}
- box.querySelectorAll('[data-key]').forEach(b=>b.onchange=async()=>{
-  const k=b.dataset.key
-  if(k==='full')await view(b.checked)
-  else {state[k]=b.checked;if(choosing)toggleSelect();draw()}
- })
- box.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{state.mode=b.dataset.mode;delete state.bg;draw()})
- $('#photoPick').onclick=()=>$('#wall').click()
- $('#wall').onchange=async e=>{
-  const file=e.target.files[0];if(!file)return
-  try{
-   const im=await createImageBitmap(file),c=document.createElement('canvas')
-   const ratio=Math.min(1,1800/Math.max(im.width,im.height))
-   c.width=im.width*ratio;c.height=im.height*ratio;c.getContext('2d').drawImage(im,0,0,c.width,c.height);im.close()
-   state.bg=c.toDataURL('image/jpeg',.76);finish()
-  }catch{alert('图片读取失败')}
- }
- box.querySelectorAll('[data-preset]').forEach(b=>b.onclick=async()=>{
-  const i=Number(b.dataset.preset),old=structuredClone(state)
-  const info='将'+(i?'开启网站快捷方式':'隐藏网站快捷方式')+'，'+(i===2?'开启':'关闭')+' OmniSearch，显示日期和时间。保留原来的网址、壁纸及搜索目标。'
-  pop('应用「'+presets[i][0]+'」','<p>'+info+'</p><div class="line"><button class="btn" id="back">返回</button><button class="btn primary" id="apply">应用预设</button></div>')
-  $('#back').onclick=settings
-  $('#apply').onclick=async()=>{
-   state.omni=i===2;state.clock=state.date=true
-   if(i)state.layout=i===1?'tablet':'directory'
-   await view(!!i);finish('预设已应用',()=>{state=old})
-  }
- })
- $('#unhide').onclick=()=>{for(const p of folders())for(const x of p.items)delete x.hidden;finish('已恢复所有隐藏项')}
- $('#export').onclick=()=>{
-  const {bg,...data}=state
-  const a=document.createElement('a')
-  a.download='Tablay.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
-  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
- }
- $('#import').onclick=()=>$('#backup').click()
- $('#backup').onchange=async e=>{
-  const file=e.target.files[0];if(!file)return
-  try{
-   if(file.size>3000000)throw Error('配置文件超过 3 MB')
-   await ensureCatalog()
-   const data=JSON.parse(await file.text()),old=structuredClone(state)
-   const legacy=data.schemaVersion===undefined
-   const change=legacy?Core.migrate(data,state,builtin):{state:Core.validate(data,builtin)}
-   const next=change.state
-   if(state.bg)next.bg=state.bg
-   const summary=legacy?'合并 '+change.added+' 个文件夹，跳过 '+change.skipped.length+' 项。仅迁移自定义入口和搜索组，原侧栏设置不变。'+change.skipped.join('、'):'用备份中的 '+next.pages.length+' 页网站和设置替换当前配置。'
-   pop('导入预览','<p>'+esc(summary)+'</p><small>不会自动申请书签权限。导入后可以撤销。</small><button id="apply" class="btn primary wide">确认导入</button>')
-   $('#apply').onclick=()=>{closeFolder();state=next;updateTargets();finish('已导入',()=>{state=old;updateTargets()})}
-  }catch(err){pop('无法导入','<p>'+esc(err.message)+'</p><small>原配置未改变。</small>')}
- }
-}
 function updateTargets(){
  for(const id of Object.keys(byId))if(!builtin[id])delete byId[id]
  for(const e of state.custom)byId[e.id]=e
@@ -321,19 +255,22 @@ async function restore(raw){
 }
 async function boot(){
  $('#brand').src='128.png'
- for(const [id,key] of Object.entries({mini:'mini',add:'plus',settings:'settings',go:'arrow',folderAdd:'plus',folderClose:'close',close:'close'})){
+ for(const [id,key] of Object.entries({mini:'minimal',add:'plus',settings:'settings',quickOpen:'group',go:'lens',folderAdd:'plus',folderClose:'close',close:'close'})){
   $('#'+id).insertAdjacentHTML('afterbegin',icon(key))
  }
- $('#settings').onclick=settings
+ $('#settings').onclick=()=>settings()
+ $('#quickOpen').onclick=()=>launchQuick()
  $('#mini').onclick=()=>view(false);$('#full').onclick=()=>view(true)
  $('#multi').onclick=toggleSelect
  $('#engine').onclick=picker
  $('#close').onclick=()=>dlg.close()
  $('form').onsubmit=e=>{e.preventDefault();search()}
  q.oninput=suggest;q.onfocus=suggest
+ q.onclick=()=>{if(sug.hidden)suggest()}
  document.addEventListener('pointerdown',e=>{if(!e.target.closest('form'))hidePanel()})
+ document.addEventListener('focusin',e=>{if(!e.target.closest('form'))hidePanel()})
  document.addEventListener('keydown',e=>{
-  if(e.isComposing||e.keyCode===229){return}
+  if(e.isComposing||e.keyCode===229||studio.open||window.TablayOmni?.active?.()){return}
   if(dlg.open){
    if(e.key==='Enter'&&e.target.matches('.field')&&$('#ok'))$('#ok').click()
    return
@@ -344,7 +281,7 @@ async function boot(){
   if(e.altKey&&e.code==='KeyM'){e.preventDefault();view(!state.full)}
   if(e.key==='/'&&e.target!==q&&!e.ctrlKey){e.preventDefault();q.focus()}
   if(!sug.hidden&&['ArrowDown','ArrowUp'].includes(e.key)){
-   const rows=[q,...sug.children]
+   const rows=[q,...sug.querySelectorAll('button')]
    e.preventDefault();rows[(rows.indexOf(e.target)+(e.key==='ArrowDown'?1:-1)+rows.length)%rows.length].focus()
   }
  })
@@ -359,11 +296,11 @@ async function boot(){
   }
   ready=true
  }catch{issue='本地配置读取失败，未覆盖原数据。请先导出或检查存储空间。'}
- setupDesk();tick();setInterval(tick,10000);draw()
+ setupDesk();tick();setInterval(()=>{if(state.clock||state.date)tick()},1000);draw()
  if(issue)msg(issue)
  window.addEventListener('storage',async e=>{
   if(e.key!==storeKey||!e.newValue||drag||dlg.open)return
-  try{closeFolder();if(choosing)toggleSelect();await restore(e.newValue);draw()}catch{msg('其他标签页的配置不可用')}
+  try{closeFolder();if(choosing)toggleSelect();await restore(e.newValue);draw();if(studio.open)renderStudio()}catch{msg('其他标签页的配置不可用')}
  })
 }
 boot()

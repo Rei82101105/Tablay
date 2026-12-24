@@ -30,6 +30,11 @@ with tempfile.TemporaryDirectory() as temp, HTTPServer(('127.0.0.1',0),Probe) as
    await new Promise(resolve=>setTimeout(resolve,800))
    if(!document.querySelector('.launch')) throw Error('desktop')
    if(!document.querySelector('.stack')) throw Error('folder')
+   await TablayOmni.enable(true)
+   const config=await TablayOmni.get()
+   if(config.engines.length!==4 || config.allEngines.length!==579 || TablayOmni.canSidebar) throw Error('catalog '+config.allEngines.length)
+   await TablayOmni.open('groups')
+   if(!TablayOmni.active()) throw Error('manager')
    status='pass'
  }catch(e){status=encodeURIComponent(e.message.slice(0,60))}
  await browser.tabs.create({url:'http://127.0.0.1:PORT/'+status})
@@ -45,4 +50,4 @@ with tempfile.TemporaryDirectory() as temp, HTTPServer(('127.0.0.1',0),Probe) as
     server.timeout=10
     server.handle_request()
     assert Probe.result=='/pass',Probe.result
-    print('Firefox new tab, search API, desktop and folders passed')
+    print('Firefox new tab, search API, desktop, folders and OmniSearch passed')

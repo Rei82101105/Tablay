@@ -1,0 +1,315 @@
+"""Offline regression for the Tablay plugin centre, OmniSearch and BGM.
+
+Run after building with python -X utf8 tests/integration.py [edge chrome firefox extension].
+The extension target loads Chromium with a disposable profile. No real songs,
+bookmarks, search requests, user profiles or production data are required.
+"""
+
+import argparse
+import json
+import re
+from contextlib import contextmanager
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+
+ROOT = Path(__file__).resolve().parents[1]
+TERM = '中文 C++ # &'
+STORE = 'tablay.config.v1'
+VIEW = {'width': 1440, 'height': 900}
+
+
+@contextmanager
+def isolated(pw, target, dist):
+    opts = dict(offline=True, viewport=VIEW, reduced_motion='reduce')
+    if target == 'extension':
+        ext = dist / 'chrome'
+        ctx = pw.chromium.launch_persistent_context(
+            '', headless=True, channel='chromium', **opts,
+            args=[f'--disable-extensions-except={ext}', f'--load-extension={ext}'])
+        try:
+            yield ctx, 'chrome://newtab/'
+        finally:
+            ctx.close()
+        return
+    if target == 'firefox':
+        exe = next((dist / 'test-browsers').glob('firefox-*/firefox/firefox.exe'), None)
+        browser = pw.firefox.launch(headless=True, executable_path=exe)
+    else:
+        browser = pw.chromium.launch(
+            channel='msedge' if target == 'edge' else target, headless=True)
+    try:
+        yield browser.new_context(**opts), (dist / target / 'index.html').as_uri()
+    finally:
+        browser.close()
+
+
+def studio(p):
+    p.click('#settings')
+    panel = p.locator('#studio')
+    expect(panel).to_be_visible()
+    assert panel.evaluate('d => d.matches(":modal")'), 'Studio must be modal'
+    size = panel.bounding_box()
+    assert size['width'] >= 900 and size['height'] >= 550, size
+    assert size['width'] <= VIEW['width'] and size['height'] <= VIEW['height'], size
+    return panel
+
+
+def plugin_list(p):
+    if not p.locator('#studio').is_visible():
+        studio(p)
+    p.click('#studio [data-section="plugins"]')
+    expect(p.locator('#studioContent [data-toggle="omni"]')).to_have_count(1)
+
+
+def toggle(p, key, enabled):
+    switch = p.locator(f'#studioContent [data-toggle="{key}"]')
+    if switch.is_checked() != enabled:
+        switch.click()
+    if enabled:
+        expect(switch).to_be_checked()
+    else:
+        expect(switch).not_to_be_checked()
+
+
+def leave_studio(p):
+    if p.locator('#studio').is_visible():
+        p.click('#studioClose')
+    expect(p.locator('#studio')).to_be_hidden()
+
+
+def pure_search(p):
+    # Seed exactly the pre-plugin schema to catch migrations that require new flags.
+    legacy = dict(schemaVersion=1, mode='sky', clock=False, date=False, full=False,
+                  layout='tablet', omni=False, bookmarks=False, engine='browser',
+                  page=0, pages=[dict(uid='test', name='主屏幕', items=[])], custom=[])
+    p.evaluate('([name,data]) => localStorage.setItem(name, data)', [STORE, json.dumps(legacy)])
+    p.reload()
+    expect(p.locator('#pureName')).to_be_visible()
+    expect(p.locator('#q')).to_be_visible()
+    for ident in ('#pages', '#clock', '#quickOpen', '#nowPlaying'):
+        expect(p.locator(ident)).to_be_hidden()
+    p.mouse.move(0, 0)
+    for _ in range(18):
+        p.keyboard.press('Tab')
+        if p.locator('#settings').evaluate('b => b.matches(":focus")'):
+            break
+    expect(p.locator('#settings')).to_be_focused()
+    p.wait_for_function("""() => {
+      for(let node=document.querySelector('#settings'); node; node=node.parentElement){
+        if(Number(getComputedStyle(node).opacity) < .1)return false
+      }
+      return true
+    }""")
+    p.keyboard.press('Enter')
+    expect(p.locator('#studio')).to_be_visible()
+    p.keyboard.press('Escape')
+    expect(p.locator('#studio')).to_be_hidden()
+    p.click('#full')
+    expect(p.locator('#pages')).to_be_visible()
+
+
+def tile(p, name):
+    return p.locator('#pages .sheet:first-child .launch').filter(has_text=name).first
+
+
+def drag_test(p):
+    git = tile(p, 'GitHub')
+    sibling = tile(p, 'B站')
+    original = git.bounding_box()
+    stationary = sibling.bounding_box()
+    plane = p.locator('#pages .plane').first.bounding_box()
+    end_x = plane['x'] + plane['width'] * .34
+    end_y = plane['y'] + plane['height'] * .78
+    p.mouse.move(original['x'] + 26, original['y'] + 29)
+    p.mouse.down()
+    p.mouse.move(end_x, end_y, steps=12)
+    p.mouse.up()
+    for reload in (False, True):
+        if reload:
+            p.reload()
+            expect(git).to_be_visible()
+        pos = git.bounding_box()
+        assert abs(pos['x'] + 26 - end_x) < 3 and abs(pos['y'] + 29 - end_y) < 3, pos
+        assert sibling.bounding_box() == stationary, 'A neighbour moved during free positioning'
+    return pos
+
+
+def music_test(p):
+    assert p.evaluate("typeof window.TablayMusic") == "undefined"
+    plugin_list(p)
+    expect(p.locator('#studioContent [data-toggle=music]')).not_to_be_checked()
+    toggle(p, 'music', True)
+    p.click('#studioContent [data-plugin=music]')
+    expect(p.locator('#studioContent input[type=file]').first).to_be_attached()
+    mode = p.locator('.bgm-modes button[data-mode=loop]')
+    mode.click()
+    expect(mode).to_have_attribute('aria-pressed', 'true')
+    assert mode.evaluate("b=>parseFloat(getComputedStyle(b).paddingLeft)>0")
+    small = p.locator('.bgm-settings .bgm-switch')
+    small.click()
+    expect(small).to_have_attribute('aria-checked', 'true')
+    expect(p.locator('#nowPlaying')).to_have_class(re.compile('bgm-compact'))
+    leave_studio(p)
+    expect(p.locator('#nowPlaying')).to_be_visible()
+    assert p.evaluate('window.playAttempts') == 0, 'BGM tried to play without a user command'
+    p.reload()
+    expect(p.locator('#nowPlaying')).to_be_visible()
+    assert p.evaluate('window.playAttempts') == 0
+    plugin_list(p)
+    expect(p.locator('#studioContent [data-toggle=music]')).to_be_checked()
+    toggle(p, 'music', False)
+    leave_studio(p)
+    expect(p.locator('#nowPlaying')).to_be_hidden()
+
+
+def manager_test(p):
+    plugin_list(p)
+    toggle(p, 'omni', True)
+    p.click('#studioContent [data-plugin=omni]')
+    expect(p.locator('#studioContent [data-omni]')).to_have_count(7)
+    expect(p.locator('#omniSidebar')).not_to_be_checked()
+    p.click('#omniManage')
+    manager = p.locator('#tablay-omnisearch dialog[open]')
+    expect(manager).to_be_visible()
+    manager.locator('nav [data-page=favorites]').click()
+    logos = manager.locator('.fav-list .row .logo')
+    ids = logos.evaluate_all('nodes=>nodes.map(n=>n.dataset.id)')
+    assert len(ids) >= 2
+    manager.locator('.fav-list .row').first.get_by_role('button', name='下移', exact=True).click()
+    ids[0], ids[1] = ids[1], ids[0]
+    expect(logos.first).to_have_attribute('data-id', ids[0])
+    for section in ('groups', 'library', 'preferences', 'keys', 'data', 'presets'):
+        manager.locator(f'nav [data-page={section}]').click()
+        expect(manager.locator(f'section[data-page={section}]')).to_be_visible()
+    shopping = manager.locator('[data-preset=shopping]')
+    shopping.get_by_role('button', name='添加', exact=True).click()
+    expect(shopping).to_contain_text('已添加')
+    manager.get_by_role('button', name='关闭设置', exact=True).click()
+    expect(manager).to_be_hidden()
+    leave_studio(p)
+    expect(p.locator('#quickOpen')).to_be_visible()
+    return ids
+
+
+def suggestions_test(p):
+    p.click('#mini')
+    expect(p.locator('#pages')).to_be_hidden()
+    p.fill('#q', TERM)
+    suggestions = p.locator('#suggest')
+    expect(suggestions).to_be_visible()
+    expect(suggestions.locator('strong')).to_have_text(['常用引擎', '搜索组'])
+    data = p.evaluate('() => window.TablayOmni.get()')
+    expect(suggestions.locator('button').nth(1)).to_have_text(data['engines'][0]['name'])
+    suggestions.get_by_role('button', name=re.compile('购物比价')).click()
+    expect(p.locator('#choices .choice')).to_have_count(3)
+    expect(p.locator('#modal .query')).to_contain_text(TERM)
+    p.click('#close')
+    p.click('#full')
+    expect(tile(p, 'GitHub')).to_be_visible()
+
+
+def quick_test(p, expected_ids):
+    data = p.evaluate('() => window.TablayOmni.get()')
+    assert [e['id'] for e in data['engines']] == expected_ids
+    group = next(g for g in data['groups'] if g['ids'] == ['taobao', 'jd', 'tmall'])
+    p.fill('#q', TERM)
+    p.click('#quickOpen')
+    quick = p.locator('#tablay-omnisearch #quick')
+    expect(quick).to_be_visible()
+    expect(quick.locator('#queryBox input')).to_have_value(TERM)
+    expect(quick.locator('#options .choice .logo').first).to_have_attribute('data-id', expected_ids[0])
+    row = quick.locator(f'.batch:has([data-group-id="{group["id"]}"])')
+    expect(row).to_be_visible()
+    row.get_by_role('button', name='临时选择平台').click()
+    choices = quick.locator('.pick-item input')
+    expect(choices).to_have_count(3)
+    choices.last.uncheck()
+    expect(quick.locator('#options .primary')).to_contain_text('2 个平台')
+    quick.locator('#quickHeader [aria-label="关闭"]').click()
+    expect(quick).to_be_hidden()
+    expect(p.locator('#q')).to_have_value(TERM)
+
+
+def folder_test(p):
+    p.fill('#q', TERM)
+    expect(tile(p, 'GitHub')).to_have_attribute('href', re.compile(r'github\.com/search\?q=.*C%2B%2B'))
+    tile(p, '编程开发').click()
+    expect(p.locator('#choices .choice')).to_have_count(3)
+    p.locator('#choices .choice').last.click()
+    expect(p.locator('#run')).to_contain_text('2 个网站')
+    p.click('#close')
+    tile(p, '编程开发').click()
+    expect(p.locator('#run')).to_contain_text('3 个网站')
+    p.click('#close')
+
+
+def run(ctx, url, target):
+    errors, attempted = [], []
+
+    def deny(route):
+        attempted.append(route.request.url.split('?')[0])
+        route.abort()
+
+    ctx.route(re.compile(r'^https?://'), deny)
+    ctx.add_init_script("""
+       window.playAttempts=0
+       HTMLMediaElement.prototype.play=function(){
+         window.playAttempts++
+         return Promise.resolve()
+       }
+    """)
+    p = ctx.pages[0] if ctx.pages else ctx.new_page()
+    p.set_default_timeout(5000)
+    p.on('pageerror', lambda error: errors.append(str(error)))
+    p.goto(url)
+    expect(p.locator('#settings')).to_be_attached()
+    expect(p.locator('#nowPlaying')).to_be_hidden()
+    expect(p.locator('#quickOpen')).to_be_hidden()
+    assert p.evaluate('window.playAttempts') == 0
+    print(target, 'offline startup')
+    pure_search(p)
+    first_pos = drag_test(p)
+    print(target, 'legacy config, keyboard and drag')
+    music_test(p)
+    print(target, 'music lifecycle')
+    ids = manager_test(p)
+    p.reload()
+    expect(p.locator('#quickOpen')).to_be_visible()
+    suggestions_test(p)
+    quick_test(p, ids)
+    folder_test(p)
+    print(target, 'OmniSearch manager, favorites, groups and quick search')
+    plugin_list(p)
+    toggle(p, 'omni', False)
+    leave_studio(p)
+    p.reload()
+    expect(p.locator('#quickOpen')).to_be_hidden()
+    expect(p.locator('#nowPlaying')).to_be_hidden()
+    p.fill('#q', TERM)
+    expect(tile(p, 'GitHub')).to_have_attribute('href', 'https://github.com/')
+    tile(p, '编程开发').click()
+    expect(p.locator('#inside .launch')).to_have_count(3)
+    p.click('#folderClose')
+    plugin_list(p)
+    toggle(p, 'omni', True)
+    leave_studio(p)
+    quick_test(p, ids)
+    p.fill('#q', '')
+    assert tile(p, 'GitHub').bounding_box() == first_pos, 'Enabling a plugin changed a saved position'
+    assert not errors, errors
+    assert not attempted, attempted
+    assert not p.evaluate('window.playAttempts')
+    print(target, 'settings persisted, no external requests or playback')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--dist', type=Path, default=ROOT/'dist')
+    parser.add_argument('targets', nargs='*', default=['edge', 'extension'])
+    args = parser.parse_args()
+    with sync_playwright() as pw:
+        for target in args.targets:
+            with isolated(pw, target, args.dist.resolve()) as (ctx, url):
+                run(ctx, url, target)

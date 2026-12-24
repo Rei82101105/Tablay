@@ -46,5 +46,23 @@ function pop(title,content){
  if(!dlg.open)dlg.showModal()
  box.scrollTop=0
 }
-function img(e){return e?.icon?'<img draggable="false" class="mini" alt="" src="'+e.icon+'">':icon('globe')}
-function tick(){const t=new Date();$('time').textContent=t.toTimeString().slice(0,5);$('#date').textContent=t.getMonth()+1+' 月 '+t.getDate()+' 日　星期'+'日一二三四五六'[t.getDay()]}
+function img(e){return e?.icon?'<img draggable="false" class="mini" alt="" src="'+esc(e.icon)+'">':icon('globe')}
+function tick(){
+ const t=new Date(),pad=n=>String(n).padStart(2,'0')
+ const digits=[state.use24?t.getHours():t.getHours()%12||12,t.getMinutes()]
+ if(state.seconds)digits.push(t.getSeconds())
+ const clock=digits.map(pad).join(':')
+ const time=$('time')
+ if(time.dataset.value!==clock||time.dataset.mode!==String(state.use24)){
+  time.dataset.value=clock
+  time.dataset.mode=state.use24
+  time.textContent=clock
+  if(!state.use24){
+   const am=document.createElement('sup')
+   am.textContent=t.getHours()<12?'AM':'PM'
+   time.append(am)
+  }
+ }
+ const date=t.getMonth()+1+' 月 '+t.getDate()+' 日　星期'+'日一二三四五六'[t.getDay()]
+ if($('#date').textContent!==date)$('#date').textContent=date
+}
