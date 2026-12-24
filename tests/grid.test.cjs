@@ -97,6 +97,8 @@ test('home is tied to an unnamed desktop id, including continuation screens',()=
  assert.deepEqual(Core.validate(s,{}),s)
  s.pages.reverse()
  assert.deepEqual(Core.validate(s,{}).home,s.home)
+ s.home.part={'0':'2'}
+ assert.deepEqual(Core.validate(s,{}).home,{uid:'userpage',part:2})
  s.pages.shift()
  assert.equal(Core.validate(s,{}).home,undefined)
  s.pages[0].name='旧桌面'

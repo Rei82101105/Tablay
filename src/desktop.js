@@ -264,7 +264,7 @@ function selectSheet(i){
  sheetIndex=i
  if(state.pages[sheet.page]){
   state.page=sheet.page
-  parts.set(current(),sheet.part)
+  parts.set(current(),sheet.screenPart)
  }
  updateDock()
 }
@@ -354,22 +354,23 @@ function snapshot(before=state.page,folder=opened,part=parts.get(state.pages[bef
 }
 function finish(text,undo){dlg.close();draw();if(text)msg(text,undo)}
 icons.home='M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3Z'
-const homeIndex=()=>state.home?state.pages.findIndex(p=>p.uid===state.home.uid):-1
-const pageLabel=p=>'第 '+(state.pages.indexOf(p)+1)+' 页'+(p.uid===state.home?.uid?' · 主屏':'')
+const homeIndex=()=>state.home?Math.max(0,state.pages.findIndex(p=>p.uid===state.home.uid)):0
+const pageLabel=p=>'第 '+(state.pages.indexOf(p)+1)+' 页'+(p===state.pages[homeIndex()]?' · 主屏':'')
 function homeSheet(){
- const page=homeIndex()
- let first=-1
+ const page=homeIndex(),part=state.home?.part??0
+ // Match renderDeskPages when a wider grid reduces the number of screens.
+ let target=-1
  for(const [i,s] of Array.from(pages.children).entries()){
-  if(s.page!==page)continue
-  if(first<0)first=i
-  if(s.part===state.home.part)return i
+  if(s.page===page&&(target<0||s.screenPart<=part))target=i
  }
- return first
+ return target
 }
-function toggleHome(){
- const uid=current().uid
- if(state.home?.uid===uid&&(state.layout==='directory'||homeSheet()===sheetIndex))delete state.home
- else state.home={uid,part:state.layout==='directory'?0:currentPart()}
+function isHomeScreen(){
+ return state.layout==='directory'?state.page===homeIndex():sheetIndex===homeSheet()
+}
+function setCurrentHome(){
+ if(isHomeScreen())return
+ state.home={uid:current().uid,part:state.layout==='directory'?0:currentPart()}
  draw()
 }
 function createDesktop(){
@@ -379,16 +380,18 @@ function createDesktop(){
 }
 function deleteDesktop(){
  if(current().items.length||state.pages.length===1)return
- if(current().uid===state.home?.uid)delete state.home
+ const removingHome=state.page===homeIndex()
+ if(removingHome)delete state.home
  state.pages.splice(state.page,1)
- state.page=Math.max(0,state.page-1)
+ state.page=removingHome?0:Math.max(0,state.page-1)
+ if(removingHome)parts.set(current(),0)
  draw()
 }
 function appendSheet(p,page,m,draft=false){
  const sheet=document.createElement('section'),plane=document.createElement('div'),nav=document.createElement('button')
  const index=pages.childElementCount
  const label=draft?'新桌面':'第 '+(index+1)+' 屏'
- sheet.page=page;sheet.part=m?.part||0
+ sheet.page=page;sheet.screenPart=m?.part||0
  sheet.className='sheet';sheet.setAttribute('aria-label',label);plane.className='plane'
  if(m)plane.style.width=m.width+'px'
  else if(state.limitWidth)plane.style.maxWidth=DeskGrid.planeWidth(innerWidth)+'px'
@@ -566,7 +569,7 @@ function release(e){
  const destGrid=to?.firstElementChild.metrics
  let free
  if(destGrid?.size){
-  if(to.page===d.start&&to.part===d.startPart&&dest===d.src){cancelDrag();return}
+  if(to.page===d.start&&to.screenPart===d.startPart&&dest===d.src){cancelDrag();return}
   free=destGrid.available.find(n=>!destGrid.tiles.has(n+destGrid.base))
   if(free==null){cancelDrag();msg('这一屏已满，请换一屏');return}
  }
@@ -582,7 +585,7 @@ function release(e){
  if(page>=0){
   state.page=page
   if(destGrid?.size){
-   parts.set(current(),to.part);delete item.pos
+   parts.set(current(),to.screenPart);delete item.pos
    pinToCell(item,destGrid,free+destGrid.base);current().items.push(item)
   }else insert(current(),item)
  }else if(append){
@@ -614,7 +617,7 @@ function release(e){
 }
 function organize(on){
  organizing=on;$('#extras').classList.toggle('managing',on)
- $('#manage').classList.toggle('active',on);$('#manage').innerHTML=icon(on?'check':'edit')+'<span>'+(on?'完成编辑':'编辑图标')+'</span>'
+ $('#manage').classList.toggle('active',on);$('#manage').innerHTML=icon(on?'check':'edit')+'<span>'+(on?'完成编辑':'编辑模式')+'</span>'
  if(on)msg(state.layout==='tablet'?'点击图标编辑，拖到另一个网站中央建文件夹':'点击网站或文件夹编辑')
 }
 function deskKeys(e){

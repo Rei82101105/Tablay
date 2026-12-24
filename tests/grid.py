@@ -195,13 +195,24 @@ def desktop_flow(p):
     sheets = p.locator('#pages .sheet')
     dots = p.locator('#pager button')
     expect(sheets).to_have_count(2)
+    def check_home(dot):
+        expect(dots.locator('.homeMark')).to_have_count(1)
+        expect(dot.locator('.homeMark')).to_have_count(1)
+        desktop_menu(p)
+        expect(p.locator('#setHome')).to_have_text('设为主屏')
+        expect(p.locator('#setHome')).to_have_attribute('aria-checked', 'true')
+        p.click('#setHome')
+        expect(dot.locator('.homeMark')).to_have_count(1)
+
+    check_home(dots.first)
     action('#newPage')
     expect(p.locator('dialog[open]')).to_have_count(0)
     expect(sheets).to_have_count(3)
     expect(sheets.last).to_be_in_viewport(ratio=.99)
     assert 'name' not in config()['pages'][-1]
     action('#setHome')
-    expect(dots.last.locator('.homeMark')).to_have_count(1)
+    check_home(dots.last)
+    assert config()['home']['part'] == 0
     dots.first.click()
     expect(sheets.first).to_be_in_viewport(ratio=.99)
     p.keyboard.press('Home')
@@ -212,6 +223,9 @@ def desktop_flow(p):
     action('#deletePage')
     assert 'home' not in config()
     expect(sheets).to_have_count(2)
+    expect(sheets.first).to_be_in_viewport(ratio=.99)
+    check_home(dots.first)
+    dots.last.click()
     expect(sheets.last).to_be_in_viewport(ratio=.99)
 
     def to_edge():
@@ -381,10 +395,17 @@ def overflow_test(p, grid):
     p.set_viewport_size({'width': 1440, 'height': 900})
     expect(sheets).to_have_count(3)
     expect(sheets.nth(1)).to_be_in_viewport(ratio=.99)
-    # Reopening must not split the already paginated contents a second time.
+    desktop_menu(p)
+    p.click('#setHome')
+    expect(buttons.nth(1).locator('.homeMark')).to_have_count(1)
+    buttons.first.click()
+    expect(sheets.first).to_be_in_viewport(ratio=.99)
+    # Reopening must restore the exact continuation screen without splitting again.
     p.reload()
     expect(sheets).to_have_count(3)
     expect(p.locator('#pages .sheet .app')).to_have_count(count)
+    expect(sheets.nth(1)).to_be_in_viewport(ratio=.99)
+    expect(buttons.nth(1).locator('.homeMark')).to_have_count(1)
 
 
 def run(ctx, url, target):

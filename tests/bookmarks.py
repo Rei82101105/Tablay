@@ -160,7 +160,12 @@ def run(ctx, target):
     assert tree(p) == source, 'Import changed the source bookmarks'
     print(target, 'separate desktop, toolbar only, nested folders and back navigation')
 
-    p.reload()
+    def reopen_copy():
+        p.reload()
+        assert current_page(p)[0] == 0
+        p.locator('#pager button').nth(index).click()
+
+    reopen_copy()
     sheet = verify_copy(p, index, count)
     size = sheet.locator('.launch').count()
     import_toolbar(p)
@@ -174,14 +179,14 @@ def run(ctx, target):
     })""", bar)
     updated = tree(p)
     assert updated != source
-    p.reload()
+    reopen_copy()
     verify_copy(p, index, count)
     import_toolbar(p)
     sheet = verify_copy(p, index, count, extra=True)
     expect(sheet.locator('.launch')).to_have_count(size + 1)
     p.click('#msg button')
     verify_copy(p, index, count)
-    p.reload()
+    reopen_copy()
     sheet = verify_copy(p, index, count)
     nested_folders(p, sheet)
     assert tree(p) == updated, 'Undo changed the source bookmarks'

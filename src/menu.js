@@ -22,7 +22,7 @@ function setupMenu(){
  $('#newPage').onclick=createDesktop
  $('#deletePage').insertAdjacentHTML('afterbegin',icon('close'))
  $('#deletePage').onclick=deleteDesktop
- $('#setHome').onclick=toggleHome
+ $('#setHome').onclick=setCurrentHome
  $('#tidyDesktop').insertAdjacentHTML('afterbegin',icon('layout'))
  $('#tidyDesktop').onclick=tidyDesktop
  $('#gridMode').onclick=()=>{state.snapGrid=!state.snapGrid;draw()}
@@ -40,8 +40,8 @@ function setupMenu(){
   $('#switchMode').innerHTML=icon(state.full?'minimal':'grid')+(state.full?'切回极简':state.layout==='tablet'?'显示桌面':'显示导航')+'<kbd>Alt + M</kbd>'
   $('#deskTools').hidden=!state.full
   $('#deletePage').hidden=state.pages.length===1||!!current().items.length
-  const active=state.home?.uid===current().uid&&(state.layout==='directory'||homeSheet()===sheetIndex)
-  $('#setHome').innerHTML=icon('home')+(active?'取消主屏':'设为主屏')
+  const active=isHomeScreen()
+  $('#setHome').innerHTML=icon('home')+'设为主屏'+(active?icon('check'):'')
   $('#setHome').setAttribute('aria-checked',String(active))
   $('#tidyDesktop').hidden=state.layout!=='tablet'||!state.snapGrid||!current().items.length
   $('#gridMode').hidden=state.layout!=='tablet'

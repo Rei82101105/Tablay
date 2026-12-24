@@ -5,8 +5,7 @@ const enhanced=()=>state.omni&&q.value.trim()
 function save(){
  if(!ready)return false
  try{
-  const home=homeIndex()
-  const next=JSON.stringify(home<0?state:{...state,page:home})
+  const next=JSON.stringify({...state,page:homeIndex()})
   if(next===saved)return true
   const old=localStorage.getItem(storeKey)
   if(old!==saved&&old!==null){statusText('其他页面已修改配置，请刷新后重试',true);return}
@@ -250,6 +249,8 @@ async function restore(raw){
   const data=JSON.parse(raw)
   if(data.full||data.custom?.length||data.pages?.some(p=>p.items?.length))await ensureCatalog()
   state=Core.validate(data,builtin)
+  state.page=homeIndex()
+  parts.set(current(),state.home?.part??0)
   if(/^data:image\/jpeg;base64,[\w+/=]+$/.test(data.bg))state.bg=data.bg
   updateTargets()
  }
@@ -310,10 +311,6 @@ async function boot(){
    Platform.icons.allowed=true
    draw()
   })
- }
- if(homeIndex()>=0){
-  state.page=homeIndex()
-  parts.set(current(),state.home.part)
  }
  setupDesk()
  setupMenu()

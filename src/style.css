@@ -26,7 +26,7 @@ header:is(:hover,:focus-within),body.pure header{opacity:1}
 #deskMenu svg{width:16px;height:16px;color:#53657c}
 #deskMenu :is(kbd,small){font-family:inherit;font-size:12px;margin-left:auto;color:#647084}
 #deskMenu small{max-width:78px;text-overflow:ellipsis;overflow:hidden}
-#deskMenu #gridMode svg+svg{margin-left:auto;color:#017cbc}
+#deskMenu :is(#gridMode,#setHome) svg+svg{margin-left:auto;color:#017cbc}
 #deskTools{padding:4px 0;margin:4px 0;border-block:1px solid #eaecf2}
 @media(pointer:coarse){#deskMenu button{min-height:43px}}
 .primary:hover{background:#0751b7}

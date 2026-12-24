@@ -184,7 +184,9 @@ const Core = (() => {
     check(Number.isInteger(data.page)&&out.pages[data.page])
     out.page=data.page
     if(data.home&&out.pages.some(p=>p.uid===data.home.uid)){
-      const part=data.home.part
+      // Previous builds saved the element's DOMTokenList as {"0":"2"}.
+      let part=data.home.part
+      if(typeof part==='object'&&typeof part?.[0]==='string'&&/^\d+$/.test(part[0]))part=Number(part[0])
       check(Number.isInteger(part)&&part>=0&&part<=20000)
       out.home={uid:data.home.uid,part}
     }

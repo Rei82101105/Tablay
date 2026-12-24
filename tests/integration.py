@@ -147,7 +147,9 @@ def desktop_actions(p):
     desktop_menu(p)
     for action in actions:
         expect(p.locator('#' + action)).to_be_visible()
+    expect(p.locator('#manage')).to_have_text('编辑模式')
     p.click('#manage')
+    expect(p.locator('#manage')).to_have_text('完成编辑')
     expect(p.locator('#settings')).to_be_hidden()
     p.click('#doneEditing')
     expect(p.locator('#doneEditing')).to_be_hidden()
