@@ -65,6 +65,8 @@ const Core = (() => {
     const values=Object.fromEntries(Object.entries(minimalRanges).map(([key,r])=>[key,r[2]]))
     return {...values,timeFont:'system',dateFont:'system',timeFamily:'',dateFamily:''}
   }
+  const positionOf=({clockX,clockY,searchX,searchY})=>({clockX,clockY,searchX,searchY})
+  const desktopDefaults=()=>({clockX:50,clockY:14,searchX:50,searchY:24})
   const validFamily=name=>typeof name==='string'&&/^[\p{L}\p{N}\p{M} _.-]{0,80}$/u.test(name)
   function validateMinimal(data){
     check(data&&typeof data==='object'&&!Array.isArray(data))
@@ -87,7 +89,7 @@ const Core = (() => {
     }
     return out
   }
-  const initial=()=>({schemaVersion:1,minimal:minimalDefaults(),mode:'coast',music:false,snapGrid:true,limitWidth:true,iconSpacing:'balanced',gridColumns:0,gridRows:0,onlineIcons:true,shade:12,use24:true,seconds:false,large:false,clock:true,date:true,full:false,layout:'tablet',
+  const initial=()=>({schemaVersion:1,minimal:minimalDefaults(),desktopPosition:desktopDefaults(),motion:true,mode:'coast',music:false,snapGrid:true,limitWidth:true,iconSpacing:'balanced',gridColumns:0,gridRows:0,onlineIcons:true,shade:12,use24:true,seconds:false,large:false,clock:true,date:true,full:false,layout:'tablet',
     omni:false,bookmarks:false,engine:'browser',page:0,pages:[{uid:uid(),items:[]}],custom:[]})
   function entry(e,slot){return {uid:uid(),name:e.name,id:e.id,url:home(e.id),slot}}
   function folder(g,catalog,slot){
@@ -113,7 +115,7 @@ const Core = (() => {
   function validate(data,catalog){
     check(data?.schemaVersion===1)
     const out=initial(), ids=new Set(), all=new Set(Object.keys(catalog))
-    for(const k of ['music','onlineIcons','snapGrid','limitWidth','use24','seconds','large']){
+    for(const k of ['motion','music','onlineIcons','snapGrid','limitWidth','use24','seconds','large']){
       if(data[k]!==undefined){check(typeof data[k]==='boolean');out[k]=data[k]}
     }
     for(const [key,min,max] of [['gridColumns',4,16],['gridRows',3,10]]){
@@ -130,6 +132,9 @@ const Core = (() => {
       out.shade=data.shade
     }
     if(data.minimal!==undefined)out.minimal=validateMinimal(data.minimal)
+    // Preserve both views of an existing single-layout configuration.
+    if(data.desktopPosition!==undefined)out.desktopPosition=positionOf(validateMinimal(data.desktopPosition))
+    else if(data.minimal!==undefined)out.desktopPosition=positionOf(out.minimal)
     if(data.initialized===true)out.initialized=true
     for(const k of ['clock','date','full','omni','bookmarks']){
       check(typeof data[k]==='boolean')
@@ -296,6 +301,6 @@ const Core = (() => {
     if(added)state.full=true
     return {state:validate(state,builtin),added,skipped}
   }
-  return {toolbar,bookmarkItem,importToolbar,minimalRanges,minimalDefaults,fontNames,validFamily,hosts,uid,home,identify,web,template,query,plan,execute,initial,entry,folder,seed,validate,migrate}
+  return {toolbar,bookmarkItem,importToolbar,minimalRanges,minimalDefaults,positionOf,desktopDefaults,fontNames,validFamily,hosts,uid,home,identify,web,template,query,plan,execute,initial,entry,folder,seed,validate,migrate}
 })()
 if(typeof module!=='undefined')module.exports=Core

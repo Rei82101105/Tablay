@@ -16,12 +16,12 @@ const Minimal=(()=>{
   root.style.setProperty('--'+part+'-weight',key==='light'?300:400)
   root.style.setProperty('--'+part+'-size',p[part+'Size']+'px')
  }
- function arrange(root,clock,search,display){
-  const p=state.minimal,w=innerWidth,h=innerHeight,edge=Math.min(16,w*.035)
-  typography(root,p,'time')
-  typography(root,p,'date')
-  const barWidth=Math.min(w-edge*2,p.searchWidth)
-  const barHeight=Math.min(p.searchHeight,Math.max(38,h*.25))
+ const position=desktop=>desktop?state.desktopPosition:state.minimal
+ function geometry(clock,desktop){
+  const p=position(desktop),w=innerWidth,h=innerHeight,edge=Math.min(16,w*.035)
+  const display=state.clock||state.date
+  const barWidth=Math.min(w-edge*2,state.minimal.searchWidth)
+  const barHeight=Math.min(state.minimal.searchHeight,Math.max(38,h*.25))
   const top=Math.min(72,h*.13),bottom=state.music||!display?Math.min(83,h*.17):12
   const gap=Math.min(18,h*.035)
   const room=Math.max(1,h-top-bottom-barHeight-gap)
@@ -43,22 +43,43 @@ const Minimal=(()=>{
     cy=sy+separation
    }
   }
+  return {cx,cy,cw,ch,sx,sy,barWidth,barHeight,scale}
+ }
+ // Measure target coordinates, never the in-flight animation or the scaled preview.
+ function desktopWidgets({cx,cy,cw,ch,sx,sy,barWidth,barHeight}=geometry($('#clock'),true)){
+  const rect=(x,y,w,h)=>({left:x-w/2,right:x+w/2,top:y-h/2,bottom:y+h/2})
+  const bar=rect(sx,sy,barWidth,barHeight)
+  if(state.omni){
+   if(bar.bottom+40>innerHeight)bar.top-=40
+   else bar.bottom+=40
+  }
+  const widgets=[bar]
+  if(state.clock||state.date)widgets.push(rect(cx,cy,cw,ch))
+  if(state.music)widgets.push({left:0,right:300,top:innerHeight-78,bottom:innerHeight})
+  return widgets
+ }
+ function arrange(root,clock,search,desktop){
+  typography(root,state.minimal,'time')
+  typography(root,state.minimal,'date')
+  const layout=geometry(clock,desktop)
+  const {cx,cy,ch,sx,sy,barWidth,barHeight,scale}=layout,h=innerHeight
   for(const [k,v] of Object.entries({'clock-x':cx,'clock-y':cy,'bar-x':sx,'bar-y':sy,
    'bar-width':barWidth,'bar-height':barHeight,'field-size':clamp(barHeight*.31,14,20)})){
    root.style.setProperty('--'+k,v+'px')
   }
   root.style.setProperty('--clock-scale',scale)
-  search.classList.toggle('above',sy>h*.55)
+  search.classList.toggle('above',sy>h*.5)
+  search.classList.toggle('hintAbove',sy+barHeight/2+40>h)
   search.classList.toggle('compactBar',barWidth<450)
-  if(root!==$('main'))return
+  if(root!==$('main'))return layout
   // Only continuous layouts need a single unobstructed scrolling area.
-  if(state.snapGrid&&state.layout==='tablet'&&desktopGrid().capacity){
+  if(!desktop||(state.snapGrid&&state.layout==='tablet'&&desktopGrid(desktopWidgets(layout)).capacity)){
    root.style.removeProperty('--desk-top')
    root.style.removeProperty('--desk-bottom')
    return
   }
-  const bands=[[sy-barHeight/2,sy+barHeight/2+36]]
-  if(display)bands.push([cy-ch/2,cy+ch/2+16])
+  const bands=[search.classList.contains('hintAbove')?[sy-barHeight/2-40,sy+barHeight/2]:[sy-barHeight/2,sy+barHeight/2+40]]
+  if(!clock.hidden)bands.push([cy-ch/2,cy+ch/2+16])
   let start=0,best=[0,0]
   for(const [a,b] of bands.sort((l,r)=>l[0]-r[0])){
    if(a-start-14>best[1]-best[0])best=[start,a-14]
@@ -69,9 +90,9 @@ const Minimal=(()=>{
   root.style.setProperty('--desk-bottom',Math.max(0,h-best[1])+'px')
  }
  function apply(){
-  arrange($('main'),$('#clock'),$('main form'),state.clock||state.date)
+  arrange($('main'),$('#clock'),$('main form'),state.full)
   const viewport=$('#miniPreview')
-  if(!viewport)return
+  if(!viewport||!studio.open)return
   const scene=viewport.querySelector('.miniScene')
   viewport.style.setProperty('--ratio',innerWidth/innerHeight)
   const fit=viewport.getBoundingClientRect().width/innerWidth
@@ -86,10 +107,10 @@ const Minimal=(()=>{
   time.replaceChildren(...Array.from($('time').childNodes,n=>n.cloneNode(true)))
   date.textContent=$('#date').textContent.replaceAll(' ','')
   clock.hidden=!state.clock&&!state.date
-  arrange(scene,clock,scene.querySelector('.miniSearch'),!clock.hidden)
+  const layout=arrange(scene,clock,scene.querySelector('.miniSearch'),viewport.dataset.view==='desktop')
   const guide=scene.querySelector('.miniGrid')
-  if(!guide)return
-  const grid=desktopGrid(),key=gridKey(grid)
+  if(!guide||guide.hidden)return
+  const grid=desktopGrid(desktopWidgets(layout)),key=gridKey(grid)
   if(guide.dataset.layout===key)return
   guide.dataset.layout=key
   const sheets=DeskGrid.partition(grid,current().items.filter(item=>item.hidden!==state.layout))
@@ -115,19 +136,46 @@ const Minimal=(()=>{
     '<option value="'+k+'">'+name+'</option>').join('')+'</select>'+
    '<input type="text" class="field" maxlength="80" placeholder="输入已安装的字体名" aria-label="'+label+'本机字体名称" data-value="'+id+'Family"></div>'
  }
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ const motions=new WeakMap()
+ function transition(root,render){
+  const animate=state.motion&&!reduced.matches&&(!studio.open||root!==$('main'))
+  const nodes=[...root.querySelectorAll('.miniClock,.miniSearch,#pureName')].filter(el=>!el.hidden)
+  const before=animate?nodes.map(el=>el.getBoundingClientRect()):[]
+  for(const el of nodes)motions.get(el)?.cancel()
+  render()
+  if(!animate)return
+  // Never fly across the screen. Near moves start at the last painted point,
+  // even when another switch interrupts the previous transition.
+  const scale=root.getBoundingClientRect().width/innerWidth||1
+  const after=nodes.map(el=>el.getBoundingClientRect())
+  nodes.forEach((el,i)=>{
+   const dx=(before[i].left-after[i].left)/scale,dy=(before[i].top-after[i].top)/scale
+   const distance=Math.hypot(dx,dy)
+   if(distance<1||!after[i].width)return
+   const far=distance>Math.min(210,innerHeight*.24)
+   const start=far?{opacity:.15,translate:'0 5px'}:{opacity:1,translate:dx+'px '+dy+'px'}
+   motions.set(el,el.animate([start,{opacity:1,translate:'0 0'}],{
+    duration:far?140:180,easing:'cubic-bezier(.2,.75,.2,1)'
+   }))
+  })
+ }
  function editor(){
-  const p=state.minimal
+  let desktop=state.full
   const on=state.clock||state.date
   content.innerHTML=`
-   <div class="miniIntro">
-    <span>拖动预览中的时钟或搜索框，调整它们的位置。</span>
-    <button class="soft" id="miniReset">${icon('restore')}恢复默认</button>
-   </div>
    <div class="miniLayout">
     <div class="miniLeft">
+     <div class="miniIntro">
+      <div class="miniTabs" role="group" aria-label="编辑位置">
+       <button id="miniMinimal">${icon('minimal')}极简模式</button>
+       <button id="miniDesktop">${icon('grid')}桌面</button>
+      </div>
+      <button class="miniTool" id="miniCopy"></button>
+     </div>
      <div id="miniPreview">
       <div class="miniScene">
-       ${state.full&&state.snapGrid&&state.layout==='tablet'?'<div class="miniGrid" aria-hidden="true"></div>':''}
+       ${state.snapGrid&&state.layout==='tablet'?'<div class="miniGrid" aria-hidden="true"></div>':''}
        <button class="miniClock" data-part="clock" aria-label="移动时钟和日期"><span class="miniTime"></span><span class="miniDate"></span></button>
        <button class="miniSearch" data-part="search" aria-label="移动搜索框">
         <span class="miniEngine">${$('#engine').innerHTML}</span><span class="miniText">${esc(q.placeholder)}</span>
@@ -135,13 +183,14 @@ const Minimal=(()=>{
        </button>
       </div>
      </div>
-     ${state.full&&state.snapGrid&&state.layout==='tablet'?'<p id="miniCapacity"></p>':''}
+     ${state.snapGrid&&state.layout==='tablet'?'<p id="miniCapacity"></p>':''}
      <div class="miniPosition">
-      <div class="miniCaption"><b>位置</b><button id="miniCenter">${icon('layout')}水平居中</button></div>
+      <div class="miniCaption"><b id="miniLabel"></b><button id="miniCenter">${icon('layout')}水平居中</button><button id="miniReset">${icon('restore')}重置位置</button></div>
       ${['clock','search'].map(id=>'<div data-for="'+id+'">'+slider(id+'X','水平')+slider(id+'Y','垂直')+'</div>').join('')}
      </div>
     </div>
     <div class="miniControls">
+     <div class="miniCaption"><b>通用样式</b><button id="miniStyleReset">${icon('restore')}重置样式</button></div>
      <div class="miniTabs">
       <button id="mini-clock">${icon('time')}时钟与日期</button>
       <button id="mini-search">${icon('lens')}搜索框</button>
@@ -154,7 +203,7 @@ const Minimal=(()=>{
      <div data-for="search">
       <div class="miniCard"><b>尺寸</b>${slider('searchWidth','宽度')}${slider('searchHeight','高度')}</div>
      </div>
-     <p>极简和桌面共用这套布局。可用方向键微调位置。</p>
+     <p>字体和尺寸在两种模式下保持一致。拖动预览中的组件或用方向键微调位置。</p>
     </div>
    </div>`
   const preview=$('#miniPreview')
@@ -168,18 +217,20 @@ const Minimal=(()=>{
   scene.prepend(picture)
   const fields=[...content.querySelectorAll('[data-value]')]
   let selected=on?'clock':'search'
+  const values=key=>/[XY]$/.test(key)?position(desktop):state.minimal
   function update(){
    for(const f of fields){
-    const key=f.dataset.value
+    const key=f.dataset.value,p=values(key)
     if(f.value!==String(p[key]))f.value=p[key]
     if(f.type==='range')f.nextElementSibling.textContent=p[key]+(/[XY]$/.test(key)?'%':' px')
     if(f.tagName==='SELECT')f.nextElementSibling.hidden=f.value!=='custom'
    }
    apply()
-   scheduleDeskLayout()
+   if(desktop||state.full)scheduleDeskLayout()
   }
   function select(part){
    selected=part
+   $('#miniLabel').textContent=part==='clock'?'时钟位置':'搜索框位置'
    for(const b of preview.querySelectorAll('[data-part]')){
     const active=b.dataset.part===part
     b.setAttribute('aria-pressed',active)
@@ -189,10 +240,33 @@ const Minimal=(()=>{
   }
   $('#mini-clock').onclick=()=>select('clock')
   $('#mini-search').onclick=()=>select('search')
-  $('#miniCenter').onclick=()=>{p[selected+'X']=50;update();save()}
+  function switchPreview(full){
+   desktop=full
+   preview.dataset.view=full?'desktop':'minimal'
+   $('#miniMinimal').setAttribute('aria-pressed',String(!full))
+   $('#miniDesktop').setAttribute('aria-pressed',String(full))
+   $('#miniCopy').textContent=full?'沿用极简位置':'沿用桌面位置'
+   $('#miniCopy').title='将另一种模式的时钟和搜索框位置复制到当前预览'
+   for(const el of content.querySelectorAll('.miniGrid,#miniCapacity'))el.hidden=!full
+   update()
+  }
+  const choose=full=>{if(desktop!==full)transition(scene,()=>switchPreview(full))}
+  $('#miniMinimal').onclick=()=>choose(false)
+  $('#miniDesktop').onclick=()=>choose(true)
+  $('#miniCenter').onclick=()=>{position(desktop)[selected+'X']=50;transition(scene,update);save()}
+  $('#miniCopy').onclick=()=>{
+   Object.assign(position(desktop),Core.positionOf(position(!desktop)))
+   transition(scene,update);save()
+  }
   $('#miniReset').onclick=()=>{
-   Object.assign(p,Core.minimalDefaults())
-   update();save()
+   const defaults=desktop?Core.desktopDefaults():Core.minimalDefaults()
+   for(const axis of ['X','Y'])position(desktop)[selected+axis]=defaults[selected+axis]
+   transition(scene,update);save()
+  }
+  $('#miniStyleReset').onclick=()=>{
+   const p=state.minimal
+   Object.assign(p,Core.minimalDefaults(),Core.positionOf(p))
+   transition(scene,update);save()
   }
   for(const field of fields){
    field.oninput=()=>{
@@ -200,7 +274,7 @@ const Minimal=(()=>{
      statusText('请填写字体名称',true)
      return
     }
-    p[field.dataset.value]=field.type==='range'?field.valueAsNumber:field.value
+    values(field.dataset.value)[field.dataset.value]=field.type==='range'?field.valueAsNumber:field.value
     update()
    }
    field.onchange=()=>{update();save()}
@@ -209,6 +283,7 @@ const Minimal=(()=>{
    const id=tile.dataset.part
    let start
    const move=(x,y)=>{
+    const p=position(desktop)
     p[id+'X']=clamp(Math.round(x),0,100)
     p[id+'Y']=clamp(Math.round(y),0,100)
     update()
@@ -217,6 +292,7 @@ const Minimal=(()=>{
    tile.onkeydown=e=>{
     if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return
     e.preventDefault();select(id)
+    const p=position(desktop)
     move(p[id+'X']+Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft'),
          p[id+'Y']+Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp'))
     save()
@@ -232,17 +308,20 @@ const Minimal=(()=>{
    tile.onpointermove=e=>{
     if(start?.pointer!==e.pointerId)return
     const r=preview.getBoundingClientRect()
-    move(100*(e.clientX-r.x-start.dx)/r.width,100*(e.clientY-r.y-start.dy)/r.height)
+    const x=e.clientX-r.x-start.dx
+    const centered=!e.altKey&&Math.abs(x-r.width/2)<Math.min(6,r.width*.025)
+    preview.classList.toggle('centered',centered)
+    move(centered?50:100*x/r.width,100*(e.clientY-r.y-start.dy)/r.height)
    }
    tile.onlostpointercapture=()=>{
     start=null
-    preview.classList.remove('moving')
+    preview.classList.remove('moving','centered')
     save()
    }
   }
   select(selected)
-  update()
+  switchPreview(desktop)
  }
  window.addEventListener('resize',apply)
- return {apply,editor}
+ return {apply,editor,desktopWidgets,transition}
 })()

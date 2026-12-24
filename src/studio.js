@@ -38,6 +38,7 @@ function statusText(text,error=false){
  clearTimeout(statusTimer)
  if(!error)statusTimer=setTimeout(()=>label.textContent='',2200)
 }
+let sectionMotion
 function settings(page='home',target,keyword=q.value){
  if(studio.open&&section===page){
   if(page==='omni'&&target)return omniPage($('#moduleBody'),target,keyword)
@@ -46,14 +47,20 @@ function settings(page='home',target,keyword=q.value){
  if(section==='omni'&&!TablayOmni.unmount())return
  hidePanel()
  if(opened)closeFolder()
+ const switching=studio.open&&page!==section
  section=page
  if(!studio.open){findSetting.value='';studio.showModal();$('#studioClose').focus({preventScroll:true})}
- return renderStudio(target,keyword)
+ const result=renderStudio(target,keyword)
+ if(switching&&state.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  sectionMotion?.cancel()
+  sectionMotion=content.animate([{opacity:.55},{opacity:1}],{duration:120,easing:'ease-out'})
+ }
+ return result
 }
 TablayOmni.connect((target,keyword)=>settings('omni',target,keyword))
 const settingsKeywords={
- home:'背景 壁纸 预设 图片 遮罩 极简 日常 效率',
- minimal:'位置 字体 字号 大小 宽度 高度 时钟 时间 日期 搜索框',
+ home:'背景 壁纸 预设 图片 遮罩 极简 日常 效率 切换 动画 动效 过渡',
+ minimal:'极简 桌面 位置 字体 字号 大小 宽度 高度 时钟 时间 日期 搜索框',
  search:'默认搜索 搜索引擎 回车 百度 必应 bing google',
  plugins:'启用 停用 模块',
  data:'导出 导入 恢复 迁移 配置 备份',
@@ -259,7 +266,7 @@ function homePage(){
  content.innerHTML='<div class="sectionTitle">主页预设</div><div class="presetGrid">'+presets.map(([t,d],i)=>'<button data-preset="'+i+'" class="presetTile" aria-pressed="'+(chosen===String(i))+'"><div class="mock"><b>10:24</b><i></i><div>'+Array.from({length:12},()=>'<em></em>').join('')+'</div></div><div><b>'+t+'</b><small>'+d+'</small></div></button>').join('')+'</div>'+
  '<div class="sectionTitle">壁纸</div><div class="wallGrid">'+modes.map(([id,t])=>'<button data-mode="'+id+'" aria-pressed="'+(!state.bg&&state.mode===id)+'"><span>'+t+'</span></button>').join('')+'<button id="photoPick">'+icon('plus')+'本地图片</button></div><input id="wall" type="file" accept="image/png,image/jpeg,image/webp" hidden>'+
  '<div class="surface">'+row('壁纸遮罩','', '<input id="shadeLevel" type="range" aria-label="壁纸遮罩" min="0" max="70" value="'+state.shade+'"><output id="shadeValue">'+state.shade+'%</output>')+'</div>'+
- '<div class="sectionTitle">桌面显示</div><div class="surface">'+row('布局','两种布局共用网站和文件夹',layoutChoice())+flagRow('full','显示网站快捷方式')+gridSetting()+flagRow('large','放大网站图标')+flagRow('clock','显示时间').replace('data-toggle','data-only data-toggle')+flagRow('date','显示日期')+'</div>'
+ '<div class="sectionTitle">桌面显示</div><div class="surface">'+row('布局','两种布局共用网站和文件夹',layoutChoice())+flagRow('full','显示网站快捷方式')+gridSetting()+flagRow('large','放大网站图标')+flagRow('clock','显示时间').replace('data-toggle','data-only data-toggle')+flagRow('date','显示日期')+flagRow('motion','界面动效','系统开启减少动态效果时自动停用。')+'</div>'
  for(const b of content.querySelectorAll('[data-mode]')){
   const mode=b.dataset.mode
   if(!wallpaperThumbs.has(mode)){

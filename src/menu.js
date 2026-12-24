@@ -9,14 +9,14 @@ function setupMenu(){
  clock.title='切换极简与桌面 · Alt + M'
  clock.tabIndex=0
  clock.setAttribute('role','button')
- clock.onclick=()=>{if(!busy()&&performance.now()>=swallowUntil)view(!state.full)}
+ clock.onclick=()=>{if(!busy()&&performance.now()>=swallowUntil)switchView()}
  clock.onkeydown=e=>{
-  if(e.key==='Enter'||e.key===' '){e.preventDefault();clock.click()}
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)clock.click()}
  }
  more.innerHTML=icon('more')
  $('#adjustLayout').innerHTML=icon('layout')+'调整时钟与搜索框'
  $('#adjustLayout').onclick=()=>settings('minimal')
- $('#switchMode').onclick=()=>view(!state.full)
+ $('#switchMode').onclick=()=>switchView()
  icons.newScreen='M13 4H4v16h16v-9M18 2v8m-4-4h8'
  $('#newPage').insertAdjacentHTML('afterbegin',icon('newScreen'))
  $('#newPage').onclick=createDesktop

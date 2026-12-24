@@ -10,12 +10,8 @@ const slots=items=>items.map((x,i)=>({...x,slot:i}))
 const gridProjection=new WeakMap()
 // Use the same measurements in the settings preview and the launcher, even
 // when the shortcuts plugin is off and the plane has no client rect.
-function desktopGrid(){
+function desktopGrid(widgets=Minimal.desktopWidgets()){
  const {w,h}=tileSize()
- const search=$('main form').getBoundingClientRect()
- const widgets=[{left:search.left,right:search.right,top:search.top,bottom:search.bottom+(state.omni?34:0)}]
- if(!$('#clock').hidden)widgets.push($('#clock').getBoundingClientRect())
- if(state.music)widgets.push({left:0,right:300,top:innerHeight-78,bottom:innerHeight})
  return DeskGrid.measure({viewport:innerWidth,height:innerHeight,w,h,columns:state.gridColumns,rows:state.gridRows,widgets,
   limitWidth:state.limitWidth,iconSpacing:state.iconSpacing})
 }
@@ -219,6 +215,9 @@ function openFolder(x){
  back.setAttribute('aria-label',back.title)
  $('#folderTitle').innerHTML=esc(x.name)+icon('edit')
  $('#folderTitle').title='编辑文件夹 · '+openedPath.map(f=>f.name).join(' / ')
+ // Small folders fit their visible rows. Keep manual gaps and free coordinates intact.
+ const columns=state.snapGrid?Math.min(5,Math.max(3,x.items.length,...x.items.map(item=>(item.slot??0)+1))):5
+ $('#tray').style.setProperty('--folder-width',Math.ceil(columns*Math.max(115,tileSize().w)+36)+'px')
  layout(inside,x);inside.parentElement.scrollTop=folderOffsets.get(x)||0
  ;(parent?back:$('#folderClose')).focus({preventScroll:true})
 }
@@ -278,7 +277,7 @@ function goPage(i,smooth=true){
  closeFolder()
  selectSheet(i)
  const y=sheet.getBoundingClientRect().top-pages.getBoundingClientRect().top+pages.scrollTop
- pages.scrollTo({top:Math.round(y),behavior:smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'})
+ pages.scrollTo({top:Math.round(y),behavior:smooth&&state.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'})
  if(smooth&&!drag)save()
 }
 function renderDesk(){
@@ -296,7 +295,7 @@ function renderDesk(){
   return
  }
  pages.replaceChildren();rail.replaceChildren()
- const nearRight=[$('main form'),$('#clock')].some(el=>el.getBoundingClientRect().right>innerWidth-30)
+ const nearRight=Minimal.desktopWidgets().some(rect=>rect.right>innerWidth-30)
  rail.classList.toggle('atLeft',nearRight)
  goPage(renderDeskPages(grid),false)
  if(keep)openFolder(keep)
@@ -674,7 +673,7 @@ function setupDesk(){
    }
    return
   }
-  if(!pages.contains(e.target)&&Math.abs(e.deltaY)>2){e.preventDefault();pages.scrollBy({top:e.deltaY,behavior:'smooth'})}
+  if(!pages.contains(e.target)&&Math.abs(e.deltaY)>2){e.preventDefault();pages.scrollBy({top:e.deltaY,behavior:state.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'})}
  },{passive:false})
  document.addEventListener('pointermove',track,{passive:false})
  document.addEventListener('pointerup',release)

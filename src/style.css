@@ -21,6 +21,7 @@ header:is(:hover,:focus-within),body.pure header{opacity:1}
  box-shadow:0 6px 25px #09193438,0 1px 4px #09193419;
  width:min(218px,calc(100vw - 16px));font-size:13px;user-select:none
 }
+#deskMenu{overscroll-behavior:contain;scrollbar-width:thin}
 #deskMenu button{width:100%;gap:10px;justify-content:flex-start;padding:0 11px;min-height:36px;border-radius:7px}
 #deskMenu button:is(:hover,:focus-visible){background:#e9f4ff;color:#0067a7;outline:none}
 #deskMenu svg{width:16px;height:16px;color:#53657c}
@@ -40,10 +41,10 @@ dialog .primary{background:var(--blue);color:white}.warn{color:#ba243d!important
 #swatches button{height:88px;flex:1;color:white;align-items:end;padding-bottom:10px;text-shadow:0 1px 6px #07254299}#swatches{margin:14px 0}
 #msg{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:#112948eb;color:white;border-radius:13px;padding:12px 22px;z-index:20}
 #msg button{color:#9ed3ff;margin-left:12px}dialog small{display:block;margin:6px 0;line-height:1.7}
-#extras{display:none}
-.full #extras{position:absolute;inset:var(--desk-top) 0 var(--desk-bottom);display:flex;flex-direction:column;color:white;padding-bottom:12px;user-select:none}
+#extras{display:none;opacity:0;position:absolute;inset:var(--desk-top,0px) 0 var(--desk-bottom,0px);flex-direction:column;color:white;padding-bottom:12px;user-select:none}
 /* The grid and the two fixed widgets share the entire viewport. */
-body.full.deskGrid #extras{inset:0;padding:0}
+body.full #extras{display:flex;opacity:1}
+body.deskGrid #extras{inset:0;padding:0}
 .deskGrid #pages{min-height:0;overflow-anchor:none}
 .deskGrid .sheet{overflow:clip}
 .deskGrid #clock{z-index:2}
@@ -93,11 +94,11 @@ body.full.deskGrid #extras{inset:0;padding:0}
 #pager .current b{height:18px;background:white}
 #pager button:hover,#pager button.over{background:#ffffff42}
 #folderLayer{position:fixed;inset:0;z-index:7;display:grid;place-items:center;background:#06172a4d}
-#tray{width:min(610px,92%);background:#eff2f8;color:#27384c;border-radius:18px;padding:18px;box-shadow:0 10px 40px #00143538}
-#tray .line{justify-content:center;margin-bottom:16px}
+#tray{width:min(var(--folder-width,610px),92%);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;background:#eff2f8;color:#27384c;border-radius:18px;padding:18px;box-shadow:0 10px 40px #00143538}
+#tray .line{gap:6px;margin-bottom:14px}
 #tray #folderBack.merge,#directory .merge{background:#cfe9ff;outline:2px solid var(--blue)}
 #tray .line button:not(#folderTitle){flex:none}
-#tray #folderTitle{min-width:0;max-height:72px;overflow:auto}
+#tray #folderTitle{min-width:0;max-height:72px;overflow:auto;margin-right:auto;font-weight:600;text-align:left}
 .siteLetter{display:inline-grid;place-items:center;color:#36628a;font-size:inherit;font-weight:600;line-height:1}
 .bookmark .name img,.bookmark .name .siteLetter{width:18px;height:18px;border-radius:4px}
 #msg{overflow-wrap:anywhere}
@@ -106,7 +107,7 @@ body.full.deskGrid #extras{inset:0;padding:0}
 #tray .line button:is(:hover,:focus-visible){background:#deebf9}
 #tray .line button{background:white;width:36px;height:36px;border-radius:50%}
 #tray #folderTitle{background:none;font-size:16px;width:auto;height:auto;border-radius:10px;padding:5px;overflow-wrap:anywhere;white-space:normal}
-#tray .trayScroll{overflow-y:auto;max-height:56vh;scrollbar-width:thin}
+#tray .trayScroll{min-height:0;overscroll-behavior:contain;overflow-y:auto;max-height:56vh;scrollbar-width:thin}
 #inside .caption{text-shadow:none}
 #inside{position:relative;width:100%}
 #inside:empty:after{content:'可将桌面网站拖到这个文件夹，或点上方 ＋ 添加';display:block;padding:38px 0}
@@ -150,7 +151,7 @@ h2{font-size:20px}h3{font-size:13px;color:#526682;margin:18px 0 9px}
 #pureName{color:white;font:500 48px/1.3 "Segoe UI","Microsoft YaHei",sans-serif;margin:72px 0 30px;text-shadow:0 1px 14px #18386230}
 #suggest{position:absolute;top:calc(100% + 9px);left:0;width:100%;background:white;box-shadow:0 12px 30px #18305533;padding:10px;border-radius:22px;display:grid;grid-template-columns:1fr 1fr;gap:4px}
 #suggest button{height:44px;justify-content:start;padding:0 12px}
-#suggest button:hover{background:#e7f2ff}
+#suggest button:is(:hover,:focus-visible){background:#e7f2ff}
 #hint{position:absolute;align-self:center;font-size:13px;color:white;text-shadow:0 1px 5px #11274690;z-index:3}
 #hint button{padding:6px 18px;background:#1258bc;border-radius:24px}
 #directory{width:min(990px,91vw);margin:0 auto;overflow:auto;flex:1;text-align:left;color:#213957;background:#f8fbff;border-radius:26px;box-shadow:0 10px 40px #193c6525;padding:16px;scrollbar-width:thin}
@@ -218,4 +219,26 @@ input:focus-visible:not(#q){outline:2px solid #69b2fb}
  #directory{padding:9px}
  #hint{font-size:11px}
 }
+@media(prefers-reduced-motion:no-preference){
+ @keyframes revealSurface{from{opacity:0;translate:0 var(--rise,4px)}}
+ @keyframes openTray{from{opacity:0;scale:.975}}
+ .motion #extras{transition:opacity 95ms ease-out,display 95ms allow-discrete}
+ .motion.full #extras{transition:opacity 155ms var(--ease)}
+ @starting-style{.motion.full #extras{opacity:0}}
+ .motion :is(header,.miniSearch){transition:opacity 120ms,box-shadow 130ms}
+ .motion :is(#deskMenu,#suggest,dialog[open],#dock){animation:revealSurface 125ms var(--ease)}
+ .motion #studio[open]{animation-duration:155ms}
+ .motion #tray{animation:openTray 145ms var(--ease)}
+ .motion .glyph{transition:transform 115ms var(--ease),box-shadow 120ms}
+ .motion:not(.dragging) .launch:active .glyph{transform:scale(.95)}
+ .motion #pager b{transition:height 135ms var(--ease),background 120ms}
+ .motion :is(#folderLayer,#msg):not([hidden]){animation:surfaceFade 115ms ease-out}
+ @keyframes surfaceFade{from{opacity:0}}
+ .motion #pager .homeMark{transition:fill 120ms}
+ .motion #deskMenu{--rise:2px}
+ .motion #suggest{--rise:-3px}
+ .motion .above #suggest{--rise:3px}
+ .motion :is(#studioNav button,.miniTabs button):active{background:#d7e8fa}
+}
+body:not(.motion) *{transition:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

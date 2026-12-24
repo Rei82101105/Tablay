@@ -1,4 +1,4 @@
-"""Offline regression for the shared minimal and desktop layout.
+"""Offline regression for the independent minimal and desktop positions.
 
 python -X utf8 tests/minimal.py [edge chrome firefox extension]
 """
@@ -66,12 +66,12 @@ def editor(p):
     expect(p.locator('#miniPreview')).to_be_visible()
 
 
-def part(p, name):
+def preview_part(p, name):
     return p.locator(f'#miniPreview [data-part={name}]')
 
 
 def move_part(p, name, dx, dy):
-    tile = part(p, name)
+    tile = preview_part(p, name)
     tile.click()
     tile.scroll_into_view_if_needed()
     preview = p.locator('#miniPreview').bounding_box()
@@ -170,7 +170,11 @@ def run(ctx, url, target):
         assert abs(original[key]['x'] - VIEW['width'] / 2) < 3, original
     clock_y, search_y = original['clock']['y'], original['search']['y']
     assert 0 < clock_y < search_y and (clock_y + search_y) / 2 < VIEW['height'] / 2, original
-    same_layout(switch_view(p, True), original)
+    default_desktop = switch_view(p, True)
+    inside_viewport(p, default_desktop)
+    for part in ('clock', 'search'):
+        assert default_desktop[part]['y'] < original[part]['y']
+    assert p.evaluate("!document.querySelector('#clock').getAnimations().length")
     same_layout(switch_view(p, False), original)
     transitions = p.evaluate('window.layoutTransitions')
     assert not transitions, transitions
@@ -179,24 +183,80 @@ def run(ctx, url, target):
     changed = layout(p)
     inside_viewport(p, changed)
     verify_changes(original, changed, directions)
-    same_layout(switch_view(p, True), changed)
+    # Preview the other mode without actually switching the active tab.
+    editor(p)
+    expect(p.locator('#miniMinimal')).to_have_attribute('aria-pressed', 'true')
+    p.click('#miniDesktop')
+    expect(p.locator('#miniCapacity')).to_be_visible()
+    p.click('#miniCopy')
+    p.click('#mini-clock')
+    p.fill('#mini-clockX', '64')
+    p.fill('#mini-clockY', '18')
+    p.click('#mini-search')
+    p.fill('#mini-searchX', '44')
+    p.fill('#mini-searchY', '36')
+    p.click('#miniMinimal')
+    expect(p.locator('#miniCapacity')).to_be_hidden()
+    assert p.locator('#mini-searchX').input_value() != '44'
+    leave_studio(p)
+    same_layout(layout(p), changed)
+    desktop = switch_view(p, True)
+    for part in ('time', 'date', 'input'):
+        assert desktop[part]['size'] == changed[part]['size']
+        assert desktop[part]['font'] == changed[part]['font']
+    for part, x, y in [('clock', .64, .18), ('search', .44, .36)]:
+        assert abs(desktop[part]['x'] - x * VIEW['width']) < 2
+        assert abs(desktop[part]['y'] - y * VIEW['height']) < 2
+    assert desktop['search']['width'] == changed['search']['width']
+    p.reload()
+    same_layout(layout(p), desktop)
     same_layout(switch_view(p, False), changed)
     p.reload()
     same_layout(layout(p), changed)
-    same_layout(switch_view(p, True), changed)
+    print(target, 'independent widget positions, shared styles and persistence')
+
+    # Several switches in the same frame should leave no stale animation or grid.
+    p.emulate_media(reduced_motion='no-preference')
+    motion = p.evaluate("""async () => {
+        const clock = document.getElementById('clock')
+        const field = document.querySelector('main form')
+        const flip = () => clock.click()
+        flip()
+        const duration = el => el.getAnimations().map(a => a.effect.getTiming().duration)
+        const active = [duration(clock),duration(field)]
+        flip()
+        flip()
+        await Promise.allSettled(document.getAnimations().map(a=>a.finished))
+        return active
+    }""")
+    assert all(any(0 < n <= 220 for n in times) for times in motion), motion
+    same_layout(layout(p), desktop)
+    p.emulate_media(reduced_motion='reduce')
     same_layout(switch_view(p, False), changed)
-    print(target, 'shared positions, typography, search dimensions and persistence')
+    studio(p)
+    p.click('[data-toggle=motion]')
+    expect(p.locator('[data-toggle=motion]')).not_to_be_checked()
+    leave_studio(p)
+    p.emulate_media(reduced_motion='no-preference')
+    same_layout(switch_view(p, True), desktop)
+    same_layout(switch_view(p, False), changed)
+    assert p.evaluate("!document.querySelector('#clock').getAnimations().length")
+    print(target, 'interruption, reduced motion and manual opt-out')
 
     p.set_viewport_size({'width': 390, 'height': 720})
     inside_viewport(p, layout(p))
     p.set_viewport_size(VIEW)
     same_layout(layout(p), changed)
     editor(p)
-    part(p, 'clock').click()
+    preview_part(p, 'clock').click()
     expect(p.locator('#mini-timeFont')).to_have_value('serif')
     expect(p.locator('#mini-dateFont')).to_have_value('mono')
     p.once('dialog', lambda d: d.accept())
     p.click('#miniReset')
+    expect(p.locator('#mini-timeFont')).to_have_value('serif')
+    p.click('#mini-search')
+    p.click('#miniReset')
+    p.click('#miniStyleReset')
     leave_studio(p)
     same_layout(layout(p), original)
     p.reload()
@@ -216,6 +276,13 @@ def run(ctx, url, target):
     expect(p.locator('#suggest')).to_be_visible()
     box = p.locator('#suggest').bounding_box()
     assert box['y'] >= 0 and box['y'] + box['height'] <= p.locator('form').bounding_box()['y']
+    p.keyboard.press('ArrowDown')
+    expect(p.locator('#suggest > div').first.locator('button').first).to_be_focused()
+    p.keyboard.press('ArrowRight')
+    expect(p.locator('#suggest > div').last.locator('button').first).to_be_focused()
+    p.keyboard.press('Escape')
+    expect(p.locator('#q')).to_be_focused()
+    expect(p.locator('#suggest')).to_be_hidden()
     assert not errors, errors
     assert not requests, requests
     print(target, 'narrow viewport and persisted reset')

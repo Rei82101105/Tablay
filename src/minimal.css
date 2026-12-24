@@ -45,7 +45,8 @@ body #go,body #quickOpen,.miniScene .miniSearch>svg{
 body #go:hover,body #quickOpen:hover{color:#0b59cc;background:#4277ad16}
 body #go svg{width:1.38em;height:1.38em}
 .miniScene .miniSearch>svg{padding:7px}
-body .miniSearch #suggest{font-size:14px}
+body .miniSearch #suggest{font-size:14px;overscroll-behavior:contain;scrollbar-width:thin;max-height:min(40dvh,calc(50dvh - var(--bar-height)/2 - 16px))}
+body .miniSearch.hintAbove #hint{top:auto;bottom:calc(100% + 9px)}
 body .miniSearch.above #suggest{top:auto;bottom:calc(100% + 9px)}
 body .compactBar #suggest{grid-template-columns:minmax(0,1fr);gap:0}
 body .compactBar #q{font-size:14px}
@@ -54,7 +55,23 @@ body .compactBar #engine{padding-inline:0}
 .miniIntro,.miniCaption,.miniTabs,.miniRange,.miniFont{display:flex;align-items:center;gap:12px}
 .miniIntro,.miniCaption{justify-content:space-between}
 .miniIntro{color:#5b708d;font-size:13px;margin-bottom:16px}
-.miniIntro button{flex:none}
+.miniIntro{flex-wrap:wrap;gap:6px}
+#miniPreview [data-part=clock]{border-radius:10px}
+.miniRange input{height:24px}
+.miniIntro .miniTabs{background:#edf2f9;max-width:100%}
+.miniIntro .miniTabs button{height:31px;padding:0 11px;border-radius:8px}
+.miniTool{font-size:12px;padding:6px 4px;color:#2363ab}
+.miniControls>.miniCaption{margin-bottom:12px}
+.miniCaption{flex-wrap:wrap;gap:4px}
+.miniCaption b{margin-right:auto}
+#miniReset,#miniStyleReset{color:#55687e}
+#miniPreview [data-part]:focus-visible{outline:none}
+@media(max-width:530px){
+ .miniIntro .miniTabs button{padding:0 7px}
+ .miniCaption button svg{display:none}
+ #studioContent .miniCaption button{font-size:12px;padding:5px 3px}
+ #studioContent .miniCaption b{font-size:13px}
+}
 .miniLayout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,1fr);gap:18px;align-items:start}
 .miniLayout>*{min-width:0}
 .miniLeft,.miniControls{background:#fff;padding:16px;border-radius:12px}
@@ -72,21 +89,23 @@ body .compactBar #engine{padding-inline:0}
  background:linear-gradient(180deg,#04133019,transparent 40%,#04133016 65%,#020c232e),rgba(4,16,39,var(--veil,.12))
 }
 .miniGrid{position:absolute;left:50%;transform:translateX(-50%);display:grid;place-items:center;z-index:1;pointer-events:none}
-.miniGrid .taken{width:var(--glyph,64px);aspect-ratio:1;border-radius:22%;background:#ffffffa8;box-shadow:0 2px 8px #10274733}
-.miniGrid .empty{width:9px;height:9px;border-radius:50%;background:#ffffff6b}
+.miniGrid .taken{transform:translateY(-12px);width:var(--glyph,64px);aspect-ratio:1;border-radius:22%;background:#ffffffa8;box-shadow:0 2px 8px #10274733}
+.miniGrid .empty{transform:translateY(-12px);width:9px;height:9px;border-radius:50%;background:#ffffff6b}
 #studioContent #miniCapacity{text-align:center;margin-top:10px;color:#525f78;font-variant-numeric:tabular-nums}
 #miniPreview [data-part]{position:absolute;z-index:2;cursor:grab;touch-action:none}
 #miniPreview [data-part=clock]{background:transparent}
 #miniPreview [data-part]>*{pointer-events:none}
+#miniPreview [data-part=search]{border-radius:100px}
 #miniPreview [data-part]:after{
- content:"";position:absolute;inset:-8px;border-radius:inherit;outline:calc(1.5px / var(--fit)) dashed transparent
+ content:"";position:absolute;inset:-8px;border-radius:inherit;box-shadow:0 0 0 calc(1.5px / var(--fit)) transparent
 }
-#miniPreview [data-part]:hover:after{outline-color:#ffffff8a}
-#miniPreview [aria-pressed=true]:after,#miniPreview [data-part]:focus-visible:after{outline-color:#ffffffed}
+#miniPreview [data-part]:hover:after{box-shadow:0 0 0 calc(1px / var(--fit)) #ffffff8a}
+#miniPreview [aria-pressed=true]:after,#miniPreview [data-part]:focus-visible:after{box-shadow:0 0 0 calc(1.5px / var(--fit)) #80e1ff,0 0 0 calc(3px / var(--fit)) #00386b4d}
 #miniPreview.moving [data-part]{cursor:grabbing}
+#miniPreview.moving.centered:before{--guide:#6de0ff}
 #miniPreview.moving:before{
  content:"";position:absolute;inset:0;z-index:4;pointer-events:none;
- background:linear-gradient(#ffffff80,#ffffff80) center/1px 100% no-repeat,linear-gradient(#ffffff80,#ffffff80) center/100% 1px no-repeat
+ background:linear-gradient(var(--guide,#ffffff80),var(--guide,#ffffff80)) center/1px 100% no-repeat,linear-gradient(#ffffff80,#ffffff80) center/100% 1px no-repeat
 }
 .miniPosition{padding:18px 6px 0}
 .miniCaption button,.miniControls p button{color:#1664d5;font-size:13px}
@@ -115,7 +134,7 @@ body .compactBar #engine{padding-inline:0}
  #miniPreview{width:min(100%,calc(36dvh * var(--ratio)))}
 }
 @media(max-width:530px){
- .miniIntro{align-items:start;gap:5px}
+ .miniIntro{gap:5px}
  #studioContent .miniIntro button{font-size:12px}
  .miniCard{margin-top:10px}
  .miniTabs button{font-size:12px;gap:4px}

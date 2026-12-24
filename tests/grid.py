@@ -430,8 +430,9 @@ def run(ctx, url, target):
     print(target, 'unnamed desktop, home, drag to temporary screen, cancel and undo')
     grid = set_dimensions(p)
     check_obstacles(grid)
-    grid = move_widget(p, grid, 'clock', 20, 73)
+    # The default bar can reserve the very same cells as the clock. Move it first.
     grid = move_widget(p, grid, 'search', 65, 53)
+    grid = move_widget(p, grid, 'clock', 20, 73)
     overflow_test(p, grid)
     assert not errors, errors
     assert not requests, requests

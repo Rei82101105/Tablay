@@ -14,6 +14,7 @@ function save(){
  }catch{statusText('保存失败，请导出备份',true)}
 }
 function draw(){
+ document.body.classList.toggle('motion',state.motion)
  document.body.classList.toggle('full',state.full)
  document.body.classList.toggle('large',state.large)
  document.body.style.setProperty('--veil',state.shade/100)
@@ -144,8 +145,8 @@ function preview(name,items,targets=byId){
  show()
 }
 function suggest(){
- hidePanel();refreshActions()
- if(!enhanced()||choosing||state.full)return
+ refreshActions()
+ if(!enhanced()||choosing||state.full)return hidePanel()
  renderSuggestions()
 }
 async function search(id=state.engine){
@@ -160,12 +161,22 @@ function picker(){
  pop('选择搜索目标',['browser',...BASIC.map(e=>e.id)].map(id=>'<button class="action" data-engine="'+id+'">'+img(byId[id])+esc(byId[id]?.name||'浏览器默认搜索')+(state.engine===id?icon('check'):'')+'</button>').join(''))
  box.querySelectorAll('[data-engine]').forEach(b=>b.onclick=()=>{state.engine=b.dataset.engine;finish();q.focus()})
 }
+let viewRequest=0,requestedFull
+function switchView(){return view(!(requestedFull??state.full))}
 async function view(full){
- if(full&&!groups.length)await ensureCatalog()
+ const request=++viewRequest
+ requestedFull=full
+ try{
+  if(full&&!groups.length)await ensureCatalog()
+ }finally{
+  if(request===viewRequest)requestedFull=undefined
+ }
+ if(request!==viewRequest)return
+ if(drag)cancelDrag()
  closeFolder();if(choosing)toggleSelect();organize(false)
  state.full=full
  if(full&&!state.initialized){Core.seed(state,byId,groups);state.initialized=true}
- draw()
+ Minimal.transition($('main'),draw)
 }
 function addMenu(){
  pop('添加到当前桌面',[
@@ -280,8 +291,19 @@ async function boot(){
   if(e.key==='Escape'&&!sug.hidden){e.preventDefault();q.focus();hidePanel();return}
   if(e.key==='Escape'&&choosing){e.preventDefault();toggleSelect();return}
   if(deskKeys(e))return
-  if(e.altKey&&e.code==='KeyM'){e.preventDefault();view(!state.full)}
+  if(e.altKey&&e.code==='KeyM'){e.preventDefault();if(!e.repeat)switchView();return}
   if(e.key==='/'&&e.target!==q&&!e.ctrlKey){e.preventDefault();q.focus()}
+  if(!sug.hidden&&e.target.closest('#suggest button')&&['ArrowLeft','ArrowRight'].includes(e.key)&&!sug.closest('.compactBar')){
+   const column=e.target.parentElement
+   const other=e.key==='ArrowLeft'?column.previousElementSibling:column.nextElementSibling
+   if(other){
+    const index=Array.from(column.querySelectorAll('button')).indexOf(e.target)
+    const list=other.querySelectorAll('button')
+    e.preventDefault()
+    list[Math.min(index,list.length-1)]?.focus()
+   }
+   return
+  }
   if(!sug.hidden&&['ArrowDown','ArrowUp'].includes(e.key)){
    const rows=[q,...sug.querySelectorAll('button')]
    e.preventDefault();rows[(rows.indexOf(e.target)+(e.key==='ArrowDown'?1:-1)+rows.length)%rows.length].focus()

@@ -88,6 +88,21 @@ test('minimal layout defaults, round trip and validation',()=>{
   assert.throws(()=>C.validate({...s,minimal:bad},targets))
  }
 })
+test('split desktop coordinates migrate once and stay independent of shared styles',()=>{
+ const s=seed()
+ delete s.desktopPosition
+ s.minimal.searchY=71
+ const updated=C.validate(s,targets)
+ assert.deepEqual(updated.desktopPosition,C.positionOf(s.minimal))
+ updated.desktopPosition.searchY=15
+ updated.motion=false
+ assert.equal(updated.minimal.searchY,71)
+ const restored=C.validate(JSON.parse(JSON.stringify(updated)),targets)
+ assert.deepEqual(restored.desktopPosition,updated.desktopPosition)
+ assert.equal(restored.motion,false)
+ assert.throws(()=>C.validate({...s,desktopPosition:{searchX:101}},targets))
+ assert.throws(()=>C.validate({...s,motion:'yes'},targets))
+})
 test('toolbar import preserves nesting, order, edits and unrelated pages',()=>{
  const bar={folderType:'bookmarks-bar',id:'42',children:[
   {id:'21',url:'https://www.bilibili.com/',title:'B站'},
