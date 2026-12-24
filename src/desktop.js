@@ -285,6 +285,7 @@ function goPage(i,smooth=true){
  if(smooth&&!drag)save()
 }
 function renderDesk(){
+ Directory.cancelResize()
  Directory.dismiss()
  if(!LiveBar.available())LiveBar.leave()
  if(!state.full||!document.body.classList.contains('full'))return

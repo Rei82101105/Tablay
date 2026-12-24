@@ -7,6 +7,98 @@ const Directory=(()=>{
  menu.setAttribute('role','menu')
  document.body.append(menu)
  let origin,dragged,mark
+ // Only the edge under the pointer starts a resize. The opposite edge
+ // mirrors it, so the panel remains centered below the search box.
+ let sizing=null
+ const maxWidth=()=>Math.min(32768,innerWidth-24)
+ const minWidth=()=>Math.min(320,maxWidth())
+ const limitWidth=w=>Math.min(maxWidth(),Math.max(minWidth(),Math.round(w)))
+ const actualWidth=()=>Math.round(region.getBoundingClientRect().width)
+ const handles=[-1,1].map(side=>{
+  const edge=document.createElement('div')
+  edge.className='dirResize '+(side<0?'left':'right')
+  edge.tabIndex=0
+  edge.title='拖动调整宽度，双击恢复默认'
+  edge.setAttribute('role','separator')
+  edge.setAttribute('aria-orientation','vertical')
+  edge.setAttribute('aria-label',(side<0?'左':'右')+'边缘，调整导航宽度')
+  edge.onpointerdown=e=>{
+   if(e.button!==0||!e.isPrimary||dragged||sizing||maxWidth()<=320)return
+   e.preventDefault()
+   edge.setPointerCapture(e.pointerId)
+   sizing={edge,id:e.pointerId,x:e.clientX,start:actualWidth()}
+   region.classList.add('resizing')
+  }
+  edge.onpointermove=e=>{
+   if(sizing?.id!==e.pointerId)return
+   const width=limitWidth(sizing.start+2*side*(e.clientX-sizing.x))
+   if(width!==sizing.width){
+    sizing.width=width
+    applyWidth(width)
+   }
+  }
+  edge.onpointerup=e=>{
+   if(sizing?.id!==e.pointerId)return
+   const {width,start}=sizing
+   endResize()
+   if(width!==undefined&&width!==start)storeWidth(width)
+  }
+  edge.onpointercancel=edge.onlostpointercapture=e=>{
+   if(sizing?.id===e.pointerId)cancelResize()
+  }
+  edge.ondblclick=()=>storeWidth()
+  edge.onkeydown=e=>{
+   if(sizing||e.altKey||e.ctrlKey||e.metaKey)return
+   if(!['ArrowLeft','ArrowRight','Enter'].includes(e.key))return
+   e.preventDefault()
+   if(e.key==='Enter')storeWidth()
+   else if(maxWidth()>320){
+    const delta=(e.key==='ArrowRight'?1:-1)*side*(e.shiftKey?64:16)
+    const width=limitWidth(actualWidth()+delta)
+    if(width!==actualWidth())storeWidth(width)
+   }
+  }
+  return edge
+ })
+ function applyWidth(width=state.directoryWidth){
+  region.style.width=width===undefined?'':width+'px'
+  const value=width===undefined?actualWidth():limitWidth(width)
+  for(const edge of handles){
+   edge.setAttribute('aria-valuemin',minWidth())
+   edge.setAttribute('aria-valuemax',maxWidth())
+   edge.setAttribute('aria-valuenow',value)
+  }
+ }
+ function storeWidth(width){
+  const previous=state.directoryWidth
+  if(width===undefined)delete state.directoryWidth
+  else state.directoryWidth=width
+  // A resize never needs to rebuild the list or write browser bookmarks.
+  if(!save()){
+   if(previous===undefined)delete state.directoryWidth
+   else state.directoryWidth=previous
+  }
+  applyWidth()
+ }
+ function endResize(){
+  const {edge,id}=sizing
+  sizing=null
+  region.classList.remove('resizing')
+  if(edge.hasPointerCapture(id))edge.releasePointerCapture(id)
+ }
+ function cancelResize(){
+  if(!sizing)return
+  endResize()
+  applyWidth()
+ }
+ window.addEventListener('blur',cancelResize)
+ window.addEventListener('resize',cancelResize)
+ document.addEventListener('keydown',e=>{
+  if(sizing&&e.key==='Escape'){
+   e.preventDefault();e.stopPropagation()
+   cancelResize()
+  }
+ },true)
  const offsets=new Map()
  const live=LiveBar.active
  const root=()=>live()?LiveBar.currentFolder():current()
@@ -308,12 +400,13 @@ const Directory=(()=>{
    pageRemoval(p)&&[pageRemoval(p),'trash',()=>deleteDesktop(p),true]])
  }
  function render(){
-  stopDrag();dismiss()
+  cancelResize();stopDrag();dismiss()
   if(!LiveBar.available())LiveBar.leave()
   const browser=live(),top=root(),key=(browser?'bar':'page')+top.uid
   const old=region.querySelector('.dirList')
   if(old)offsets.set(old.dataset.key,old.scrollTop)
-  region.replaceChildren()
+  region.replaceChildren(...handles)
+  applyWidth()
   const header=document.createElement('header')
   header.className='dirBar'
   const tabs=document.createElement('nav')
@@ -387,6 +480,6 @@ const Directory=(()=>{
   const index=tabs.findIndex(b=>b.classList.contains('active'))
   if(index>=0)tabs[index+delta]?.click()
  }
- return {render,context,dismiss,reveal,stepPage}
+ return {render,context,dismiss,reveal,stepPage,cancelResize}
 })()
 function renderDirectory(){Directory.render()}

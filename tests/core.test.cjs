@@ -216,7 +216,17 @@ test('wallpaper palette and legacy backup migration',()=>{
  assert.equal(core.initial().mode,'mist')
  assert.equal(core.palettes.size,20)
  for(const id of core.palettes.keys())assert.equal(core.validate({...core.initial(),mode:id},{}).mode,id)
- for(const [old,id] of Object.entries({coast:'mist',sky:'ice',dawn:'coral',night:'ink'}))
+ for(const [old,id] of Object.entries({coast:'mist',sky:'ice',dawn:'coral',night:'ink',linen:'breeze'}))
   assert.equal(core.validate({...core.initial(),mode:old},{}).mode,id)
  assert.throws(()=>core.validate({...core.initial(),mode:'toString'},{}))
+})
+
+test('directory width and pale wallpaper shade survive backup validation',()=>{
+ const state={...C.initial(),directoryWidth:1298,breezeShade:7}
+ const restored=C.validate(state,{})
+ assert.equal(restored.directoryWidth,1298)
+ assert.equal(restored.breezeShade,7)
+ assert.equal(restored.shade,12)
+ for(const directoryWidth of [0,319,400.5,1e6,'100%'])assert.throws(()=>C.validate({...state,directoryWidth},{}))
+ assert.throws(()=>C.validate({...state,breezeShade:71},{}))
 })

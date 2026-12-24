@@ -144,7 +144,7 @@ const Core = (() => {
     '浅色':[
       ['ice','冰川','b8d6eb','dce9fb','b3c4e3','a3efe6','ccc4ff','f9ddd8'],
       ['mint','薄荷','bce5db','d9eee1','a9d0c8','a1d5ed','f6ffbf','82d4bb'],
-      ['linen','亚麻','eddcc6','f6ebda','dbbea6','ecddb3','fff6cc','dbab9b'],
+      ['breeze','微光','f6fafc','f5fafc','f4fbfc','f2fbfc','f2fcfa','f5fbf6','f8faf2','fafaee'],
       ['petal','樱粉','efccdc','fce2dc','d6b6cd','feeed6','e5d3fd','ffadba'],
       ['lilac','淡藤','d2c6ed','e6e2f8','b9c0e6','b5e5f5','fbd4ef','cbb8e2'],
       ['silver','云灰','dce1e7','e8e9ee','bcc8d0','b7c7d4','faf5ec','d1c9de']
@@ -169,7 +169,7 @@ const Core = (() => {
   }
   const palettes=new Map(Object.entries(wallpapers).flatMap(([group,rows])=>
     rows.map(([id,name,...colors])=>[id,{name,group,colors:colors.map(hex=>'#'+hex)}])))
-  const legacyWalls=new Map([['coast','mist'],['sky','ice'],['night','ink'],['dawn','coral']])
+  const legacyWalls=new Map([['linen','breeze'],['coast','mist'],['sky','ice'],['night','ink'],['dawn','coral']])
   const initial=()=>({schemaVersion:1,...pluginDefaults,uninstalled:[],engineOptions:[...defaults],suggestTabs:[...suggestTabs],hiddenTabs:[],suggestSource:'local',suggestRows:6,minimal:minimalDefaults(),desktopPosition:desktopDefaults(),motion:true,mode:'mist',snapGrid:true,limitWidth:true,iconSpacing:'balanced',gridColumns:0,gridRows:0,allowRepeats:true,linkedBar:false,onlineIcons:false,shade:12,use24:true,seconds:false,large:false,layout:'tablet',
     pinSettings:false,horizontal:false,dotsLeft:false,enhanceIcons:false,desktopSearch:false,basicSuggestions:true,engine:'browser',page:0,pages:[{uid:uid(),items:[]}],custom:[]})
   function entry(e,slot){return {uid:uid(),name:e.name,id:e.id,url:home(e.id),slot}}
@@ -223,9 +223,14 @@ const Core = (() => {
       check(['compact','balanced','wide'].includes(data.iconSpacing))
       out.iconSpacing=data.iconSpacing
     }
-    if(data.shade!==undefined){
-      check(Number.isInteger(data.shade)&&data.shade>=0&&data.shade<=70)
-      out.shade=data.shade
+    for(const k of ['shade','breezeShade']){
+      if(data[k]===undefined)continue
+      check(Number.isInteger(data[k])&&data[k]>=0&&data[k]<=70)
+      out[k]=data[k]
+    }
+    if(data.directoryWidth!==undefined){
+      check(Number.isInteger(data.directoryWidth)&&data.directoryWidth>=320&&data.directoryWidth<=32768)
+      out.directoryWidth=data.directoryWidth
     }
     for(const key of ['suggestTabs','hiddenTabs']){
       const ids=data[key]

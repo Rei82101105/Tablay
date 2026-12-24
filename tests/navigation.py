@@ -10,6 +10,23 @@ def check(ctx,url):
     assert p.evaluate("state.mode")=='mist'
     p.evaluate("settings('home')")
     expect(p.locator('.wallGrid button')).to_have_count(20)
+    expect(p.locator('.wallGrid [data-mode=linen]')).to_have_count(0)
+    p.click('.wallGrid [data-mode=breeze]')
+    expect(p.locator('#shadeLevel')).to_have_value('0')
+    assert p.evaluate("document.body.classList.contains('darkInk')")
+    # Keep sampled colours within a couple of channel values across renderers.
+    pixels=p.evaluate("""()=>{
+        const ctx=$('#land').getContext('2d')
+        return [[16,36],[10,940],[1580,940]].map(([x,y])=>Array.from(ctx.getImageData(x,y,1,1).data))
+    }""")
+    for actual,reference in zip(pixels,[[246,250,252],[242,251,252],[250,250,238]]):
+        assert all(abs(a-b)<=2 for a,b in zip(actual,reference)),pixels
+    p.locator('#shadeLevel').press('ArrowRight')
+    expect(p.locator('#shadeValue')).to_have_text('1%')
+    p.click('.wallGrid [data-mode=ice]')
+    expect(p.locator('#shadeValue')).to_have_text('12%')
+    p.click('.wallGrid [data-mode=breeze]')
+    expect(p.locator('#shadeValue')).to_have_text('1%')
     for mode in ('ice','ink','mango','white','black','mist'):
         p.click(f'.wallGrid [data-mode={mode}]')
         assert p.evaluate("state.mode")==mode

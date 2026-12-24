@@ -387,6 +387,7 @@ function pluginsPage(){
 const wallpaperThumbs=new Map()
 function homePage(){
  const tile=([id,name])=>'<button data-mode="'+id+'" aria-pressed="'+(!state.bg&&state.mode===id)+'"><span>'+name+'</span></button>'
+ const shade=state[shadeKey()]??0
  const flat=!state.bg&&Core.palettes.get(state.mode).group==='无壁纸'
  const paperRows=Object.entries(Core.wallpapers).map(([group,rows])=>
   '<div class="wallRow" role="group" aria-label="'+group+'"><span>'+group+'</span><div class="wallGrid">'+rows.map(tile).join('')+'</div></div>'
@@ -396,7 +397,7 @@ function homePage(){
  content.innerHTML='<div class="sectionTitle">主页预设</div><div class="presetGrid">'+presets.map(([t,d],i)=>'<button data-preset="'+i+'" class="presetTile" aria-pressed="'+(chosen===String(i))+'"><div class="mock"><b>10:24</b><i></i><div>'+Array.from({length:12},()=>'<em></em>').join('')+'</div></div><div><b>'+t+'</b><small>'+d+'</small></div></button>').join('')+'</div>'+
  '<div class="sectionTitle wallTitle">壁纸<button id="photoPick" class="soft" aria-pressed="'+!!state.bg+'">'+icon('plus')+'本地图片</button></div>'+
  '<div class="surface wallPapers">'+paperRows+'<input id="wall" type="file" accept="image/png,image/jpeg,image/webp" hidden>'+
- (flat?'':row('壁纸遮罩','', '<input id="shadeLevel" type="range" aria-label="壁纸遮罩" min="0" max="70" value="'+state.shade+'"><output id="shadeValue">'+state.shade+'%</output>'))+'</div>'+
+ (flat?'':row('壁纸遮罩','', '<input id="shadeLevel" type="range" aria-label="壁纸遮罩" min="0" max="70" value="'+shade+'"><output id="shadeValue">'+shade+'%</output>'))+'</div>'+
  '<div class="sectionTitle">桌面显示</div><div class="surface">'+(installed('full')?row('布局','两种布局共用网站和文件夹',layoutChoice())+flagRow('full','显示网站快捷方式')+gridLink():'')+
  (installed('clock')?flagRow('clock','显示时间').replace('data-toggle','data-only data-toggle')+flagRow('date','显示日期'):'')+flagRow('pinSettings','常驻设置按钮','关闭后移到左下角显示，也可以右键或长按空白处打开设置。')+flagRow('motion','界面动效','系统开启减少动态效果时自动停用。')+'</div>'
  for(const b of content.querySelectorAll('[data-mode]')){
@@ -417,8 +418,8 @@ function homePage(){
  content.querySelectorAll('.mock').forEach(el=>el.style.backgroundImage='url('+(state.bg||wallpaperThumbs.get(state.mode))+')')
  if(state.bg)$('#photoPick').style.setProperty('--local-photo','url('+state.bg+')')
  if(!flat)$('#shadeLevel').oninput=e=>{
-  state.shade=Number(e.target.value)
-  $('#shadeValue').textContent=state.shade+'%'
+  state[shadeKey()]=Number(e.target.value)
+  $('#shadeValue').textContent=e.target.value+'%'
   applyWallpaperTone()
  }
  if(!flat)$('#shadeLevel').onchange=()=>{

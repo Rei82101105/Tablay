@@ -8,6 +8,25 @@ function landscape(mode,canvas=document.querySelector('#land'),preview=false){
   c.fillRect(0,0,1,1)
   return
  }
+ if(mode==='breeze'){
+  // Sampled sidebar colours. Keep the top cool and concentrate the warmth
+  // in the bottom right, in relative coordinates for wide and tall displays.
+  const base=c.createLinearGradient(0,0,0,h)
+  for(const [i,stop] of [.045,.21,.46,.92].entries())base.addColorStop(stop,colors[i])
+  c.fillStyle=base
+  c.fillRect(0,0,w,h)
+  c.scale(w,h*.45)
+  const glow=c.createRadialGradient(1,2.1,0,1,2.1,1)
+  glow.addColorStop(0,colors[7])
+  glow.addColorStop(.18,colors[7])
+  glow.addColorStop(.38,colors[6])
+  glow.addColorStop(.56,colors[5])
+  glow.addColorStop(.8,colors[4])
+  glow.addColorStop(1,colors[4]+'00')
+  c.fillStyle=glow
+  c.fillRect(0,0,1,1/.45)
+  return
+ }
  const base=c.createLinearGradient(0,0,w*.46,h)
  base.addColorStop(0,colors[0])
  base.addColorStop(.52,colors[1])
@@ -24,12 +43,15 @@ function landscape(mode,canvas=document.querySelector('#land'),preview=false){
   c.fillRect(0,0,w,h)
  }
 }
+const shadeKey=()=>!state.bg&&state.mode==='breeze'?'breezeShade':'shade'
 function applyWallpaperTone(){
+ const shade=state[shadeKey()]??0
  const {group}=Core.palettes.get(state.mode)
  const flat=!state.bg&&group==='无壁纸'
  const light=!state.bg&&(group==='浅色'||group==='明亮')
+ document.body.classList.toggle('breezePaper',!state.bg&&state.mode==='breeze')
  document.body.classList.toggle('plainPaper',flat)
  document.body.classList.toggle('lightPaper',light)
- document.body.classList.toggle('darkInk',flat?state.mode==='white':light&&state.shade<(group==='明亮'?30:43))
- document.body.style.setProperty('--veil',state.shade/100)
+ document.body.classList.toggle('darkInk',flat?state.mode==='white':light&&shade<(group==='明亮'?30:43))
+ document.body.style.setProperty('--veil',shade/100)
 }
