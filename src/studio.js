@@ -208,6 +208,11 @@ function bindSettings(){
   b.onchange=async()=>{
    const id=b.dataset.toggle
    const on=b.checked
+   if(id==='onlineIcons'&&on&&!await Platform.allowIcons()){
+    b.checked=false
+    statusText('未授权在线补全，将继续使用本地图标。',true)
+    return
+   }
    if(id==='full')await view(on)
    else{
     state[id]=on
@@ -386,7 +391,7 @@ function bookmarkPage(el){
  el.innerHTML=(extensionMode?'<div class="barWelcome">'+icon('book')+
   '<div><b>把收藏夹栏放到桌面</b><p>按原有顺序保留文件夹，重复导入只补新增项。不会改动浏览器收藏。</p></div>'+
   '<button class="barCopy">'+icon('downfile')+'导入收藏夹栏</button></div>':'<p>在扩展版中可以直接导入浏览器收藏夹栏。</p>')+
-  '<div class="surface">'+(extensionMode?flagRow('onlineIcons','自动补全网站图标','本地没有图标时，尝试从收藏网站本身获取。只请求图标，不发送收藏路径。'):'')+
+  '<div class="surface">'+(extensionMode?row('自动补全网站图标','本地没有图标时，向收藏网站请求图标，不发送书签名称或完整路径。',toggle('onlineIcons','自动补全网站图标',state.onlineIcons&&Platform.icons.allowed)):'')+
   row('导入书签 HTML','从其他浏览器导出的书签中挑选网站或文件夹。','<button class="soft" id="htmlCopy">选择文件</button>')+'</div>'
  async function library(copy){
   const panel=document.createElement('div')

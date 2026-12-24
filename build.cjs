@@ -20,7 +20,12 @@ for (const browser of ['edge','chrome','firefox']) {
     permissions:browser==='firefox'?['search']:['search','favicon'], optional_permissions:['bookmarks'],
     chrome_url_overrides:{newtab:'index.html'}, icons:{128:'128.png'}
   }
-  if (browser === 'firefox') manifest.browser_specific_settings={gecko:{id:'tablay@rei82101105.github.io',strict_min_version:'140.0'}}
+  if (browser === 'firefox') {
+    manifest.browser_specific_settings={gecko:{
+      id:'tablay@rei82101105.github.io', strict_min_version:'140.0',
+      data_collection_permissions:{required:['searchTerms'],optional:['bookmarksInfo']}
+    }}
+  }
   require('./omni-build.cjs')(dir,manifest,browser)
   write('manifest.json', JSON.stringify(manifest,null,2))
   for(const name of ['128.png','icon-license.txt']) write(name,fs.readFileSync('assets/'+name))

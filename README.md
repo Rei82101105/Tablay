@@ -78,12 +78,15 @@ node --test tests/*.test.cjs
 
 - **Edge** 打开 `edge://extensions/`，在开发人员模式加载 `dist/edge` 文件夹。
 - **Chrome** 打开 `chrome://extensions/`，在开发者模式加载 `dist/chrome` 文件夹。
-- **Firefox** 打开 `about:debugging#/runtime/this-firefox`，临时载入 `dist/firefox/manifest.json`。这是未签名的开发版。
+- **Firefox 临时测试** 在地址栏打开 `about:debugging#/runtime/this-firefox`，点击「临时载入附加组件」，选择 `dist/firefox/manifest.json`，再按 Ctrl + T。重启浏览器后需要重新载入。正式版 Firefox 长期安装需要经 Mozilla 签名的 XPI。
+- **Windows 独立测试窗口** 在已缓存 `web-ext@10.10.0` 的电脑上双击 `Firefox-Preview.cmd`，在新窗口按 Ctrl + T。脚本使用临时配置，本地构建并加载扩展，不提交审核。退出后测试配置会被清除。
 - 直接打开 `dist/edge/index.html` 可以试用界面。文件预览不能使用浏览器默认搜索或管理原生书签，可在搜索框左侧手动选站点。
 
 安装后会替换新标签页。若有其他新标签页扩展，请只启用希望使用的那个。暂停 Tablay 后可重新启用之前的扩展。旧版蓝格与 Tablay 的私有数据各自独立。
 
 ## 数据和权限
+
+Firefox 版声明了搜索词传输，关键词会交给你选定的搜索目标。导入书签和在线补全图标分别授权。未允许在线补全时，只使用内置图标或首字。
 
 配置默认保存在本机。设置中的 JSON 导入会先显示预览。Tablay 配置会替换当前配置，OmniSearch 4.0 的组分享或完整备份只合并搜索组和自定义搜索入口，保留原来的侧栏设置文件。重名文件夹跳过，冲突模板拒绝导入。Tablay 的 JSON 不包含音乐文件、音乐偏好、自定义图片、书签原件、搜索记录、浏览器授权或 OmniSearch 管理中心的独立配置。
 

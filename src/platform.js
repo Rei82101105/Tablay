@@ -12,5 +12,22 @@ const Platform = (() => {
   if(!w)throw Error('浏览器拦截了弹出窗口')
   w.opener=null;w.location.replace(url)
  }
- return {api,extension,search,open}
+ // Bookmark access alone never grants permission to contact bookmarked sites.
+ const firefox=location.protocol==='moz-extension:'
+ const icons={allowed:!firefox}
+ async function syncIcons(){
+  if(!firefox)return
+  try{
+   const granted=await api.permissions.getAll()
+   icons.allowed=!!granted.data_collection?.includes('bookmarksInfo')
+  }catch{icons.allowed=false}
+ }
+ async function allowIcons(){
+  if(!firefox)return true
+  try{
+   icons.allowed=await api.permissions.request({data_collection:['bookmarksInfo']})
+  }catch{icons.allowed=false}
+  return icons.allowed
+ }
+ return {api,extension,search,open,firefox,icons,syncIcons,allowIcons}
 })()

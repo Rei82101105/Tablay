@@ -4,7 +4,7 @@ function setupBookmarks(){
  const button=$('#importToolbar')
  button.hidden=!extensionMode
  button.insertAdjacentHTML('afterbegin',icon('downfile'))
- button.title='复制到独立桌面，保留原有文件夹。缺失的图标会向网站请求。'
+ button.title='复制到独立桌面，保留原有文件夹。图标补全可在浏览器书签设置中调整。'
  button.onclick=importBookmarks
 }
 // Request access directly from the click so the browser can show its permission sheet.

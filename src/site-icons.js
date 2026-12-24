@@ -39,7 +39,7 @@ const siteIcon=(()=>{
    return
   }
   const url=el.dataset.origin
-  if(url&&navigator.onLine&&state.onlineIcons){
+  if(url&&navigator.onLine&&state.onlineIcons&&Platform.icons.allowed){
    delete el.dataset.origin
    el.src=url
   }else{
@@ -71,7 +71,7 @@ const siteIcon=(()=>{
   // Some search endpoints share a host with an unrelated integration (e.g. BewlyCat).
   const known=byId[Core.identify(item.url)]||bundled.get(hostOf(item.url))
   if(known&&(!chromium||!item.bookmarkId))return img(known)
-  const remote=!known&&Platform.extension&&item.bookmarkId&&state.onlineIcons&&navigator.onLine?original(item.url):''
+  const remote=!known&&Platform.extension&&item.bookmarkId&&state.onlineIcons&&Platform.icons.allowed&&navigator.onLine?original(item.url):''
   const src=chromium?cached(item.url):remote
   if(!src)return text
   return '<img class="mini" draggable="false" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-letter="'+esc(letter)+'"'+

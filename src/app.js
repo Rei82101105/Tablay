@@ -296,6 +296,20 @@ async function boot(){
   }
   ready=true
  }catch{issue='本地配置读取失败，未覆盖原数据。请先导出或检查存储空间。'}
+ if(Platform.firefox){
+  await Platform.syncIcons()
+  Platform.api.permissions.onRemoved.addListener(revoked=>{
+   if(!revoked.data_collection?.includes('bookmarksInfo'))return
+   Platform.icons.allowed=false
+   draw()
+   if(studio.open&&section==='bookmarks')renderStudio()
+  })
+  Platform.api.permissions.onAdded.addListener(grant=>{
+   if(!grant.data_collection?.includes('bookmarksInfo'))return
+   Platform.icons.allowed=true
+   draw()
+  })
+ }
  setupDesk()
  setupMenu()
  setupBookmarks()

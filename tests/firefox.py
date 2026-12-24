@@ -25,6 +25,9 @@ with tempfile.TemporaryDirectory() as temp, HTTPServer(('127.0.0.1',0),Probe) as
 ;window.addEventListener('load', async () => {
  let status='failed'
  try {
+   if(Platform.icons.allowed) throw Error('Remote icons enabled without consent')
+   const sample=siteIcon({name:'Offline',url:'https://example.org/path',bookmarkId:'test'})
+   if(sample.includes('favicon.ico')) throw Error('Unapproved remote icon')
    if(!document.querySelector('#q') || !browser.search?.query) throw Error('search')
    document.querySelector('#full').click()
    await new Promise(resolve=>setTimeout(resolve,800))
