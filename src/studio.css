@@ -21,7 +21,7 @@ body.full #shade,body #shade{background:linear-gradient(180deg,#04133019,transpa
 .groupLine{margin-bottom:0;padding:10px 14px;background:#fff;border-radius:14px}
 .groupLine>strong{padding-left:12px;font-size:14px}
 .groupLine>.siteLink{color:#295eaf;background:#edf4ff;justify-content:start}
-body.large.full{--unit:115px;--tile:122px;--glyph:79px}
+body.large{--unit:115px;--tile:122px;--glyph:79px}
 body.large.full .stack .mini{max-height:22px;max-width:22px}
 body:has(dialog[open]){overflow:hidden}
 dialog{border-radius:16px;box-shadow:0 16px 48px #051a4433}
@@ -73,6 +73,24 @@ dialog:not(#studio) h2{font-size:17px;letter-spacing:0}
 #studioContent .prefRow b{font-weight:500;font-size:13px}
 #studioContent p{margin:3px 0 0;line-height:1.55;font-size:12px;color:#646e80}
 #studioContent select{width:auto;max-width:45%;font-size:13px;margin:0;background:#f0f1f5;border-radius:8px;padding:8px 10px}
+/* A grid preview shows the physical cells. Blue marks widget space. */
+#gridControls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:6px 0 14px;border-bottom:1px solid #ecedf3}
+.gridInfo,.gridDimensions,.gridDimensions label{display:flex;align-items:center;gap:12px;min-width:0}
+#gridDiagram{display:grid;gap:2px;width:104px;height:58px;flex:none;grid-auto-rows:1fr}
+#gridDiagram i{background:#e3e8ef;border-radius:2px}
+#gridDiagram .reserved{background:#3498ce}
+#gridSummary{font-variant-numeric:tabular-nums}
+#studioContent #gridLimit{color:#96520c}
+#studioContent #gridSummary b{font-size:13px;font-weight:500}
+.gridDimensions{margin-left:auto;flex-wrap:wrap;gap:12px 16px}
+.gridDimensions label{font-size:13px;gap:7px}
+#studioContent .gridDimensions select{width:76px;max-width:none;cursor:pointer}
+@media(max-width:490px){
+ #gridDiagram{width:80px;height:48px}
+ .gridDimensions{width:100%;justify-content:space-between;gap:8px}
+ .gridDimensions label{gap:4px}
+ #studioContent .gridDimensions select{width:68px;padding:7px 6px}
+}
 #studio input[role=switch]{width:36px;height:21px;background:#c6cad5;padding:3px;transition:background .15s}
 #studio input[role=switch]:before{width:15px;height:15px;box-shadow:0 1px 3px #04153326}
 #studio input[role=switch]:checked{background:#0b93ce}
@@ -224,7 +242,7 @@ dialog:not(#studio) h2{font-size:17px;letter-spacing:0}
  #savedLabel{min-width:0;overflow-wrap:anywhere}
  #studioContent .engineList{grid-template-columns:1fr}
  #suggest{grid-template-columns:1fr;gap:0}
- body.large.full{--tile:88px;--unit:94px;--glyph:60px}
+ body.large{--tile:88px;--unit:94px;--glyph:60px}
  #directory{padding:10px}
  .groupLine{grid-template-columns:1fr;gap:3px;padding:9px}
  .groupLine>div{grid-template-columns:repeat(2,minmax(0,1fr))}

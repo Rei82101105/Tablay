@@ -48,8 +48,15 @@ const Minimal=(()=>{
    root.style.setProperty('--'+k,v+'px')
   }
   root.style.setProperty('--clock-scale',scale)
-  // Keep both widgets stationary, even if a custom layout puts them at the bottom.
-  // Use the space below first, otherwise fit the desktop in the largest free band.
+  search.classList.toggle('above',sy>h*.55)
+  search.classList.toggle('compactBar',barWidth<450)
+  if(root!==$('main'))return
+  // Only continuous layouts need a single unobstructed scrolling area.
+  if(state.snapGrid&&state.layout==='tablet'&&desktopGrid().capacity){
+   root.style.removeProperty('--desk-top')
+   root.style.removeProperty('--desk-bottom')
+   return
+  }
   const bands=[[sy-barHeight/2,sy+barHeight/2+36]]
   if(display)bands.push([cy-ch/2,cy+ch/2+16])
   let start=0,best=[0,0]
@@ -60,8 +67,6 @@ const Minimal=(()=>{
   if(h-start>=Math.min(245,h*.38)||h-start>=best[1]-best[0])best=[start,h]
   root.style.setProperty('--desk-top',best[0]+'px')
   root.style.setProperty('--desk-bottom',Math.max(0,h-best[1])+'px')
-  search.classList.toggle('above',sy>h*.55)
-  search.classList.toggle('compactBar',barWidth<450)
  }
  function apply(){
   arrange($('main'),$('#clock'),$('main form'),state.clock||state.date)
@@ -82,6 +87,21 @@ const Minimal=(()=>{
   date.textContent=$('#date').textContent.replaceAll(' ','')
   clock.hidden=!state.clock&&!state.date
   arrange(scene,clock,scene.querySelector('.miniSearch'),!clock.hidden)
+  const guide=scene.querySelector('.miniGrid')
+  if(!guide)return
+  const grid=desktopGrid(),key=gridKey(grid)
+  if(guide.dataset.layout===key)return
+  guide.dataset.layout=key
+  const sheets=DeskGrid.partition(grid,current().items.filter(item=>item.hidden!==state.layout))
+  const sheet=sheets.find(s=>s.part===currentPart())||sheets[0]
+  const taken=new Set(sheet?.items.map(item=>sheet.cells.get(item)-sheet.base))
+  guide.style.width=grid.width+'px'
+  guide.style.top=(grid.top+(grid.h-grid.pitch)/2)+'px'
+  guide.style.gridTemplateColumns='repeat('+grid.cols+',1fr)'
+  guide.style.gridAutoRows=grid.pitch+'px'
+  guide.innerHTML=Array.from({length:grid.size},(_,i)=>grid.blocked.has(i)?'<i></i>':
+   taken.has(i)?'<i class="taken"></i>':'<i class="empty"></i>').join('')
+  $('#miniCapacity').textContent=grid.cols+' 列 × '+grid.rows+' 行 · 每屏可放 '+grid.capacity+' 个图标'
  }
  function slider(key,label){
   const [min,max]=Core.minimalRanges[key]
@@ -107,6 +127,7 @@ const Minimal=(()=>{
     <div class="miniLeft">
      <div id="miniPreview">
       <div class="miniScene">
+       ${state.full&&state.snapGrid&&state.layout==='tablet'?'<div class="miniGrid" aria-hidden="true"></div>':''}
        <button class="miniClock" data-part="clock" aria-label="移动时钟和日期"><span class="miniTime"></span><span class="miniDate"></span></button>
        <button class="miniSearch" data-part="search" aria-label="移动搜索框">
         <span class="miniEngine">${$('#engine').innerHTML}</span><span class="miniText">${esc(q.placeholder)}</span>
@@ -114,6 +135,7 @@ const Minimal=(()=>{
        </button>
       </div>
      </div>
+     ${state.full&&state.snapGrid&&state.layout==='tablet'?'<p id="miniCapacity"></p>':''}
      <div class="miniPosition">
       <div class="miniCaption"><b>位置</b><button id="miniCenter">${icon('layout')}水平居中</button></div>
       ${['clock','search'].map(id=>'<div data-for="'+id+'">'+slider(id+'X','水平')+slider(id+'Y','垂直')+'</div>').join('')}
@@ -154,6 +176,7 @@ const Minimal=(()=>{
     if(f.tagName==='SELECT')f.nextElementSibling.hidden=f.value!=='custom'
    }
    apply()
+   scheduleDeskLayout()
   }
   function select(part){
    selected=part

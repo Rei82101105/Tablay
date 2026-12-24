@@ -17,7 +17,7 @@ with sync_playwright() as pw:
         item.click()
         p.wait_for_timeout(delay)
     p.wait_for_timeout(900)
-    p.mouse.click(100, 80, button='right')
+    p.mouse.click(8, 80, button='right')
     choose('#settings')
     choose('[data-preset="2"]')
     choose('#apply',1400)

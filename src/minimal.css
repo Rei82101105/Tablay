@@ -71,6 +71,10 @@ body .compactBar #engine{padding-inline:0}
  content:"";z-index:1;
  background:linear-gradient(180deg,#04133019,transparent 40%,#04133016 65%,#020c232e),rgba(4,16,39,var(--veil,.12))
 }
+.miniGrid{position:absolute;left:50%;transform:translateX(-50%);display:grid;place-items:center;z-index:1;pointer-events:none}
+.miniGrid .taken{width:var(--glyph,64px);aspect-ratio:1;border-radius:22%;background:#ffffffa8;box-shadow:0 2px 8px #10274733}
+.miniGrid .empty{width:9px;height:9px;border-radius:50%;background:#ffffff6b}
+#studioContent #miniCapacity{text-align:center;margin-top:10px;color:#525f78;font-variant-numeric:tabular-nums}
 #miniPreview [data-part]{position:absolute;z-index:2;cursor:grab;touch-action:none}
 #miniPreview [data-part=clock]{background:transparent}
 #miniPreview [data-part]>*{pointer-events:none}

@@ -87,7 +87,7 @@ const Core = (() => {
     }
     return out
   }
-  const initial=()=>({schemaVersion:1,minimal:minimalDefaults(),mode:'coast',music:false,snapGrid:true,onlineIcons:true,shade:12,use24:true,seconds:false,large:false,clock:true,date:true,full:false,layout:'tablet',
+  const initial=()=>({schemaVersion:1,minimal:minimalDefaults(),mode:'coast',music:false,snapGrid:true,gridColumns:0,gridRows:0,onlineIcons:true,shade:12,use24:true,seconds:false,large:false,clock:true,date:true,full:false,layout:'tablet',
     omni:false,bookmarks:false,engine:'browser',page:0,pages:[{uid:uid(),name:'主屏幕',items:[]}],custom:[]})
   function entry(e,slot){return {uid:uid(),name:e.name,id:e.id,url:home(e.id),slot}}
   function folder(g,catalog,slot){
@@ -115,6 +115,11 @@ const Core = (() => {
     const out=initial(), ids=new Set(), all=new Set(Object.keys(catalog))
     for(const k of ['music','onlineIcons','snapGrid','use24','seconds','large']){
       if(data[k]!==undefined){check(typeof data[k]==='boolean');out[k]=data[k]}
+    }
+    for(const [key,min,max] of [['gridColumns',4,16],['gridRows',3,10]]){
+      const n=data[key]??0
+      check(Number.isInteger(n)&&(n===0||n>=min&&n<=max))
+      out[key]=n
     }
     if(data.shade!==undefined){
       check(Number.isInteger(data.shade)&&data.shade>=0&&data.shade<=70)
@@ -154,6 +159,12 @@ const Core = (() => {
       }
       for(const k of ['capacity','slot'])if(x[k]!==undefined){
         check(Number.isInteger(x[k])&&x[k]>=0&&x[k]<=20000);y[k]=x[k]
+      }
+      if(x.anchor!==undefined){
+        const a=x.anchor
+        check(depth===1&&Array.isArray(a)&&a.length===3&&a.every(Number.isInteger))
+        check(a[0]>0&&a[0]<=16&&a[1]>0&&a[1]<=10&&a[2]>=0&&a[2]<=20000*a[0]*a[1])
+        y.anchor=a.slice()
       }
       if(x.pos!==undefined){
         check(Array.isArray(x.pos)&&x.pos.length===2&&x.pos.every(v=>Number.isFinite(v)&&v>=0&&v<=1))

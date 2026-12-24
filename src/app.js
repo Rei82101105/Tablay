@@ -301,7 +301,10 @@ async function boot(){
  setupBookmarks()
  draw()
  setInterval(()=>{
-  if((state.clock||state.date)&&tick())Minimal.apply()
+  if((state.clock||state.date)&&tick()){
+   Minimal.apply()
+   if(state.full&&state.snapGrid&&state.layout==='tablet')scheduleDeskLayout()
+  }
  },1000)
  if(issue)msg(issue)
  window.addEventListener('storage',async e=>{

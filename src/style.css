@@ -42,6 +42,14 @@ dialog .primary{background:var(--blue);color:white}.warn{color:#ba243d!important
 #msg button{color:#9ed3ff;margin-left:12px}dialog small{display:block;margin:6px 0;line-height:1.7}
 #extras{display:none}
 .full #extras{position:absolute;inset:var(--desk-top) 0 var(--desk-bottom);display:flex;flex-direction:column;color:white;padding-bottom:12px;user-select:none}
+/* The grid and the two fixed widgets share the entire viewport. */
+body.full.deskGrid #extras{inset:0;padding:0}
+.deskGrid #pages{min-height:0;overflow-anchor:none}
+.deskGrid .sheet{overflow:clip}
+.deskGrid #clock{z-index:2}
+.deskGrid #pager{z-index:3;right:4px}
+.deskGrid #pager.atLeft{left:4px;right:auto}
+.deskGrid #pager button{width:24px}
 .gridPreview{position:absolute;pointer-events:none;border-radius:18px;background:#eaf6ff35;outline:2px dashed #fff;outline-offset:-4px}
 #dock{display:none}
 .managing #dock,.selecting #dock{display:flex;position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:6}
@@ -120,7 +128,7 @@ body.dragging{cursor:grabbing;user-select:none}
 :is(#modal,#bookmarkPanel) .crumb{display:flex;align-items:center;gap:7px;margin:5px 0 9px;color:#405574}
 :is(#modal,#bookmarkPanel) .crumb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :is(#modal,#bookmarkPanel) .crumb button{color:var(--blue);padding:6px}
-@media(max-width:850px),(max-height:680px){body.full{--glyph:52px;--tile:80px;--unit:83px}.app .caption{font-size:12px}.app .launch{gap:6px}#pager{right:1vw}#pager button{width:22px}.plane{width:86vw}}
+@media(max-width:850px),(max-height:680px){body{--glyph:52px;--tile:80px;--unit:83px}.app .caption{font-size:12px}.app .launch{gap:6px}#pager{right:1vw}#pager button{width:22px}.plane{width:86vw}}
 @media(max-width:550px){#tray{padding:13px}#pager button{width:22px}}
 small{font-size:12px;font-weight:400;color:#63758e}
 button:disabled{cursor:default;opacity:.45}

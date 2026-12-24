@@ -8,9 +8,32 @@ const slots=items=>items.map((x,i)=>({...x,slot:i}))
 // Free coordinates are never rounded in storage. Remember the projected cell
 // only for this view so moving a neighbour doesn't pull icons into its hole.
 const gridProjection=new WeakMap()
-function metrics(el,container){
+// Use the same measurements in the settings preview and the launcher, even
+// when the shortcuts plugin is off and the plane has no client rect.
+function desktopGrid(){
+ const {w,h}=tileSize()
+ const search=$('main form').getBoundingClientRect()
+ const widgets=[{left:search.left,right:search.right,top:search.top,bottom:search.bottom+(state.omni?34:0)}]
+ if(!$('#clock').hidden)widgets.push($('#clock').getBoundingClientRect())
+ if(state.music)widgets.push({left:0,right:300,top:innerHeight-78,bottom:innerHeight})
+ return DeskGrid.measure({viewport:innerWidth,height:innerHeight,w,h,columns:state.gridColumns,rows:state.gridRows,widgets})
+}
+let layoutKey=''
+const gridKey=m=>[m.width,m.height,m.w,m.h,m.cols,m.rows,...m.blocked].join('/')
+function scheduleDeskLayout(){
+ if(!state.full)return
+ clearTimeout(resizeTimer)
+ resizeTimer=setTimeout(()=>{
+  if(!drag&&(!state.snapGrid||state.layout!=='tablet'||layoutKey!==gridKey(desktopGrid())))renderDesk()
+ },70)
+}
+function tileSize(){
  const style=getComputedStyle(document.body)
  const w=parseInt(style.getPropertyValue('--tile'))||108,h=parseInt(style.getPropertyValue('--unit'))||99
+ return {w,h}
+}
+function metrics(el,container){
+ const {w,h}=tileSize()
  const width=el.clientWidth,inner=el===inside
  const span=Math.min(1036,width),cols=Math.max(1,Math.min(inner?5:7,Math.floor(span/w)))
  if(state.snapGrid!==false){
@@ -34,6 +57,10 @@ function metrics(el,container){
  return {width,span,height,w,h,cols,pitch,top:inner?8:Math.max(6,(pitch-h)/2)}
 }
 function point(x,m){
+ if(m.size){
+  const n=(m.cells?.get(x)??x.slot)%m.size
+  return {x:(n%m.cols+.5)*m.width/m.cols-m.w/2,y:m.top+Math.floor(n/m.cols)*m.pitch}
+ }
  if(m.placed?.has(x))return m.placed.get(x)
  if(x.pos)return {x:x.pos[0]*(m.width-m.w),y:x.pos[1]*(m.height-m.h)}
  const n=x.slot||0
@@ -42,7 +69,7 @@ function point(x,m){
 function gridCell(p,m){
  const col=Math.floor(((p.x+m.w/2)-(m.width-m.span)/2)*m.cols/(m.span||1))
  const row=Math.round((p.y-m.top)/m.pitch)
- return Math.max(0,Math.min(m.cols-1,col))+m.cols*Math.max(0,Math.min(m.rows-1,row))
+ return (m.base||0)+Math.max(0,Math.min(m.cols-1,col))+m.cols*Math.max(0,Math.min(m.rows-1,row))
 }
 function projectGrid(m,container){
  const claim=(item,n)=>{
@@ -130,11 +157,11 @@ function iconFor(item){
  const unit=x=>siteIcon(x)
  return item.items?'<b class="glyph stack">'+(item.items.slice(0,4).map(x=>'<i>'+unit(x)+'</i>').join('')||icon('folder'))+'</b>':'<b class="glyph'+(edgeIcons.has(item.id)?' edgeIcon':'')+'">'+unit(item)+'</b>'
 }
-function layout(el,container){
+function layout(el,container,grid=null){
  el.replaceChildren()
- const m=adapt(el,container)
+ const m=grid||adapt(el,container)
  el.model=container;el.metrics=m
- for(const x of container.items){
+ for(const x of grid?.items||container.items){
   if(x.hidden===state.layout)continue
   const tile=document.createElement('div')
   tile.className='app';tile.item=x
@@ -219,19 +246,36 @@ function retainedFolder(){
  }
  return parent===current()?null:parent
 }
+// User-created desktops stay in storage. Extra screens are a projection of
+// that desktop at the current resolution and can disappear on resize.
+const parts=new WeakMap()
+let sheetIndex=0
+const currentPart=()=>parts.get(current())||0
 function updateDock(){
  $('#pageTitle').innerHTML=icon('layout')+'管理桌面<small>'+esc(current().name)+'</small>'
  const rail=$('#pager')
  for(const [i,b] of Array.from(rail.children).entries()){
-  b.classList.toggle('current',i===state.page);b.setAttribute('aria-current',String(i===state.page))
+  b.classList.toggle('current',i===sheetIndex);b.setAttribute('aria-current',String(i===sheetIndex))
+  if(i===sheetIndex&&rail.scrollHeight>rail.clientHeight)rail.scrollTop=b.offsetTop+(b.offsetHeight-rail.clientHeight)/2
  }
 }
+function selectSheet(i){
+ const sheet=pages.children[i]
+ sheetIndex=i
+ state.page=sheet.page
+ parts.set(current(),sheet.part)
+ updateDock()
+}
 function goPage(i,smooth=true){
- if(i<0||i>=state.pages.length)return
+ if(state.layout==='directory'){
+  if(!state.pages[i])return
+  closeFolder();state.page=i;renderDirectory();updateDock();save();return
+ }
+ const sheet=pages.children[i]
+ if(!sheet)return
  closeFolder()
- state.page=i;updateDock()
- if(state.layout==='directory'){renderDirectory();save();return}
- const y=pages.children[i].getBoundingClientRect().top-pages.getBoundingClientRect().top+pages.scrollTop
+ selectSheet(i)
+ const y=sheet.getBoundingClientRect().top-pages.getBoundingClientRect().top+pages.scrollTop
  pages.scrollTo({top:Math.round(y),behavior:smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'})
  if(smooth&&!drag)save()
 }
@@ -239,22 +283,41 @@ function renderDesk(){
  if(!state.full||!document.body.classList.contains('full'))return
  const directory=state.layout==='directory'
  const keep=retainedFolder()
- $('#directory').hidden=!directory;pages.hidden=directory;$('#pager').hidden=directory
+ const rail=$('#pager')
+ const grid=!directory&&state.snapGrid?desktopGrid():null
+ layoutKey=grid?gridKey(grid):''
+ document.body.classList.toggle('deskGrid',!!grid?.capacity)
+ $('#directory').hidden=!directory;pages.hidden=directory;rail.hidden=directory
  if(directory){
   closeFolder();renderDirectory();updateDock()
   if(keep)openFolder(keep)
   return
  }
- pages.replaceChildren();$('#pager').replaceChildren()
+ pages.replaceChildren();rail.replaceChildren()
+ const nearRight=[$('main form'),$('#clock')].some(el=>el.getBoundingClientRect().right>innerWidth-30)
+ rail.classList.toggle('atLeft',nearRight)
+ let active=0
  for(const [i,p] of state.pages.entries()){
-  const sheet=document.createElement('section'),plane=document.createElement('div'),nav=document.createElement('button')
-  sheet.className='sheet';sheet.setAttribute('aria-label',p.name);plane.className='plane'
-  sheet.append(plane);pages.append(sheet);layout(plane,p)
-  nav.innerHTML='<b></b>';nav.title=p.name;nav.setAttribute('aria-label',p.name);nav.onclick=()=>goPage(i)
-  $('#pager').append(nav)
+  const list=grid?.capacity?DeskGrid.partition(grid,p.items.filter(x=>x.hidden!==state.layout)):[null]
+  for(const [j,m] of list.entries()){
+   const sheet=document.createElement('section'),plane=document.createElement('div'),nav=document.createElement('button')
+   const name=p.name+(list.length>1?' · '+(j+1)+' / '+list.length:'')
+   const index=pages.childElementCount
+   sheet.page=i;sheet.part=m?.part||0
+   if(state.page===i&&(!j||sheet.part<=currentPart()))active=index
+   sheet.className='sheet';sheet.setAttribute('aria-label',name);plane.className='plane'
+   if(m)plane.style.width=m.width+'px'
+   sheet.append(plane);pages.append(sheet);layout(plane,p,m)
+   nav.innerHTML='<b></b>';nav.title=name;nav.setAttribute('aria-label',name);nav.onclick=()=>goPage(index)
+   rail.append(nav)
+  }
  }
- goPage(state.page,false)
+ goPage(active,false)
  if(keep)openFolder(keep)
+}
+function pinToCell(item,m,n){
+ item.slot=DeskGrid.slotOf(m,n)
+ item.anchor=[m.cols,m.rows,n]
 }
 function nextSlot(container){
  const used=new Set(container.items.map(x=>x.slot))
@@ -263,7 +326,8 @@ function nextSlot(container){
  if(el){
   const m=el.metrics
   if(m?.cells){
-   for(const item of container.items)used.add(m.cells.get(item))
+   for(const n of m.cells.values())used.add(m.size?DeskGrid.slotOf(m,n):n)
+   if(m.size)i=(parts.get(container)||0)*m.capacity
    while(used.has(i))i++
    return i
   }
@@ -272,20 +336,24 @@ function nextSlot(container){
  return i
 }
 function insert(container,item){
- delete item.pos
+ delete item.pos;delete item.anchor
  item.slot=nextSlot(container)
+ if(state.snapGrid&&state.layout==='tablet'&&state.pages.includes(container)){
+  const {capacity}=desktopGrid()
+  if(capacity)parts.set(container,Math.floor(item.slot/capacity))
+ }
  container.items.push(item)
 }
 function removeFrom(container,x){
  const n=container.items.indexOf(x)
  if(n>=0)container.items.splice(n,1)
 }
-function snapshot(before=state.page,folder=opened){
+function snapshot(before=state.page,folder=opened,part=parts.get(state.pages[before])||0){
  rememberFolder()
  // Clone the open folder together with the tree to retain object identity.
  const saved=structuredClone({pages:state.pages,folder})
  if(folder)folderOffsets.set(saved.folder,folderOffsets.get(folder)||0)
- return ()=>{closeFolder();state.pages=saved.pages;state.page=before;opened=saved.folder}
+ return ()=>{closeFolder();state.pages=saved.pages;state.page=before;parts.set(current(),part);opened=saved.folder}
 }
 function finish(text,undo){dlg.close();draw();if(text)msg(text,undo)}
 function pageEditor(create){
@@ -306,7 +374,7 @@ function intersects(a,b,m){return Math.abs(a.x-b.x)<m.h*.72&&Math.abs(a.y-b.y)<m
 function beginDrag(e,tile,el){
  if(e.button!==0||drag)return
  const r=tile.getBoundingClientRect()
- drag={id:e.pointerId,tile,el,item:tile.item,src:el.model,x:e.clientX,y:e.clientY,dx:e.clientX-r.left,dy:e.clientY-r.top,start:state.page,folder:opened}
+ drag={id:e.pointerId,tile,el,item:tile.item,src:el.model,x:e.clientX,y:e.clientY,dx:e.clientX-r.left,dy:e.clientY-r.top,start:state.page,startSheet:sheetIndex,startPart:currentPart(),folder:opened}
  if(e.pointerType==='touch'){
   drag.touch=true
   drag.timer=setTimeout(()=>{if(drag&&!drag.moved){drag.lifted=true;tile.classList.add('lifted')}},260)
@@ -322,7 +390,7 @@ function cancelDrag(revert=true){
   lastDragged=d.tile;skipClick=performance.now()+240
   document.body.classList.remove('dragging')
   d.ghost.remove();d.preview?.remove();d.tile.classList.remove('source')
-  if(revert){if(d.start!==state.page)goPage(d.start,false);if(d.folder)openFolder(d.folder)}
+  if(revert){if(d.startSheet!==sheetIndex)goPage(d.startSheet,false);if(d.folder)openFolder(d.folder)}
  }
 }
 function track(e){
@@ -333,7 +401,7 @@ function track(e){
   if(d.touch&&!organizing&&!d.lifted&&!opened&&Math.abs(y-d.y)>Math.abs(x-d.x)){
    e.preventDefault()
    if(Math.abs(y-d.y)>25){
-    cancelDrag();lastDragged=d.tile;skipClick=performance.now()+500;goPage(state.page+(y<d.y?1:-1))
+    cancelDrag();lastDragged=d.tile;skipClick=performance.now()+500;goPage(sheetIndex+(y<d.y?1:-1))
    }
    return
   }
@@ -350,8 +418,8 @@ function track(e){
   if(x<r.left||x>r.right||y<r.top||y>r.bottom)closeFolder()
  }
  const dot=document.elementFromPoint(x,y)?.closest('#pager button')
- let next=dot?[...$('#pager').children].indexOf(dot):y>innerHeight-38?state.page+1:y<48?state.page-1:-1
- if(opened||state.layout==='directory'||!state.pages[next]||next===state.page)next=-1
+ let next=dot?[...$('#pager').children].indexOf(dot):y>innerHeight-38?sheetIndex+1:y<48?sheetIndex-1:-1
+ if(opened||state.layout==='directory'||!pages.children[next]||next===sheetIndex)next=-1
  if(d.next!==next){
   clearTimeout(d.edge);d.next=next
   if(next!==-1)d.edge=setTimeout(()=>{
@@ -385,7 +453,7 @@ function updateDrop(d,dot=document.elementFromPoint(d.pointer.x,d.pointer.y)?.cl
   }
  }
  dot?.classList.add('over')
- const el=opened?inside:pages.children[state.page].firstElementChild
+ const el=opened?inside:pages.children[sheetIndex].firstElementChild
  const r=el.getBoundingClientRect(),m=el.metrics
  const left=d.pointer.x-d.dx,top=d.pointer.y-d.dy
  const pos={x:Math.max(0,Math.min(m.width-m.w,left-r.left)),y:Math.max(0,Math.min(m.height-m.h,top-r.top))}
@@ -396,8 +464,9 @@ function updateDrop(d,dot=document.elementFromPoint(d.pointer.x,d.pointer.y)?.cl
  const merge=!dot&&near.length===1&&(other.item.items||!d.item.items)&&
   Math.hypot(left-r.left-pt.x,top-r.top-pt.y)<m.h*.35
  if(merge)other.classList.add('merge')
- const invalid=near.length&&!merge
- if(m.cells&&!near.length&&!dot){
+ const reserved=m.size&&m.blocked.has(slot%m.size)
+ const invalid=reserved||near.length&&!merge
+ if(m.cells&&!invalid&&!near.length&&!dot){
   const preview=d.preview??=document.createElement('div')
   preview.className='gridPreview';preview.setAttribute('aria-hidden','true')
   preview.style.width=m.w+'px';preview.style.height=m.h+'px'
@@ -405,9 +474,10 @@ function updateDrop(d,dot=document.elementFromPoint(d.pointer.x,d.pointer.y)?.cl
   if(preview.parentElement!==el)el.append(preview)
  }else d.preview?.remove()
  d.ghost.classList.toggle('blocked',!!invalid&&!dot)
- d.drop={other:merge?other.item:null,invalid,target:el.model,slot,
+ const sheet=dot?[...$('#pager').children].indexOf(dot):-1
+ d.drop={other:merge?other.item:null,invalid,reserved,target:el.model,slot,m,
   coords:[pos.x/Math.max(1,m.width-m.w),pos.y/Math.max(1,m.height-m.h)],
-  page:dot?[...$('#pager').children].indexOf(dot):-1}
+  sheet,page:dot?pages.children[sheet].page:-1}
 }
 function release(e){
  const d=drag;if(!d||e.pointerId!==d.id)return
@@ -417,19 +487,32 @@ function release(e){
   return
  }
  track(e)
- const {other,invalid,target,coords,page,slot,append,back}=d.drop
+ const {other,invalid,reserved,target,coords,page,slot,append,back,m,sheet}=d.drop
  const item=d.item,dest=state.pages[page]||(other?.items?other:target)
+ if(page<0&&reserved){cancelDrag();msg('此处有小组件，请换个空位');return}
  if(page<0&&((target===d.src&&(append||slot===d.el.metrics.cells?.get(item)))||other===d.src)){cancelDrag();return}
  if(invalid&&!append&&page<0){cancelDrag();msg('这里有图标，换个空位或拖到网站正中合并');return}
  const child=other&&!other.items?{items:[other,item]}:item
  if(!canPlaceIn(dest,child)){
   cancelDrag();msg('不能移入自身或子文件夹，请检查文件夹层级');return
  }
- const undo=snapshot(d.start,d.folder)
+ const to=pages.children[sheet]
+ const destGrid=to?.firstElementChild.metrics
+ let free
+ if(destGrid?.size){
+  if(to.page===d.start&&to.part===d.startPart&&dest===d.src){cancelDrag();return}
+  free=destGrid.available.find(n=>!destGrid.tiles.has(n+destGrid.base))
+  if(free==null){cancelDrag();msg('这一屏已满，请换一屏');return}
+ }
+ const undo=snapshot(d.start,d.folder,d.startPart)
  cancelDrag(false)
- removeFrom(d.src,item)
+ removeFrom(d.src,item);delete item.anchor
  if(page>=0){
-  state.page=page;insert(current(),item)
+  state.page=page
+  if(destGrid?.size){
+   parts.set(current(),to.part);delete item.pos
+   pinToCell(item,destGrid,free+destGrid.base);current().items.push(item)
+  }else insert(current(),item)
  }else if(append){
   insert(target,item)
   if(back)opened=target
@@ -437,13 +520,15 @@ function release(e){
   if(other.items)insert(other,item)
   else{
    const f={uid:Core.uid(),name:'新文件夹',slot:slot??other.slot,pos:other.pos,items:slots([other,item])}
-   for(const x of f.items)delete x.pos
+   if(m?.size)pinToCell(f,m,slot)
+   for(const x of f.items){delete x.pos;delete x.anchor}
    target.items[target.items.indexOf(other)]=f
   }
  }else if(slot!==null){
   // A free position belongs to its original surface, never the destination.
   if(target!==d.src)delete item.pos
-  item.slot=slot
+  if(m.size)pinToCell(item,m,slot)
+  else item.slot=slot
   target.items.push(item)
  }else{
   delete item.slot;item.pos=coords;target.items.push(item)
@@ -466,7 +551,7 @@ function deskKeys(e){
  }
  if(e.altKey&&e.code==='KeyM')cancelDrag()
  if(opened||!sug.hidden||e.target===q)return false
- if(['PageUp','PageDown'].includes(e.key)){e.preventDefault();goPage(state.page+(e.key==='PageDown'?1:-1));return true}
+ if(['PageUp','PageDown'].includes(e.key)){e.preventDefault();goPage((state.layout==='directory'?state.page:sheetIndex)+(e.key==='PageDown'?1:-1));return true}
  return false
 }
 function setupDesk(){
@@ -484,7 +569,7 @@ function setupDesk(){
    if(!state.full||drag||state.layout==='directory')return
    const mid=pages.getBoundingClientRect().top+pages.clientHeight/2
    const i=Array.from(pages.children).findIndex(el=>el.getBoundingClientRect().bottom>mid)
-   if(i>=0&&state.page!==i){state.page=i;updateDock();save()}
+   if(i>=0&&sheetIndex!==i){selectSheet(i);save()}
   })
  }
  window.addEventListener('wheel',e=>{

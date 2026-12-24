@@ -47,7 +47,7 @@ def isolated(pw, target, dist):
 
 def desktop_menu(p):
     expect(p.locator('#settings')).to_be_hidden()
-    p.mouse.click(100, 80, button='right')
+    p.mouse.click(8, 80, button='right')
     expect(p.locator('#settings')).to_be_visible()
 
 
@@ -159,9 +159,26 @@ def drag_test(p):
     sibling = tile(p, 'B站')
     original = git.bounding_box()
     stationary = sibling.bounding_box()
-    plane = p.locator('#pages .plane').first.bounding_box()
-    end_x = plane['x'] + plane['width'] * .34
-    end_y = plane['y'] + plane['height'] * .78
+    # Find a genuinely free rectangle in this viewport, away from both widgets.
+    end_x, end_y = git.evaluate("""link => {
+        const plane = link.closest('.plane')
+        const bounds = plane.getBoundingClientRect()
+        const tile = link.closest('.app').getBoundingClientRect()
+        const handle = link.getBoundingClientRect()
+        const obstacles = [...plane.querySelectorAll('.app'),
+            document.querySelector('#clock'), document.querySelector('main form')]
+            .filter(node=>node.offsetWidth).map(node=>node.getBoundingClientRect())
+        for (let y = Math.min(innerHeight, bounds.bottom) - tile.height - 61;
+             y > bounds.top + 52; y -= 33) {
+            for (let x = bounds.left + 53; x + tile.width + 55 < bounds.right; x += 37) {
+                if (obstacles.every(r => x + tile.width + 12 <= r.left || x >= r.right + 12 ||
+                    y + tile.height + 12 <= r.top || y >= r.bottom + 12)) {
+                    return [x + handle.left - tile.left + 26, y + handle.top - tile.top + 29]
+                }
+            }
+        }
+        throw Error('No open area for a free drag')
+    }""")
     p.mouse.move(original['x'] + 26, original['y'] + 29)
     p.mouse.down()
     p.mouse.move(end_x, end_y, steps=12)

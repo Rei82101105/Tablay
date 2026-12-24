@@ -59,7 +59,7 @@ const settingsKeywords={
  data:'导出 导入 恢复 迁移 配置 备份',
  omni:'搜索组 多站 快搜 搜索引擎 预设 平台库 快捷键 侧栏',
  music:'bgm 音量 歌单 音频 播放',
- full:'图标 大小 网址 网格 对齐 自由拖动 桌面 文件夹 网页导航 整理 隐藏',
+ full:'图标 大小 网址 网格 列数 行数 行列 容量 对齐 自由拖动 桌面 文件夹 网页导航 整理 隐藏',
  bookmarks:'收藏夹 网址 导入 HTML 书签栏',
  clock:'时间 24 小时 秒数 日期'
 }
@@ -189,6 +189,20 @@ function bindSettings(){
  if(style){
   style.value=state.layout
   style.onchange=()=>{const y=content.scrollTop;state.layout=style.value;draw();renderStudio();content.scrollTop=y;$('#style').focus({preventScroll:true})}
+ }
+ if(content.querySelector('#gridControls')){
+  for(const key of ['gridColumns','gridRows']){
+   const select=content.querySelector('#'+key)
+   select.value=String(state[key]||0)
+   select.onchange=()=>{
+    const y=content.scrollTop
+    state[key]=Number(select.value)
+    draw()
+    refreshGridSummary()
+    content.scrollTop=y
+   }
+  }
+  refreshGridSummary()
  }
  for(const b of content.querySelectorAll('[data-toggle]')){
   b.onchange=async()=>{
@@ -329,13 +343,44 @@ function searchPage(){
 }
 function gridSetting(){
  if(state.layout!=='tablet')return ''
- return flagRow('snapGrid','对齐网格','移走图标后保留空位，关闭后可自由摆放。')
+ const toggleRow=flagRow('snapGrid','对齐网格','移走图标后保留空位，关闭后可自由摆放。')
+ if(!state.snapGrid)return toggleRow
+ function dimension(id,label,min,max){
+  const choices=Array.from({length:max-min+1},(_,i)=>'<option value="'+(i+min)+'">'+(i+min)+'</option>')
+  return '<label>'+label+'<select id="'+id+'" aria-label="网格'+label+'" aria-describedby="gridSummary">'+
+   '<option value="0">自动</option>'+choices.join('')+'</select></label>'
+ }
+ return toggleRow+'<div id="gridControls">'+
+  '<div class="gridInfo"><div id="gridDiagram" aria-hidden="true"></div>'+
+  '<div id="gridSummary" role="status"><b></b><p></p><p id="gridLimit" hidden></p></div></div>'+
+  '<div class="gridDimensions">'+dimension('gridColumns','列数',4,16)+dimension('gridRows','行数',3,10)+'</div></div>'
 }
+function refreshGridSummary(){
+ const diagram=content.querySelector('#gridDiagram')
+ if(!diagram)return
+ const grid=desktopGrid()
+ const {cols,rows,capacity,blocked}=grid
+ const sheets=DeskGrid.partition(grid,current().items.filter(item=>item.hidden!==state.layout))
+ const part=currentPart()
+ const index=Math.max(0,sheets.findIndex(sheet=>sheet.part===part))
+ const used=sheets[index]?.items.length||0
+ const summary=content.querySelector('#gridSummary')
+ summary.querySelector('b').textContent=(state.full?'当前':'启用后')+' '+cols+' 列 × '+rows+' 行'+
+  (sheets.length>1?' · 第 '+(index+1)+' / '+sheets.length+' 屏':'')
+ summary.querySelector('p').textContent='图标 '+used+' 格'+(blocked.size?' · 组件 '+blocked.size+' 格':'')+
+  ' · 剩余 '+(capacity-used)+' 格'
+ const note=summary.querySelector('#gridLimit')
+ note.hidden=capacity>0&&!(state.gridColumns>cols||state.gridRows>rows)
+ note.textContent=capacity?'当前窗口放不下所选行列，已临时缩减。':'窗口过小，请放大窗口或移开桌面组件。'
+ diagram.style.gridTemplateColumns='repeat('+cols+',1fr)'
+ diagram.innerHTML=Array.from({length:cols*rows},(_,i)=>blocked.has(i)?'<i class="reserved"></i>':'<i></i>').join('')
+}
+window.addEventListener('resize',refreshGridSummary)
 function shortcutPage(el){
  el.innerHTML='<div class="sectionTitle">布局</div><div class="surface">'+row('网站布局','切换布局后保留网站和文件夹。',layoutChoice())+
  gridSetting()+flagRow('large','放大桌面图标')+row('恢复隐藏项','重新显示所有布局中隐藏的图标。','<button id="unhide" class="soft">全部恢复</button>')+'</div>'+
  '<div class="sectionTitle">操作</div><div class="surface">'+row('切换视图','点击时钟，或按 Alt + M。','')+row('桌面菜单','右键或长按空白处，添加网站、管理分页或打开设置。','')+row('整理图标','右键图标可编辑。拖到另一个网站中央建文件夹，拖到右侧圆点跨页移动。','')+'</div>'
- $('#unhide').onclick=()=>{for(const p of folders())for(const x of p.items)delete x.hidden;draw();statusText('已恢复隐藏项')}
+ $('#unhide').onclick=()=>{for(const p of folders())for(const x of p.items)delete x.hidden;draw();refreshGridSummary();statusText('已恢复隐藏项')}
 }
 function bookmarkPage(el){
  el.innerHTML=(extensionMode?'<div class="barWelcome">'+icon('book')+

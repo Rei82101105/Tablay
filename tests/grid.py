@@ -9,7 +9,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-from integration import ROOT, desktop_menu, isolated, plugin_nav, tile
+from integration import ROOT, STORE, desktop_menu, isolated, leave_studio, plugin_nav, studio, tile
 
 
 PLANE = '#pages .sheet:first-child .plane'
@@ -100,19 +100,33 @@ def check_positions(p, expected):
         assert all(abs(a - b) < 2 for a, b in zip(actual[name], target)), (name, actual[name], target)
 
 
+def geometry(p):
+    """Use the same grid origin as drag previews, including the viewport margins."""
+    return p.evaluate("""() => {
+        const g = desktopGrid()
+        const plane = document.querySelector('#pages .plane').getBoundingClientRect()
+        const cells = Array.from({length:g.cols*g.rows}, (_,slot) => {
+            const pt = point({slot}, g)
+            return [plane.x + pt.x + g.w/2, plane.y + pt.y + g.h/2]
+        })
+        const rect = selector => {
+            const r = document.querySelector(selector).getBoundingClientRect()
+            return [r.left,r.top,r.right,r.bottom]
+        }
+        return {cols:g.cols, rows:g.rows, cells, blocked:[...g.blocked], w:g.w, h:g.h,
+                clock:rect('#clock'), search:rect('main form')}
+    }""")
+
+
 def empty_cell(p, before):
-    # The initial desktop ends with a partially filled row. Derive its missing
-    # cell from the other column and row centres, independent of CSS tile sizes.
-    xs = sorted({round(x) for x, _ in before.values()})
-    ys = sorted({round(y) for _, y in before.values()})
-    pages = p.locator('#pages').bounding_box()
-    for y in ys:
-        if y + 30 > min(pages['y'] + pages['height'], p.viewport_size['height'] - 38):
+    grid = geometry(p)
+    width, height = p.viewport_size['width'], p.viewport_size['height']
+    for n, (x, y) in enumerate(grid['cells']):
+        if n in grid['blocked'] or not (60 < x < width - 70 and 85 < y < height - 60):
             continue
-        for x in xs:
-            if all(abs(x - a) > 2 or abs(y - b) > 2 for a, b in before.values()):
-                return x, y
-    raise AssertionError(('No visible empty cell on the initial desktop', before))
+        if all(abs(x - a) > 2 or abs(y - b) > 2 for a, b in before.values()):
+            return x, y
+    raise AssertionError(('No draggable free cell', grid, before))
 
 
 def drag_to(p, before, destination):
@@ -162,6 +176,140 @@ def grid_test(p):
     check_positions(p, moved)
 
 
+def set_dimensions(p):
+    studio(p)
+    p.click('#studioNav [data-section=full]')
+    expect(p.locator('#snapGrid')).to_be_checked()
+    for key, value in [('gridColumns', '8'), ('gridRows', '6')]:
+        control = p.locator('select#' + key)
+        control.select_option(value)
+        expect(control).to_have_value(value)
+    leave_studio(p)
+    p.reload()
+    expect(tile(p, 'GitHub')).to_be_visible()
+    saved = p.evaluate("""key => {
+        const s = JSON.parse(localStorage.getItem(key))
+        return [s.gridColumns, s.gridRows]
+    }""", STORE)
+    assert saved == [8, 6], saved
+    grid = geometry(p)
+    assert (grid['cols'], grid['rows']) == (8, 6), grid
+    return grid
+
+
+def check_obstacles(grid):
+    # Check actual widget rectangles as well as the grid's reported occupancy.
+    blocked = set(grid['blocked'])
+    for widget in ('clock', 'search'):
+        left, top, right, bottom = grid[widget]
+        assert right > left and bottom > top
+        for i, (x, y) in enumerate(grid['cells']):
+            if left <= x <= right and top <= y <= bottom:
+                assert i in blocked, (widget, 'unprotected centre', i, grid)
+    for i in blocked:
+        x, y = grid['cells'][i]
+        assert any(near_widget(x, y, grid, key) for key in ('clock', 'search')), (
+            'Blocked cell outside both widgets', i, grid)
+
+
+def near_widget(x, y, grid, part):
+    left, top, right, bottom = grid[part]
+    pad_x, pad_y = grid['w'] / 2 + 20, grid['h'] / 2 + 20
+    return left - pad_x <= x <= right + pad_x and top - pad_y <= y <= bottom + pad_y
+
+
+def move_widget(p, before, part, x, y):
+    studio(p)
+    p.click('#studioNav [data-section=minimal]')
+    p.click('#mini-' + part)
+    p.fill('#mini-' + part + 'X', str(x))
+    p.fill('#mini-' + part + 'Y', str(y))
+    expect(p.locator('#miniCapacity')).to_contain_text('每屏可放')
+    assert p.locator('.miniGrid i').count() == before['cols'] * before['rows']
+    leave_studio(p)
+    after = geometry(p)
+    check_obstacles(after)
+    # Moving a widget must release its old cells, not push down the whole grid.
+    assert before['cells'] == after['cells'], (part, before, after)
+    old, new = set(before['blocked']), set(after['blocked'])
+    assert old - new and new - old, (part, old, new)
+    for grid, changed in ((before, old - new), (after, new - old)):
+        for slot in changed:
+            assert near_widget(*grid['cells'][slot], grid, part), (part, slot, grid)
+    return after
+
+
+def overflow_test(p, grid):
+    # Start with one logical desktop and enough sites for multiple screens.
+    free = {i for i in range(len(grid['cells'])) if i not in grid['blocked']}
+    count = len(free) * 2 + 3
+    p.evaluate("""([key,count]) => {
+        const config = JSON.parse(localStorage.getItem(key))
+        config.page = 0
+        config.onlineIcons = false
+        const items = Array.from({length:count}, (_, i) => ({
+            uid:'fixture_' + i, name:'Site ' + i, slot:i, url:'https://example.org/' + i
+        }))
+        config.pages = [{uid:'fixture', name:'分页测试', items}]
+        localStorage.setItem(key, JSON.stringify(config))
+    }""", [STORE, count])
+    p.reload()
+    sheets = p.locator('#pages .sheet')
+    buttons = p.locator('#pager button')
+    expect(sheets).to_have_count(3)
+    expect(buttons).to_have_count(3)
+    viewport = p.locator('#pages').bounding_box()
+    seen = []
+    for index in range(3):
+        buttons.nth(index).click()
+        expect(buttons.nth(index)).to_have_attribute('aria-current', 'true')
+        sheet = sheets.nth(index)
+        expect(sheet).to_be_in_viewport(ratio=.98)
+        box = sheet.bounding_box()
+        assert abs(box['height'] - viewport['height']) < 2, (box, viewport)
+        assert abs(box['y'] - viewport['y']) < 2, (box, viewport)
+        tiles = sheet.locator('.app')
+        expect(tiles).to_have_count(len(free) if index < 2 else 3)
+        seen.extend(tiles.locator('.caption').all_text_contents())
+        centres = tiles.evaluate_all("""items => items.map(el => {
+            const r = el.getBoundingClientRect()
+            return [r.x + r.width/2, r.y + r.height/2]
+        })""")
+        occupied = set()
+        for x, y in centres:
+            match = {i for i in free if abs(grid['cells'][i][0] - x) < 2
+                     and abs(grid['cells'][i][1] - y) < 2}
+            assert len(match) == 1 and not match & occupied, (index, x, y, match)
+            occupied.update(match)
+        if index < 2:
+            assert occupied == free
+    assert len(seen) == count and set(seen) == {f'Site {i}' for i in range(count)}, seen
+    # Move a shortcut onto a continuation screen of the same desktop.
+    p.keyboard.press('PageUp')
+    expect(sheets.nth(1)).to_be_in_viewport(ratio=.98)
+    link = sheets.nth(1).locator('.launch').first
+    name = link.locator('.caption').inner_text()
+    link.drag_to(buttons.nth(2))
+    expect(sheets.nth(2).locator('.app')).to_have_count(4)
+    expect(sheets.nth(2).get_by_text(name, exact=True)).to_be_in_viewport()
+    p.locator('#msg').get_by_role('button', name='撤销').click()
+    expect(sheets.nth(1)).to_be_in_viewport(ratio=.98)
+    expect(sheets.nth(2).locator('.app')).to_have_count(3)
+
+    # A resize must not leave the viewport half way between two pages.
+    p.set_viewport_size({'width': 390, 'height': 780})
+    expect(sheets.nth(3)).to_be_attached()
+    expect(sheets.nth(1)).to_be_in_viewport(ratio=.99)
+    expect(p.locator('#pages .app')).to_have_count(count)
+    p.set_viewport_size({'width': 1440, 'height': 900})
+    expect(sheets).to_have_count(3)
+    expect(sheets.nth(1)).to_be_in_viewport(ratio=.99)
+    # Reopening must not split the already paginated contents a second time.
+    p.reload()
+    expect(sheets).to_have_count(3)
+    expect(p.locator('#pages .sheet .app')).to_have_count(count)
+
+
 def run(ctx, url, target):
     errors, requests = [], []
 
@@ -179,9 +327,15 @@ def run(ctx, url, target):
     menu_test(p)
     print(target, 'default grid, menu boundaries, keyboard and native input context menu')
     grid_test(p)
+    print(target, 'snap preview, stable neighbours, reload, stack and undo')
+    grid = set_dimensions(p)
+    check_obstacles(grid)
+    grid = move_widget(p, grid, 'clock', 20, 73)
+    grid = move_widget(p, grid, 'search', 65, 53)
+    overflow_test(p, grid)
     assert not errors, errors
     assert not requests, requests
-    print(target, 'snap preview, stable neighbours, reload, stack and undo')
+    print(target, 'grid dimensions, widget occupancy and full-screen overflow pages')
 
 
 if __name__ == '__main__':
