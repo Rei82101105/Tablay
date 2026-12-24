@@ -59,7 +59,7 @@ const settingsKeywords={
  data:'导出 导入 恢复 迁移 配置 备份',
  omni:'搜索组 多站 快搜 搜索引擎 预设 平台库 快捷键 侧栏',
  music:'bgm 音量 歌单 音频 播放',
- full:'图标 大小 网址 网格 列数 行数 行列 容量 对齐 自由拖动 桌面 文件夹 网页导航 整理 隐藏',
+ full:'图标 宽度 间距 留白 居中 紧凑 网址 网格 列数 行数 行列 容量 对齐 自由拖动 桌面 文件夹 网页导航 整理 隐藏',
  bookmarks:'收藏夹 网址 导入 HTML 书签栏',
  clock:'时间 24 小时 秒数 日期'
 }
@@ -191,12 +191,12 @@ function bindSettings(){
   style.onchange=()=>{const y=content.scrollTop;state.layout=style.value;draw();renderStudio();content.scrollTop=y;$('#style').focus({preventScroll:true})}
  }
  if(content.querySelector('#gridControls')){
-  for(const key of ['gridColumns','gridRows']){
+  for(const key of ['gridColumns','gridRows','iconSpacing']){
    const select=content.querySelector('#'+key)
    select.value=String(state[key]||0)
    select.onchange=()=>{
     const y=content.scrollTop
-    state[key]=Number(select.value)
+    state[key]=key==='iconSpacing'?select.value:Number(select.value)
     draw()
     refreshGridSummary()
     content.scrollTop=y
@@ -348,7 +348,8 @@ function searchPage(){
 }
 function gridSetting(){
  if(state.layout!=='tablet')return ''
- const toggleRow=flagRow('snapGrid','对齐网格','移走图标后保留空位，关闭后可自由摆放。')
+ const toggleRow=flagRow('limitWidth','限制图标区域宽度','宽屏两侧自动留白，图标区域居中。')+
+  flagRow('snapGrid','对齐网格','移走图标后保留空位，关闭后可自由摆放。')
  if(!state.snapGrid)return toggleRow
  function dimension(id,label,min,max){
   const choices=Array.from({length:max-min+1},(_,i)=>'<option value="'+(i+min)+'">'+(i+min)+'</option>')
@@ -356,9 +357,11 @@ function gridSetting(){
    '<option value="0">自动</option>'+choices.join('')+'</select></label>'
  }
  return toggleRow+'<div id="gridControls">'+
-  '<div class="gridInfo"><div id="gridDiagram" aria-hidden="true"></div>'+
+  '<div class="gridInfo"><div class="gridScreen" aria-hidden="true"><div id="gridDiagram"></div></div>'+
   '<div id="gridSummary" role="status"><b></b><p></p><p id="gridLimit" hidden></p></div></div>'+
-  '<div class="gridDimensions">'+dimension('gridColumns','列数',4,16)+dimension('gridRows','行数',3,10)+'</div></div>'
+  '<div class="gridDimensions"><label>图标间距<select id="iconSpacing" aria-label="图标间距">'+
+  '<option value="compact">紧凑</option><option value="balanced">适中</option><option value="wide">宽松</option></select></label>'+
+  dimension('gridColumns','列数',4,16)+dimension('gridRows','行数',3,10)+'</div></div>'
 }
 function refreshGridSummary(){
  const diagram=content.querySelector('#gridDiagram')
@@ -376,7 +379,8 @@ function refreshGridSummary(){
   ' · 剩余 '+(capacity-used)+' 格'
  const note=summary.querySelector('#gridLimit')
  note.hidden=capacity>0&&!(state.gridColumns>cols||state.gridRows>rows)
- note.textContent=capacity?'当前窗口放不下所选行列，已临时缩减。':'窗口过小，请放大窗口或移开桌面组件。'
+ note.textContent=capacity?'当前区域放不下所选行列，已临时缩减。':'窗口过小，请放大窗口或移开桌面组件。'
+ diagram.style.setProperty('--inset',Math.max(0,50-50*grid.width/innerWidth)+'%')
  diagram.style.gridTemplateColumns='repeat('+cols+',1fr)'
  diagram.innerHTML=Array.from({length:cols*rows},(_,i)=>blocked.has(i)?'<i class="reserved"></i>':'<i></i>').join('')
 }
@@ -384,7 +388,7 @@ window.addEventListener('resize',refreshGridSummary)
 function shortcutPage(el){
  el.innerHTML='<div class="sectionTitle">布局</div><div class="surface">'+row('网站布局','切换布局后保留网站和文件夹。',layoutChoice())+
  gridSetting()+flagRow('large','放大桌面图标')+row('恢复隐藏项','重新显示所有布局中隐藏的图标。','<button id="unhide" class="soft">全部恢复</button>')+'</div>'+
- '<div class="sectionTitle">操作</div><div class="surface">'+row('切换视图','点击时钟，或按 Alt + M。','')+row('桌面菜单','右键或长按空白处，添加网站、管理分页或打开设置。','')+row('整理图标','右键图标可编辑。拖到另一个网站中央建文件夹，拖到右侧圆点跨页移动。','')+'</div>'
+ '<div class="sectionTitle">操作</div><div class="surface">'+row('切换视图','点击时钟，或按 Alt + M。','')+row('桌面菜单','右键或长按空白处，可新建桌面或设为主屏。按 Home 返回主屏。','')+row('整理图标','拖到图标中央建文件夹，靠近屏幕边缘翻页，拖到末屏下方新建桌面。Ctrl + Z 撤销移动。','')+'</div>'
  $('#unhide').onclick=()=>{for(const p of folders())for(const x of p.items)delete x.hidden;draw();refreshGridSummary();statusText('已恢复隐藏项')}
 }
 function bookmarkPage(el){

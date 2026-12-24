@@ -141,7 +141,7 @@ def free_positioning(p):
 
 
 def desktop_actions(p):
-    actions = ('manage', 'add', 'pageTitle', 'multi')
+    actions = ('manage', 'add', 'newPage', 'multi')
     for action in actions:
         expect(p.locator('#' + action)).to_be_hidden()
     desktop_menu(p)
@@ -416,7 +416,7 @@ def run(ctx, url, target):
     p.on('pageerror', lambda error: errors.append(str(error)))
     p.goto(url)
     expect(p.locator('#full')).to_be_visible()
-    for action in ('settings', 'bookmarks', 'manage', 'add', 'pageTitle', 'multi'):
+    for action in ('settings', 'bookmarks', 'manage', 'add', 'newPage', 'multi'):
         expect(p.locator('#' + action)).to_be_hidden()
     expect(p.locator('#nowPlaying')).to_be_hidden()
     expect(p.locator('#quickOpen')).to_be_hidden()

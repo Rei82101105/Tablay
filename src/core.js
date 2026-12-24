@@ -87,8 +87,8 @@ const Core = (() => {
     }
     return out
   }
-  const initial=()=>({schemaVersion:1,minimal:minimalDefaults(),mode:'coast',music:false,snapGrid:true,gridColumns:0,gridRows:0,onlineIcons:true,shade:12,use24:true,seconds:false,large:false,clock:true,date:true,full:false,layout:'tablet',
-    omni:false,bookmarks:false,engine:'browser',page:0,pages:[{uid:uid(),name:'主屏幕',items:[]}],custom:[]})
+  const initial=()=>({schemaVersion:1,minimal:minimalDefaults(),mode:'coast',music:false,snapGrid:true,limitWidth:true,iconSpacing:'balanced',gridColumns:0,gridRows:0,onlineIcons:true,shade:12,use24:true,seconds:false,large:false,clock:true,date:true,full:false,layout:'tablet',
+    omni:false,bookmarks:false,engine:'browser',page:0,pages:[{uid:uid(),items:[]}],custom:[]})
   function entry(e,slot){return {uid:uid(),name:e.name,id:e.id,url:home(e.id),slot}}
   function folder(g,catalog,slot){
     return {uid:uid(),name:g.name,slot,items:g.ids.map((id,i)=>entry(catalog[id],i))}
@@ -101,7 +101,7 @@ const Core = (() => {
       s.pages[0].items.push(folder(groups.find(g=>g.id===id),catalog,s.pages[0].items.length))
     }
     for(const id of ['mdn','npm','wikipedia']) s.pages[0].items.push(entry(catalog[id],s.pages[0].items.length))
-    s.pages.push({uid:uid(),name:'阅读与研究',items:['scholar','arxiv','cnki','wanfang','zenodo','baiduxueshu'].map((id,i)=>entry(catalog[id],i))})
+    s.pages.push({uid:uid(),items:['scholar','arxiv','cnki','wanfang','zenodo','baiduxueshu'].map((id,i)=>entry(catalog[id],i))})
   }
   function check(value){if(!value)throw Error('文件格式、网址或引用无效，未覆盖本机数据')}
   const nameOK=v=>typeof v==='string'&&v.trim()&&v.length<=256
@@ -113,13 +113,17 @@ const Core = (() => {
   function validate(data,catalog){
     check(data?.schemaVersion===1)
     const out=initial(), ids=new Set(), all=new Set(Object.keys(catalog))
-    for(const k of ['music','onlineIcons','snapGrid','use24','seconds','large']){
+    for(const k of ['music','onlineIcons','snapGrid','limitWidth','use24','seconds','large']){
       if(data[k]!==undefined){check(typeof data[k]==='boolean');out[k]=data[k]}
     }
     for(const [key,min,max] of [['gridColumns',4,16],['gridRows',3,10]]){
       const n=data[key]??0
       check(Number.isInteger(n)&&(n===0||n>=min&&n<=max))
       out[key]=n
+    }
+    if(data.iconSpacing!==undefined){
+      check(['compact','balanced','wide'].includes(data.iconSpacing))
+      out.iconSpacing=data.iconSpacing
     }
     if(data.shade!==undefined){
       check(Number.isInteger(data.shade)&&data.shade>=0&&data.shade<=70)
@@ -140,9 +144,11 @@ const Core = (() => {
       check(!all.has(e.id));all.add(e.id);out.custom.push(e)
     }
     function member(x,depth){
-      check(depth<12&&x&&idOK(x.uid)&&!ids.has(x.uid)&&ids.size<10000&&nameOK(x.name))
+      check(depth<12&&x&&idOK(x.uid)&&!ids.has(x.uid)&&ids.size<10000)
+      check(depth?nameOK(x.name):Array.isArray(x.items)&&(x.name===undefined||nameOK(x.name)))
       ids.add(x.uid)
-      const y={uid:x.uid,name:x.name}
+      const y={uid:x.uid}
+      if(x.name!==undefined)y.name=x.name
       if(depth===0&&x.toolbar===true)y.toolbar=true
       if(depth>0&&x.bookmarkId!==undefined){
         check(typeof x.bookmarkId==='string'&&/^[\w-]{1,128}$/.test(x.bookmarkId))
@@ -177,6 +183,11 @@ const Core = (() => {
     out.pages=data.pages.map(p=>member(p,0))
     check(Number.isInteger(data.page)&&out.pages[data.page])
     out.page=data.page
+    if(data.home&&out.pages.some(p=>p.uid===data.home.uid)){
+      const part=data.home.part
+      check(Number.isInteger(part)&&part>=0&&part<=20000)
+      out.home={uid:data.home.uid,part}
+    }
     return out
   }
   // Only the top-level browser toolbar belongs here, never "other" or mobile.
@@ -219,7 +230,6 @@ const Core = (() => {
         page={uid:uid(),items:[]}
         s.pages.push(page)
       }
-      page.name='收藏夹栏'
       page.toolbar=true
     }
     // Respect customized names, positions and contents. Import only missing nodes.

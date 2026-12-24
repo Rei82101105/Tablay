@@ -145,18 +145,26 @@ def grid_test(p):
     drag_to(p, before, (x + 16, y + 9))
     preview = p.locator(PLANE + ' .gridPreview')
     expect(preview).to_be_visible()
+    assert preview.evaluate("""el => getComputedStyle(el).outlineStyle === 'none'
+      && getComputedStyle(el, '::before').borderStyle === 'none'""")
     box = preview.bounding_box()
     assert abs(box['x'] + box['width'] / 2 - x) < 2, box
     assert abs(box['y'] + box['height'] / 2 - y) < 2, box
     p.mouse.up()
     expect(preview).to_have_count(0)
     expect(p.locator('#dragItem')).to_have_count(0)
+    expect(p.locator('#msg')).to_be_hidden()
     moved = {**before, 'GitHub': [x, y]}
     check_positions(p, moved)
     p.reload()
     expect(tile(p, 'GitHub')).to_be_visible()
     check_positions(p, moved)
 
+    desktop_menu(p)
+    p.click('#tidyDesktop')
+    expect(p.locator('#msg')).to_be_visible()
+    p.locator('#msg').get_by_role('button', name='撤销').click()
+    check_positions(p, moved)
     drag_to(p, moved, moved['B站'])
     expect(p.locator(PLANE + ' .app.merge .caption')).to_have_text('B站')
     expect(preview).to_have_count(0)
@@ -176,10 +184,78 @@ def grid_test(p):
     check_positions(p, moved)
 
 
+def desktop_flow(p):
+    def action(selector):
+        desktop_menu(p)
+        p.click(selector)
+
+    def config():
+        return p.evaluate('k => JSON.parse(localStorage.getItem(k))', STORE)
+
+    sheets = p.locator('#pages .sheet')
+    dots = p.locator('#pager button')
+    expect(sheets).to_have_count(2)
+    action('#newPage')
+    expect(p.locator('dialog[open]')).to_have_count(0)
+    expect(sheets).to_have_count(3)
+    expect(sheets.last).to_be_in_viewport(ratio=.99)
+    assert 'name' not in config()['pages'][-1]
+    action('#setHome')
+    expect(dots.last.locator('.homeMark')).to_have_count(1)
+    dots.first.click()
+    expect(sheets.first).to_be_in_viewport(ratio=.99)
+    p.keyboard.press('Home')
+    expect(sheets.last).to_be_in_viewport(ratio=.99)
+    dots.first.click()
+    p.reload()
+    expect(sheets.last).to_be_in_viewport(ratio=.99)
+    action('#deletePage')
+    assert 'home' not in config()
+    expect(sheets).to_have_count(2)
+    expect(sheets.last).to_be_in_viewport(ratio=.99)
+
+    def to_edge():
+        glyph = sheets.nth(1).locator('.glyph').first.bounding_box()
+        p.mouse.move(glyph['x'] + 25, glyph['y'] + 25)
+        p.mouse.down()
+        p.mouse.move(480, p.viewport_size['height'] - 10, steps=10)
+        expect(p.locator('#pager .draft')).to_have_count(1)
+        expect(sheets.nth(2)).to_be_in_viewport(ratio=.99)
+        assert len(config()['pages']) == 2
+
+    to_edge()
+    p.keyboard.press('Escape')
+    p.mouse.up()
+    expect(sheets).to_have_count(2)
+    expect(sheets.last).to_be_in_viewport(ratio=.99)
+    to_edge()
+    p.mouse.move(605, 560, steps=5)
+    p.mouse.up()
+    expect(p.locator('#pager .draft')).to_have_count(0)
+    expect(sheets.last.locator('.launch')).to_have_count(1)
+    assert len(config()['pages']) == 3
+    expect(p.locator('#msg')).to_be_hidden()
+    p.keyboard.press('Control+z')
+    expect(sheets).to_have_count(2)
+    expect(sheets.last.locator('.launch')).to_have_count(6)
+    dots.first.click()
+    expect(sheets.first).to_be_in_viewport(ratio=.99)
+
+
 def set_dimensions(p):
     studio(p)
     p.click('#studioNav [data-section=full]')
     expect(p.locator('#snapGrid')).to_be_checked()
+    switch = p.locator('[data-toggle=limitWidth]')
+    expect(switch).to_be_checked()
+    first = p.locator(PLANE).bounding_box()
+    assert abs(first['x'] * 2 + first['width'] - p.viewport_size['width']) < 2
+    switch.click()
+    assert p.locator(PLANE).bounding_box()['width'] > first['width']
+    switch.click()
+    expect(p.locator('#iconSpacing')).to_have_value('balanced')
+    p.select_option('#iconSpacing', 'wide')
+    p.select_option('#iconSpacing', 'balanced')
     for key, value in [('gridColumns', '8'), ('gridRows', '6')]:
         control = p.locator('select#' + key)
         control.select_option(value)
@@ -292,7 +368,8 @@ def overflow_test(p, grid):
     link.drag_to(buttons.nth(2))
     expect(sheets.nth(2).locator('.app')).to_have_count(4)
     expect(sheets.nth(2).get_by_text(name, exact=True)).to_be_in_viewport()
-    p.locator('#msg').get_by_role('button', name='撤销').click()
+    expect(p.locator('#msg')).to_be_hidden()
+    p.keyboard.press('Control+z')
     expect(sheets.nth(1)).to_be_in_viewport(ratio=.98)
     expect(sheets.nth(2).locator('.app')).to_have_count(3)
 
@@ -328,6 +405,8 @@ def run(ctx, url, target):
     print(target, 'default grid, menu boundaries, keyboard and native input context menu')
     grid_test(p)
     print(target, 'snap preview, stable neighbours, reload, stack and undo')
+    desktop_flow(p)
+    print(target, 'unnamed desktop, home, drag to temporary screen, cancel and undo')
     grid = set_dimensions(p)
     check_obstacles(grid)
     grid = move_widget(p, grid, 'clock', 20, 73)

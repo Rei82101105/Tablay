@@ -8,16 +8,14 @@ const clock={left:635,right:805,top:82,bottom:182}
 
 test('full screen dimensions and local widget occupancy',()=>{
  const empty=measure(),m=measure({widgets:[clock,bar]})
- assert.deepEqual([m.cols,m.rows,m.capacity],[10,6,52])
+ assert.deepEqual([m.cols,m.rows,m.capacity],[10,7,62])
  assert.deepEqual([m.top,m.pitch],[empty.top,empty.pitch])
  assert.equal(m.available.length+m.blocked.size,m.size)
  assert.equal(new Set(m.available).size,m.capacity)
- assert.ok(m.available.includes(0)&&m.available.includes(59))
- for(const [s,n] of m.available.entries()){
-  if(!m.blocked.has(empty.available[s]))assert.equal(n,empty.available[s])
- }
+ assert.ok(m.available.includes(0)&&m.available.includes(69))
+ assert.deepEqual(m.available.slice(0,50),Array.from({length:50},(_,i)=>20+i))
  const wide=measure({viewport:2000,height:1072,widgets:[clock,bar]})
- assert.deepEqual([wide.cols,wide.rows],[14,8])
+ assert.deepEqual([wide.cols,wide.rows],[11,8])
 })
 
 test('all fixed dimensions, small viewports and per-sheet mapping round trip',()=>{
@@ -38,7 +36,7 @@ test('all fixed dimensions, small viewports and per-sheet mapping round trip',()
  }
 })
 test('manual drop survives temporary obstruction without overwriting free coordinates',()=>{
- const pin={slot:1,anchor:[10,6,4]},items=[pin,{slot:1},{slot:1},{pos:[.3,.2]}]
+ const pin={slot:1,anchor:[10,7,4]},items=[pin,{slot:1},{slot:1},{pos:[.3,.2]}]
  const original=structuredClone(items)
  for(const widgets of [[],[clock],[]]){
   const [s]=Grid.partition(measure({widgets}),items)
@@ -49,18 +47,60 @@ test('manual drop survives temporary obstruction without overwriting free coordi
 })
 test('backup validates fixed dimensions and manual positions, tolerates legacy settings',()=>{
  const s=Core.initial()
+ delete s.limitWidth
+ delete s.iconSpacing
  delete s.gridRows
  delete s.gridColumns
  const data=Core.validate(s,{})
+ assert.equal(data.limitWidth,true)
+ assert.equal(data.iconSpacing,'balanced')
  assert.equal(data.gridRows,0)
  assert.equal(data.gridColumns,0)
  const item={uid:'example',name:'Site',url:'https://example.com',anchor:[10,6,50],slot:35}
  data.pages[0].items.push(item)
  Object.assign(data,{gridRows:6,gridColumns:10})
  assert.deepEqual(Core.validate(data,{}),data)
- for(const invalid of [{gridRows:11},{gridColumns:3},{gridRows:4.5},{gridColumns:'8'}]){
+ for(const invalid of [{iconSpacing:'invalid'},{limitWidth:'true'},{gridRows:11},{gridColumns:3},{gridRows:4.5},{gridColumns:'8'}]){
   assert.throws(()=>Core.validate({...data,...invalid},{}))
  }
  item.anchor=[0,1,-1]
  assert.throws(()=>Core.validate(data,{}))
+})
+test('desktop gutters and icon pitch are independent of the monitor and manual column count',()=>{
+ for(const viewport of [390,900,1440,2000,3440]){
+  const limited=measure({viewport})
+  const wide=measure({viewport,limitWidth:false})
+  assert.ok(limited.width<=1440&&limited.width<=wide.width)
+  if(viewport<1120)assert.equal(limited.width,wide.width)
+  if(viewport>=2000)assert.ok(limited.width<wide.width)
+  for(const columns of [4,6,12]){
+   const m=measure({viewport,columns,rows:3})
+   assert.ok(m.width/m.cols<=118&&m.pitch<=117)
+  }
+ }
+ const presets=['compact','balanced','wide'].map(iconSpacing=>measure({columns:6,rows:4,iconSpacing}))
+ assert.deepEqual(presets.map(g=>g.width/g.cols),[108,118,136])
+})
+test('switching from scattered free coordinates groups sites together and preserves originals',()=>{
+ const m=measure({widgets:[bar,clock]})
+ const items=Array.from({length:40},(_,i)=>i%2?{slot:i*13}:{pos:[1-i/40,i/40]})
+ const before=structuredClone(items)
+ const screens=Grid.partition(m,items)
+ assert.equal(screens.length,1)
+ assert.deepEqual([...screens[0].cells.values()],m.available.slice(0,40))
+ assert.deepEqual(items,before)
+})
+test('home is tied to an unnamed desktop id, including continuation screens',()=>{
+ const s=Core.initial()
+ s.pages.push({uid:'userpage',items:[]})
+ s.home={uid:'userpage',part:1}
+ assert.deepEqual(Core.validate(s,{}),s)
+ s.pages.reverse()
+ assert.deepEqual(Core.validate(s,{}).home,s.home)
+ s.pages.shift()
+ assert.equal(Core.validate(s,{}).home,undefined)
+ s.pages[0].name='旧桌面'
+ assert.equal(Core.validate(s,{}).pages[0].name,'旧桌面')
+ s.pages[0].items.push({uid:'folder',items:[]})
+ assert.throws(()=>Core.validate(s,{}))
 })

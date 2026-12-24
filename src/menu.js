@@ -17,6 +17,14 @@ function setupMenu(){
  $('#adjustLayout').innerHTML=icon('layout')+'调整时钟与搜索框'
  $('#adjustLayout').onclick=()=>settings('minimal')
  $('#switchMode').onclick=()=>view(!state.full)
+ icons.newScreen='M13 4H4v16h16v-9M18 2v8m-4-4h8'
+ $('#newPage').insertAdjacentHTML('afterbegin',icon('newScreen'))
+ $('#newPage').onclick=createDesktop
+ $('#deletePage').insertAdjacentHTML('afterbegin',icon('close'))
+ $('#deletePage').onclick=deleteDesktop
+ $('#setHome').onclick=toggleHome
+ $('#tidyDesktop').insertAdjacentHTML('afterbegin',icon('layout'))
+ $('#tidyDesktop').onclick=tidyDesktop
  $('#gridMode').onclick=()=>{state.snapGrid=!state.snapGrid;draw()}
  $('#doneEditing').onclick=()=>choosing?toggleSelect():organize(false)
  function close(restore=false){
@@ -31,6 +39,11 @@ function setupMenu(){
   if(menu.hidden)returnTo=document.activeElement
   $('#switchMode').innerHTML=icon(state.full?'minimal':'grid')+(state.full?'切回极简':state.layout==='tablet'?'显示桌面':'显示导航')+'<kbd>Alt + M</kbd>'
   $('#deskTools').hidden=!state.full
+  $('#deletePage').hidden=state.pages.length===1||!!current().items.length
+  const active=state.home?.uid===current().uid&&(state.layout==='directory'||homeSheet()===sheetIndex)
+  $('#setHome').innerHTML=icon('home')+(active?'取消主屏':'设为主屏')
+  $('#setHome').setAttribute('aria-checked',String(active))
+  $('#tidyDesktop').hidden=state.layout!=='tablet'||!state.snapGrid||!current().items.length
   $('#gridMode').hidden=state.layout!=='tablet'
   $('#gridMode').innerHTML=icon('grid')+'对齐网格'+(state.snapGrid?icon('check'):'')
   $('#gridMode').setAttribute('aria-checked',String(state.snapGrid))

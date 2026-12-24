@@ -16,7 +16,8 @@ function desktopGrid(){
  const widgets=[{left:search.left,right:search.right,top:search.top,bottom:search.bottom+(state.omni?34:0)}]
  if(!$('#clock').hidden)widgets.push($('#clock').getBoundingClientRect())
  if(state.music)widgets.push({left:0,right:300,top:innerHeight-78,bottom:innerHeight})
- return DeskGrid.measure({viewport:innerWidth,height:innerHeight,w,h,columns:state.gridColumns,rows:state.gridRows,widgets})
+ return DeskGrid.measure({viewport:innerWidth,height:innerHeight,w,h,columns:state.gridColumns,rows:state.gridRows,widgets,
+  limitWidth:state.limitWidth,iconSpacing:state.iconSpacing})
 }
 let layoutKey=''
 const gridKey=m=>[m.width,m.height,m.w,m.h,m.cols,m.rows,...m.blocked].join('/')
@@ -252,7 +253,6 @@ const parts=new WeakMap()
 let sheetIndex=0
 const currentPart=()=>parts.get(current())||0
 function updateDock(){
- $('#pageTitle').innerHTML=icon('layout')+'管理桌面<small>'+esc(current().name)+'</small>'
  const rail=$('#pager')
  for(const [i,b] of Array.from(rail.children).entries()){
   b.classList.toggle('current',i===sheetIndex);b.setAttribute('aria-current',String(i===sheetIndex))
@@ -262,8 +262,10 @@ function updateDock(){
 function selectSheet(i){
  const sheet=pages.children[i]
  sheetIndex=i
- state.page=sheet.page
- parts.set(current(),sheet.part)
+ if(state.pages[sheet.page]){
+  state.page=sheet.page
+  parts.set(current(),sheet.part)
+ }
  updateDock()
 }
 function goPage(i,smooth=true){
@@ -296,24 +298,19 @@ function renderDesk(){
  pages.replaceChildren();rail.replaceChildren()
  const nearRight=[$('main form'),$('#clock')].some(el=>el.getBoundingClientRect().right>innerWidth-30)
  rail.classList.toggle('atLeft',nearRight)
- let active=0
- for(const [i,p] of state.pages.entries()){
-  const list=grid?.capacity?DeskGrid.partition(grid,p.items.filter(x=>x.hidden!==state.layout)):[null]
-  for(const [j,m] of list.entries()){
-   const sheet=document.createElement('section'),plane=document.createElement('div'),nav=document.createElement('button')
-   const name=p.name+(list.length>1?' · '+(j+1)+' / '+list.length:'')
-   const index=pages.childElementCount
-   sheet.page=i;sheet.part=m?.part||0
-   if(state.page===i&&(!j||sheet.part<=currentPart()))active=index
-   sheet.className='sheet';sheet.setAttribute('aria-label',name);plane.className='plane'
-   if(m)plane.style.width=m.width+'px'
-   sheet.append(plane);pages.append(sheet);layout(plane,p,m)
-   nav.innerHTML='<b></b>';nav.title=name;nav.setAttribute('aria-label',name);nav.onclick=()=>goPage(index)
-   rail.append(nav)
-  }
- }
- goPage(active,false)
+ goPage(renderDeskPages(grid),false)
  if(keep)openFolder(keep)
+}
+function tidyDesktop(){
+ const undo=snapshot()
+ const page=current()
+ DeskGrid.ordered(page.items).forEach((item,i)=>{
+  delete item.anchor
+  item.slot=i
+ })
+ parts.set(page,0)
+ draw()
+ msg('已整理当前桌面',undo)
 }
 function pinToCell(item,m,n){
  item.slot=DeskGrid.slotOf(m,n)
@@ -356,20 +353,69 @@ function snapshot(before=state.page,folder=opened,part=parts.get(state.pages[bef
  return ()=>{closeFolder();state.pages=saved.pages;state.page=before;parts.set(current(),part);opened=saved.folder}
 }
 function finish(text,undo){dlg.close();draw();if(text)msg(text,undo)}
-function pageEditor(create){
- const p=current()
- pop(create?'新建桌面':'管理桌面','<label>桌面名称<input class="field" id="title" maxlength="24" value="'+(create?'':esc(p.name))+'"></label><div class="line">'+(!create?'<button class="btn" id="newpage">新建桌面</button>'+(state.pages.length>1&&!p.items.length?'<button class="btn warn" id="delete">删除空桌面</button>':''):'')+'<button class="btn primary" id="ok">保存</button></div>'+(!create?'<small>上下滑动切换桌面。将图标拖到右边的圆点可跨页移动。清空桌面后可删除。</small>':''))
- $('#title').focus();$('#title').select()
- if($('#newpage'))$('#newpage').onclick=()=>pageEditor(true)
- if($('#delete'))$('#delete').onclick=()=>{state.pages.splice(state.page,1);state.page=Math.max(0,state.page-1);finish()}
- $('#ok').onclick=()=>{
-  const name=$('#title').value.trim();if(!name)return $('#title').focus()
-  if(create)state.page=state.pages.push({uid:Core.uid(),name,items:[]})-1
-  else p.name=name
-  finish()
+icons.home='M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3Z'
+const homeIndex=()=>state.home?state.pages.findIndex(p=>p.uid===state.home.uid):-1
+const pageLabel=p=>'第 '+(state.pages.indexOf(p)+1)+' 页'+(p.uid===state.home?.uid?' · 主屏':'')
+function homeSheet(){
+ const page=homeIndex()
+ let first=-1
+ for(const [i,s] of Array.from(pages.children).entries()){
+  if(s.page!==page)continue
+  if(first<0)first=i
+  if(s.part===state.home.part)return i
  }
+ return first
 }
-let skipClick=0,lastDragged=null
+function toggleHome(){
+ const uid=current().uid
+ if(state.home?.uid===uid&&(state.layout==='directory'||homeSheet()===sheetIndex))delete state.home
+ else state.home={uid,part:state.layout==='directory'?0:currentPart()}
+ draw()
+}
+function createDesktop(){
+ if(state.pages.length>=250)return msg('桌面数量已达上限')
+ state.page=state.pages.push({uid:Core.uid(),items:[]})-1
+ draw()
+}
+function deleteDesktop(){
+ if(current().items.length||state.pages.length===1)return
+ if(current().uid===state.home?.uid)delete state.home
+ state.pages.splice(state.page,1)
+ state.page=Math.max(0,state.page-1)
+ draw()
+}
+function appendSheet(p,page,m,draft=false){
+ const sheet=document.createElement('section'),plane=document.createElement('div'),nav=document.createElement('button')
+ const index=pages.childElementCount
+ const label=draft?'新桌面':'第 '+(index+1)+' 屏'
+ sheet.page=page;sheet.part=m?.part||0
+ sheet.className='sheet';sheet.setAttribute('aria-label',label);plane.className='plane'
+ if(m)plane.style.width=m.width+'px'
+ else if(state.limitWidth)plane.style.maxWidth=DeskGrid.planeWidth(innerWidth)+'px'
+ sheet.append(plane);pages.append(sheet);layout(plane,p,m)
+ nav.innerHTML='<b></b>';nav.setAttribute('aria-label',label);nav.onclick=()=>goPage(index)
+ nav.classList.toggle('draft',draft)
+ $('#pager').append(nav)
+ return index
+}
+function renderDeskPages(grid){
+ let active=0
+ for(const [i,p] of state.pages.entries()){
+  const list=grid?.capacity?DeskGrid.partition(grid,p.items.filter(x=>x.hidden!==state.layout)):[null]
+  for(const [j,m] of list.entries()){
+   const index=appendSheet(p,i,m)
+   if(state.page===i&&(!j||m.part<=currentPart()))active=index
+  }
+ }
+ const home=homeSheet()
+ if(home>=0){
+  const nav=$('#pager').children[home]
+  nav.innerHTML=icon('home').replace('<svg ','<svg class="homeMark" ')
+  nav.setAttribute('aria-label',nav.getAttribute('aria-label')+'，主屏')
+ }
+ return active
+}
+let skipClick=0,lastDragged=null,moveUndo=null
 function intersects(a,b,m){return Math.abs(a.x-b.x)<m.h*.72&&Math.abs(a.y-b.y)<m.h*.91}
 function beginDrag(e,tile,el){
  if(e.button!==0||drag)return
@@ -391,7 +437,34 @@ function cancelDrag(revert=true){
   document.body.classList.remove('dragging')
   d.ghost.remove();d.preview?.remove();d.tile.classList.remove('source')
   if(revert){if(d.startSheet!==sheetIndex)goPage(d.startSheet,false);if(d.folder)openFolder(d.folder)}
+  if(d.draft){pages.lastElementChild.remove();$('#pager').lastElementChild.remove()}
  }
+}
+// A drag can visit one new screen. It has no place in storage until a valid
+// drop, so Escape, pointer cancellation and returning to another page are safe.
+function flipWhileDragging(d,next){
+ if(d!==drag||opened||state.layout!=='tablet'||next<0)return
+ if(next===pages.childElementCount&&!d.draft&&state.pages.length<250){
+  d.draft={uid:Core.uid(),items:[]}
+  const grid=state.snapGrid?desktopGrid():null
+  appendSheet(d.draft,state.pages.length,grid?.capacity?DeskGrid.partition(grid,[])[0]:null,true)
+ }
+ if(!pages.children[next])return
+ goPage(next,false)
+ clearMark()
+ updateDrop(d)
+}
+function hoverEdge(d,dot){
+ const {x,y}=d.pointer
+ const step=y>innerHeight-36||x>innerWidth-24?1:y<36||x<24?-1:0
+ const zone=opened||state.layout!=='tablet'?null:dot||step
+ // Only turn once until the user leaves this edge. Holding a pointer still
+ // should not carry an icon through every page or create extra desktops.
+ if(d.zone===zone)return
+ clearTimeout(d.edge);d.zone=zone
+ if(!zone)return
+ const next=dot?[...$('#pager').children].indexOf(dot):sheetIndex+step
+ if(next!==sheetIndex)d.edge=setTimeout(()=>flipWhileDragging(d,next),380)
 }
 function track(e){
  const d=drag;if(!d||e.pointerId!==d.id)return
@@ -418,16 +491,8 @@ function track(e){
   if(x<r.left||x>r.right||y<r.top||y>r.bottom)closeFolder()
  }
  const dot=document.elementFromPoint(x,y)?.closest('#pager button')
- let next=dot?[...$('#pager').children].indexOf(dot):y>innerHeight-38?sheetIndex+1:y<48?sheetIndex-1:-1
- if(opened||state.layout==='directory'||!pages.children[next]||next===sheetIndex)next=-1
- if(d.next!==next){
-  clearTimeout(d.edge);d.next=next
-  if(next!==-1)d.edge=setTimeout(()=>{
-   goPage(next,false);d.next=-1
-   clearMark();updateDrop(d)
-  },460)
- }
  d.pointer={x,y}
+ hoverEdge(d,dot)
  updateDrop(d,dot)
 }
 function updateDrop(d,dot=document.elementFromPoint(d.pointer.x,d.pointer.y)?.closest('#pager button')){
@@ -488,12 +553,13 @@ function release(e){
  }
  track(e)
  const {other,invalid,reserved,target,coords,page,slot,append,back,m,sheet}=d.drop
- const item=d.item,dest=state.pages[page]||(other?.items?other:target)
+ const item=d.item,dest=page>=0?(state.pages[page]||d.draft):(other?.items?other:target)
+ const create=!!d.draft&&dest===d.draft
  if(page<0&&reserved){cancelDrag();msg('此处有小组件，请换个空位');return}
  if(page<0&&((target===d.src&&(append||slot===d.el.metrics.cells?.get(item)))||other===d.src)){cancelDrag();return}
  if(invalid&&!append&&page<0){cancelDrag();msg('这里有图标，换个空位或拖到网站正中合并');return}
  const child=other&&!other.items?{items:[other,item]}:item
- if(!canPlaceIn(dest,child)){
+ if(!create&&!canPlaceIn(dest,child)){
   cancelDrag();msg('不能移入自身或子文件夹，请检查文件夹层级');return
  }
  const to=pages.children[sheet]
@@ -505,7 +571,13 @@ function release(e){
   if(free==null){cancelDrag();msg('这一屏已满，请换一屏');return}
  }
  const undo=snapshot(d.start,d.folder,d.startPart)
+ // Once a user makes a deliberate move, preserve the projected neighbours
+ // and the empty cell left behind, including on an imported free layout.
+ for(const grid of new Set([d.el.metrics,m,destGrid])){
+  if(grid?.size)for(const [x,n] of grid.cells)x.slot=DeskGrid.slotOf(grid,n)
+ }
  cancelDrag(false)
+ if(create)state.page=state.pages.push(d.draft)-1
  removeFrom(d.src,item);delete item.anchor
  if(page>=0){
   state.page=page
@@ -534,16 +606,26 @@ function release(e){
   delete item.slot;item.pos=coords;target.items.push(item)
  }
  draw()
- if(other||target!==d.src||page>=0)msg(other?(other.items?'已移入「'+other.name+'」':'已创建文件夹，点击名称可改名'):'已移动到「'+(page>=0?current():target).name+'」',undo)
- else msg('已移动「'+item.name+'」',undo)
+ if(other)msg(other.items?'已移入「'+other.name+'」':'已创建文件夹，点击名称可改名',undo)
+ else{
+  clearTimeout(notice);$('#msg').hidden=true
+  moveUndo={undo,model:state,pages:JSON.stringify(state.pages)}
+ }
 }
 function organize(on){
  organizing=on;$('#extras').classList.toggle('managing',on)
- $('#manage').classList.toggle('active',on);$('#manage').innerHTML=icon(on?'check':'edit')+'<span>'+(on?'完成整理':'整理桌面')+'</span>'
+ $('#manage').classList.toggle('active',on);$('#manage').innerHTML=icon(on?'check':'edit')+'<span>'+(on?'完成编辑':'编辑图标')+'</span>'
  if(on)msg(state.layout==='tablet'?'点击图标编辑，拖到另一个网站中央建文件夹':'点击网站或文件夹编辑')
 }
 function deskKeys(e){
  if(!state.full)return false
+ if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'&&!e.shiftKey&&!e.altKey&&!drag&&
+    !e.target.closest('input,textarea,select,[contenteditable]')&&moveUndo){
+  const last=moveUndo;moveUndo=null
+  if(last.model===state&&last.pages===JSON.stringify(state.pages)){
+   e.preventDefault();last.undo();draw();return true
+  }
+ }
  if(e.key==='Escape'){
   if(drag){cancelDrag();return true}
   if(opened){e.preventDefault();folderBack();return true}
@@ -551,13 +633,18 @@ function deskKeys(e){
  }
  if(e.altKey&&e.code==='KeyM')cancelDrag()
  if(opened||!sug.hidden||e.target===q)return false
+ if(e.key==='Home'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!drag){
+  e.preventDefault()
+  goPage(Math.max(0,state.layout==='directory'?homeIndex():homeSheet()))
+  return true
+ }
  if(['PageUp','PageDown'].includes(e.key)){e.preventDefault();goPage((state.layout==='directory'?state.page:sheetIndex)+(e.key==='PageDown'?1:-1));return true}
  return false
 }
 function setupDesk(){
  $('#bookmarks').insertAdjacentHTML('afterbegin',icon('book'))
  $('#bookmarks').onclick=openLibrary
- $('#add').onclick=addMenu;$('#pageTitle').onclick=()=>pageEditor(false)
+ $('#add').onclick=addMenu
  $('#manage').onclick=()=>{if(choosing)toggleSelect();organize(!organizing)};organize(false)
  $('#folderClose').onclick=closeFolder;layer.onclick=e=>{if(e.target===layer)closeFolder()}
  $('#folderBack').onclick=folderBack
@@ -575,7 +662,15 @@ function setupDesk(){
  window.addEventListener('wheel',e=>{
   if(state.layout==='directory'||!state.full||!sug.hidden||opened||dlg.open||$('#studio')?.open||
    $('#deskMenu:not([hidden])')||window.TablayOmni?.active?.()||e.ctrlKey||e.target.closest('#pager'))return
-  if(drag){e.preventDefault();return}
+  if(drag){
+   e.preventDefault()
+   if(drag.moved&&Math.abs(e.deltaY)>4&&performance.now()>(drag.wheelLock||0)){
+    clearTimeout(drag.edge)
+    drag.wheelLock=performance.now()+450
+    flipWhileDragging(drag,sheetIndex+Math.sign(e.deltaY))
+   }
+   return
+  }
   if(!pages.contains(e.target)&&Math.abs(e.deltaY)>2){e.preventDefault();pages.scrollBy({top:e.deltaY,behavior:'smooth'})}
  },{passive:false})
  document.addEventListener('pointermove',track,{passive:false})

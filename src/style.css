@@ -50,7 +50,12 @@ body.full.deskGrid #extras{inset:0;padding:0}
 .deskGrid #pager{z-index:3;right:4px}
 .deskGrid #pager.atLeft{left:4px;right:auto}
 .deskGrid #pager button{width:24px}
-.gridPreview{position:absolute;pointer-events:none;border-radius:18px;background:#eaf6ff35;outline:2px dashed #fff;outline-offset:-4px}
+.gridPreview{position:absolute;pointer-events:none;display:grid;place-items:center}
+.gridPreview::before{
+ content:"";width:var(--glyph,64px);aspect-ratio:1;transform:translateY(-12px);
+ border-radius:22%;background:rgb(241 248 255 / 24%);backdrop-filter:blur(10px) saturate(115%)
+}
+#inside .gridPreview::before{background:rgb(115 155 210 / 22%)}
 #dock{display:none}
 .managing #dock,.selecting #dock{display:flex;position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:6}
 #doneEditing{background:white;color:#086bb6;border-radius:22px;height:38px;padding:0 24px;box-shadow:0 2px 10px #0b1e4426}
@@ -76,11 +81,15 @@ body.full.deskGrid #extras{inset:0;padding:0}
 .app .edit{position:absolute;right:3%;top:-4%;width:25px;height:25px;background:#f6faff;color:#0d4674;box-shadow:0 2px 6px #07132b29;border-radius:50%;display:none}
 .edit svg{width:14px}
 .managing .edit{display:flex}
-.managing .glyph{outline:2px solid #ffffff94;outline-offset:3px}
+.managing:not(:has(.source)) .glyph{outline:2px solid #ffffff94;outline-offset:3px}
 #pager{position:absolute;right:1.7vw;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;border-radius:40px;padding:5px 0;max-height:80%;overflow:auto;scrollbar-width:none}
 #pager button{width:30px;height:28px;flex:none}
 #pager:has(button:only-child){display:none}
 #pager b{width:7px;height:7px;background:#ffffffa6;border-radius:6px;box-shadow:0 1px 3px #10274b80}
+#pager .homeMark{width:14px;height:14px;color:#fff;filter:drop-shadow(0 1px 2px #00163488)}
+#pager .current .homeMark{fill:currentColor}
+#pager .draft b{width:10px;height:10px;background:transparent;box-shadow:none}
+#pager .draft b:after{content:"+";display:block;line-height:10px;font-size:16px;color:white}
 #pager .current b{height:18px;background:white}
 #pager button:hover,#pager button.over{background:#ffffff42}
 #folderLayer{position:fixed;inset:0;z-index:7;display:grid;place-items:center;background:#06172a4d}
@@ -104,12 +113,13 @@ body.full.deskGrid #extras{inset:0;padding:0}
 #dragItem{pointer-events:none;z-index:30;position:fixed;transform:scale(1.08);opacity:.94;color:white}
 #dragItem .edit{display:none}
 #dragItem .glyph{box-shadow:0 14px 34px #00153755}
-#dragItem.blocked .glyph{outline:3px solid #ff927e}
+#dragItem.blocked .glyph{opacity:.6}
+#dragItem .caption,.app.source .caption{visibility:hidden}
 body.dragging{cursor:grabbing;user-select:none}
 .dragging .app{pointer-events:none}
 .app.source{opacity:.16}
 .app.lifted .glyph{transform:scale(1.12);box-shadow:0 8px 30px #06255650}
-.app.merge .glyph{outline:3px solid white;outline-offset:6px;transform:scale(1.09);background:#b2d7ff}
+.app.merge .glyph{transform:scale(1.12);background:#cce4ff;box-shadow:0 4px 16px #10265344}
 #msg{max-width:94vw;width:max-content}
 .full #msg{bottom:88px}
 .mini{width:22px;height:22px;flex:none;object-fit:contain}

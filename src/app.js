@@ -5,7 +5,8 @@ const enhanced=()=>state.omni&&q.value.trim()
 function save(){
  if(!ready)return false
  try{
-  const next=JSON.stringify(state)
+  const home=homeIndex()
+  const next=JSON.stringify(home<0?state:{...state,page:home})
   if(next===saved)return true
   const old=localStorage.getItem(storeKey)
   if(old!==saved&&old!==null){statusText('其他页面已修改配置，请刷新后重试',true);return}
@@ -97,7 +98,7 @@ function renderDirectory(){
  const tabs=document.createElement('nav')
  state.pages.forEach((p,i)=>{
   const b=document.createElement('button')
-  b.textContent=p.name;b.classList.toggle('active',i===state.page)
+  b.textContent=pageLabel(p);b.classList.toggle('active',i===state.page)
   b.onclick=()=>goPage(i);tabs.append(b)
  })
  region.append(tabs)
@@ -168,10 +169,10 @@ async function view(full){
  draw()
 }
 function addMenu(){
- pop('添加到「'+current().name+'」',[
-  ['plus','网站'],['folder','文件夹'],['group','从 200 个组预设添加'],['book','导入书签 HTML'],['full','新桌面']
+ pop('添加到当前桌面',[
+  ['plus','网站'],['folder','文件夹'],['group','从 200 个组预设添加'],['book','导入书签 HTML']
  ].map(([k,t])=>'<button class="action">'+icon(k)+t+'</button>').join(''))
- const actions=[()=>editItem(current()),()=>editItem(current(),null,true),groupPicker,()=>openLibrary(true),()=>pageEditor(true)]
+ const actions=[()=>editItem(current()),()=>editItem(current(),null,true),groupPicker,()=>openLibrary(true)]
  box.querySelectorAll('button').forEach((b,i)=>b.onclick=actions[i])
 }
 function groupPicker(){
@@ -202,7 +203,7 @@ function editItem(parent,item,isFolder=!!item?.items){
  (isFolder?'':'<label>网址<input class="field" id="url" placeholder="https://example.com" value="'+esc(item?.url||'')+'"></label>'+
  '<label>站内搜索<select id="target" class="field"><option value="">仅导航</option>'+Object.values(byId).map(t=>'<option value="'+esc(t.id)+'" '+(item?.id===t.id?'selected':'')+'>'+esc(t.name)+'</option>').join('')+'</select></label>'+
  '<label class="option"><input id="include" type="checkbox" '+(item?.include===false?'':'checked')+'>参与文件夹搜索</label>')+
- '<label>位置<select id="dest" class="field">'+targets.map((t,i)=>'<option value="'+i+'" '+(t===parent?'selected':'')+'>'+esc(state.pages.includes(t)?t.name:'　↳ '+t.name)+'</option>').join('')+'</select></label><small id="error"></small><div class="line">'+(item?'<button class="btn warn" id="delete">删除</button><button class="btn" id="hide">此布局隐藏</button>':'')+'<button class="btn primary" id="ok">保存</button></div>')
+ '<label>位置<select id="dest" class="field">'+targets.map((t,i)=>'<option value="'+i+'" '+(t===parent?'selected':'')+'>'+esc(state.pages.includes(t)?pageLabel(t):'　↳ '+t.name)+'</option>').join('')+'</select></label><small id="error"></small><div class="line">'+(item?'<button class="btn warn" id="delete">删除</button><button class="btn" id="hide">此布局隐藏</button>':'')+'<button class="btn primary" id="ok">保存</button></div>')
  $('#title').focus()
  if(!isFolder){
   $('#url').oninput=()=>{try{$('#target').value=site('',$('#url').value.trim()).id||''}catch{$('#target').value=''}}
@@ -309,6 +310,10 @@ async function boot(){
    Platform.icons.allowed=true
    draw()
   })
+ }
+ if(homeIndex()>=0){
+  state.page=homeIndex()
+  parts.set(current(),state.home.part)
  }
  setupDesk()
  setupMenu()

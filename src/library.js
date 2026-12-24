@@ -109,7 +109,7 @@ async function openLibrary(importOnly=false,panel=null){
   const undo=snapshot()
   if(!canPlaceIn(current(),x)){$('#note').textContent='文件夹层级过深';return}
   insert(current(),x)
-  const text='已添加到「'+current().name+'」'
+  const text='已添加到当前桌面'
   if(!panel){finish(text,undo);return}
   draw()
   studioNav()
