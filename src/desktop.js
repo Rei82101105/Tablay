@@ -320,11 +320,11 @@ function retainedFolder(){
 const parts=new WeakMap()
 let sheetIndex=0
 const currentPart=()=>parts.get(current())||0
-function updateDock(){
+function updateDock(active=sheetIndex){
  const rail=$('#pager')
  for(const [i,b] of Array.from(rail.children).entries()){
-  b.classList.toggle('current',i===sheetIndex);b.setAttribute('aria-current',String(i===sheetIndex))
-  if(i!==sheetIndex)continue
+  b.classList.toggle('current',i===active);b.setAttribute('aria-current',String(i===active))
+  if(i!==active)continue
   if(state.horizontal)rail.scrollLeft=b.offsetLeft+(b.offsetWidth-rail.clientWidth)/2
   else rail.scrollTop=b.offsetTop+(b.offsetHeight-rail.clientHeight)/2
  }
@@ -352,6 +352,7 @@ function selectSheet(i){
  updateDock()
 }
 function goPage(i,smooth=true){
+ pageSwipe.stop()
  if(state.layout==='directory'){
   if(!state.pages[i])return
   LiveBar.leave();closeFolder();state.page=i;renderDirectory();updateDock();save();return
@@ -367,6 +368,7 @@ function goPage(i,smooth=true){
  if(smooth&&!drag)save()
 }
 function renderDesk(){
+ pageSwipe.stop()
  nearby.disconnect()
  Directory.cancelResize()
  Directory.dismiss()
@@ -579,7 +581,7 @@ function intersects(a,b,m){return Math.abs(a.x-b.x)<m.h*.72&&Math.abs(a.y-b.y)<m
 function beginDrag(e,tile,el){
  if(e.button!==0||drag)return
  const r=tile.getBoundingClientRect()
- drag={id:e.pointerId,tile,el,item:tile.item,src:el.model,x:e.clientX,y:e.clientY,dx:e.clientX-r.left,dy:e.clientY-r.top,start:state.page,startSheet:sheetIndex,startPart:currentPart(),folder:opened}
+ drag={id:e.pointerId,timeStamp:e.timeStamp,tile,el,item:tile.item,src:el.model,x:e.clientX,y:e.clientY,dx:e.clientX-r.left,dy:e.clientY-r.top,start:state.page,startSheet:sheetIndex,startPart:currentPart(),folder:opened}
  if(e.pointerType==='touch'){
   drag.touch=true
   drag.timer=setTimeout(()=>{if(drag&&!drag.moved){drag.lifted=true;tile.classList.add('lifted')}},260)
@@ -653,9 +655,8 @@ function track(e){
   const delta=state.horizontal?x-d.x:y-d.y,cross=state.horizontal?y-d.y:x-d.x
   if(d.touch&&!organizing&&!d.lifted&&!opened&&Math.abs(delta)>Math.abs(cross)){
    e.preventDefault()
-   if(Math.abs(delta)>25){
-    cancelDrag();lastDragged=d.tile;skipClick=performance.now()+500;goPage(sheetIndex-Math.sign(delta))
-   }
+   cancelDrag();lastDragged=d.tile;skipClick=performance.now()+500
+   if(pageSwipe.start(e,{clientX:d.x,clientY:d.y,timeStamp:d.timeStamp}))pageSwipe.move(e)
    return
   }
   clearTimeout(d.timer);d.moved=true
@@ -853,6 +854,7 @@ function organize(on){
  toggle.innerHTML=icon(on?'check':'edit')+(on?'退出编辑模式':'编辑模式')
 }
 function deskKeys(e){
+ if(e.key==='Escape'&&pageSwipe.active()){e.preventDefault();pageSwipe.cancel();return true}
  if(e.key==='Escape'&&organizing&&!opened&&!drag){
   e.preventDefault();organize(false);return true
  }
@@ -897,12 +899,143 @@ function setupDesk(){
  $('#folderTitle').onclick=()=>editItem(parentOf(opened),opened)
  $('#folderAdd').onclick=()=>editItem(opened)
 }
+// Pointer and release share one scroll position. While the pointer owns the
+// track, turn native snapping off so even a one-pixel reversal is visible.
+const pageSwipe=(()=>{
+ let gesture,animation
+ const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi))
+ function show(g,position){
+  const offset=clamp(position,g.low,g.high)
+  g.position=position
+  pages[g.axis]=offset
+  const visible=g.index+(offset<g.first-g.size/2?-1:offset>g.last+g.size/2?1:0)
+  if(visible!==g.visible){g.visible=visible;updateDock(visible)}
+  // Give the first and last screen a little resistance without moving widgets.
+  const pull=motionEnabled()?42*Math.tanh((offset-position)/145):0
+  pages.style.translate=pull?(g.horizontal?pull+'px 0':'0 '+pull+'px'):''
+ }
+ function stop(){
+  if(!gesture)return
+  const g=gesture
+  gesture=null
+  cancelAnimationFrame(animation)
+  if(g.id!=null&&pages.hasPointerCapture(g.id))pages.releasePointerCapture(g.id)
+  pages.style.translate=''
+  pages.classList.remove('panning')
+  if(g.visible!==sheetIndex)updateDock()
+ }
+ function start(e,origin=e){
+  if(!e.isPrimary||gesture?.id!=null||state.layout!=='tablet'||!state.full||opened||pages.childElementCount<2)return false
+  const horizontal=state.horizontal
+  const axis=horizontal?'scrollLeft':'scrollTop'
+  const size=horizontal?pages.clientWidth:pages.clientHeight
+  if(!size)return false
+  const start=pages[axis]
+  const position=gesture?.position??start
+  cancelAnimationFrame(animation)
+  cancelAnimationFrame(frame)
+  pages.classList.add('panning')
+  pages[axis]=start
+  // If another swipe catches the glide beyond the midpoint, the nearer
+  // screen becomes its anchor. Two quick strokes can then cross two pages.
+  let index=sheetIndex
+  if(gesture){
+   const step=start<gesture.first-size/2?-1:start>gesture.last+size/2?1:0
+   index=gesture.index+step
+  }
+  const sheet=pages.children[index]
+  const edge=horizontal?'left':'top'
+  const first=Math.round(sheet.getBoundingClientRect()[edge]-pages.getBoundingClientRect()[edge]+start)
+  // A free-layout sheet can be taller than the viewport. Allow scrolling
+  // within that sheet before crossing either boundary to its neighbour.
+  const last=first+(horizontal?0:Math.max(0,sheet.offsetHeight-size))
+  const low=index?first-size:first
+  const high=index+1<pages.childElementCount?last+size:last
+  const coord=horizontal?'clientX':'clientY'
+  gesture={horizontal,axis,size,index,first,last,low,high,position,coord,visible:index,
+   id:e.pointerId,anchor:origin[coord],cross:horizontal?origin.clientY:origin.clientX,start:position,samples:[{t:origin.timeStamp,p:position}]}
+  if(e.buttons&1)pages.setPointerCapture(e.pointerId)
+  return true
+ }
+ function move(e){
+  const g=gesture
+  if(!g||g.id!==e.pointerId)return
+  const p=g.start+g.anchor-e[g.coord]
+  if(p===g.position)return
+  if(p<g.first)mountSheet(pages.children[g.index-1])
+  if(p>g.last)mountSheet(pages.children[g.index+1])
+  show(g,p)
+  g.samples.push({t:e.timeStamp,p})
+  while(g.samples.length>2&&g.samples[1].t<e.timeStamp-85)g.samples.shift()
+ }
+ function settle(g,index,end,velocity){
+  cancelAnimationFrame(animation)
+  g.id=null
+  const from=g.position,distance=end-from
+  const finish=()=>{
+   show(g,end)
+   if(index!==sheetIndex){selectSheet(index);save()}
+   stop()
+  }
+  if(!motionEnabled()||Math.abs(distance)<1){finish();return}
+  // Start at release velocity, slow down to zero at the exact page edge.
+  const duration=clamp(145+155*Math.abs(distance)/g.size-25*Math.abs(velocity),115,300)
+  const speed=clamp(velocity*duration/distance,0,3)
+  const start=performance.now()
+  function tick(now){
+   const t=clamp((now-start)/duration,0,1)
+   if(t>=1){finish();return}
+   const progress=t*t*(3-2*t)+speed*t*(1-t)*(1-t)
+   show(g,from+distance*progress)
+   animation=requestAnimationFrame(tick)
+  }
+  animation=requestAnimationFrame(tick)
+ }
+ function release(e){
+  const g=gesture
+  if(!g||e.pointerId!==g.id)return
+  move(e)
+  const sample=g.samples[0],elapsed=e.timeStamp-sample.t
+  const velocity=e.timeStamp-g.samples.at(-1).t>85?0:(g.position-sample.p)/Math.max(12,elapsed)
+  const rest=clamp(g.position,g.first,g.last)
+  const delta=g.position-rest,dir=Math.sign(delta)
+  const speed=velocity*dir
+  const reversing=delta*(g.position-g.start)<0
+  const far=Math.abs(delta)>=(reversing?g.size/2:Math.min(110,g.size*.22))
+  const across=(g.horizontal?e.clientY:e.clientX)-g.cross
+  const flick=Math.abs(delta)>=20&&speed>.45&&Math.abs(g.position-g.start)>Math.abs(across)
+  const turn=(flick||far&&speed>-.45)&&pages.children[g.index+dir]
+  settle(g,turn?g.index+dir:g.index,turn?rest+dir*g.size:rest,velocity)
+ }
+ function cancel(){
+  const g=gesture
+  if(!g)return
+  if(g.id!=null&&pages.hasPointerCapture(g.id))pages.releasePointerCapture(g.id)
+  settle(g,g.index,clamp(g.start,g.first,g.last),0)
+ }
+ function bind(signal){
+  $('main').addEventListener('pointerdown',e=>{
+   if(e.button!==0||drag||e.target.closest('button,a,form,#clock,#pager,#dock,#directory,#folderLayer'))return
+   start(e)
+  },{signal})
+  document.addEventListener('pointermove',move,{signal})
+  document.addEventListener('pointerup',release,{signal})
+  document.addEventListener('pointercancel',e=>{if(gesture?.id===e.pointerId)cancel()},{signal})
+  pages.addEventListener('lostpointercapture',e=>{
+   if(e.target===pages&&gesture?.id===e.pointerId)cancel()
+  },{signal})
+  window.addEventListener('blur',()=>{if(gesture?.id!=null)cancel()},{signal})
+  window.addEventListener('resize',stop,{signal})
+ }
+ return {start,move,cancel,stop,bind,active:()=>!!gesture}
+})()
 // Scope drag, swipe, scrolling and resize handlers to the running desktop.
 let deskEvents
 let deskCleanup
 function syncDesktop(on){
  clearTimeout(deskCleanup)
  if(!on){
+  pageSwipe.stop()
   nearby.disconnect()
   deskEvents?.abort()
   deskEvents=null
@@ -921,35 +1054,22 @@ function syncDesktop(on){
  if(deskEvents)return
  deskEvents=new AbortController()
  const {signal}=deskEvents
+ pageSwipe.bind(signal)
  pages.addEventListener('scroll',()=>{
-  if(drag)return
+  if(drag||pageSwipe.active())return
   cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{
-   if(!state.full||drag||state.layout==='directory')return
+   if(!state.full||drag||pageSwipe.active()||state.layout==='directory')return
    const bounds=pages.getBoundingClientRect()
    const mid=state.horizontal?bounds.left+bounds.width/2:bounds.top+bounds.height/2
    const i=Array.from(pages.children).findIndex(el=>el.getBoundingClientRect()[state.horizontal?'right':'bottom']>mid)
    if(i>=0&&sheetIndex!==i){selectSheet(i);save()}
   })
  },{signal})
- // Native touch scrolling handles the background. A mouse drag on empty space
- // turns one page without interfering with shortcut dragging.
- let swipe
- pages.addEventListener('pointerdown',e=>{
-  if(e.pointerType!=='mouse'||e.button!==0||!state.horizontal||e.target.closest('.app,button,a'))return
-  swipe={x:e.clientX,y:e.clientY,id:e.pointerId}
-  pages.setPointerCapture(e.pointerId)
- },{signal})
- pages.addEventListener('pointerup',e=>{
-  if(swipe?.id!==e.pointerId)return
-  const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y
-  swipe=null
-  if(Math.abs(dx)>Math.max(38,Math.abs(dy)))goPage(sheetIndex-Math.sign(dx))
- },{signal})
- pages.addEventListener('lostpointercapture',()=>{swipe=null},{signal})
  let wheelLock=0
  window.addEventListener('wheel',e=>{
   if(e.defaultPrevented||state.layout==='directory'||!state.full||!sug.hidden||!engineRow.hidden||opened||dlg.open||$('#studio')?.open||
    $('#deskMenu:not([hidden])')||window.TablayOmni?.active?.()||e.ctrlKey||e.target.closest('#pager'))return
+  if(pageSwipe.active()){e.preventDefault();return}
   if(drag){
    e.preventDefault()
    if(drag.moved&&Math.abs(e.deltaY)>4&&performance.now()>(drag.wheelLock||0)){

@@ -81,6 +81,10 @@ body.deskGrid #extras{inset:0;padding:0}
 #review{background:#0865cf;color:white;border-radius:22px;padding:0 17px;margin-right:8px;font-size:13px}
 #doneEditing{background:white;color:#086bb6;border-radius:22px;height:38px;padding:0 24px;box-shadow:0 2px 10px #0b1e4426}
 #pages{scroll-snap-type:y mandatory;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;flex:1}
+#pages:has(>.sheet:nth-child(2)){touch-action:pinch-zoom}
+#pages.horizontal:has(>.sheet:nth-child(2)){touch-action:pan-y pinch-zoom}
+#pages.panning{scroll-snap-type:none;overflow-anchor:none;cursor:grabbing}
+#pages.panning .app{pointer-events:none}
 .sheet{height:100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;justify-content:center}
 .plane{width:calc(100% - max(108px,7vw));position:relative;height:100%;flex:none}
 .app{position:absolute;width:var(--tile,108px);height:var(--unit,99px);display:flex;align-items:center;justify-content:center;touch-action:none}

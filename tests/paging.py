@@ -128,6 +128,71 @@ def paging_test(p):
     check_page(p, 1, 'left', home=1)
 
 
+def follow_test(p, horizontal):
+    # The mouse stays down for each intermediate assertion. An animation
+    # triggered only by mouseup cannot pass these checks.
+    p.emulate_media(reduced_motion='no-preference')
+    p.evaluate("""horizontal=>{
+        state.horizontal=horizontal
+        state.motion=true
+        state.page=0
+        draw()
+    }""",horizontal)
+    axis='scrollLeft' if horizontal else 'scrollTop'
+    extent=p.evaluate("pages.clientWidth" if horizontal else "pages.clientHeight")
+    def offset():
+        return p.evaluate("pages."+axis)
+    def move(distance):
+        p.mouse.move(950-distance if horizontal else 120,720 if horizontal else 720-distance)
+    def settled(index):
+        expect(p.locator("#pages.panning")).to_have_count(0)
+        expect(p.locator('#pager button').nth(index)).to_have_attribute('aria-current','true')
+        expect(p.locator('#pages')).to_have_js_property(axis,index*extent)
+        assert p.evaluate("getComputedStyle(pages).scrollSnapType!=='none' && !pages.style.translate")
+    move(0)
+    p.mouse.down()
+    move(220)
+    assert abs(offset()-220)<2,offset()
+    move(60)
+    assert abs(offset()-60)<2,offset()
+    p.wait_for_timeout(150)
+    p.mouse.up()
+    settled(0)
+    move(0)
+    p.mouse.down()
+    move(270)
+    assert abs(offset()-270)<2
+    p.mouse.up()
+    settled(1)
+    # Reverse, catch the settling page and drag it back to page two.
+    move(350)
+    p.mouse.down()
+    move(110)
+    assert abs(offset()-(extent-240))<2
+    p.mouse.up()
+    p.mouse.down()
+    caught=offset()
+    assert 0<caught<extent
+    p.wait_for_timeout(75)
+    assert abs(offset()-caught)<2
+    move(290)
+    assert abs(offset()-(caught+180))<2
+    p.mouse.up()
+    settled(1)
+    move(350)
+    p.mouse.down()
+    move(100)
+    p.keyboard.press('Escape')
+    p.mouse.up()
+    settled(1)
+    move(0)
+    p.mouse.down()
+    move(130)
+    p.mouse.up()
+    settled(1)
+    assert p.evaluate("!drag && !document.querySelector('#dragItem')")
+
+
 def run(ctx, url, target):
     errors, requests = [], []
 
@@ -142,6 +207,8 @@ def run(ctx, url, target):
     p.goto(url)
     corner_test(p)
     paging_test(p)
+    for horizontal in [True,False]:
+        follow_test(p,horizontal)
     assert not errors, errors
     assert not requests, requests
     print(target, 'corner settings, pinning, paging directions, wheel, drag and home persistence')
