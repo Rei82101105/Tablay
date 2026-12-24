@@ -1,61 +1,55 @@
-/* Only the simple home page and the scaled preview share these rules. */
-body:not(.full) main{padding:0;transition:none}
-body:not(.full) #clock{transition:none}
-body:not(.full) main .miniSearch:has(#suggest:not([hidden])){z-index:9}
-body:not(.full) header{position:relative;z-index:7;pointer-events:none}
-body:not(.full) header>*:not(.spacer){pointer-events:auto}
-body.pure header{position:fixed;pointer-events:auto}
+/* The editor and both views use the same widget styles. */
+main .miniSearch{z-index:5}
 body.pure #pureName{
  position:fixed;top:max(10px,calc(var(--bar-y) - var(--bar-height)/2 - 88px));
  left:var(--bar-x);transform:translateX(-50%);margin:0;font-size:40px
 }
-:is(body:not(.full) main,.miniScene) .miniClock{
+:is(main,.miniScene) .miniClock{
  position:fixed;left:var(--clock-x);top:var(--clock-y);margin:0;
  width:max-content;display:block;text-align:center;color:#fff;
  white-space:nowrap;transform:translate(-50%,-50%) scale(var(--clock-scale));
- text-shadow:0 2px 14px #091f3d50;transition:none;line-height:1
+ text-shadow:0 1px 5px #071b3777;transition:none;line-height:1
 }
-:is(body:not(.full) main,.miniScene) .miniClock :is(time,.miniTime){
+:is(main,.miniScene) .miniClock :is(time,.miniTime){
  display:block;font:var(--time-weight) var(--time-size)/1.04 var(--time-face);
  font-variant-numeric:tabular-nums;letter-spacing:-.018em
 }
-:is(body:not(.full) main,.miniScene) .miniClock sup{
+:is(main,.miniScene) .miniClock sup{
  font:500 max(12px,.23em)/1 var(--time-face);letter-spacing:.03em;margin-left:.4em
 }
-:is(body:not(.full) main,.miniScene) .miniClock :is(#date,.miniDate){
+:is(main,.miniScene) .miniClock :is(#date,.miniDate){
  display:block;margin-top:5px;color:#f7faff;letter-spacing:.04em;
  font:var(--date-weight) var(--date-size)/1.38 var(--date-face)
 }
-:is(body:not(.full) main,.miniScene) .miniSearch{
+:is(main,.miniScene) .miniSearch{
  position:fixed;left:var(--bar-x);top:var(--bar-y);transform:translate(-50%,-50%);
  display:flex;align-items:center;width:var(--bar-width);height:var(--bar-height);
  border-radius:100px;margin:0;padding:0 8px 0 12px;gap:3px;
- background:#f9fbff;color:#29425c;font-size:var(--field-size);
- box-shadow:0 6px 24px #001c3e1f,inset 0 1px #ffffff70
+ background:#fff;color:#29425c;font-size:var(--field-size);
+ box-shadow:0 2px 8px #09182e25
 }
-:is(body.glass:not(.full) main,body.glass .miniScene) .miniSearch{background:#f1f6ffad;backdrop-filter:blur(25px) saturate(1.35)}
-body:not(.full) main .miniSearch:focus-within,body:not(.full).glass main .miniSearch:focus-within{
- background:#f9fbff;box-shadow:0 0 0 3px #ffffff48,0 12px 40px #06173d38
+main .miniSearch:focus-within{
+ background:#fff;box-shadow:0 0 0 2px #74c8ff,0 3px 12px #07173522
 }
-:is(body:not(.full) main,.miniScene) .miniSearch :is(#engine,.miniEngine){
+:is(main,.miniScene) .miniSearch :is(#engine,.miniEngine){
  display:flex;align-items:center;gap:4px;padding:0 3px 0 5px;height:100%;border-radius:24px
 }
-:is(body:not(.full) main,.miniScene) .miniSearch :is(#engine,.miniEngine) :is(img,svg:first-child){width:1.4em;height:1.4em;color:#355374}
-:is(body:not(.full) main,.miniScene) .miniSearch :is(#engine,.miniEngine) svg:last-child{width:13px;color:#435771}
-body:not(.full) #q,.miniScene .miniText{flex:1;min-width:0;font-size:inherit;text-align:left;padding:0 4px;height:auto}
-body:not(.full) #q{height:100%}
-body:not(.full) #q::placeholder,.miniScene .miniText{color:#405976}
-body:not(.full) #go,body:not(.full) #quickOpen,.miniScene .miniSearch>svg{
+:is(main,.miniScene) .miniSearch :is(#engine,.miniEngine) :is(img,svg:first-child){width:1.4em;height:1.4em;color:#355374}
+:is(main,.miniScene) .miniSearch :is(#engine,.miniEngine) svg:last-child{width:13px;color:#435771}
+body #q,.miniScene .miniText{flex:1;min-width:0;font-size:inherit;text-align:left;padding:0 4px;height:auto}
+body #q{height:100%}
+body #q::placeholder,.miniScene .miniText{color:#405976}
+body #go,body #quickOpen,.miniScene .miniSearch>svg{
  color:#36506a;background:transparent;box-shadow:none;border-radius:50%;margin:0;height:34px;width:34px
 }
-body:not(.full) #go:hover,body:not(.full) #quickOpen:hover{color:#0b59cc;background:#4277ad16}
-body:not(.full) #go svg{width:1.38em;height:1.38em}
+body #go:hover,body #quickOpen:hover{color:#0b59cc;background:#4277ad16}
+body #go svg{width:1.38em;height:1.38em}
 .miniScene .miniSearch>svg{padding:7px}
-body:not(.full) .miniSearch #suggest{font-size:14px}
-body:not(.full) .miniSearch.above #suggest{top:auto;bottom:calc(100% + 9px)}
-body:not(.full) .compactBar #suggest{grid-template-columns:minmax(0,1fr);gap:0}
-body:not(.full) .compactBar #q{font-size:14px}
-body:not(.full) .compactBar #engine{padding-inline:0}
+body .miniSearch #suggest{font-size:14px}
+body .miniSearch.above #suggest{top:auto;bottom:calc(100% + 9px)}
+body .compactBar #suggest{grid-template-columns:minmax(0,1fr);gap:0}
+body .compactBar #q{font-size:14px}
+body .compactBar #engine{padding-inline:0}
 /* Layout editor */
 .miniIntro,.miniCaption,.miniTabs,.miniRange,.miniFont{display:flex;align-items:center;gap:12px}
 .miniIntro,.miniCaption{justify-content:space-between}
@@ -63,12 +57,14 @@ body:not(.full) .compactBar #engine{padding-inline:0}
 .miniIntro button{flex:none}
 .miniLayout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,1fr);gap:18px;align-items:start}
 .miniLayout>*{min-width:0}
-.miniLeft,.miniControls{background:#fff;padding:16px;border-radius:19px}
+.miniLeft,.miniControls{background:#fff;padding:16px;border-radius:12px}
 #miniPreview{
  position:relative;overflow:hidden;border-radius:13px;background:#1b528e;
  aspect-ratio:var(--ratio);width:min(100%,calc(47dvh * var(--ratio)));margin:auto;
  user-select:none;isolation:isolate
 }
+#clock{cursor:pointer;user-select:none;border-radius:10px}
+#clock:focus-visible{outline:2px solid white;outline-offset:6px}
 .miniScene{text-align:center;transform-origin:top left;position:absolute;inset:0}
 .miniScene>canvas,.miniScene>img,.miniScene:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .miniScene:before{
@@ -94,7 +90,7 @@ body:not(.full) .compactBar #engine{padding-inline:0}
 .miniCaption svg{width:16px;height:16px}
 .miniRange{height:42px;gap:10px}
 .miniRange span{min-width:32px}
-.miniRange input{flex:1;width:0;min-width:40px;cursor:pointer;accent-color:#226ae5;outline-offset:4px}
+.miniRange input{flex:1;width:0;min-width:40px;cursor:pointer;accent-color:var(--accent);outline-offset:4px}
 .miniRange output{width:58px;text-align:right;color:#3563aa;font-variant-numeric:tabular-nums}
 .miniTabs{border-radius:13px;background:#edf2f9;gap:4px;padding:4px}
 .miniTabs button{flex:1;gap:6px;font-size:13px;height:36px;color:#4e6483}

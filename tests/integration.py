@@ -45,7 +45,14 @@ def isolated(pw, target, dist):
         browser.close()
 
 
+def desktop_menu(p):
+    expect(p.locator('#settings')).to_be_hidden()
+    p.mouse.click(100, 80, button='right')
+    expect(p.locator('#settings')).to_be_visible()
+
+
 def studio(p):
+    desktop_menu(p)
     p.click('#settings')
     panel = p.locator('#studio')
     expect(panel).to_be_visible()
@@ -53,6 +60,7 @@ def studio(p):
     size = panel.bounding_box()
     assert size['width'] >= 900 and size['height'] >= 550, size
     assert size['width'] <= VIEW['width'] and size['height'] <= VIEW['height'], size
+    expect(panel.locator('[data-toggle=glass], [data-key=glass]')).to_have_count(0)
     return panel
 
 
@@ -90,31 +98,49 @@ def pure_search(p):
     expect(p.locator('#q')).to_be_visible()
     for ident in ('#pages', '#clock', '#quickOpen', '#nowPlaying'):
         expect(p.locator(ident)).to_be_hidden()
-    p.mouse.move(0, 0)
-    for _ in range(18):
-        p.keyboard.press('Tab')
-        if p.locator('#settings').evaluate('b => b.matches(":focus")'):
-            break
-    expect(p.locator('#settings')).to_be_focused()
-    p.wait_for_function("""() => {
-      for(let node=document.querySelector('#settings'); node; node=node.parentElement){
-        if(Number(getComputedStyle(node).opacity) < .1)return false
-      }
-      return true
-    }""")
-    p.keyboard.press('Enter')
+    expect(p.locator('#mini')).to_be_hidden()
+    expect(p.locator('#full')).to_be_visible()
+    desktop_menu(p)
+    p.locator('#settings').press('Enter')
     expect(p.locator('#studio')).to_be_visible()
     p.keyboard.press('Escape')
     expect(p.locator('#studio')).to_be_hidden()
-    p.click('#full')
+    p.keyboard.press('Alt+m')
     expect(p.locator('#pages')).to_be_visible()
+    expect(p.locator('#mini')).to_be_visible()
+    expect(p.locator('#full')).to_be_hidden()
 
 
 def tile(p, name):
     return p.locator('#pages .sheet:first-child .launch').filter(has_text=name).first
 
 
+def free_positioning(p):
+    studio(p)
+    p.click('#studio [data-section=full]')
+    grid = p.locator('#snapGrid')
+    expect(grid).to_be_visible()
+    if grid.is_checked():
+        grid.click()
+    expect(grid).not_to_be_checked()
+    leave_studio(p)
+
+
+def desktop_actions(p):
+    actions = ('manage', 'add', 'pageTitle', 'multi')
+    for action in actions:
+        expect(p.locator('#' + action)).to_be_hidden()
+    desktop_menu(p)
+    for action in actions:
+        expect(p.locator('#' + action)).to_be_visible()
+    p.click('#manage')
+    expect(p.locator('#settings')).to_be_hidden()
+    p.click('#doneEditing')
+    expect(p.locator('#doneEditing')).to_be_hidden()
+
+
 def drag_test(p):
+    free_positioning(p)
     git = tile(p, 'GitHub')
     sibling = tile(p, 'B站')
     original = git.bounding_box()
@@ -349,7 +375,9 @@ def run(ctx, url, target):
     p.set_default_timeout(5000)
     p.on('pageerror', lambda error: errors.append(str(error)))
     p.goto(url)
-    expect(p.locator('#settings')).to_be_attached()
+    expect(p.locator('#full')).to_be_visible()
+    for action in ('settings', 'bookmarks', 'manage', 'add', 'pageTitle', 'multi'):
+        expect(p.locator('#' + action)).to_be_hidden()
     expect(p.locator('#nowPlaying')).to_be_hidden()
     expect(p.locator('#quickOpen')).to_be_hidden()
     assert p.evaluate('window.playAttempts') == 0
@@ -362,6 +390,7 @@ def run(ctx, url, target):
     ids = manager_test(p)
     p.reload()
     expect(p.locator('#quickOpen')).to_be_visible()
+    desktop_actions(p)
     suggestions_test(p)
     quick_manager_test(p)
     quick_test(p, ids)

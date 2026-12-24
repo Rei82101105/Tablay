@@ -15,7 +15,6 @@ function save(){
 }
 function draw(){
  document.body.classList.toggle('full',state.full)
- document.body.classList.toggle('glass',state.glass)
  document.body.classList.toggle('large',state.large)
  document.body.style.setProperty('--veil',state.shade/100)
  tick()
@@ -25,14 +24,14 @@ function draw(){
  $('time').hidden=!state.clock;$('#date').hidden=!state.date
  $('#pureName').hidden=state.full||state.clock||state.date
  $('#pureName').textContent=byId[state.engine]?.name||'搜索'
- $('#mini').setAttribute('aria-pressed',!state.full)
- $('#full').setAttribute('aria-pressed',state.full)
- $('#full').innerHTML=icon('grid')+(state.layout==='tablet'?'桌面':'导航')
+ $('#mini').hidden=!state.full
+ $('#full').hidden=state.full
+ $('#full').innerHTML=icon('grid')
  $('#engine').innerHTML=img(byId[state.engine])+icon('down')
  const service=byId[state.engine]?.name||'浏览器默认搜索'
  $('#engine').title='切换搜索目标 · '+service
  $('#engine').setAttribute('aria-label',$('#engine').title)
- q.placeholder=!state.full&&state.engine==='browser'?'输入搜索内容':service
+ q.placeholder=state.engine==='browser'?'输入搜索内容':service
  $('#bookmarks').hidden=!state.bookmarks
  $('#multi').hidden=!state.omni
  $('#extras').inert=!state.full
@@ -63,7 +62,7 @@ function refreshActions(){
 function toggleSelect(){
  choosing=!choosing;selection.clear()
  if(organizing)organize(false)
- $('#multi').textContent=choosing?'取消':'多选'
+ $('#multi').innerHTML=icon('check')+(choosing?'取消多选':'多选搜索')
  document.body.classList.toggle('selecting',choosing)
  refreshActions()
 }
@@ -162,7 +161,7 @@ function picker(){
  box.querySelectorAll('[data-engine]').forEach(b=>b.onclick=()=>{state.engine=b.dataset.engine;finish();q.focus()})
 }
 async function view(full){
- if(full)await ensureCatalog()
+ if(full&&!groups.length)await ensureCatalog()
  closeFolder();if(choosing)toggleSelect();organize(false)
  state.full=full
  if(full&&!state.initialized){Core.seed(state,byId,groups);state.initialized=true}
@@ -255,7 +254,6 @@ async function restore(raw){
  saved=raw
 }
 async function boot(){
- $('#brand').src='128.png'
  for(const [id,key] of Object.entries({mini:'minimal',add:'plus',settings:'settings',quickOpen:'group',go:'lens',folderAdd:'plus',folderClose:'close',close:'close'})){
   $('#'+id).insertAdjacentHTML('afterbegin',icon(key))
  }
@@ -271,7 +269,7 @@ async function boot(){
  document.addEventListener('pointerdown',e=>{if(!e.target.closest('form'))hidePanel()})
  document.addEventListener('focusin',e=>{if(!e.target.closest('form'))hidePanel()})
  document.addEventListener('keydown',e=>{
-  if(e.isComposing||e.keyCode===229||studio.open||window.TablayOmni?.active?.()){return}
+  if(e.defaultPrevented||e.isComposing||e.keyCode===229||studio.open||window.TablayOmni?.active?.()){return}
   if(dlg.open){
    if(e.key==='Enter'&&e.target.matches('.field')&&$('#ok'))$('#ok').click()
    return
@@ -298,9 +296,10 @@ async function boot(){
   ready=true
  }catch{issue='本地配置读取失败，未覆盖原数据。请先导出或检查存储空间。'}
  setupDesk()
+ setupMenu()
  draw()
  setInterval(()=>{
-  if((state.clock||state.date)&&tick()&&(!state.full||studio.open))Minimal.apply()
+  if((state.clock||state.date)&&tick())Minimal.apply()
  },1000)
  if(issue)msg(issue)
  window.addEventListener('storage',async e=>{

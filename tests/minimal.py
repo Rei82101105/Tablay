@@ -1,4 +1,4 @@
-"""Offline minimal-page layout regression. Run after building Tablay.
+"""Offline regression for the shared minimal and desktop layout.
 
 python -X utf8 tests/minimal.py [edge chrome firefox extension]
 """
@@ -21,11 +21,9 @@ def layout(p):
         await document.fonts.ready
         await new Promise(requestAnimationFrame)
         const main = document.querySelector('main')
-        await Promise.allSettled(main.getAnimations({subtree:true})
-          .filter(a => a instanceof CSSTransition).map(a => a.finished))
         const result = {}
         for (const [part, selector] of Object.entries({
-            clock:'#clock', time:'#clock time', date:'#date', search:'form'
+            clock:'#clock', time:'#clock time', date:'#date', search:'form', input:'#q'
         })) {
             const el = main.querySelector(selector)
             const box = el.getBoundingClientRect()
@@ -51,11 +49,11 @@ def inside_viewport(p, current):
 
 def same_layout(actual, expected):
     # Text widths may change when the minute rolls over during a test.
-    for part in ('clock', 'search'):
-        keys = ('x', 'y', 'height', 'width') if part == 'search' else ('x', 'y')
+    for part in ('clock', 'time', 'date', 'search'):
+        keys = ('x', 'y', 'height', 'width') if part == 'search' else ('x', 'y', 'height')
         for key in keys:
             assert abs(actual[part][key] - expected[part][key]) <= 2, (part, key, actual, expected)
-    for part in ('time', 'date'):
+    for part in ('time', 'date', 'input'):
         for key in ('font', 'size'):
             assert actual[part][key] == expected[part][key], (part, key, actual, expected)
 
@@ -110,7 +108,8 @@ def customize(p):
     p.select_option('#mini-timeFont', 'serif')
     p.select_option('#mini-dateFont', 'mono')
     directions = {'time': adjust(p, 'timeSize'), 'date': adjust(p, 'dateSize')}
-    move_part(p, 'search', .11, .12)
+    # Leave enough space below the search box for the desktop icons.
+    move_part(p, 'search', .11, .05)
     directions.update(width=adjust(p, 'searchWidth'), height=adjust(p, 'searchHeight'))
     leave_studio(p)
     return directions
@@ -128,7 +127,12 @@ def verify_changes(original, changed, directions):
 
 
 def switch_view(p, full):
-    p.click('#full' if full else '#mini')
+    current, other = ('#mini', '#full') if full else ('#full', '#mini')
+    expect(p.locator(current)).to_be_hidden()
+    expect(p.locator(other)).to_be_visible()
+    p.click(other)
+    expect(p.locator(other)).to_be_hidden()
+    expect(p.locator(current)).to_be_visible()
     if full:
         expect(p.locator('#pages')).to_be_visible()
     else:
@@ -148,6 +152,15 @@ def run(ctx, url, target):
     p.set_default_timeout(5000)
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.goto(url)
+    p.evaluate("""() => {
+        window.layoutTransitions = []
+        document.addEventListener('transitionrun', event => {
+            if (event.target.matches('main,#clock,#clock time,#date,main form,#q') &&
+                /^(transform|translate|scale|top|left|right|bottom|inset|padding|margin|width|height|font-size)/.test(event.propertyName)) {
+                window.layoutTransitions.push([event.target.tagName, event.propertyName])
+            }
+        })
+    }""")
     expect(p.locator('#pages')).to_be_hidden()
     original = layout(p)
     inside_viewport(p, original)
@@ -155,18 +168,22 @@ def run(ctx, url, target):
         assert abs(original[key]['x'] - VIEW['width'] / 2) < 3, original
     clock_y, search_y = original['clock']['y'], original['search']['y']
     assert 0 < clock_y < search_y and (clock_y + search_y) / 2 < VIEW['height'] / 2, original
-    full = switch_view(p, True)
+    same_layout(switch_view(p, True), original)
     same_layout(switch_view(p, False), original)
+    transitions = p.evaluate('window.layoutTransitions')
+    assert not transitions, transitions
 
     directions = customize(p)
     changed = layout(p)
     inside_viewport(p, changed)
     verify_changes(original, changed, directions)
+    same_layout(switch_view(p, True), changed)
+    same_layout(switch_view(p, False), changed)
     p.reload()
     same_layout(layout(p), changed)
-    same_layout(switch_view(p, True), full)
+    same_layout(switch_view(p, True), changed)
     same_layout(switch_view(p, False), changed)
-    print(target, 'drag, typography, search dimensions, persistence and independent desktop')
+    print(target, 'shared positions, typography, search dimensions and persistence')
 
     p.set_viewport_size({'width': 390, 'height': 720})
     inside_viewport(p, layout(p))

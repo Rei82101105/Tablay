@@ -1,47 +1,64 @@
-/* Inside Tablay the only modal is the studio itself. The same host also
-   serves the standalone quick search when the studio is closed. */
+/* Only the studio uses #workspace. Quick search can also open on the start page. */
 :host(.mounted) {display:block!important; height:100%!important; min-width:0!important}
 :host(.mounted) #omni.tablay {
-    position:relative; height:100%; z-index:auto; pointer-events:auto; container:omni / inline-size;
-    --ink:#192b45; --sub:#576985; --accent:#185fcf; --tint:#e6f0ff;
-    --chrome:#f3f6fb; --panel:#f2f5fa; --wash:#ebf1f9;
-    --soft:color-mix(in srgb,var(--paper) 48%,var(--tint));
+    position:relative; height:100%; z-index:auto; pointer-events:auto; container:omni / inline-size
 }
-:host(.mounted) #omni.tablay.dark {
-    --chrome:#f3f6fb; --panel:#293749; --paper:#1e2939; --wash:#334158;
-    --ink:#eff6ff; --sub:#bbcce2; --accent:#90befc; --tint:#223f65
+#omni.tablay {
+    --paper:#fff; --ink:#282d3c; --sub:#656e7f; --quiet:#8a94a5;
+    --chrome:#eff0f7; --panel:#f4f5fa; --wash:#eff0f7; --line:#e4e7ef;
+    --accent:#087cc1; --strong:#087cc1; --tint:#e4f3ff; --soft:#edf7ff;
+    --shadow:0 2px 10px #1320391c;
+    font-size:13px
 }
+#omni.tablay.dark {
+    --paper:#252933; --ink:#f1f4fc; --sub:#bcc6d8; --quiet:#929eb1;
+    --chrome:#1c2029; --panel:#303644; --wash:#363d4b; --line:#42495a;
+    --accent:#86cbff; --strong:#087cc1; --tint:#183e59; --soft:#26394d;
+    --shadow:0 2px 12px #0003
+}
+#omni.tablay button,#omni.tablay .switch::before {transition:none}
+#omni.tablay .enter,#omni.tablay dialog[open] {animation:none}
 #workspace:not([open]) {display:none}
 #workspace {
     display:grid; height:100%; grid-template-rows:auto minmax(0,1fr) auto; grid-template-columns:minmax(0,1fr);
-    overflow:hidden; accent-color:var(--accent); position:relative
+    overflow:hidden; accent-color:var(--accent); position:relative; background:var(--chrome); border-radius:12px
 }
 #workspace nav {
-    display:flex; gap:3px; padding:3px; margin-bottom:14px; background:#e6edf8;
-    border-radius:13px; overflow:auto; scrollbar-width:thin
+    display:flex; gap:3px; padding:4px; margin-bottom:12px; background:var(--paper);
+    border-radius:12px; overflow:auto; scrollbar-width:thin
 }
 #workspace nav .page {
-    flex:1 0 auto; margin:0; width:auto; height:37px; border-radius:10px; font-size:13px;
-    padding:0 9px; color:#445772; gap:7px; justify-content:center; white-space:nowrap; flex-direction:row
+    flex:1 0 auto; margin:0; width:auto; height:34px; border-radius:8px; font-size:13px;
+    padding:0 8px; color:var(--sub); gap:6px; justify-content:center; white-space:nowrap; flex-direction:row
 }
 #workspace nav .page svg {height:16px; width:16px; color:inherit}
-#workspace nav .page:hover {background:#f3f6fb}
-#workspace nav .page[aria-pressed=true] {color:#145ed3; background:white; box-shadow:0 1px 5px #18365f10}
-#workspace section {background:var(--paper); border-radius:18px; padding:22px 24px}
-#workspace section h2 {font-size:19px}
-#workspace .group-feedback {grid-column:1; border:0; border-radius:14px; margin-top:8px}
-#workspace .btn,#workspace .findbox {border-radius:10px}
+#workspace nav .page:hover {background:var(--panel); color:var(--ink)}
+#workspace nav .page[aria-pressed=true] {color:var(--accent); background:var(--tint)}
+#workspace section {background:var(--paper); border-radius:12px; padding:20px}
+#workspace section h2,#workspace .field.g-name {font-size:18px}
+#workspace section h3,#workspace .g-pane strong,#workspace .g-row strong,
+#workspace .backup-row strong,#workspace .backup-stats strong {font-size:14px}
+#workspace .setting strong,#workspace .g-option .grow strong {font-size:13px}
+#workspace .muted,#workspace .setting small,#workspace .backup-row small,
+#workspace .library-total,#workspace .samples,#workspace .g-samples {font-size:12px}
+#workspace .group-feedback {grid-column:1; border:0; border-radius:10px; margin-top:8px}
+#workspace .btn {border-radius:7px; min-height:32px; padding:5px 11px}
+#workspace .findbox {border-radius:8px; height:34px}
+#workspace .browse-panel {box-shadow:var(--shadow)}
+#workspace .subtabs .filter[aria-pressed=true] {box-shadow:none}
+#workspace .primary:enabled:hover,#workspace .soft:enabled:hover {background:#0569a4; filter:none}
 #workspace slot {display:block}
+
 @container omni (max-width:815px) {
     #workspace nav .page svg {display:none}
-    #workspace nav .page {padding:0 6px}
+    #workspace nav .page {padding:0 5px}
     #workspace section {padding:16px}
 }
 @container omni (max-width:565px) {
     #workspace nav {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin-bottom:9px}
     #workspace nav .page {font-size:12px; padding:0; height:31px}
-    #workspace section {padding:12px; border-radius:13px}
-    #workspace section h2 {font-size:17px}
+    #workspace section {padding:12px}
+    #workspace .btn {padding-inline:8px}
 }
 @container omni (max-width:350px) {
     #workspace nav .page {font-size:11px}
@@ -49,6 +66,15 @@
     #workspace .subtabs {flex-wrap:wrap}
     #workspace .page-head .findbox {min-width:130px}
 }
-#omni.tablay #quick {position:fixed;inset:auto;margin:0;width:min(402px,calc(100vw - 28px));height:auto;max-height:calc(100dvh - 20px);border:0;padding:13px;border-radius:22px;box-shadow:0 16px 80px #0c203f44}
-#omni.tablay #quick::backdrop {background:#081c3438;backdrop-filter:blur(8px)}
-#omni.tablay #quick .choice {height:42px;border-radius:10px}
+
+/* The quick dialog inherits the plugin theme even while detached from #workspace. */
+#omni.tablay #quick {
+    --panel:inherit; --chrome:inherit; --wash:inherit; --tint:inherit; --soft:inherit;
+    position:fixed; inset:auto; margin:0; width:min(402px,calc(100vw - 28px));
+    height:auto; max-height:calc(100dvh - 20px); border:0; padding:12px;
+    border-radius:14px; box-shadow:var(--shadow)
+}
+#omni.tablay #quick::backdrop {background:#10192840}
+#omni.tablay #quick .choice {height:40px; border-radius:8px}
+#omni.tablay #quickHeader {font-size:14px}
+#omni.tablay #quick .choice small {font-size:12px}

@@ -64,7 +64,7 @@ function tick(){
    time.append(am)
   }
  }
- const date=(t.getMonth()+1)+(state.full?' 月 ':'月')+t.getDate()+(state.full?' 日':'日')+'　星期'+'日一二三四五六'[t.getDay()]
+ const date=(t.getMonth()+1)+'月'+t.getDate()+'日'+'　星期'+'日一二三四五六'[t.getDay()]
  const newDay=$('#date').textContent!==date
  if(newDay)$('#date').textContent=date
  return changed||newDay

@@ -64,13 +64,15 @@ test('OmniSearch 4.0 config and share, duplicates, conflict',()=>{
 })
 test('old desktops get safe plugin defaults and new preferences round-trip',()=>{
  const old=seed()
- for(const k of ['music','glass','use24','seconds','large','shade'])delete old[k]
+ for(const k of ['music','snapGrid','use24','seconds','large','shade'])delete old[k]
  const restored=C.validate(old,targets)
  assert.equal(restored.music,false)
  assert.equal(restored.shade,12)
- assert.equal(restored.glass,true)
+ assert.equal(restored.snapGrid,true)
+ assert.deepEqual(C.validate({...old,glass:true},targets),restored)
+ assert.throws(()=>C.validate({...old,snapGrid:1},targets))
  assert.equal(restored.seconds,false)
- const current={...restored,music:true,glass:false,use24:false,large:true,seconds:true,shade:70}
+ const current={...restored,music:true,snapGrid:false,use24:false,large:true,seconds:true,shade:70}
  assert.deepEqual(C.validate(JSON.parse(JSON.stringify(current)),targets),current)
  for(const bad of [{music:'false'},{shade:71},{shade:-1},{shade:0.1},{seconds:1}]){
   assert.throws(()=>C.validate({...current,...bad},targets))

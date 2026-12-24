@@ -1,11 +1,16 @@
 """Run after node build.cjs. Uses clean profiles and local test data."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from integration import desktop_menu, drag_test
 import sys
 root=Path(__file__).resolve().parents[1]
 dist=root/'dist'
 capture=dist/'screens'
 capture.mkdir(exist_ok=True)
+
+def open_settings(p):
+    desktop_menu(p)
+    p.click('#settings')
 
 def interact(p, browser):
     p.set_default_timeout(3800)
@@ -23,7 +28,7 @@ def interact(p, browser):
         return p.locator('.sheet:first-child .launch').filter(has_text=name).first
     assert not p.locator('#pages').is_visible()
     shot('minimal')
-    p.click('#settings')
+    open_settings(p)
     shot('settings')
     p.click('[data-preset="2"]')
     p.click('#apply')
@@ -44,7 +49,7 @@ def interact(p, browser):
     p.click('#run')
     assert len(p.evaluate('testTabs'))==2
     p.click('#close')
-    p.click('#settings')
+    open_settings(p)
     p.select_option('#style','tablet')
     p.click('#studioClose')
     p.wait_for_timeout(250)
@@ -53,17 +58,7 @@ def interact(p, browser):
     assert tile('GitHub').get_attribute('href')=='https://github.com/'
     p.fill('#q','')
     shot('tablet')
-    old=tile('GitHub').bounding_box()
-    p.mouse.move(old['x']+30,old['y']+30)
-    p.mouse.down()
-    p.mouse.move(483,650,steps=10)
-    p.mouse.up()
-    p.wait_for_timeout(300)
-    before=tile('GitHub').bounding_box()
-    assert abs(before['x']-453)<3,before
-    p.reload()
-    tile('GitHub').wait_for()
-    assert abs(tile('GitHub').bounding_box()['x']-before['x'])<2
+    drag_test(p)
     tile('编程开发').click()
     p.locator('#inside .launch').last.click(button='right')
     p.select_option('#dest',index=0)
@@ -72,7 +67,7 @@ def interact(p, browser):
     tile('编程开发').click()
     assert '2' in p.inner_text('#run')
     p.click('#close')
-    p.click('#settings')
+    open_settings(p)
     p.click('[data-section=plugins]')
     p.click('[data-key="omni"]')
     p.click('#studioClose')
@@ -80,19 +75,19 @@ def interact(p, browser):
     tile('编程开发').click()
     assert p.locator('#inside .app').count()==2
     p.click('#folderClose')
-    p.click('#settings')
+    open_settings(p)
     p.click('[data-section=data]')
     p.set_input_files('#backup',root/'tests/full.json')
     p.click('#apply')
     assert p.locator('.launch:has-text("文档查找")').count()==1
-    p.click('#settings')
+    open_settings(p)
     p.click('[data-section=data]')
     p.set_input_files('#backup',root/'tests/conflict.json')
     p.wait_for_selector('h2:has-text("无法导入")')
     p.click('#close')
     p.click('#studioClose')
     p.click('#mini')
-    p.click('#settings')
+    open_settings(p)
     p.click('[data-key=clock]');p.click('[data-key=date]')
     p.click('#studioClose')
     assert p.locator('#pureName').is_visible()
@@ -113,7 +108,7 @@ def verify_extension(pw,channel,package):
         assert p.evaluate("typeof chrome.tabs.create")== 'function'
         p.click('#full',timeout=3000)
         p.wait_for_selector('.launch',timeout=3000)
-        p.click('#settings')
+        open_settings(p)
         p.click('[data-section=plugins]')
         p.click('[data-key=omni]')
         p.click('#studioClose')

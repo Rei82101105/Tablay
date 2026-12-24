@@ -1,0 +1,88 @@
+// Leave native editing, site shortcuts and plugin menus alone.
+function setupMenu(){
+ const menu=$('#deskMenu'),more=$('#more')
+ const controls=()=>Array.from(menu.querySelectorAll('button')).filter(b=>b.offsetWidth)
+ const busy=()=>studio.open||dlg.open||opened||drag||window.TablayOmni?.active?.()
+ const blank=target=>!busy()&&!target.closest('form,button,a,input,select,textarea,dialog,#deskMenu,#nowPlaying,#tray,#msg')
+ let hold,returnTo,swallowUntil=0
+ const clock=$('#clock')
+ clock.title='切换极简与桌面 · Alt + M'
+ clock.tabIndex=0
+ clock.setAttribute('role','button')
+ clock.onclick=()=>{if(!busy()&&performance.now()>=swallowUntil)view(!state.full)}
+ clock.onkeydown=e=>{
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();clock.click()}
+ }
+ more.innerHTML=icon('more')
+ $('#adjustLayout').innerHTML=icon('layout')+'调整时钟与搜索框'
+ $('#adjustLayout').onclick=()=>settings('minimal')
+ $('#switchMode').onclick=()=>view(!state.full)
+ $('#gridMode').onclick=()=>{state.snapGrid=!state.snapGrid;draw()}
+ $('#doneEditing').onclick=()=>choosing?toggleSelect():organize(false)
+ function close(restore=false){
+  if(menu.hidden)return
+  menu.hidden=true
+  more.setAttribute('aria-expanded','false')
+  if(restore&&returnTo?.isConnected)returnTo.focus({preventScroll:true})
+ }
+ function show(x,y,keyboard=false){
+  if(busy())return
+  hidePanel()
+  if(menu.hidden)returnTo=document.activeElement
+  $('#switchMode').innerHTML=icon(state.full?'minimal':'grid')+(state.full?'切回极简':state.layout==='tablet'?'显示桌面':'显示导航')+'<kbd>Alt + M</kbd>'
+  $('#deskTools').hidden=!state.full
+  $('#gridMode').hidden=state.layout!=='tablet'
+  $('#gridMode').innerHTML=icon('grid')+'对齐网格'+(state.snapGrid?icon('check'):'')
+  $('#gridMode').setAttribute('aria-checked',String(state.snapGrid))
+  $('#multi').innerHTML=icon('group')+(choosing?'取消多选':'多选搜索')
+  menu.hidden=false
+  more.setAttribute('aria-expanded','true')
+  menu.style.left=Math.max(8,Math.min(x,innerWidth-menu.offsetWidth-8))+'px'
+  menu.style.top=Math.max(8,Math.min(y,innerHeight-menu.offsetHeight-8))+'px'
+  if(keyboard)controls()[0].focus()
+ }
+ more.onclick=e=>menu.hidden?show(innerWidth,more.getBoundingClientRect().bottom+5,!e.detail):close()
+ menu.addEventListener('click',e=>{if(e.target.closest('button'))close(true)},true)
+ document.addEventListener('contextmenu',e=>{
+  if(menu.contains(e.target)){e.preventDefault();return}
+  if(e.defaultPrevented||!blank(e.target))return
+  e.preventDefault()
+  clearTimeout(hold)
+  show(e.clientX,e.clientY)
+ })
+ document.addEventListener('keydown',e=>{
+  if(busy()||e.isComposing)return
+  if((e.key==='ContextMenu'||e.shiftKey&&e.key==='F10')&&blank(e.target)){
+   e.preventDefault();show(innerWidth/2,innerHeight/2,true);return
+  }
+  if(menu.hidden)return
+  const items=controls(),n=items.indexOf(document.activeElement)
+  const next={ArrowDown:n+1,ArrowUp:n<0?items.length-1:n-1,Home:0,End:items.length-1}
+  if(Object.hasOwn(next,e.key)){
+   e.preventDefault();items[(next[e.key]+items.length)%items.length].focus()
+  }else if(e.key==='Escape'){e.preventDefault();close(true)}
+  else if(e.altKey||e.key==='/')close()
+ },true)
+ document.addEventListener('focusin',e=>{if(!menu.contains(e.target)&&e.target!==more)close()})
+ let start
+ document.addEventListener('pointerdown',e=>{
+  clearTimeout(hold)
+  if(!menu.contains(e.target)&&!more.contains(e.target))close()
+  if(e.isPrimary&&e.pointerType!=='mouse')swallowUntil=0
+  if(!e.isPrimary||e.pointerType==='mouse'||!blank(e.target))return
+  start={x:e.clientX,y:e.clientY}
+  hold=setTimeout(()=>{
+   swallowUntil=performance.now()+750
+   show(start.x+6,start.y+6)
+  },500)
+ })
+ document.addEventListener('pointermove',e=>{
+  if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>9)clearTimeout(hold)
+ })
+ for(const name of ['pointerup','pointercancel'])document.addEventListener(name,()=>{clearTimeout(hold);start=null})
+ document.addEventListener('click',e=>{
+  if(performance.now()<swallowUntil){e.preventDefault();e.stopPropagation()}
+  swallowUntil=0
+ },true)
+ for(const name of ['blur','resize'])window.addEventListener(name,()=>{clearTimeout(hold);close()})
+}

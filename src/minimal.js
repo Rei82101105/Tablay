@@ -48,11 +48,23 @@ const Minimal=(()=>{
    root.style.setProperty('--'+k,v+'px')
   }
   root.style.setProperty('--clock-scale',scale)
+  // Keep both widgets stationary, even if a custom layout puts them at the bottom.
+  // Use the space below first, otherwise fit the desktop in the largest free band.
+  const bands=[[sy-barHeight/2,sy+barHeight/2+36]]
+  if(display)bands.push([cy-ch/2,cy+ch/2+16])
+  let start=0,best=[0,0]
+  for(const [a,b] of bands.sort((l,r)=>l[0]-r[0])){
+   if(a-start-14>best[1]-best[0])best=[start,a-14]
+   start=Math.max(start,b)
+  }
+  if(h-start>=Math.min(245,h*.38)||h-start>=best[1]-best[0])best=[start,h]
+  root.style.setProperty('--desk-top',best[0]+'px')
+  root.style.setProperty('--desk-bottom',Math.max(0,h-best[1])+'px')
   search.classList.toggle('above',sy>h*.55)
   search.classList.toggle('compactBar',barWidth<450)
  }
  function apply(){
-  if(!state.full)arrange($('main'),$('#clock'),$('main form'),state.clock||state.date)
+  arrange($('main'),$('#clock'),$('main form'),state.clock||state.date)
   const viewport=$('#miniPreview')
   if(!viewport)return
   const scene=viewport.querySelector('.miniScene')
@@ -119,9 +131,8 @@ const Minimal=(()=>{
      </div>
      <div data-for="search">
       <div class="miniCard"><b>尺寸</b>${slider('searchWidth','宽度')}${slider('searchHeight','高度')}</div>
-      <div class="miniCard"><label class="prefRow"><div>半透明搜索框</div><input id="miniGlass" type="checkbox" role="switch"></label></div>
      </div>
-     <p>位置和尺寸只用于极简模式，小窗口会自动适配。</p>
+     <p>极简和桌面共用这套布局。可用方向键微调位置。</p>
     </div>
    </div>`
   const preview=$('#miniPreview')
@@ -152,12 +163,6 @@ const Minimal=(()=>{
     $('#mini-'+b.dataset.part).setAttribute('aria-pressed',active)
    }
    for(const card of content.querySelectorAll('[data-for]'))card.hidden=card.dataset.for!==part
-  }
-  $('#miniGlass').checked=state.glass
-  $('#miniGlass').onchange=e=>{
-   state.glass=e.target.checked
-   document.body.classList.toggle('glass',state.glass)
-   save()
   }
   $('#mini-clock').onclick=()=>select('clock')
   $('#mini-search').onclick=()=>select('search')

@@ -6,8 +6,24 @@
 <link rel="stylesheet" href="minimal.css">
 <body>
 <canvas id="land"></canvas><img id="photo" alt="" hidden><div id="shade"></div>
-<header><div class="brand line"><img id="brand" alt=""><span>Tablay</span></div><i class="spacer"></i>
-<button id="bookmarks" title="浏览器书签"><span>浏览器书签</span></button><div id="switch" title="切换视图 · Alt + M"><button id="mini">极简</button><button id="full">完整</button></div><button class="paint" id="settings" title="Tablay 设置" aria-label="Tablay 设置"></button></header>
+<header>
+ <button id="more" title="桌面菜单 · 也可右键或长按空白处" aria-label="桌面菜单" aria-controls="deskMenu" aria-expanded="false"></button>
+ <button id="mini" title="切换到极简 · Alt + M" aria-label="切换到极简" hidden></button>
+ <button id="full" title="显示网站 · Alt + M" aria-label="显示网站"></button>
+</header>
+<nav id="deskMenu" aria-label="桌面操作" hidden>
+ <button id="switchMode"></button>
+ <button id="bookmarks" hidden>浏览器书签</button>
+ <div id="deskTools">
+  <button id="add">添加到桌面</button>
+  <button id="manage"></button>
+  <button id="pageTitle" title="管理桌面"></button>
+  <button id="multi" hidden></button>
+  <button id="gridMode" role="switch"></button>
+ </div>
+ <button id="adjustLayout">调整时钟与搜索框</button>
+ <button id="settings" aria-label="Tablay 设置">设置</button>
+</nav>
 <main>
 <div id="pureName" hidden></div><div id="clock" class="miniClock"><time></time><div id="date"></div></div>
 <form class="miniSearch">
@@ -20,15 +36,17 @@
 </form>
 <div id="extras"><div id="directory" hidden></div>
 <div id="pages"></div><nav id="pager" aria-label="切换桌面"></nav>
-<div id="dock"><button id="pageTitle" title="管理桌面"></button><i class="sep"></i><button id="manage" title="整理桌面"></button><button id="multi" hidden>多选</button><button id="add">添加</button></div>
+<div id="dock"><button id="doneEditing">完成</button></div>
 <div id="folderLayer" hidden><section id="tray" role="dialog" aria-label="桌面文件夹"><div class="line"><button id="folderTitle" title="编辑文件夹"></button><button id="folderAdd" title="添加网站"></button><button id="folderClose" title="关闭文件夹"></button></div><div class="trayScroll"><div id="inside"></div></div></section></div>
 </div></main>
 <dialog><div class="line"><h2></h2><i class="spacer"></i><button class="icon" id="close" aria-label="关闭"></button></div><section id="modal"></section></dialog><div id="msg" hidden></div>
 <dialog id="studio" aria-label="Tablay 设置">
  <aside class="studioSide">
   <div class="studioBrand"><img src="128.png" alt="">Tablay</div>
+  <label class="settingFilter"><input type="search" id="findSetting" placeholder="搜索设置" aria-label="搜索设置" autocomplete="off"></label>
   <nav id="studioNav" aria-label="设置分类"></nav>
-  <div class="studioVersion">Tablay <span>0.2.2</span></div>
+  <p id="noSetting" role="status" hidden>未找到相关设置</p>
+  <div class="studioVersion">Tablay <span>0.2.3</span></div>
  </aside>
  <div class="studioBody">
   <div class="studioBar"><h2 id="studioTitle"></h2>
@@ -48,5 +66,6 @@
 <script src="omni/bridge.js"></script>
 <script src="studio.js"></script>
 <script src="minimal.js"></script>
+<script src="menu.js"></script>
 <script src="app.js"></script>
 </body></html>

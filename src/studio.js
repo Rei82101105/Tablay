@@ -18,13 +18,13 @@ Object.assign(icons,{
 const studio=$('#studio'), content=$('#studioContent')
 let section='home',statusTimer,omniData=null,omniEnabled,playerEnabled
 const navPages=[
- ['home','主页外观','paint'],['minimal','极简布局','layout'],['search','基础搜索','lens'],
+ ['home','主页外观','paint'],['minimal','主页布局','layout'],['search','基础搜索','lens'],
  ['plugins','插件管理','plugin'],['data','数据与备份','archive']
 ]
 const modules=[
  {id:'omni',name:'OmniSearch',symbol:'lens',tint:'blue',type:'功能',about:'常用引擎、搜索组、平台库和预设。输入一次，在多个网站搜索。',settings:omniPage},
  {id:'music',name:'背景音乐',symbol:'music',tint:'purple',type:'功能',about:'用本地音频创建歌单，在桌面角落控制播放。',settings:musicPage},
- {id:'full',name:'网站快捷方式',symbol:'grid',tint:'indigo',type:'界面',about:'自由摆放网站图标和文件夹，或切换成分类导航。',settings:shortcutPage},
+ {id:'full',name:'网站快捷方式',symbol:'grid',tint:'indigo',type:'界面',about:'图标对齐、文件夹和网页导航。',settings:shortcutPage},
  {id:'bookmarks',name:'浏览器书签',symbol:'book',tint:'amber',type:'功能',about:'浏览、查找和整理原生书签，固定常用网站到桌面。',settings:bookmarkPage},
  {id:'clock',name:'时钟与日期',symbol:'time',tint:'slate',type:'界面',about:'设置时间格式、秒钟和日期，也可以只保留搜索框。',settings:clockPage}
 ]
@@ -47,10 +47,43 @@ function settings(page='home',target,keyword=q.value){
  hidePanel()
  if(opened)closeFolder()
  section=page
- if(!studio.open)studio.showModal()
+ if(!studio.open){findSetting.value='';studio.showModal();$('#studioClose').focus({preventScroll:true})}
  return renderStudio(target,keyword)
 }
 TablayOmni.connect((target,keyword)=>settings('omni',target,keyword))
+const settingsKeywords={
+ home:'背景 壁纸 预设 图片 遮罩 极简 日常 效率',
+ minimal:'位置 字体 字号 大小 宽度 高度 时钟 时间 日期 搜索框',
+ search:'默认搜索 搜索引擎 回车 百度 必应 bing google',
+ plugins:'启用 停用 模块',
+ data:'导出 导入 恢复 迁移 配置 备份',
+ omni:'搜索组 多站 快搜 搜索引擎 预设 平台库 快捷键 侧栏',
+ music:'bgm 音量 歌单 音频 播放',
+ full:'图标 大小 网址 网格 对齐 自由拖动 桌面 文件夹 网页导航 整理 隐藏',
+ bookmarks:'收藏夹 网址 导入 HTML',
+ clock:'时间 24 小时 秒数 日期'
+}
+const findSetting=$('#findSetting')
+findSetting.parentElement.insertAdjacentHTML('afterbegin',icon('lens'))
+function filterSettings(){
+ const word=findSetting.value.trim().toLowerCase()
+ const nav=$('#studioNav')
+ for(const b of nav.querySelectorAll('button')){
+  b.hidden=!(b.title+' '+settingsKeywords[b.dataset.section]).toLowerCase().includes(word)
+ }
+ nav.querySelector('strong').hidden=!!word
+ $('#noSetting').hidden=!!nav.querySelector('button:not([hidden])')
+}
+findSetting.oninput=filterSettings
+findSetting.onkeydown=e=>{
+ if(e.isComposing)return
+ if(e.key==='Escape'&&findSetting.value){
+  e.preventDefault();findSetting.value='';filterSettings()
+ }
+ if(e.key==='Enter'){
+  e.preventDefault();$('#studioNav button:not([hidden])')?.click()
+ }
+}
 function studioNav(){
  const s=$('#studioNav')
  s.innerHTML=navPages.map(([id,label,symbol])=>'<button data-section="'+id+'">'+icon(symbol)+label+'</button>').join('')+
@@ -59,8 +92,12 @@ function studioNav(){
   b.title=b.textContent
   b.setAttribute('aria-label',b.title)
   b.setAttribute('aria-current',b.dataset.section===section?'page':'false')
-  b.onclick=()=>settings(b.dataset.section)
+  b.onclick=()=>{
+   findSetting.value='';filterSettings()
+   settings(b.dataset.section)
+  }
  })
+ filterSettings()
  s.querySelector('[aria-current=page]')?.scrollIntoView({block:'nearest',inline:'nearest'})
 }
 function renderStudio(target,keyword){
@@ -125,7 +162,7 @@ studio.addEventListener('click',e=>{
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeStudio()
 })
 function toggle(key,title,checked=enabled(key)){
- return '<input aria-label="'+title+'" type="checkbox" role="switch" data-key="'+key+'" data-toggle="'+key+'" '+(checked?'checked':'')+'>'
+ return '<input '+(key==='snapGrid'?'id="snapGrid" ':'')+'aria-label="'+title+'" type="checkbox" role="switch" data-key="'+key+'" data-toggle="'+key+'" '+(checked?'checked':'')+'>'
 }
 function row(title,desc,action){
  return '<div class="prefRow"><div><b>'+title+'</b>'+(desc?'<p>'+desc+'</p>':'')+'</div>'+action+'</div>'
@@ -191,8 +228,8 @@ function homePage(){
  const chosen=!state.full?'0':state.layout==='directory'?'2':'1'
  content.innerHTML='<div class="sectionTitle">主页预设</div><div class="presetGrid">'+presets.map(([t,d],i)=>'<button data-preset="'+i+'" class="presetTile" aria-pressed="'+(chosen===String(i))+'"><div class="mock"><b>10:24</b><i></i><div>'+Array.from({length:12},()=>'<em></em>').join('')+'</div></div><div><b>'+t+'</b><small>'+d+'</small></div></button>').join('')+'</div>'+
  '<div class="sectionTitle">壁纸</div><div class="wallGrid">'+modes.map(([id,t])=>'<button data-mode="'+id+'" aria-pressed="'+(!state.bg&&state.mode===id)+'"><span>'+t+'</span></button>').join('')+'<button id="photoPick">'+icon('plus')+'本地图片</button></div><input id="wall" type="file" accept="image/png,image/jpeg,image/webp" hidden>'+
- '<div class="surface">'+row('壁纸遮罩','', '<input id="shadeLevel" type="range" aria-label="壁纸遮罩" min="0" max="70" value="'+state.shade+'"><output id="shadeValue">'+state.shade+'%</output>')+flagRow('glass','半透明搜索框')+'</div>'+
- '<div class="sectionTitle">桌面显示</div><div class="surface">'+row('布局','两种布局共用网站和文件夹',layoutChoice())+flagRow('full','显示网站快捷方式')+flagRow('large','放大网站图标')+flagRow('clock','显示时间').replace('data-toggle','data-only data-toggle')+flagRow('date','显示日期')+'</div>'
+ '<div class="surface">'+row('壁纸遮罩','', '<input id="shadeLevel" type="range" aria-label="壁纸遮罩" min="0" max="70" value="'+state.shade+'"><output id="shadeValue">'+state.shade+'%</output>')+'</div>'+
+ '<div class="sectionTitle">桌面显示</div><div class="surface">'+row('布局','两种布局共用网站和文件夹',layoutChoice())+flagRow('full','显示网站快捷方式')+gridSetting()+flagRow('large','放大网站图标')+flagRow('clock','显示时间').replace('data-toggle','data-only data-toggle')+flagRow('date','显示日期')+'</div>'
  for(const b of content.querySelectorAll('[data-mode]')){
   const mode=b.dataset.mode
   if(!wallpaperThumbs.has(mode)){
@@ -269,20 +306,24 @@ function dataPage(){
 function clockPage(el){
  el.innerHTML='<div class="sectionTitle">时间显示</div><div class="surface">'+
  flagRow('clock','显示时钟').replace('data-toggle','data-only data-toggle')+
- flagRow('date','显示日期')+flagRow('use24','24 小时制')+flagRow('seconds','显示秒数')+row('极简布局','调整时钟位置、字号和字体。','<button class="soft" data-layout-part="clock">调整布局'+icon('right')+'</button>')+'</div>'
+ flagRow('date','显示日期')+flagRow('use24','24 小时制')+flagRow('seconds','显示秒数')+row('主页布局','调整时钟位置、字号和字体。','<button class="soft" data-layout-part="clock">调整布局'+icon('right')+'</button>')+'</div>'
 }
 function searchPage(){
  content.innerHTML='<div class="sectionTitle">回车搜索</div><div class="surface engineList">'+
  ['browser',...BASIC.map(e=>e.id)].map(id=>'<button data-id="'+id+'" aria-pressed="'+(state.engine===id)+'">'+img(byId[id])+(byId[id]?.name||'浏览器默认搜索')+icon('check')+'</button>').join('')+
- '</div><div class="sectionTitle">搜索框</div><div class="surface">'+flagRow('glass','半透明搜索框')+
- row('极简布局','调整搜索框位置、宽度和高度。','<button class="soft" data-layout-part="search">调整布局'+icon('right')+'</button>')+
+ '</div><div class="sectionTitle">搜索框</div><div class="surface">'+
+ row('主页布局','调整搜索框位置、宽度和高度。','<button class="soft" data-layout-part="search">调整布局'+icon('right')+'</button>')+
  row('OmniSearch','管理常用引擎、快搜与快捷键。','<button data-plugin="omni" class="soft">插件设置'+icon('right')+'</button>')+'</div>'
  content.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{state.engine=b.dataset.id;draw();renderStudio()})
 }
+function gridSetting(){
+ if(state.layout!=='tablet')return ''
+ return flagRow('snapGrid','对齐网格','移走图标后保留空位，关闭后可自由摆放。')
+}
 function shortcutPage(el){
  el.innerHTML='<div class="sectionTitle">布局</div><div class="surface">'+row('网站布局','切换布局后保留网站和文件夹。',layoutChoice())+
- flagRow('large','放大桌面图标')+row('恢复隐藏项','重新显示所有布局中隐藏的图标。','<button id="unhide" class="soft">全部恢复</button>')+'</div>'+
- '<div class="sectionTitle">操作</div><div class="surface">'+row('Alt + M','在极简和当前网站布局之间切换。','')+row('整理桌面','拖到空位自由摆放，拖到另一个网站中央建立文件夹。右键可编辑。','')+'</div>'
+ gridSetting()+flagRow('large','放大桌面图标')+row('恢复隐藏项','重新显示所有布局中隐藏的图标。','<button id="unhide" class="soft">全部恢复</button>')+'</div>'+
+ '<div class="sectionTitle">操作</div><div class="surface">'+row('切换视图','点击时钟，或按 Alt + M。','')+row('桌面菜单','右键或长按空白处，添加网站、管理分页或打开设置。','')+row('整理图标','右键图标可编辑。拖到另一个网站中央建文件夹，拖到右侧圆点跨页移动。','')+'</div>'
  $('#unhide').onclick=()=>{for(const p of folders())for(const x of p.items)delete x.hidden;draw();statusText('已恢复隐藏项')}
 }
 function bookmarkPage(el){
