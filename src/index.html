@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tablay · 新标签页</title>
+<link rel="icon" href="128.png"><link rel="stylesheet" href="style.css">
+<body>
+<canvas id="land"></canvas><img id="photo" alt="" hidden><div id="shade"></div>
+<header><div class="brand line"><img id="brand" alt=""><span>Tablay</span></div><i class="spacer"></i>
+<button id="bookmarks" title="浏览器书签"><span>浏览器书签</span></button><div id="switch" title="切换视图 · Alt + M"><button id="mini">极简</button><button id="full">完整</button></div><button class="paint" id="settings" title="Tablay 设置" aria-label="Tablay 设置"></button></header>
+<main>
+<div id="pureName" hidden></div><div id="clock"><time></time><div id="date"></div></div>
+<form>
+<button type="button" id="engine" title="选择搜索目标"></button>
+<input type="search" id="q" aria-label="搜索" autocomplete="off" maxlength="2048" placeholder="输入关键词搜索">
+<button id="go" aria-label="搜索"></button>
+<div id="suggest" hidden></div>
+<div id="hint" hidden></div>
+</form>
+<div id="extras"><div id="directory" hidden></div>
+<div id="pages"></div><nav id="pager" aria-label="切换桌面"></nav>
+<div id="dock"><button id="pageTitle" title="管理桌面"></button><i class="sep"></i><button id="manage" title="整理桌面"></button><button id="multi" hidden>多选</button><button id="add">添加</button></div>
+<div id="folderLayer" hidden><section id="tray" role="dialog" aria-label="桌面文件夹"><div class="line"><button id="folderTitle" title="编辑文件夹"></button><button id="folderAdd" title="添加网站"></button><button id="folderClose" title="关闭文件夹"></button></div><div class="trayScroll"><div id="inside"></div></div></section></div>
+</div></main>
+<dialog><div class="line"><h2></h2><i class="spacer"></i><button class="icon" id="close" aria-label="关闭"></button></div><section id="modal"></section></dialog><div id="msg" hidden></div>
+<script src="basic.js"></script>
+<script src="core.js"></script>
+<script src="land.js"></script>
+<script src="platform.js"></script>
+<script src="common.js"></script>
+<script src="desktop.js"></script>
+<script src="library.js"></script>
+<script src="app.js"></script>
+</body></html>

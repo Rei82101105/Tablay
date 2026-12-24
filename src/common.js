@@ -1,0 +1,50 @@
+const $=s=>document.querySelector(s),q=$('#q'),dlg=$('dialog'),box=$('#modal'),sug=$('#suggest')
+const icons={mini:'M5 12h14',full:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',paint:'M4 3h16q2 0 2 2v14q0 2-2 2H4q-2 0-2-2V5q0-2 2-2ZM2 17l6-6 5 5 4-4 5 5M15 8h.01',arrow:'M4 12h16m-7-7 7 7-7 7',down:'m6 9 6 6 6-6',group:'m2 8 10-5 10 5-10 5ZM2 12l10 5 10-5M2 16l10 5 10-5',folder:'M3 5h7l2 3h9v12H3Z',plus:'M5 12h14M12 5v14',edit:'m4 15 12-12 5 5-12 12-6 1zM14 5l5 5',more:'M4 12h.5M11.8 12h.5M19.5 12h.5',close:'M6 6l12 12M6 18 18 6',star:'m12 2 3 7 7 .5-5 5 1.5 7-6.5-3.4L5.5 21.5l1.5-7-5-5L9 9Z',check:'m4 13 5 5L20 6'}
+function icon(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(k==='more'?3:1.8)+'" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+icons[k]+'"/></svg>'}
+const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+
+Object.assign(icons,{
+ settings:'M4 6h3m4 0h9M4 12h9m4 0h3M4 18h3m4 0h9 M11 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M17 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M11 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+ book:'M2 5q5-2 10 0 5-2 10 0v15q-5-2-10 0-5-2-10 0ZM12 5v15',
+ lens:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0Zm-2 6 6 6',
+ globe:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20',
+ grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'
+})
+const storeKey='tablay.config.v1'
+const byId=Object.create(null),builtin=Object.create(null)
+let state=Core.initial(),groups=[],loading,notice,ready=false
+function register(entries){
+ for(const e of entries)builtin[e.id]=byId[e.id]=e
+}
+register(BASIC)
+function loadCatalog(entries,templates){register(entries);groups=templates}
+function ensureCatalog(){
+ if(groups.length)return Promise.resolve()
+ if(!loading)loading=new Promise((resolve,reject)=>{
+  const s=document.createElement('script')
+  s.src='catalog.js';s.onload=()=>resolve();s.onerror=()=>{loading=null;reject(Error('平台库加载失败，请重载标签页'))}
+  document.head.append(s)
+ })
+ return loading
+}
+function site(name,addr){
+ const u=new URL(addr.includes('://')?addr:'https://'+addr)
+ if(!Core.web(u.href))throw Error()
+ return {uid:Core.uid(),name:name.trim()||u.hostname,url:u.href,id:Core.identify(u.href)}
+}
+function msg(t,undo){
+ const el=$('#msg')
+ el.textContent=t;el.hidden=false;clearTimeout(notice)
+ if(undo){
+  const b=document.createElement('button')
+  b.textContent='撤销';b.onclick=()=>{undo();draw();el.hidden=true};el.append(b)
+ }
+ notice=setTimeout(()=>el.hidden=true,5200)
+}
+function pop(title,content){
+ hidePanel();$('h2').textContent=title;box.innerHTML=content
+ if(!dlg.open)dlg.showModal()
+ box.scrollTop=0
+}
+function img(e){return e?.icon?'<img draggable="false" class="mini" alt="" src="'+e.icon+'">':icon('globe')}
+function tick(){const t=new Date();$('time').textContent=t.toTimeString().slice(0,5);$('#date').textContent=t.getMonth()+1+' 月 '+t.getDate()+' 日　星期'+'日一二三四五六'[t.getDay()]}

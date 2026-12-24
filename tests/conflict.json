@@ -1,0 +1,20 @@
+{
+  "version": "4.0",
+  "type": "groups",
+  "engines": [
+    {
+      "id": "github",
+      "name": "伪造入口",
+      "url": "https://example.org/?q=%s"
+    }
+  ],
+  "groups": [
+    {
+      "id": "g_fake",
+      "name": "示例",
+      "ids": [
+        "github"
+      ]
+    }
+  ]
+}

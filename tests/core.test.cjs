@@ -1,0 +1,64 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const C=require('../src/core')
+const list=require('../assets/targets.json'),groups=require('../assets/groups.json')
+const targets=Object.fromEntries(list.map(t=>[t.id,t]))
+const seed=()=>{const s=C.initial();C.seed(s,targets,groups);return s}
+const group=()=>seed().pages[0].items.find(x=>x.name==='编程开发')
+test('templates and preset references',()=>{
+ assert.equal(list.length,579);assert.equal(groups.length,200)
+ for(const e of list)assert.ok(C.template(e.url))
+ for(const g of groups)for(const id of g.ids)assert.ok(targets[id])
+})
+test('homepage, search, unicode and punctuation',()=>{
+ assert.equal(C.home('github'),'https://github.com/')
+ assert.equal(C.identify('https://github.com/a/b'),'github')
+ assert.equal(C.identify('https://github.com.example.com/'),undefined)
+ for(const word of ['中文 数据','C++ # &','x%20y','A/B?','🚀']){
+  const u=new URL(C.query(targets.github.url,word))
+  assert.equal(u.searchParams.get('q'),word)
+ }
+ assert.equal(C.query(targets.github.url,'    '),null)
+})
+test('folder contents produce a new plan each time',()=>{
+ const g=group(),p=()=>C.plan(g.items,'ResizeObserver',targets)
+ assert.deepEqual(p().results.map(r=>r.item.id),['github','stackoverflow','juejin'])
+ let once=p().results;once.pop()
+ assert.equal(p().results.length,3)
+ g.items.pop();assert.equal(p().results.length,2)
+ g.items[0].include=false;assert.equal(p().results.length,1)
+})
+test('recursive groups, cycles, unsupported targets, duplicates',()=>{
+ const g=group(),items=[g.items[0],g,{url:'https://example.org'}]
+ g.items.push(g)
+ assert.equal(C.plan(items,'test',targets).results.length,1)
+ assert.equal(C.plan(items,'test',targets,true).results.length,3)
+})
+test('only retry creation failures',async()=>{
+ const todo=C.plan(group().items,'test',targets).results
+ const failures=await C.execute(todo,async u=>{if(u.includes('juejin'))throw Error()})
+ assert.equal(failures.length,1);assert.equal(failures[0].item.id,'juejin')
+})
+test('reject unsafe imports before mutation',()=>{
+ for(const url of ['javascript:alert(1)','file:///abc','https://me:pass@example.org','data:text/plain,hello','https://%s.example.org/']){
+  assert.equal(C.template(url),false)
+  const s=seed();s.pages[0].items[0].url=url;assert.throws(()=>C.validate(s,targets))
+ }
+ assert.throws(()=>C.validate({schemaVersion:9},targets))
+ const s=seed();s.pages[0].items.push(s.pages[0].items[0]);assert.throws(()=>C.validate(s,targets))
+})
+test('backup roundtrip and private data boundary',()=>{
+ const s=seed();s.bg='not portable';s.token='secret'
+ const restored=C.validate(JSON.parse(JSON.stringify(s)),targets)
+ assert.equal(restored.bg,undefined);assert.equal(restored.token,undefined)
+ assert.deepEqual(restored.pages,s.pages)
+})
+test('OmniSearch 4.0 config and share, duplicates, conflict',()=>{
+ for(const f of ['full','group']){
+  const data=require('./'+f+'.json')
+  const first=C.migrate(data,C.initial(),targets)
+  assert.equal(first.added,1);assert.equal(C.migrate(data,first.state,targets).added,0)
+  if(f==='full')assert.equal(first.state.pages[0].items[0].items.at(-1).url,'')
+ }
+ assert.throws(()=>C.migrate(require('./conflict.json'),C.initial(),targets))
+})

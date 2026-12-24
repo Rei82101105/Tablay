@@ -1,0 +1,33 @@
+{
+  "version": "4.0",
+  "type": "config",
+  "engines": [
+    {
+      "id": "custom_docs",
+      "name": "示例文档",
+      "url": "https://example.org/find?q=%s"
+    }
+  ],
+  "groups": [
+    {
+      "id": "g_docs",
+      "name": "文档查找",
+      "icon": "layers",
+      "ids": [
+        "mdn",
+        "custom_docs"
+      ]
+    }
+  ],
+  "plans": [],
+  "order": null,
+  "hidden": [],
+  "enabledOptional": [],
+  "modifier": "alt",
+  "collapsed": true,
+  "newTab": false,
+  "theme": "auto",
+  "scope": "matched",
+  "position": null,
+  "limit": "5"
+}
