@@ -386,7 +386,7 @@ function setCurrentHome(){
 }
 function createDesktop(){
  if(state.pages.length>=250)return msg('桌面数量已达上限')
- if(!state.barOnly)state.page=state.pages.push({uid:Core.uid(),items:[]})-1
+ if(!state.barOnly||state.layout!=='directory')state.page=state.pages.push({uid:Core.uid(),items:[]})-1
  delete state.barOnly
  draw()
 }

@@ -116,6 +116,12 @@ def browser(ctx):
     p.mouse.click(8,80,button='right')
     p.click('#connectToolbar')
     expect(p.locator('.dirPath')).to_contain_text('双向同步')
+    for mode in ('tablet', 'directory'):
+        p.mouse.click(8,80,button='right')
+        p.click('#deskModes')
+        p.click(f'[data-view-mode={mode}]')
+        expect(p.locator('#pages' if mode == 'tablet' else '#directory')).to_be_visible()
+    expect(p.locator('.dirPath')).to_contain_text('双向同步')
     p.click('#dirLive')
     expect(p.locator('.dirPath')).to_contain_text('双向同步')
     assert tree(p)==start

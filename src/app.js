@@ -34,7 +34,7 @@ function save(){
 // Commit before publishing changes to plugins, the desktop and undo history.
 function draw(){
  Core.enforcePlugins(state)
- if(state.barOnly&&(!state.linkedBar||!state.bookmarks||state.layout!=='directory'||state.pages.length!==1||current().toolbar||current().items.length))delete state.barOnly
+ if(state.barOnly&&(!state.linkedBar||!state.bookmarks||state.pages.length!==1||current().toolbar||current().items.length))delete state.barOnly
  if(ready&&!save()){
   const page=current()?.uid
   if(saved){
@@ -220,7 +220,7 @@ function browseEngines(e){
 }
 let viewRequest=0,requestedFull
 function switchView(){return view(!(requestedFull??state.full))}
-async function view(full){
+async function view(full,layout){
  if(full&&!installed('full'))return
  const request=++viewRequest
  requestedFull=full
@@ -232,12 +232,13 @@ async function view(full){
  if(request!==viewRequest||full&&!installed('full'))return
  if(drag)cancelDrag()
  closeFolder();if(choosing)toggleSelect();organize(false)
+ if(full&&layout)state.layout=layout
  state.full=full
  if(full&&!state.initialized){Core.seed(state,byId,groups);state.initialized=true}
  let committed=false
  Minimal.transition($('main'),()=>{
   committed=draw()
-  if(committed&&full&&state.barOnly&&!LiveBar.active())LiveBar.resume()
+  if(committed&&LiveBar.available()&&state.barOnly&&!LiveBar.active())LiveBar.resume()
  })
  return committed
 }
@@ -472,7 +473,7 @@ async function boot(){
   })
  }
  setupDesk()
- setupMenu()
+ const closeDeskMenu=setupMenu()
  setupBookmarks()
  draw()
  if(issue)msg(issue)
@@ -489,11 +490,11 @@ async function boot(){
     return
    }
    deferredSync=null
+   closeDeskMenu()
    if(changed){
     ++viewRequest
     if(drag)cancelDrag()
     if(dlg.open)dlg.close()
-    $('#deskMenu').hidden=true
     $('#msg').hidden=true
    }
    closeFolder()

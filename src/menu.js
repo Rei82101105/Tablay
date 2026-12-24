@@ -10,6 +10,7 @@ function syncMenuPlugins(){
   clock.removeAttribute('role')
  }
  $('#switchMode').hidden=!desktop
+ $('#deskModes').hidden=!desktop
  $('#deskTools').hidden=!desktop||!state.full||LiveBar.active()
  syncImportButton()
  $('#adjustLayout').innerHTML=icon('layout')+(installed('clock')?'调整时钟与搜索框':'调整搜索框')
@@ -17,9 +18,11 @@ function syncMenuPlugins(){
 // Keep native copy/paste for text fields. The rest of the launcher owns right-click.
 function setupMenu(){
  const menu=$('#deskMenu')
- const controls=()=>Array.from(menu.querySelectorAll('button')).filter(b=>b.offsetWidth)
+ const trigger=$('#deskModes'),modes=$('#modeMenu')
+ const inside=target=>menu.contains(target)||modes.contains(target)
+ const controls=(panel=menu)=>Array.from(panel.querySelectorAll('button')).filter(b=>b.offsetWidth)
  const busy=()=>studio.open||dlg.open||opened||drag||window.TablayOmni?.active?.()
- const blank=target=>!busy()&&!target.closest('form,button,a,input,select,textarea,dialog,#deskMenu,#nowPlaying,#tray,#msg')
+ const blank=target=>!busy()&&!target.closest('form,button,a,input,select,textarea,dialog,#deskMenu,#modeMenu,#nowPlaying,#tray,#msg')
  let hold,returnTo,swallowUntil=0
  const clock=$('#clock')
  clock.onclick=()=>{if(installed('full')&&!busy()&&performance.now()>=swallowUntil)switchView()}
@@ -37,13 +40,71 @@ function setupMenu(){
  $('#tidyDesktop').onclick=tidyDesktop
  $('#gridMode').onclick=()=>{state.snapGrid=!state.snapGrid;draw()}
  $('#doneEditing').onclick=()=>choosing?toggleSelect():organize(false)
+ // A sibling surface keeps the flyout clear of the main menu's scroll clip.
+ const currentMode=()=>state.full?state.layout:'minimal'
+ const symbols={minimal:'minimal',tablet:'grid',directory:'layout'}
+ trigger.innerHTML=icon('group')+'桌面模式'+icon('right')
+ for(const item of modes.children){
+  const mode=item.dataset.viewMode
+  item.innerHTML=icon(symbols[mode])+item.textContent+icon('check')
+  item.tabIndex=-1
+  item.onclick=()=>{
+   close(true)
+   if(mode!==currentMode()&&installed('full'))view(mode!=='minimal',mode)
+  }
+ }
+ let hoverTimer
+ function hideModes(){
+  clearTimeout(hoverTimer)
+  modes.hidden=true
+  trigger.setAttribute('aria-expanded','false')
+ }
+ function showModes(keyboard=false){
+  clearTimeout(hoverTimer)
+  if(menu.hidden||trigger.hidden)return
+  for(const item of modes.children)item.setAttribute('aria-checked',String(item.dataset.viewMode===currentMode()))
+  trigger.setAttribute('aria-expanded','true')
+  modes.hidden=false
+  const parent=menu.getBoundingClientRect(),row=trigger.getBoundingClientRect()
+  const w=modes.offsetWidth,h=modes.offsetHeight
+  const right=parent.right+3,left=parent.left-w-3
+  let x=right
+  // Align the first option with the trigger, including when the menu has scrolled.
+  let y=row.top-modes.firstElementChild.offsetTop
+  if(right+w>innerWidth-8){
+   if(left>=8)x=left
+   else{
+    x=Math.min(innerWidth-w-8,parent.right-w)
+    y=row.bottom+3+h<=innerHeight-8?row.bottom+3:row.top-h-3
+   }
+  }
+  modes.style.left=Math.max(8,x)+'px'
+  modes.style.top=Math.max(8,Math.min(y,innerHeight-h-8))+'px'
+  if(keyboard)modes.querySelector('[aria-checked=true]').focus()
+ }
+ trigger.onclick=e=>showModes(e.detail===0)
+ trigger.onpointerenter=e=>{
+  clearTimeout(hoverTimer)
+  if(e.pointerType==='mouse'&&modes.hidden)hoverTimer=setTimeout(showModes,180)
+ }
+ trigger.onpointerleave=()=>clearTimeout(hoverTimer)
+ menu.onpointerover=e=>{
+  if(!modes.hidden&&!trigger.contains(e.target)&&e.target.closest('button')){
+   clearTimeout(hoverTimer)
+   hoverTimer=setTimeout(hideModes,180)
+  }
+ }
+ modes.onpointerenter=()=>clearTimeout(hoverTimer)
+ menu.onscroll=hideModes
  function close(restore=false){
+  hideModes()
   if(menu.hidden)return
   menu.hidden=true
   if(restore&&returnTo?.isConnected)returnTo.focus({preventScroll:true})
  }
  function show(x,y,keyboard=false){
   if(busy())return
+  hideModes()
   hidePanel()
   if(menu.hidden)returnTo=document.activeElement
   $('#switchMode').innerHTML=icon(state.full?'minimal':'grid')+(state.full?'切回极简':state.layout==='tablet'?'显示桌面':'显示导航')+'<kbd>Alt + M</kbd>'
@@ -60,13 +121,14 @@ function setupMenu(){
   $('#gridMode').setAttribute('aria-checked',String(state.snapGrid))
   $('#multi').innerHTML=icon('group')+(choosing?'取消多选':'多选搜索')
   menu.hidden=false
+  menu.scrollTop=0
   menu.style.left=Math.max(8,Math.min(x,innerWidth-menu.offsetWidth-8))+'px'
   menu.style.top=Math.max(8,Math.min(y,innerHeight-menu.offsetHeight-8))+'px'
   if(keyboard)controls()[0].focus()
  }
- menu.addEventListener('click',e=>{if(e.target.closest('button'))close(true)},true)
+ menu.addEventListener('click',e=>{if(e.target.closest('button')&&!trigger.contains(e.target))close(true)},true)
  document.addEventListener('contextmenu',e=>{
-  if(menu.contains(e.target)){e.preventDefault();return}
+  if(inside(e.target)){e.preventDefault();return}
   if(e.defaultPrevented||e.composedPath().some(el=>el.matches?.('input:not([type=checkbox]):not([type=radio]),textarea,[contenteditable=true]')))return
   e.preventDefault()
   if(opened&&!studio.open&&!dlg.open)return Directory.context(e,opened)
@@ -80,18 +142,27 @@ function setupMenu(){
    e.preventDefault();show(innerWidth/2,innerHeight/2,true);return
   }
   if(menu.hidden)return
-  const items=controls(),n=items.indexOf(document.activeElement)
+  if(!modes.hidden&&(e.key==='Escape'||e.key==='ArrowLeft')){
+   e.preventDefault();hideModes();trigger.focus({preventScroll:true});return
+  }
+  if(e.key==='ArrowRight'&&(document.activeElement===trigger||!modes.hidden)){
+   e.preventDefault();showModes(true);return
+  }
+  const items=controls(modes.hidden?menu:modes),n=items.indexOf(document.activeElement)
   const next={ArrowDown:n+1,ArrowUp:n<0?items.length-1:n-1,Home:0,End:items.length-1}
   if(Object.hasOwn(next,e.key)){
    e.preventDefault();items[(next[e.key]+items.length)%items.length].focus()
   }else if(e.key==='Escape'){e.preventDefault();close(true)}
   else if(e.altKey||e.key==='/')close()
  },true)
- document.addEventListener('focusin',e=>{if(!menu.contains(e.target))close()})
+ document.addEventListener('focusin',e=>{
+  if(!inside(e.target))close()
+  else if(menu.contains(e.target)&&e.target!==trigger)hideModes()
+ })
  let start
  document.addEventListener('pointerdown',e=>{
   clearTimeout(hold)
-  if(!menu.contains(e.target))close()
+  if(!inside(e.target))close()
   if(e.isPrimary&&e.pointerType!=='mouse')swallowUntil=0
   if(!e.isPrimary||e.pointerType==='mouse'||!blank(e.target)||e.target.closest('#directory'))return
   start={x:e.clientX,y:e.clientY}
@@ -109,4 +180,5 @@ function setupMenu(){
   swallowUntil=0
  },true)
  for(const name of ['blur','resize'])window.addEventListener(name,()=>{clearTimeout(hold);close()})
+ return close
 }

@@ -20,21 +20,24 @@ main{position:fixed;inset:0;text-align:center}
 body:has(#nowPlaying:not([hidden])) #cornerSettings{bottom:76px}
 body:has(#nowPlaying .bgm-panel:not([hidden])) #cornerSettings{display:none}
 @media(pointer:coarse){#cornerSettings:not(.pinned){display:none}}
-#deskMenu{
+:is(#deskMenu,#modeMenu){
  position:fixed;z-index:40;max-height:calc(100dvh - 16px);overflow:auto;
  background:white;color:#222935;padding:5px;border-radius:12px;
  box-shadow:0 6px 25px #09193438,0 1px 4px #09193419;
  width:min(218px,calc(100vw - 16px));font-size:13px;user-select:none
 }
-#deskMenu{overscroll-behavior:contain;scrollbar-width:thin}
-#deskMenu button{width:100%;gap:10px;justify-content:flex-start;padding:0 11px;min-height:36px;border-radius:7px}
-#deskMenu button:is(:hover,:focus-visible){background:#e9f4ff;color:#0067a7;outline:none}
-#deskMenu svg{width:16px;height:16px;color:#53657c}
+:is(#deskMenu,#modeMenu){overscroll-behavior:contain;scrollbar-width:thin}
+:is(#deskMenu,#modeMenu) button{width:100%;gap:10px;justify-content:flex-start;padding:0 11px;min-height:36px;border-radius:7px}
+:is(#deskMenu,#modeMenu) button:is(:hover,:focus-visible,[aria-expanded=true]){background:#e9f4ff;color:#0067a7;outline:none}
+:is(#deskMenu,#modeMenu) svg{width:16px;height:16px;color:#53657c}
 #deskMenu :is(kbd,small){font-family:inherit;font-size:12px;margin-left:auto;color:#647084}
 #deskMenu small{max-width:78px;text-overflow:ellipsis;overflow:hidden}
-#deskMenu :is(#gridMode,#setHome) svg+svg{margin-left:auto;color:#017cbc}
+#deskModes svg+svg{margin-left:auto}
+#modeMenu{width:min(164px,calc(100vw - 16px));z-index:41}
+#modeMenu [aria-checked=false] svg+svg{visibility:hidden}
+#modeMenu svg+svg,#deskMenu :is(#gridMode,#setHome) svg+svg{margin-left:auto;color:#017cbc}
 #deskTools{padding:4px 0;margin:4px 0;border-block:1px solid #eaecf2}
-@media(pointer:coarse){#deskMenu button{min-height:43px}}
+@media(pointer:coarse){:is(#deskMenu,#modeMenu) button{min-height:43px}}
 .primary:hover{background:#0751b7}
 dialog{border:0;padding:25px;border-radius:25px;color:#1b2c49;font-size:13px;width:min(470px,94vw);background:#f8faff;box-shadow:0 26px 100px #09214752}
 dialog::backdrop{background:#06172a44}h2{font-size:21px;margin:0;font-weight:650}dialog section{margin-top:17px}dialog .tabs{padding:4px;background:#e7eef9;border-radius:13px;margin-bottom:14px}
