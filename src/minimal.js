@@ -17,11 +17,11 @@ const Minimal=(()=>{
   root.style.setProperty('--'+part+'-size',p[part+'Size']+'px')
  }
  const position=desktop=>desktop?state.desktopPosition:state.minimal
- function geometry(clock,desktop){
+ function geometry(clock,desktop,style=state.minimal){
   const p=position(desktop),w=innerWidth,h=innerHeight,edge=Math.min(16,w*.035)
   const display=state.clock||state.date
-  const barWidth=Math.min(w-edge*2,state.minimal.searchWidth)
-  const barHeight=Math.min(state.minimal.searchHeight,Math.max(38,h*.25))
+  const barWidth=Math.min(w-edge*2,style.searchWidth)
+  const barHeight=Math.min(style.searchHeight,Math.max(38,h*.25))
   const top=Math.min(72,h*.13),bottom=state.music||!display?Math.min(83,h*.17):12
   const gap=Math.min(18,h*.035)
   const room=Math.max(1,h-top-bottom-barHeight-gap)
@@ -54,13 +54,13 @@ const Minimal=(()=>{
   if(state.music)widgets.push({left:0,right:300,top:innerHeight-78,bottom:innerHeight})
   return widgets
  }
- function arrange(root,clock,search,desktop){
-  typography(root,state.minimal,'time')
-  typography(root,state.minimal,'date')
-  const layout=geometry(clock,desktop)
+ function arrange(root,clock,search,desktop,style=state.minimal){
+  typography(root,style,'time')
+  typography(root,style,'date')
+  const layout=geometry(clock,desktop,style)
   const {cx,cy,ch,sx,sy,barWidth,barHeight,scale}=layout,h=innerHeight
   for(const [k,v] of Object.entries({'clock-x':cx,'clock-y':cy,'bar-x':sx,'bar-y':sy,
-   'bar-width':barWidth,'bar-height':barHeight,'field-size':clamp(barHeight*.31,14,20)})){
+   'bar-width':barWidth,'bar-height':barHeight,'field-size':clamp(barHeight*.31,14,26)})){
    root.style.setProperty('--'+k,v+'px')
   }
   root.style.setProperty('--clock-scale',scale)
@@ -319,6 +319,93 @@ const Minimal=(()=>{
   select(selected)
   switchPreview(desktop)
  }
+ // Keep live measurements out of the saved configuration until pointerup.
+ function setupResize(){
+  const clock=$('#clock'),search=q.form
+  let drag=null
+  function finish(commit=false){
+   if(!drag)return
+   const {edge,id,widget,draft,initial}=drag
+   drag=null
+   widget.classList.remove('sizing')
+   if(edge.hasPointerCapture(id))edge.releasePointerCapture(id)
+   if(commit&&initial===state.minimal&&draft){
+    Object.assign(initial,draft)
+    draw()
+   }else apply()
+  }
+  // Some browsers omit pointerup if the release happens outside the window.
+  window.addEventListener('pointermove',e=>{
+   if(drag?.id===e.pointerId&&!(e.buttons&1))finish(true)
+  },true)
+  window.addEventListener('pointerdown',e=>{
+   if(drag?.id===e.pointerId)finish()
+  },true)
+  function resize(e){
+   if(drag?.id!==e.pointerId)return
+   const {widget,x,y,rect,startX,startY,initial}=drag
+   const dx=x*(e.clientX-startX),dy=y*(e.clientY-startY)
+   if(!drag.draft&&Math.hypot(dx,dy)<2)return
+   const draft={}
+   function set(key,value,limit=Infinity){
+    const [min,max]=Core.minimalRanges[key]
+    draft[key]=clamp(Math.round(value),min,Math.min(max,Math.floor(limit)))
+   }
+   if(widget===clock){
+    // Project a corner drag onto the diagonal so the type keeps its proportions.
+    const w=x?rect.width:0,h=y?rect.height:0
+    const ratio=Math.max(0,1+2*(dx*w+dy*h)/(w*w+h*h))
+    const factor=drag.scale*ratio
+    if(state.clock)set('timeSize',initial.timeSize*factor)
+    if(state.date)set('dateSize',initial.dateSize*factor)
+   }else{
+    if(x)set('searchWidth',rect.width+2*dx,innerWidth-2*Math.min(16,innerWidth*.035))
+    if(y)set('searchHeight',rect.height+2*dy,innerHeight*.25)
+   }
+   drag.draft=draft
+   arrange($('main'),clock,search,state.full,{...initial,...draft})
+  }
+  for(const widget of [clock,search]){
+   const keys=widget===clock?['timeSize','dateSize']:['searchWidth','searchHeight']
+   for(const side of ['w','e','n','s','nw','ne','sw','se']){
+    const edge=document.createElement('span')
+    edge.className='sizeEdge '+side
+    edge.setAttribute('aria-hidden','true')
+    edge.title='拖动调整大小，双击恢复默认'
+    edge.onpointerdown=e=>{
+     if(drag||!ready||!e.isPrimary||e.button!==0)return
+     e.preventDefault()
+     e.stopPropagation()
+     hidePanel()
+     for(const el of [clock,search])motions.get(el)?.cancel()
+     edge.setPointerCapture(e.pointerId)
+     drag={edge,widget,id:e.pointerId,startX:e.clientX,startY:e.clientY,
+      x:side.includes('w')?-1:side.includes('e')?1:0,
+      y:side.includes('n')?-1:side.includes('s')?1:0,
+      rect:widget.getBoundingClientRect(),initial:state.minimal,
+      scale:Number($('main').style.getPropertyValue('--clock-scale'))||1}
+     widget.classList.add('sizing')
+    }
+    edge.onpointermove=resize
+    edge.onpointerup=e=>{if(drag?.id===e.pointerId)finish(true)}
+    edge.onlostpointercapture=edge.onpointercancel=e=>{if(drag?.id===e.pointerId)finish()}
+    edge.onclick=e=>e.stopPropagation()
+    edge.ondblclick=e=>{
+     e.stopPropagation()
+     for(const key of keys)state.minimal[key]=Core.minimalRanges[key][2]
+     draw()
+    }
+    widget.append(edge)
+   }
+  }
+  window.addEventListener('keydown',e=>{
+   if(!drag)return
+   if(e.key==='Escape'){e.preventDefault();finish()}
+   else if(e.altKey&&e.code==='KeyM')finish()
+  },true)
+  for(const name of ['blur','resize'])window.addEventListener(name,()=>finish())
+  window.addEventListener('storage',e=>{if(e.key===storeKey)finish()})
+ }
  window.addEventListener('resize',apply)
- return {apply,editor,desktopWidgets,transition}
+ return {apply,editor,desktopWidgets,transition,setupResize}
 })()

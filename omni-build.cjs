@@ -33,7 +33,14 @@ module.exports = function buildOmni(dir, manifest, browser) {
       builtins[entry.id] = {...entry,...builtinInfo[entry.id],url:entry.url.slice(0,-2)}
       continue
     }
-    if (!/^[\w-]+\.(png|jpg|ico)$/.test(meta.logoFile) || !icon.includes(';base64,')) {
+    // Keep vector logos inline, including in the compact sidebar catalog.
+    // Serving SVG bytes as a PNG breaks decoding on extension origins.
+    if (!meta.logoFile && icon.startsWith('data:image/svg+xml;base64,')) {
+      catalog.push({...entry, ...meta})
+      continue
+    }
+    const format = {png:'png', jpg:'jpeg', ico:'x-icon'}[/^[\w-]+\.(png|jpg|ico)$/.exec(meta.logoFile)?.[1]]
+    if (!format || !icon.startsWith('data:image/' + format + ';base64,')) {
       throw Error('Invalid logo ' + entry.id)
     }
     fs.writeFileSync(path.join(output,'sites',meta.logoFile), Buffer.from(icon.split(',')[1], 'base64'))
@@ -53,8 +60,8 @@ module.exports = function buildOmni(dir, manifest, browser) {
   function ui(manager, embedded) {
     const pages = ['recommendations','helpers','manager','group-history','filters','library',
       'presets','plans','groups','preferences','backup']
-    const slim = catalog.map(({id,name,url,color,mark,ink,logoFile,backplate}) =>
-      ({id,name,url,color,mark,ink,logoFile,backplate}))
+    const slim = catalog.map(({id,name,url,color,mark,ink,logoFile,icon,backplate}) =>
+      ({id,name,url,color,mark,ink,logoFile,icon,backplate}))
     return [
       'const embedded = ' + embedded + ', hasManagementTools = ' + manager + ';',
       'const isManager = hasManagementTools, overlay = isManager && !embedded;',

@@ -58,7 +58,7 @@ const Core = (() => {
   // Both positions are the centre of a widget as a percentage of the viewport.
   const minimalRanges={
     clockX:[0,100,50],clockY:[0,100,22],searchX:[0,100,50],searchY:[0,100,32],
-    timeSize:[32,152,72],dateSize:[10,36,14],searchWidth:[280,1100,600],searchHeight:[38,80,46]
+    timeSize:[32,240,72],dateSize:[10,56,14],searchWidth:[280,2048,600],searchHeight:[38,100,46]
   }
   const fontNames={system:'系统默认',light:'轻盈',sans:'无衬线',serif:'衬线',mono:'等宽',kai:'楷体',custom:'本机字体'}
   function minimalDefaults(){

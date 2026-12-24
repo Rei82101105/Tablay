@@ -83,6 +83,12 @@ def check(p, url, target):
     expect(panel.locator('.tab')).to_have_text(['搜索组', '搜索联想'])
     expect(panel.locator('.groupHit').first).to_be_visible()
     assert panel.bounding_box()['height'] == 464
+    # A mislabeled SVG used to fail decoding only on extension origins.
+    q.fill('c语言')
+    github = panel.locator('.groupHit[title*="GitHub"] i img:first-child')
+    expect(github).to_have_count(2)
+    github.evaluate_all("nodes => Promise.all(nodes.map(img => img.decode()))")
+    assert github.evaluate_all("nodes => nodes.every(img=>img.naturalWidth>0 && img.src===builtin.github.icon)")
     panel.locator('[data-tab=words]').click()
     q.fill('城市热岛')
     expect(active).to_have_text('搜索联想')

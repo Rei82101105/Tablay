@@ -528,6 +528,7 @@ async function boot(){
    draw()
   })
  }
+ Minimal.setupResize()
  setupDesk()
  const closeDeskMenu=setupMenu()
  setupBookmarks()

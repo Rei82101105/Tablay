@@ -143,3 +143,25 @@ body .compactBar #engine{padding-inline:0}
 .darkInk #clock:focus-visible{outline-color:#14263b}
 .darkInk .miniGrid .empty{background:#17305155}
 .darkInk .miniGrid .taken{background:#17305144}
+
+/* The outline and hit targets sit outside the content and never change its metrics. */
+main :is(.miniClock,.miniSearch):has(>.sizeEdge)::after{
+ content:"";position:absolute;inset:-6px;pointer-events:none;border-radius:inherit;
+ border:1px dashed #307ecf;filter:drop-shadow(0 0 1px white);opacity:0
+}
+.sizeEdge{position:absolute;touch-action:none;user-select:none;display:grid;place-items:center}
+.sizeEdge:is(.w,.e){top:3px;bottom:3px;width:14px;cursor:ew-resize}
+.sizeEdge:is(.n,.s){left:4px;right:4px;height:12px;cursor:ns-resize}
+.sizeEdge:is(.nw,.se,.ne,.sw){width:14px;height:14px;cursor:nwse-resize}
+.sizeEdge:is(.ne,.sw){cursor:nesw-resize}
+.sizeEdge:is(.w,.nw,.sw){left:-12px}
+.sizeEdge:is(.e,.ne,.se){right:-12px}
+.sizeEdge:is(.n,.nw,.ne){top:-11px}
+.sizeEdge:is(.s,.sw,.se){bottom:-11px}
+.sizeEdge::before{
+ content:"";width:6px;height:6px;border-radius:50%;background:#327ad1;
+ box-shadow:0 0 0 1.5px #fff,0 1px 4px #193a6366;opacity:0;z-index:1
+}
+main :is(.miniClock,.miniSearch):is(.sizing,:has(>.sizeEdge:hover))::after,
+main :is(.sizing,:has(>.sizeEdge:hover))>.sizeEdge:is(.w,.e,.n,.s,:hover)::before{opacity:1}
+.sizeEdge:hover::before{transform:scale(1.35)}
