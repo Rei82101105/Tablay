@@ -66,6 +66,8 @@ def menu_test(p):
     p.fill('#findSetting','网格')
     p.press('#findSetting','Enter')
     expect(p.locator('#snapGrid')).to_be_checked()
+    expect(p.locator('#gridColumns')).to_be_focused()
+    p.fill('#findSetting','')
     plugin_nav(p, 'full', True)
     p.click('#studioClose')
 

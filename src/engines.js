@@ -25,6 +25,10 @@ const Engines=(()=>{
   image.src=logo
   return [image,text]
  }
+ // Drafts live for one settings session, outside the serialized configuration.
+ let draft=null
+ const dirty=()=>!!draft&&(draft.name!==(draft.initial?.name||'')||draft.url!==(draft.initial?.url||''))
+ function discard(){draft=null}
  function settings(host){
   function button(parent,text,click,label=text){
    const el=document.createElement('button')
@@ -46,7 +50,7 @@ const Engines=(()=>{
    host.innerHTML='<div class="sectionTitle engineHead">回车搜索<span class="spacer"></span></div><div class="surface"></div>'
    const head=host.firstElementChild,body=host.lastElementChild
    if(manage){
-    button(head,'添加引擎',()=>editor()).className='soft'
+    button(head,'添加引擎',()=>editor(null)).className='soft'
     if(state.omni)button(head,'从 OmniSearch 导入',()=>importList()).className='soft'
    }
    button(head,manage?'完成':'管理',()=>view(!manage),'管理备选引擎'+(manage?'完成':'')).className='soft'
@@ -97,7 +101,9 @@ const Engines=(()=>{
    }
   }
   function editor(index){
-   const options=state.engineOptions,old=options[index],e=old&&resolve(old)
+   const initial=index==null?null:resolve(state.engineOptions[index])
+   const edit=draft??={initial,name:initial?.name||'',url:initial?.url||'',error:''}
+   const e=edit.initial
    host.innerHTML='<div class="sectionTitle"></div>'+
     '<form class="surface engineEditor"><label>名称<input maxlength="80" required placeholder="例如 维基百科"></label>'+
     '<label>搜索网址<input maxlength="8192" required placeholder="https://example.org/search?q=%s"></label>'+
@@ -105,22 +111,31 @@ const Engines=(()=>{
     '<p role="alert"></p><div class="engineHead"><button class="soft">保存</button></div></form>'
    host.firstElementChild.textContent=(e?'编辑':'添加')+'备选引擎'
    const form=host.querySelector('form'),[name,url]=form.querySelectorAll('input')
-   name.value=e?.name||'';url.value=e?.url||''
-   name.focus()
-   button(form.lastElementChild,'取消',()=>view(true))
+   const error=form.querySelector('[role=alert]')
+   name.value=edit.name;url.value=edit.url;error.textContent=edit.error
+   const warn=message=>{edit.error=message;error.textContent=message}
+   form.oninput=()=>{edit.name=name.value;edit.url=url.value;warn('')}
+   if(index!==undefined)name.focus()
+   button(form.lastElementChild,'取消',()=>{discard();view(true)})
    form.onsubmit=event=>{
     event.preventDefault()
-    const error=form.querySelector('[role=alert]')
+    if(draft!==edit||!host.isConnected)return
     const text=url.value.trim(),title=name.value.trim()
+    const options=state.engineOptions
+    // An external update may have moved or removed the original option.
+    const index=e?list().findIndex(item=>item.id===e.id):options.length
+    const old=options[index]
+    if(e&&(index<0||resolve(old).url!==e.url||resolve(old).name!==e.name))
+     return warn('原引擎已更改或移除，请复制修改后的内容，取消后重新编辑。')
     if(!title)return name.focus()
-    if(!Core.template(text)){error.textContent='请填写包含 %s 的 HTTP 或 HTTPS 搜索网址。';return url.focus()}
-    if(list().some((item,i)=>i!==index&&item.url===text)){error.textContent='此网址已在备选列表中。';return}
+    if(!Core.template(text)){warn('请填写包含 %s 的 HTTP 或 HTTPS 搜索网址。');return url.focus()}
+    if(list().some((item,i)=>i!==index&&item.url===text))return warn('此网址已在备选列表中。')
     const next=options.slice()
     const entry={id:old?.id||'option-'+Core.uid(),name:title,url:text}
     const logoId=e&&new URL(e.url).hostname===new URL(text).hostname?e.logoId||e.id:Core.identify(text)
     if(builtin[logoId])entry.logoId=logoId
-    next[index??next.length]=entry
-    if(commit(next,e&&state.engine===e.id?entry.id:state.engine))view(true)
+    next[index]=entry
+    if(commit(next,e&&state.engine===e.id?entry.id:state.engine)){discard();view(true)}
    }
   }
   async function importList(){
@@ -174,7 +189,8 @@ const Engines=(()=>{
     field.oninput=filter;filter()
    }catch{rows.textContent='读取失败，请重新打开导入列表。'}
   }
-  view()
+  if(draft)editor()
+  else view()
  }
- return {settings,list,find,labelParts,symbol}
+ return {settings,list,find,labelParts,symbol,dirty,discard}
 })()

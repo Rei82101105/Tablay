@@ -216,6 +216,9 @@ def run(ctx, url, target):
     motion = p.evaluate("""async () => {
         const clock = document.getElementById('clock')
         const field = document.querySelector('main form')
+        // Cold expansion now loads the catalog on demand (covered by startup.py).
+        // Exercise three synchronous interruptions once the desktop is available.
+        await ensureCatalog()
         const flip = () => clock.click()
         flip()
         const duration = el => el.getAnimations().map(a => a.effect.getTiming().duration)

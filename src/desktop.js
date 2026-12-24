@@ -313,8 +313,7 @@ function tidyDesktop(){
   item.slot=i
  })
  parts.set(page,0)
- draw()
- msg('已整理当前桌面',undo)
+ if(draw())msg('已整理当前桌面',undo)
 }
 function pinToCell(item,m,n){
  item.slot=DeskGrid.slotOf(m,n)
@@ -356,7 +355,12 @@ function snapshot(before=state.page,folder=opened,part=parts.get(state.pages[bef
  if(folder)folderOffsets.set(saved.folder,folderOffsets.get(folder)||0)
  return ()=>{closeFolder();state.pages=saved.pages;state.page=before;parts.set(current(),part);opened=saved.folder}
 }
-function finish(text,undo){dlg.close();draw();if(text)msg(text,undo)}
+function finish(text,undo){
+ if(!draw())return false
+ dlg.close()
+ if(text)msg(text,undo)
+ return true
+}
 icons.home='M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3Z'
 const homeIndex=()=>state.home?Math.max(0,state.pages.findIndex(p=>p.uid===state.home.uid)):0
 const pageLabel=p=>'第 '+(state.pages.indexOf(p)+1)+' 页'+(p===state.pages[homeIndex()]?' · 主屏':'')
@@ -439,6 +443,7 @@ function clearMark(){
 }
 function cancelDrag(revert=true){
  const d=drag;if(!d)return
+ if(deferredSync)queueMicrotask(resumeSync)
  drag=null;clearTimeout(d.timer);clearTimeout(d.edge);clearMark();d.tile.classList.remove('lifted')
  if(d.moved){
   lastDragged=d.tile;skipClick=performance.now()+240
@@ -614,7 +619,7 @@ function release(e){
  }else{
   delete item.slot;item.pos=coords;target.items.push(item)
  }
- draw()
+ if(!draw())return
  if(other)msg(other.items?'已移入「'+other.name+'」':'已创建文件夹，点击名称可改名',undo)
  else{
   clearTimeout(notice);$('#msg').hidden=true

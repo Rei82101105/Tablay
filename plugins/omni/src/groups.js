@@ -185,7 +185,9 @@
             }
             menu.append(button(group.onRail ? '从侧栏移除' : '固定到侧栏', group.onRail ? 'pinOff' : 'pin',pinGroup,'text'),
                 ...groupMoves(index, groups.length, move, 'text'),
-                button('复制搜索组', 'plus', duplicate, 'text'), button('删除', 'trash', remove, 'text danger'));
+                button('复制搜索组', 'plus', duplicate, 'text'), button('删除', 'trash', () =>
+                    confirmAction('删除搜索组「'+group.name+'」？组内平台仍会保留。','确认删除',remove,more),
+                'text danger'));
             row.append(symbol, info, visibility, tools, menu);
             bindGroupSort(row, index, move);
             list.append(row);

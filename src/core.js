@@ -92,7 +92,31 @@ const Core = (() => {
   const suggestTabs=['words','engines','groups']
   const defaults=['browser','baidu','google','bing','bilibili','github']
   // Only bundled plugins can be registered. Backups carry IDs, never executable code.
-  const pluginKeys=Object.freeze({omni:['omni'],music:['music'],full:['full'],bookmarks:['bookmarks'],clock:['clock','date']})
+  // Only these packaged modules can own persisted switches or settings.
+  const plugins=[
+    {id:'omni',name:'OmniSearch',symbol:'lens',tint:'blue',type:'功能',about:'常用引擎、搜索组、平台库和预设。输入一次，在多个网站搜索。',
+     defaults:{omni:false},keywords:'搜索组 多站 快搜 搜索引擎 预设 平台库 快捷键 侧栏',removal:'将关闭搜索组、快捷键和网页侧栏。保留引擎、分组和预设。'},
+    {id:'music',name:'背景音乐',symbol:'music',tint:'purple',type:'功能',about:'用本地音频创建歌单，在桌面角落控制播放。',
+     defaults:{music:false},keywords:'bgm 音量 歌单 音频 播放',removal:'将停止播放。保留本机歌单和播放偏好。'},
+    {id:'full',name:'网站快捷方式',symbol:'grid',tint:'indigo',type:'界面',about:'图标对齐、文件夹和网页导航。',
+     defaults:{full:false},keywords:'翻页 横向 左右 上下 圆点 图标 宽度 间距 留白 居中 紧凑 网址 网格 列数 行数 行列 容量 对齐 自由拖动 桌面 文件夹 网页导航 整理 隐藏',removal:'将切回极简模式。桌面、文件夹和排列会保留。'},
+    {id:'bookmarks',name:'浏览器书签',symbol:'book',tint:'amber',type:'功能',about:'一键把收藏夹栏搬到桌面，也能单独管理浏览器书签。',
+     defaults:{bookmarks:false},keywords:'收藏夹 网址 导入 HTML 书签栏 图标 低清 增强 实验性',removal:'将关闭书签管理和导入。浏览器收藏及桌面副本都会保留。'},
+    {id:'clock',name:'时钟与日期',symbol:'time',tint:'slate',type:'界面',about:'设置时间格式、秒钟和日期，也可以只保留搜索框。',
+     defaults:{clock:true,date:true},keywords:'时间 24 小时 秒数 日期',removal:'主页将隐藏时间和日期。保留格式、字体和位置。'}
+  ]
+  const pluginKeys=Object.create(null),pluginDefaults={}
+  for(const m of plugins){
+    const keys=Object.keys(m.defaults)
+    if(pluginKeys[m.id]||!keys.includes(m.id)||!m.removal||!m.keywords||!m.about||!m.name||
+       keys.some(k=>Object.hasOwn(pluginDefaults,k)||typeof m.defaults[k]!=='boolean'))throw Error('插件登记无效 '+m.id)
+    pluginKeys[m.id]=Object.freeze(keys)
+    Object.assign(pluginDefaults,m.defaults)
+    Object.freeze(m.defaults)
+    Object.freeze(m)
+  }
+  Object.freeze(plugins)
+  Object.freeze(pluginKeys)
   const installed=(s,id)=>Object.hasOwn(pluginKeys,id)&&!s.uninstalled?.includes(id)
   const active=(s,id)=>installed(s,id)&&pluginKeys[id].some(key=>s[key])
   function setEnabled(s,id,on){
@@ -115,8 +139,8 @@ const Core = (() => {
     for(const id of s.uninstalled)for(const key of pluginKeys[id])s[key]=false
     return s
   }
-  const initial=()=>({schemaVersion:1,uninstalled:[],engineOptions:[...defaults],suggestTabs:[...suggestTabs],hiddenTabs:[],suggestSource:'local',suggestRows:6,minimal:minimalDefaults(),desktopPosition:desktopDefaults(),motion:true,mode:'coast',music:false,snapGrid:true,limitWidth:true,iconSpacing:'balanced',gridColumns:0,gridRows:0,onlineIcons:true,shade:12,use24:true,seconds:false,large:false,clock:true,date:true,full:false,layout:'tablet',
-    pinSettings:false,horizontal:false,dotsLeft:false,enhanceIcons:false,omni:false,desktopSearch:false,basicSuggestions:true,bookmarks:false,engine:'browser',page:0,pages:[{uid:uid(),items:[]}],custom:[]})
+  const initial=()=>({schemaVersion:1,...pluginDefaults,uninstalled:[],engineOptions:[...defaults],suggestTabs:[...suggestTabs],hiddenTabs:[],suggestSource:'local',suggestRows:6,minimal:minimalDefaults(),desktopPosition:desktopDefaults(),motion:true,mode:'coast',snapGrid:true,limitWidth:true,iconSpacing:'balanced',gridColumns:0,gridRows:0,onlineIcons:false,shade:12,use24:true,seconds:false,large:false,layout:'tablet',
+    pinSettings:false,horizontal:false,dotsLeft:false,enhanceIcons:false,desktopSearch:false,basicSuggestions:true,engine:'browser',page:0,pages:[{uid:uid(),items:[]}],custom:[]})
   function entry(e,slot){return {uid:uid(),name:e.name,id:e.id,url:home(e.id),slot}}
   function folder(g,catalog,slot){
     return {uid:uid(),name:g.name,slot,items:g.ids.map((id,i)=>entry(catalog[id],i))}
@@ -138,7 +162,22 @@ const Core = (() => {
     check(e&&nameOK(e.name)&&idOK(e.id)&&template(e.url))
     return {id:e.id,name:e.name,url:e.url}
   }
+  // The file budget is in UTF-8 bytes. Do not offer a download we cannot read.
+  const backupLimit=8_000_000
+  const canImport=n=>Number.isSafeInteger(n)&&n>=0&&n<=backupLimit
+  function backupText(data){
+    const encoder=new TextEncoder()
+    for(const indent of [2,0]){
+      const text=JSON.stringify(data,null,indent)
+      if(canImport(encoder.encode(text).length))return text
+    }
+    throw Error('配置超过 8 MB，请减少导入的网站后再导出。')
+  }
+  function newerConfig(){
+    return Object.assign(Error('配置来自较新的版本或包含未知插件，请更新 Tablay 后再试。原数据已保留。'),{code:'NEWER_CONFIG'})
+  }
   function validate(data,catalog){
+    if(Number.isInteger(data?.schemaVersion)&&data.schemaVersion>1)throw newerConfig()
     check(data?.schemaVersion===1)
     const out=initial(), ids=new Set(), all=new Set(Object.keys(catalog))
     for(const k of ['pinSettings','horizontal','dotsLeft','enhanceIcons','desktopSearch','basicSuggestions','motion','music','onlineIcons','snapGrid','limitWidth','use24','seconds','large']){
@@ -215,6 +254,14 @@ const Core = (() => {
       if(depth>0&&x.bookmarkId!==undefined){
         check(typeof x.bookmarkId==='string'&&/^[\w-]{1,128}$/.test(x.bookmarkId))
         y.bookmarkId=x.bookmarkId
+        if(x.bookmarkSource!==undefined){
+          check(idOK(x.bookmarkSource))
+          y.bookmarkSource=x.bookmarkSource
+        }
+        if(x.bookmarkFolder!==undefined){
+          check(x.items&&nameOK(x.bookmarkFolder))
+          y.bookmarkFolder=x.bookmarkFolder
+        }
       }
       if(x.items){
         check(Array.isArray(x.items))
@@ -254,7 +301,8 @@ const Core = (() => {
     }
     if(data.uninstalled!==undefined){
       const ids=data.uninstalled
-      check(Array.isArray(ids)&&ids.every(id=>typeof id==='string'&&Object.hasOwn(pluginKeys,id))&&new Set(ids).size===ids.length)
+      check(Array.isArray(ids)&&ids.every(id=>typeof id==='string')&&new Set(ids).size===ids.length)
+      if(ids.some(id=>!Object.hasOwn(pluginKeys,id)))throw newerConfig()
       out.uninstalled=ids.slice()
     }
     if(data.clockDisplay!==undefined){
@@ -288,13 +336,14 @@ const Core = (() => {
     }
     return item
   }
-  function importToolbar(source,root,catalog){
+  function importToolbar(source,root,catalog,sourceId){
+    if(sourceId!==undefined)check(idOK(sourceId))
     check(installed(source,'bookmarks')&&installed(source,'full'))
     const bar=toolbar(root)
     if(!bar?.children)throw Error('没有找到收藏夹栏。可以在书签管理中选择文件夹。')
-    const stats={links:0,folders:0,skipped:0}
+    const stats={links:0,folders:0,existing:0,conflicts:0,skipped:0,preview:[]}
     const incoming=bar.children.map(n=>bookmarkItem(n,1,stats)).filter(Boolean)
-    if(!incoming.length)throw Error('收藏夹栏里没有可导入的网站或文件夹。')
+    if(!incoming.length)throw Error('收藏夹栏里没有可导入的网站或文件夹。'+(stats.skipped?'无效 '+stats.skipped+' 项。':''))
     const s=structuredClone(source)
     let page=s.pages.find(p=>p.toolbar)
     if(!page){
@@ -307,30 +356,47 @@ const Core = (() => {
       page.toolbar=true
     }
     // Respect customized names, positions and contents. Import only missing nodes.
-    const known=new Map()
+    const known=new Map(),hadToolbar=source.pages.some(p=>p.toolbar)
     function index(p){
       for(const x of p.items){
-        if(x.bookmarkId)known.set(x.bookmarkId,x)
+        if(x.bookmarkId&&(x.bookmarkSource||hadToolbar)){
+          if(!known.has(x.bookmarkId))known.set(x.bookmarkId,[])
+          known.get(x.bookmarkId).push(x)
+        }
         if(x.items)index(x)
       }
     }
-    if(source.pages.some(p=>p.toolbar))s.pages.forEach(index)
-    function append(parent,items){
+    s.pages.forEach(index)
+    function append(parent,items,matchLegacy=true){
       const used=new Set(parent.items.map(x=>x.slot))
       let slot=0
       for(const item of items){
-        const old=known.get(item.bookmarkId)
-        if(old&&!!old.items===!!item.items){
+        const copies=known.get(item.bookmarkId)||[]
+        // An ID is stable only inside its profile. For untagged old backups,
+        // adopt a matching item only when its folder was also recognized.
+        const matches=x=>!!x.items===!!item.items
+        const old=(sourceId&&copies.find(x=>x.bookmarkSource===sourceId&&matches(x)))||
+          (matchLegacy&&copies.find(x=>!x.bookmarkSource&&matches(x)&&
+            (item.items?(x.bookmarkFolder||x.name)===item.name:x.url===item.url)))
+        if(old){
+          stats.existing++
+          if(sourceId)old.bookmarkSource=sourceId
           if(old.items)append(old,item.items)
           continue
         }
+        if(copies.length){
+          stats.conflicts++
+          if(stats.preview.length<5)stats.preview.push({previous:copies[0],incoming:item})
+        }
         while(used.has(slot))slot++
         const x={...item,slot:slot++}
+        if(item.bookmarkId&&sourceId)x.bookmarkSource=sourceId
         parent.items.push(x)
         if(item.items){
+          if(item.bookmarkId&&!sourceId)x.bookmarkFolder=item.name
           stats.folders++
           x.items=[]
-          append(x,item.items)
+          append(x,item.items,false)
         }else stats.links++
       }
     }
@@ -368,6 +434,6 @@ const Core = (() => {
     if(added&&installed(state,'full'))state.full=true
     return {state:validate(state,builtin),added,skipped}
   }
-  return {pluginKeys,installed,active,setEnabled,setInstalled,enforcePlugins,toolbar,bookmarkItem,importToolbar,minimalRanges,minimalDefaults,positionOf,desktopDefaults,fontNames,validFamily,hosts,uid,home,identify,web,template,query,plan,execute,initial,entry,folder,seed,validate,migrate}
+  return {backupLimit,canImport,backupText,plugins,pluginKeys,installed,active,setEnabled,setInstalled,enforcePlugins,toolbar,bookmarkItem,importToolbar,minimalRanges,minimalDefaults,positionOf,desktopDefaults,fontNames,validFamily,hosts,uid,home,identify,web,template,query,plan,execute,initial,entry,folder,seed,validate,migrate}
 })()
 if(typeof module!=='undefined')module.exports=Core

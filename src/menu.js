@@ -11,7 +11,7 @@ function syncMenuPlugins(){
  }
  $('#switchMode').hidden=!desktop
  $('#deskTools').hidden=!desktop||!state.full
- $('#importToolbar').hidden=!extensionMode||!canCopyBookmarks()
+ syncImportButton()
  $('#adjustLayout').innerHTML=icon('layout')+(installed('clock')?'调整时钟与搜索框':'调整搜索框')
 }
 // Leave native editing, site shortcuts and plugin menus alone.

@@ -17,7 +17,7 @@
                 const x = Math.min(innerWidth - box.offsetWidth - 8, r.right - box.offsetWidth);
                 const y = r.bottom + box.offsetHeight + 14 <= innerHeight ? r.bottom + 6 : r.top - box.offsetHeight - 6;
                 box.style.left = Math.max(8, x) + 'px';
-                box.style.top = Math.max(8, y) + 'px';
+                box.style.top = Math.max(8, Math.min(innerHeight - box.offsetHeight - 8, y)) + 'px';
                 box.style.visibility = 'visible';
                 box.querySelector('button:not(:disabled):not([hidden])')?.focus({preventScroll:true});
             });
@@ -25,6 +25,7 @@
         box.onkeydown = e => {
             if (e.key !== 'Escape') return;
             e.preventDefault();
+            e.stopPropagation();
             box.hidePopover();
             trigger?.focus({preventScroll:true});
         };
@@ -33,8 +34,7 @@
         }, true);
     }
 
-    function confirmAction(text, label, action) {
-        const trigger = root.activeElement;
+    function confirmAction(text, label, action, trigger = root.activeElement) {
         const box = el('div','line confirm');
         const cancel = button('取消',null,() => trigger?.focus({preventScroll:true}),'btn');
         box.append(el('span','',text),cancel,button(label,null,action,'btn danger'));

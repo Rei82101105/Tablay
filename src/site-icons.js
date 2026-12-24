@@ -3,7 +3,20 @@ const siteIcon=(()=>{
  const bundled=new Map(),remoteCache=new Map()
  const hostOf=url=>new URL(url).hostname.replace(/^www\./,'')
  const chromium=location.protocol==='chrome-extension:'
- const online=()=>Platform.extension&&installed('bookmarks')&&navigator.onLine&&state.onlineIcons&&Platform.icons.allowed
+ // A desktop edit can defer restoring another tab's changes. Pause requests
+ // until this tab has actually loaded the current settings, even during a drag.
+ let checkVersion=false
+ window.addEventListener('storage',e=>{
+  if(e.key===storeKey||e.key===null)checkVersion=true
+ })
+ function online(){
+  if(!Platform.extension||!Core.active(state,'bookmarks')||!navigator.onLine||!state.onlineIcons||!Platform.icons.allowed)return false
+  if(checkVersion){
+   try{if(localStorage.getItem(storeKey)!==saved)return false}catch{return false}
+   checkVersion=false
+  }
+  return true
+ }
  const size=image=>Math.min(image.naturalWidth,image.naturalHeight)
  function cached(url){
   const path=new URL(Platform.api.runtime.getURL('/_favicon/'))
@@ -73,11 +86,11 @@ const siteIcon=(()=>{
    return ctx.canvas.toDataURL()
   }catch{return image.src} // Cross-origin images may be display-only.
  }
- function remote(host,initial){
+ function remote(host){
   if(!remoteCache.has(host)){
    if(remoteCache.size>=128)remoteCache.delete(remoteCache.keys().next().value)
    remoteCache.set(host,(async()=>{
-    const touch=initial===undefined?await load(host+'/apple-touch-icon.png'):initial
+    const touch=await load(host+'/apple-touch-icon.png')
     if((touch&&size(touch)>=64)||!online())return touch
     const ico=await load(host+'/favicon.ico')
     return ico&&(!touch||size(ico)>size(touch))?ico:touch
@@ -113,12 +126,12 @@ const siteIcon=(()=>{
   }
   if(!el.isConnected)return
   if(n<64&&origin&&online()){
-   const candidate=await remote(origin,el.src.startsWith('https:')?best:undefined)
+   const candidate=await remote(origin)
    if(candidate&&online()&&size(candidate)>n){best=candidate;n=size(candidate)}
   }
   if(!el.isConnected)return
   if(n<8)return letter(el)
-  const src=state.enhanceIcons&&installed('bookmarks')&&n<64&&!best.src.startsWith('data:image/svg')?enhance(best,n):best.src
+  const src=state.enhanceIcons&&Core.active(state,'bookmarks')&&n<64&&!best.src.startsWith('data:image/svg')?enhance(best,n):best.src
   if(src!==el.src)el.src=src
  }
  document.addEventListener('error',resolve,true)
@@ -138,7 +151,9 @@ const siteIcon=(()=>{
   if(known?.icon&&(!item.bookmarkId||known.icon.startsWith('data:image/svg')))return img(known)
   const host=item.bookmarkId&&online()?origin(item.url):''
   const cache=chromium?cached(item.url):''
-  const src=known?.icon||cache||(host?host+'/apple-touch-icon.png':'')
+  // Even without a browser cache, start locally. Lazy-loaded images can
+  // become visible after access has been revoked or the plugin disabled.
+  const src=known?.icon||cache||(host?'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=':'')
   if(!src)return text
   return '<img class="mini" draggable="false" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-resolve data-letter="'+esc(letter)+'"'+
    (cache?' data-cache="'+esc(cache)+'"':'')+

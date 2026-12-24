@@ -2,12 +2,42 @@ const extensionMode=Platform.extension
 let importingBar=false
 // Explicitly copying the bar is independent of browsing live bookmarks.
 const canCopyBookmarks=()=>installed('bookmarks')&&installed('full')
+function syncImportButton(){
+ const button=$('#importToolbar'),mode=$('#bookmarkIconMode')
+ button.hidden=!extensionMode||!canCopyBookmarks()
+ if(!mode)return
+ mode.hidden=button.hidden
+ const label=bookmarkIconModeLabel()
+ mode.innerHTML='<small>'+label+'</small>'
+ mode.title='书签图标设置 · '+label+'。启用补全且书签插件运行时，缺少清晰图标才会访问收藏网站的 HTTPS 域名。'
+ mode.setAttribute('aria-label',mode.title)
+}
 function setupBookmarks(){
  const button=$('#importToolbar')
- button.hidden=!extensionMode||!canCopyBookmarks()
  button.insertAdjacentHTML('afterbegin',icon('downfile'))
- button.title='复制到独立桌面，保留原有文件夹。图标补全可在浏览器书签设置中调整。'
+ button.title='复制到独立桌面，保留原有文件夹。不会改动浏览器收藏。'
  button.onclick=importBookmarks
+ const row=document.createElement('div'),mode=document.createElement('button')
+ row.style.display='flex'
+ mode.id='bookmarkIconMode'
+ mode.onclick=()=>settings('bookmarks')
+ button.before(row)
+ row.append(button,mode)
+ syncImportButton()
+}
+// Keep the active profile key outside the configuration. Restored items carry
+// their old source tags, but restoring a file never changes this browser's ID.
+function localBookmarkSource(){
+ const key=storeKey+'.bookmarkSource'
+ let id=localStorage.getItem(key)
+ if(!id){
+  id=Core.uid()
+  localStorage.setItem(key,id)
+ }
+ return id
+}
+function bookmarkCounts({links,folders,existing,conflicts,skipped}){
+ return '新增 '+(links+folders)+'（网站 '+links+'、文件夹 '+folders+'）· 已有 '+existing+' · 冲突 '+conflicts+' · 无效 '+skipped
 }
 // Request access directly from the click so the browser can show its permission sheet.
 async function importBookmarks(){
@@ -24,31 +54,40 @@ async function importBookmarks(){
   if(!active())return
   await ensureCatalog()
   if(!active())return
-  let result
-  try{result=Core.importToolbar(state,tree,builtin)}catch(e){report(e.message);return}
-  const previous=state
-  state=result.state
-  if(!save()){
-   state=previous
-   report('没有保存成功，请检查存储空间或刷新后重试');return
+  let result,profile
+  try{profile=localBookmarkSource()}catch{report('无法保存书签来源，请检查存储空间');return}
+  try{result=Core.importToolbar(state,tree,builtin,profile)}catch(e){report(e.message);return}
+  if(!result.conflicts)return commit()
+  const describe=x=>esc(x.items?'文件夹「'+x.name+'」':x.name+' · '+x.url)
+  const examples=result.preview.map(({previous,incoming})=>
+   '<p>桌面已有　'+describe(previous)+'<br>本次导入　'+describe(incoming)+'</p>').join('')
+  pop('发现重复的书签编号','<p>这些编号可能来自不同浏览器。保留两份会将冲突项作为新增项复制到桌面，不改动原书签。</p>'+
+   '<strong>'+bookmarkCounts(result)+'</strong><div style="overflow-wrap:anywhere;max-height:35vh;overflow:auto">'+examples+'</div>'+
+   (result.conflicts>result.preview.length?'<small>仅显示前 '+result.preview.length+' 项冲突</small>':'')+
+   '<div class="line"><button class="btn" id="cancelImport">取消</button><button class="btn primary" id="keepBookmarks">保留两份并导入</button></div>')
+  $('#cancelImport').onclick=()=>dlg.close()
+  $('#keepBookmarks').onclick=commit
+  function commit(){
+   if(!active())return
+   state=result.state
+   if(!save()){state=source;return}
+   if(dlg.open)dlg.close()
+   closeFolder();organize(false)
+   if(choosing)toggleSelect()
+   if(!draw())return
+   if(studio.open)closeAfterApply()
+   const summary=bookmarkCounts(result)
+   if(studio.open)return statusText(summary)
+   msg(summary,result.links||result.folders?()=>{
+    if(state!==result.state||!canCopyBookmarks())return
+    closeFolder()
+    state.pages=source.pages
+    state.page=source.page
+    state.full=source.full
+    state.layout=source.layout
+    state.initialized=source.initialized
+   }:null)
   }
-  if(studio.open)studio.close()
-  if(dlg.open)dlg.close()
-  closeFolder();organize(false)
-  if(choosing)toggleSelect()
-  draw()
-  const {links,folders,skipped}=result
-  const summary=links||folders?'已添加 '+links+' 个网站、'+folders+' 个文件夹':'收藏夹栏没有新增内容'
-  const imported=state
-  msg(summary+(skipped?'，跳过 '+skipped+' 项':''),links||folders?()=>{
-   if(state!==imported||!canCopyBookmarks())return
-   closeFolder()
-   state.pages=previous.pages
-   state.page=previous.page
-   state.full=previous.full
-   state.layout=previous.layout
-   state.initialized=previous.initialized
-  }:null)
  }catch{
   if(active())report('无法导入收藏夹栏，请检查书签权限。')
  }finally{importingBar=false}
@@ -132,13 +171,19 @@ async function openLibrary(importOnly=false,panel=null){
   insert(current(),x)
   const text='已添加到当前桌面'
   if(!panel){finish(text,undo);return}
+  if(!save()){undo();return}
   draw()
   studioNav()
   const note=$('#note')
   note.textContent=text
   const revert=document.createElement('button')
   revert.className='soft';revert.textContent='撤销'
-  revert.onclick=()=>{undo();draw();note.textContent='已撤销'}
+  const version=saved
+  revert.onclick=()=>{
+   if(saved!==version||localStorage.getItem(storeKey)!==version){note.textContent='配置已更改，无法撤销旧操作';return}
+   undo()
+   if(draw())note.textContent='已撤销'
+  }
   note.append(' ',revert)
  }
  function browse(node){

@@ -39,7 +39,14 @@ function msg(t,undo){
  el.textContent=t;el.hidden=false;clearTimeout(notice)
  if(undo){
   const b=document.createElement('button')
-  b.textContent='撤销';b.onclick=()=>{undo();draw();el.hidden=true};el.append(b)
+  const version=saved
+  b.textContent='撤销'
+  b.onclick=()=>{
+   if(saved!==version||localStorage.getItem(storeKey)!==version)return msg('配置已更改，无法撤销旧操作')
+   undo()
+   if(draw())el.hidden=true
+  }
+  el.append(b)
  }
  notice=setTimeout(()=>el.hidden=true,5200)
 }
@@ -78,9 +85,11 @@ function actionButton(trigger,label,detail,apply){
  action.type='button'
  action.className='localAction'
  action.popover='auto'
- action.append(Engines.symbol('trash'),label)
+ const note=document.createElement('small')
+ note.textContent=detail
+ action.append(Engines.symbol('trash'),label,note)
+ action.setAttribute('aria-label',label)
  action.setAttribute('aria-description',detail)
- action.title=detail
  trigger.type='button'
  trigger.popoverTargetElement=action
  trigger.after(action)
@@ -91,7 +100,8 @@ function actionButton(trigger,label,detail,apply){
    if(!action.matches(':popover-open'))return
    const r=trigger.getBoundingClientRect(),w=action.offsetWidth,h=action.offsetHeight
    action.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+'px'
-   action.style.top=Math.max(8,r.bottom+h+14>innerHeight?r.top-h-6:r.bottom+6)+'px'
+   const y=r.bottom+h+14>innerHeight?r.top-h-6:r.bottom+6
+   action.style.top=Math.max(8,Math.min(innerHeight-h-8,y))+'px'
    action.style.visibility='visible'
    action.focus({preventScroll:true})
   })
@@ -99,6 +109,7 @@ function actionButton(trigger,label,detail,apply){
  action.onkeydown=e=>{
   if(e.key==='Escape'){
    e.preventDefault()
+   e.stopPropagation()
    action.hidePopover()
    trigger.focus({preventScroll:true})
   }

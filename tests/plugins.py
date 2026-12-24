@@ -176,6 +176,19 @@ def cross_tab(ctx, url):
     a.click('#apply')
     assert a.evaluate("!state.full&&!state.omni&&!installed('full')&&!installed('omni')")
     assert not errors, errors
+    # Exercise every lifecycle transition with two live pages.
+    for key in PLUGINS:
+        for present, enabled in [(True,True),(True,False),(False,False),(True,False),(True,True)]:
+            a.evaluate("""async ([id,present,enabled])=>{
+                if(id==='full'&&enabled)await ensureCatalog()
+                Core.setInstalled(state,id,present)
+                if(present)Core.setEnabled(state,id,enabled)
+                if(!draw())throw Error('write failed')
+            }""",[key,present,enabled])
+            b.wait_for_function("""([id,present,on])=>installed(id)===present&&
+                Core.active(state,id)===on&&saved===localStorage.getItem(storeKey)""",arg=[key,present,enabled],timeout=6000)
+            assert b.evaluate("state.pages") == a.evaluate("state.pages")
+    assert not errors,errors
     print('cross-tab uninstall, stale dialogs, presets and backup guards OK')
     a.close()
     b.close()

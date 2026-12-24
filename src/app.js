@@ -3,19 +3,55 @@ const folders=()=>state.pages.flatMap(function walk(p){return [p,...foldersOn(p)
 const parentOf=x=>folders().find(p=>p.items.includes(x))
 const engineButton=$('#engine'),engineRow=$('#engineRow')
 const enhanced=()=>state.omni&&state.desktopSearch&&q.value.trim()
+function reportSaveError(text){
+ $('#msg').hidden=true
+ if(dlg.open){
+  let label=box.querySelector('#error,[data-write-error]')
+  if(!label){
+   label=document.createElement('small')
+   label.dataset.writeError=''
+   box.append(label)
+  }
+  label.setAttribute('role','alert')
+  label.textContent=text
+ }else statusText(text,true)
+ return false
+}
 function save(){
- if(!ready)return false
+ if(!ready)return reportSaveError('本地配置未加载，无法保存。')
  try{
   const next=JSON.stringify({...state,page:homeIndex()})
   if(next===saved)return true
   const old=localStorage.getItem(storeKey)
-  if(old!==saved&&old!==null){statusText('其他页面已修改配置，请刷新后重试',true);return}
+  if(old!==saved)return reportSaveError('其他页面已修改配置，请关闭当前操作后重试。')
   if(old)localStorage.setItem(storeKey+'.previous',old)
-  localStorage.setItem(storeKey,next);saved=next;statusText('已保存');return true
- }catch{statusText('保存失败，请导出备份',true)}
+  localStorage.setItem(storeKey,next)
+  saved=next
+  statusText('已保存')
+  return true
+ }catch{return reportSaveError('保存失败，请检查存储空间后重试。')}
 }
+// Commit before publishing changes to plugins, the desktop and undo history.
 function draw(){
  Core.enforcePlugins(state)
+ if(ready&&!save()){
+  const page=current()?.uid
+  if(saved){
+   const previous=JSON.parse(saved)
+   state=Core.validate(previous,TARGET_INDEX)
+   if(previous.bg)state.bg=previous.bg
+   const index=state.pages.findIndex(p=>p.uid===page)
+   if(index>=0)state.page=index
+  }else state=Core.initial()
+  closeFolder()
+  updateTargets()
+  paint()
+  return false
+ }
+ paint()
+ return ready
+}
+function paint(){
  if(choosing&&(!state.omni||!state.full))toggleSelect()
  syncMenuPlugins()
  document.body.classList.toggle('motion',state.motion)
@@ -37,7 +73,7 @@ function draw(){
  if(state.bg)$('#photo').src=state.bg
  if(painted!==state.mode){landscape(state.mode);painted=state.mode}
  Minimal.apply()
- hidePanel();renderDesk();refreshActions();save()
+ hidePanel();renderDesk();refreshActions()
 }
 function hidePanel(){closeEngines();Suggestions.close()}
 function configure(button,item){
@@ -184,9 +220,10 @@ function picker(){
   b.setAttribute('aria-pressed',String(state.engine===id))
   b.append(...Engines.labelParts(id==='browser'?'默认':name,logo))
   b.onclick=()=>{
+   const previous=state.engine
    state.engine=id
+   if(!save())state.engine=previous
    renderEngine()
-   save()
    q.focus({preventScroll:true})
    closeEngines()
   }
@@ -226,7 +263,9 @@ async function view(full){
  closeFolder();if(choosing)toggleSelect();organize(false)
  state.full=full
  if(full&&!state.initialized){Core.seed(state,byId,groups);state.initialized=true}
- Minimal.transition($('main'),draw)
+ let committed=false
+ Minimal.transition($('main'),()=>{committed=draw()})
+ return committed
 }
 function addMenu(){
  pop('添加到当前桌面',[
@@ -274,8 +313,42 @@ function editItem(parent,item,isFolder=!!item?.items){
    if(!$('#title').value)$('#title').value=byId[id].name
   }
  }
- $('#ok').onclick=()=>{
-  const name=$('#title').value.trim(),dest=targets[Number($('#dest').value)]
+ // A failed write or a remote edit can replace the entire object tree.
+ // Resolve by stable ID each time, never mutate a detached folder.
+ const signature=x=>JSON.stringify(x,(_,v)=>{
+  if(!v||typeof v!=='object'||Array.isArray(v))return v
+  return Object.fromEntries(Object.keys(v).sort().filter(k=>k!=='include'||v[k]===false).map(k=>[k,v[k]]))
+ })
+ const original=signature(item)
+ const resolve=async action=>{
+  let latest
+  try{latest=localStorage.getItem(storeKey)}catch{return reportSaveError('读取配置失败，请检查存储权限后重试。')}
+  if(latest!==saved){
+   if(!latest)return reportSaveError('其他页面已清除配置，请重新加载。')
+   try{await restore(latest)}catch{return reportSaveError('其他页面的配置无法读取，请先检查备份。')}
+   if(!dlg.open||saved!==latest||!state.full)return reportSaveError('其他页面已更改桌面，请重新选择。')
+   closeFolder()
+   paint()
+  }
+  const parents=folders()
+  const container=parents.find(p=>p.uid===parent.uid)
+  const existing=item&&container?.items.find(x=>x.uid===item.uid)
+  const dest=parents.find(p=>p.uid===targets[Number($('#dest').value)]?.uid)
+  if(!container||!dest||item&&!existing)return reportSaveError('其他页面已移动或删除该项目，请重新选择位置。')
+  if(existing&&signature(existing)!==original){
+   const note=$('#error')
+   note.textContent='其他页面已更新「'+existing.name+'」。'
+   const reload=document.createElement('button')
+   reload.className='btn'
+   reload.textContent='查看最新内容'
+   reload.onclick=()=>editItem(container,existing)
+   note.append(reload)
+   return
+  }
+  action(container,existing,dest)
+ }
+ $('#ok').onclick=()=>resolve((parent,item,dest)=>{
+  const name=$('#title').value.trim()
   if(!canPlaceIn(dest,item)){$('#error').textContent='文件夹层级过深，请选择上一级位置';return}
   const undo=snapshot(),x=item||{uid:Core.uid()}
   if(isFolder){if(!name)return $('#title').focus();x.name=name;x.items??=[]}
@@ -292,12 +365,17 @@ function editItem(parent,item,isFolder=!!item?.items){
   state.page=state.pages.indexOf(p)
   if(opened!==dest&&opened!==item)closeFolder()
   finish('已保存',undo)
- }
+ })
  if(item){
-  actionButton($('#delete'),item.items?'删除文件夹及内容':'删除快捷方式','所有布局中的副本将删除，浏览器书签不受影响。',()=>{
+  actionButton($('#delete'),item.items?'删除文件夹及内容':'删除快捷方式','删除「'+item.name+'」在所有布局中的副本，浏览器书签不受影响。',()=>resolve((parent,item)=>{
    const undo=snapshot();removeFrom(parent,item);finish('已删除',undo)
+  }))
+  $('#hide').onclick=()=>resolve((parent,item)=>{
+   const undo=snapshot()
+   freezeVisibleCells(parent)
+   item.hidden=state.layout
+   finish('已在当前布局隐藏，可在设置中恢复',undo)
   })
-  $('#hide').onclick=()=>{const undo=snapshot();item.hidden=state.layout;finish('已在当前布局隐藏，可在设置中恢复',undo)}
  }
 }
 function updateTargets(){
@@ -307,15 +385,23 @@ function updateTargets(){
 async function restore(raw){
  if(raw){
   const data=JSON.parse(raw)
-  if(data.full||data.engineOptions?.some(e=>e?.logoId)||data.custom?.length||data.pages?.some(p=>p.items?.length))await ensureCatalog()
+  if(data.full||data.engineOptions?.some(e=>e?.logoId&&!builtin[e.logoId]))await ensureCatalog()
   if(ready&&localStorage.getItem(storeKey)!==raw)return
-  state=Core.validate(data,builtin)
+  // Validation only needs the built-in IDs, including sites on hidden desktops.
+  state=Core.validate(data,TARGET_INDEX)
   state.page=homeIndex()
   parts.set(current(),state.home?.part??0)
   if(/^data:image\/jpeg;base64,[\w+/=]+$/.test(data.bg))state.bg=data.bg
   updateTargets()
  }
  saved=raw
+}
+let deferredSync
+function resumeSync(){
+ if(!deferredSync||dlg.open||drag)return
+ const sync=deferredSync
+ deferredSync=null
+ sync()
 }
 async function boot(){
  for(const [id,key] of Object.entries({cornerSettings:'settings',add:'plus',settings:'settings',go:'lens',folderBack:'left',folderAdd:'plus',folderClose:'close',close:'close'})){
@@ -374,14 +460,16 @@ async function boot(){
  let issue=''
  try{
   const raw=localStorage.getItem(storeKey)
-  try{await restore(raw)}catch{
+  try{await restore(raw)}catch(error){
+   // A downgrade must never replace a newer configuration with an old snapshot.
+   if(error.code==='NEWER_CONFIG')throw error
    const previous=localStorage.getItem(storeKey+'.previous')
    if(!previous)throw Error()
    await restore(previous);localStorage.setItem(storeKey,previous)
    issue='已恢复上一次可用的配置'
   }
   ready=true
- }catch{issue='本地配置读取失败，未覆盖原数据。请先导出或检查存储空间。'}
+ }catch(error){issue=error.code==='NEWER_CONFIG'?error.message:'本地配置读取失败，未覆盖原数据。请先导出或检查存储空间。'}
  if(Platform.firefox){
   await Platform.syncIcons()
   Platform.api.permissions.onRemoved.addListener(revoked=>{
@@ -401,12 +489,18 @@ async function boot(){
  setupBookmarks()
  draw()
  if(issue)msg(issue)
- window.addEventListener('storage',async e=>{
+ dlg.addEventListener('close',resumeSync)
+ window.addEventListener('storage',syncTab)
+ async function syncTab(e){
   if(e.key!==storeKey||!e.newValue||localStorage.getItem(storeKey)!==e.newValue)return
   try{
    const next=JSON.parse(e.newValue)
    const changed=Object.keys(Core.pluginKeys).some(id=>Core.installed(state,id)!==Core.installed(next,id)||Core.active(state,id)!==Core.active(next,id))
-   if((drag||dlg.open)&&!changed)return
+   if((drag||dlg.open)&&!changed){
+    deferredSync=()=>{if(saved!==e.newValue)syncTab(e)}
+    return
+   }
+   deferredSync=null
    if(changed){
     ++viewRequest
     if(drag)cancelDrag()
@@ -417,9 +511,11 @@ async function boot(){
    closeFolder()
    if(choosing)toggleSelect()
    await restore(e.newValue)
-   draw()
+   if(saved!==e.newValue)return
+   if($('#msg button'))$('#msg').hidden=true
+   paint()
    if(studio.open)renderStudio()
   }catch{msg('其他标签页的配置不可用')}
- })
+ }
 }
 boot()

@@ -150,7 +150,27 @@ def run(ctx, target):
     plugin_nav(p, 'bookmarks', False)
     leave_studio(p)
 
+    desktop_menu(p)
+    expect(p.locator('#bookmarkIconMode')).to_have_text('仅本地')
+    p.click('#bookmarkIconMode')
+    icon_switch = p.locator('#studioContent [data-toggle=onlineIcons]')
+    expect(icon_switch).not_to_be_checked()
+    icon_switch.check()
+    expect(p.locator('.barCopy')).to_contain_text('仅本地')
+    p.locator('#studioPower [data-toggle=bookmarks]').check()
+    expect(p.locator('.barCopy')).to_contain_text('从网站补全')
+    leave_studio(p)
+    desktop_menu(p)
+    expect(p.locator('#bookmarkIconMode')).to_have_text('从网站补全')
+    assert p.locator('#deskMenu').evaluate('el => el.scrollWidth <= el.clientWidth')
+    p.click('#bookmarkIconMode')
+    p.locator('#studioPower [data-toggle=bookmarks]').uncheck()
+    expect(icon_switch).to_be_checked()
+    expect(p.locator('.barCopy')).to_contain_text('仅本地')
+    icon_switch.uncheck()
+    leave_studio(p)
     import_toolbar(p)
+    expect(p.locator('#msg')).to_contain_text('已有 0')
     count = original_count + 1
     expect(p.locator('#pages .sheet')).to_have_count(count)
     index, _ = current_page(p)
@@ -193,6 +213,43 @@ def run(ctx, target):
     studio(p)
     plugin_nav(p, 'bookmarks', False)
     leave_studio(p)
+    # Simulate an external backup carrying reused IDs. Only the desktop
+    # copies are changed, never the browser bookmarks or profile identifier.
+    backup = p.evaluate("""() => {
+        const data=JSON.parse(localStorage.getItem(storeKey))
+        const items=data.pages.find(page=>page.toolbar).items
+        if(!items[0].bookmarkSource)throw Error('Missing source')
+        items[0].bookmarkSource='foreign'
+        items[0].url='https://foreign.example/old'
+        items[0].name='其他来源'
+        items[1].name='本地改名'
+        items[1].slot=7
+        localStorage.setItem(storeKey,JSON.stringify(data))
+        return JSON.stringify(data)
+    }""")
+    p.reload()
+    expect(p.locator('#pages .sheet').first).to_be_visible()
+    desktop_menu(p)
+    p.click('#importToolbar')
+    expect(p.locator('#modal')).to_contain_text('https://foreign.example/old')
+    expect(p.locator('#modal')).to_contain_text('https://example.org/root')
+    p.click('#cancelImport')
+    assert p.evaluate('localStorage.getItem(storeKey)') == backup
+    desktop_menu(p)
+    p.click('#importToolbar')
+    p.click('#keepBookmarks')
+    expect(p.locator('#msg')).to_contain_text('冲突 1')
+    expect(p.locator('#msg')).to_contain_text('已有 4')
+    expect(p.locator('#msg')).to_contain_text('无效 0')
+    import_toolbar(p)
+    expect(p.locator('#msg')).to_contain_text('已有 6')
+    expect(p.locator('#msg')).to_contain_text('冲突 0')
+    entries = p.evaluate('state.pages.find(page=>page.toolbar).items')
+    assert entries[0]['url'] == 'https://foreign.example/old'
+    assert entries[1]['name'] == '本地改名' and entries[1]['slot'] == 7
+    assert [x.get('url') for x in entries[2:]] == ['https://example.org/root', 'https://example.org/new']
+    assert tree(p) == updated
+    print(target, 'package, Chromium', ctx.browser.version, 'conflict preview, cancel, keep both, repeat and icon settings')
     assert not errors, errors
     assert not requests, requests
     print(target, 'reload, deduplication, incremental import and persisted undo')

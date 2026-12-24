@@ -1,0 +1,175 @@
+"""Offline checks for settings navigation, local actions and sparse grid recovery."""
+import sys
+from playwright.sync_api import expect, sync_playwright
+from integration import ROOT, isolated
+
+
+def check(p, url, target):
+    errors = []
+    p.on('pageerror', lambda e: errors.append(str(e)))
+    p.set_default_timeout(5000)
+    p.set_viewport_size(dict(width=1366, height=570))
+    p.goto(url)
+    p.wait_for_function('ready')
+    p.click('#cornerSettings')
+    find = p.locator('#findSetting')
+    content = p.locator('#studioContent')
+    expect(content.locator('#gridControls')).to_have_count(0)
+    expect(p.locator('#gridLink')).to_contain_text('适中')
+    find.fill('间距')
+    expect(p.locator('#studioNav button:visible').first).to_contain_text('插件管理')
+    find.press('Enter')
+    expect(content.locator('[data-toggle=full]')).to_be_focused()
+    expect(p.locator('#studioNav [data-section=full]')).to_have_count(0)
+    content.locator('[data-toggle=full]').check()
+    find.fill('')
+    expect(content.locator('#gridLink')).to_be_visible()
+    p.click('#gridLink')
+    expect(content.locator('#iconSpacing')).to_be_focused()
+    p.click('#studioNav [data-section=home]')
+    y = content.evaluate('el=>{el.scrollTop=100;return el.scrollTop}')
+    assert y > 0
+    find.fill('间距')
+    expect(p.locator('#studioNav button:visible').first).to_contain_text('网站快捷方式')
+    find.press('Enter')
+    expect(p.locator('#iconSpacing')).to_be_focused()
+    p.select_option('#iconSpacing', 'wide')
+    find.fill('')
+    expect(p.locator('#gridLink')).to_contain_text('宽松')
+    assert abs(content.evaluate('el=>el.scrollTop') - y) <= 1
+
+    p.set_viewport_size(dict(width=385, height=640))
+    find.focus()
+    find.fill('间距')
+    assert content.bounding_box()['width'] > 250
+    p.locator('#studioNav.results button').first.click()
+    expect(p.locator('#iconSpacing')).to_be_focused()
+    find.fill('')
+    find.blur()
+    p.click('#studioNav [data-section=plugins]')
+    # CSS viewport equivalents of browser zoom. Exercise short scrollable containers.
+    for width in [385, 1366, 2560]:
+        for scale in [1, 1.25, 1.5]:
+            w, h = round(width/scale), round(600/scale)
+            p.set_viewport_size(dict(width=w, height=h))
+            for key in ('omni', 'clock'):
+                trigger = p.locator(f'[data-uninstall={key}]')
+                trigger.scroll_into_view_if_needed()
+                card = content.locator(f'[data-module={key}]')
+                before = card.bounding_box()
+                trigger.click()
+                action = card.locator('.localAction')
+                expect(action).to_be_visible()
+                expect(action).to_be_focused()
+                expect(action).to_be_in_viewport(ratio=.99)
+                expect(action.locator('small')).to_be_visible()
+                assert card.bounding_box()['height'] == before['height']
+                p.keyboard.press('Escape')
+                expect(action).to_be_hidden()
+                expect(trigger).to_be_focused()
+                trigger.click()
+                expect(action).to_be_visible()
+                p.click('#studioTitle')
+                expect(action).to_be_hidden()
+
+    p.set_viewport_size(dict(width=1366, height=900))
+    p.click('#studioClose')
+    # Occupy the original cell of a hidden tile, and leave a deliberate gap elsewhere.
+    p.evaluate("""() => {
+        const m=desktopGrid(), ns=m.available
+        const item=(name,n,hidden=false)=>{
+          const x=site(name,'https://example.org/'+name)
+          pinToCell(x,m,ns[n])
+          if(hidden)x.hidden='tablet'
+          return x
+        }
+        const folder={name:'测试文件夹',uid:Core.uid(),items:[{...site('nested','https://example.org'),slot:0,hidden:'tablet'}]}
+        pinToCell(folder,m,ns[7])
+        current().items=[item('first',0,true),item('second',2,true),item('occupant',2),item('other',5),folder]
+        draw()
+    }""")
+    p.click('#cornerSettings')
+    p.click('#studioNav [data-section=full]')
+    expect(p.locator('#unhide')).to_contain_text('3')
+    p.click('#unhide')
+    p.fill('#hiddenFilter','测试文件夹')
+    expect(p.locator('#hiddenItems button')).to_have_count(1)
+    p.fill('#hiddenFilter','second')
+    p.click('#hiddenItems button')
+    expect(p.locator('#unhide')).to_contain_text('2')
+    assert p.evaluate("""() => {
+        const m=desktopGrid(),[a,b,c,d,f]=current().items
+        const cells=DeskGrid.partition(m,current().items.filter(x=>!x.hidden))[0].cells
+        return a.hidden==='tablet' && f.items[0].hidden==='tablet' && !b.hidden &&
+         cells.get(c)===m.available[2] && cells.get(d)===m.available[5] &&
+         [m.available[1],m.available[3],m.available[2]+m.cols].includes(cells.get(b))
+    }""")
+    p.click('#undoRestore')
+    expect(p.locator('#unhide')).to_contain_text('3')
+    p.click('#hiddenItems button')
+    p.reload()
+    p.wait_for_function('ready')
+    assert p.evaluate('current().items.filter(item=>item.hidden).length') == 1
+
+    # A full first sheet must not lose an existing cell or change the home page.
+    p.evaluate("""() => {
+        const m=desktopGrid()
+        current().items=m.available.map((n,i)=>{
+            const item=site('tile'+i,'https://example.org/'+i)
+            pinToCell(item,m,n)
+            return item
+        })
+        const first=current().items[0]
+        const next=site('next','https://example.org/next')
+        pinToCell(next,m,m.size+m.available[0])
+        current().items.push(next)
+        current().items.unshift({...first,uid:Core.uid(),name:'overflow',hidden:'tablet'})
+        state.home={uid:current().uid,part:0}
+        draw()
+    }""")
+    p.click('#cornerSettings')
+    p.click('#studioNav [data-section=full]')
+    p.click('#unhide')
+    p.click('#hiddenItems button')
+    assert p.evaluate("""() => {
+        const m=desktopGrid(),sheets=DeskGrid.partition(m,current().items)
+        const occupied=sheets[0].cells.get(current().items.at(-1))
+        return sheets.length===2 && sheets[1].items.length===2 && occupied===m.size+m.available[0] &&
+         sheets[1].items.some(x=>x.name==='overflow') &&
+         sheets[0].items.every((item,i)=>item.name==='tile'+i) && state.home.part===0
+    }""")
+
+    p.click('#studioNav [data-section=plugins]')
+    p.locator('[data-toggle=omni]').check()
+    p.click('#studioNav [data-section=omni]')
+    manager=p.locator('#studio #tablay-omnisearch #workspace[open]')
+    manager.locator('nav [data-page=presets]').click()
+    shopping=manager.locator('[data-preset=shopping]')
+    shopping.get_by_role('button', name='添加', exact=True).click()
+    expect(shopping).to_contain_text('已添加')
+    manager.locator('nav [data-page=groups]').click()
+    group=manager.locator('.g-row').first
+    trigger=group.locator('.g-tools .tool')
+    before=group.bounding_box()
+    trigger.click()
+    group.get_by_role('button',name='删除',exact=True).click()
+    confirm=manager.locator('.confirm')
+    expect(confirm).to_be_visible()
+    expect(confirm).to_contain_text(group.locator('strong').first.inner_text())
+    assert group.bounding_box()==before
+    p.keyboard.press('Escape')
+    expect(confirm).to_be_hidden()
+    expect(trigger).to_be_focused()
+    trigger.click()
+    group.get_by_role('button',name='删除',exact=True).click()
+    confirm.get_by_role('button',name='确认删除',exact=True).click()
+    expect(group).to_have_count(0)
+    assert not errors, errors
+    print(target, 'settings search, local actions and single-item recovery OK')
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        for target in sys.argv[1:] or ['edge','chrome','firefox','extension']:
+            with isolated(pw,target,ROOT / 'dist') as (ctx,url):
+                check(ctx.pages[0] if ctx.pages else ctx.new_page(),url,target)

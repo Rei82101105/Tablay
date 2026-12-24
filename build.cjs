@@ -5,10 +5,20 @@ const { version } = require('./package.json')
 const entries = require('./assets/targets.json')
 const groups = require('./assets/groups.json')
 const core = require('./src/core.js')
+// Fail packaging if a registered plugin has no matching, callable settings entry.
+const studioSource = fs.readFileSync('src/studio.js','utf8')
+const bindings = studioSource.match(/const moduleHandlers=\{([\s\S]*?)\n\}/)?.[1] || ''
+const editors = [...bindings.matchAll(/(\w+)\s*:\s*\{\s*settings\s*:\s*(\w+)/g)]
+if (editors.length !== core.plugins.length) throw Error('Plugin settings count mismatch')
+for (const {id} of core.plugins) {
+  const editor = editors.find(([,key]) => key === id)?.[2]
+  if (!editor || !new RegExp('function\\s+' + editor + '\\s*\\(').test(studioSource)) throw Error('Missing plugin settings: '+id)
+}
 const catalog = Object.fromEntries(entries.map(e => [e.id, e]))
 if (Object.keys(catalog).length !== entries.length || entries.some(e => !core.template(e.url) || !e.icon.startsWith('data:image/'))) throw Error('Invalid target')
 for (const group of groups) if (group.ids.some(id => !catalog[id])) throw Error(group.id)
 for (const id of Object.keys(core.hosts)) if (!catalog[id]) throw Error('Missing '+id)
+const targetIndex = Object.fromEntries(entries.map(e => [e.id, 1]))
 const basic = entries.filter(e => ['google','bing','baidu','bilibili','github'].includes(e.id))
 for (const browser of ['edge','chrome','firefox']) {
   const dir = path.join('dist',browser)
@@ -31,7 +41,7 @@ for (const browser of ['edge','chrome','firefox']) {
   write('manifest.json', JSON.stringify(manifest,null,2))
   for(const name of ['128.png','icon-license.txt']) write(name,fs.readFileSync('assets/'+name))
   for(const name of fs.readdirSync('src')) write(name,fs.readFileSync('src/'+name))
-  write('basic.js','const BASIC = '+JSON.stringify(basic))
+  write('basic.js','const BASIC = '+JSON.stringify(basic)+'\nconst TARGET_INDEX = '+JSON.stringify(targetIndex))
   write('catalog.js','loadCatalog('+JSON.stringify(entries)+','+JSON.stringify(groups)+')')
   console.log(browser,version,entries.length,'targets,',groups.length,'folder templates')
 }

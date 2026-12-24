@@ -34,6 +34,15 @@ dialog:not(#studio) h2{font-size:17px;letter-spacing:0}
 #studio .settingFilter input:focus-visible{outline:0}
 #noSetting{text-align:center;color:#636f80;font-size:12px}
 #studioNav{min-height:0;overflow-y:auto;scrollbar-width:thin}
+#studio #studioNav.results button{height:auto;min-height:38px;white-space:normal;text-align:left;justify-content:start;font-size:13px;line-height:1.55;padding:8px 10px}
+#studioContent .settingMatch{outline:2px solid var(--accent);outline-offset:3px;box-shadow:0 0 0 7px #087cc122}
+#hiddenPanel{padding:6px 0 14px}
+#hiddenPanel .line{flex-wrap:wrap}
+#hiddenFilter{min-width:110px;flex:1;padding:9px 12px;border-radius:8px;background:#f0f3f8}
+#hiddenItems{max-height:36vh;overflow:auto;overscroll-behavior:contain;margin-top:10px;scrollbar-width:thin}
+#hiddenItems .prefRow{overflow-wrap:anywhere}
+#hiddenItems button{flex:none}
+#studioContent #gridLink{white-space:normal;min-width:0;max-width:72%;padding-block:6px}
 #studioNav button{width:100%;justify-content:flex-start;height:38px;padding:0 13px;margin-bottom:3px;border-radius:8px;color:#41495b;gap:11px;font-size:13px;line-height:1.2}
 #studioNav button:hover,.studioBar button:hover{background:#f3f6fb}
 #studioNav svg{width:16px;height:16px;color:#626c80}
@@ -215,8 +224,13 @@ dialog:not(#studio) h2{font-size:17px;letter-spacing:0}
  #studio .studioBar{gap:7px;padding:0 10px}
  #studio .studioBar button{flex:none}
  #studioContent #tablay-omnisearch .prefRow{padding:10px}
- #studio .settingFilter,#noSetting,#studioNav button i,#studioNav strong,.studioBrand,.studioVersion{display:none}
- .studioBody{flex:1}
+ #studioNav button i,#studioNav strong,.studioBrand,.studioVersion{display:none}
+ #studio .settingFilter{margin-bottom:6px;cursor:pointer}
+ #studio .settingFilter>svg{flex:none}
+ #studio .studioSide:has(.settingFilter:focus-within),#studio .studioSide:has(.results:focus-within){position:absolute;inset:0 auto 0 0;width:min(240px,80vw);z-index:3;box-shadow:3px 0 12px #26324b1f}
+ #studio .studioSide:not(:focus-within) #studioNav.results button{font-size:0;justify-content:center}
+ #studio .studioSide:not(:focus-within) #noSetting{display:none}
+ .studioBody{flex:1;grid-column:2}
  .studioBar{height:65px}
  #studioContent{padding:0 10px 24px}
  #studio .studioBar #savedLabel:not(.error){display:none}
