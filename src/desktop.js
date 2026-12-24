@@ -150,16 +150,18 @@ function adapt(el,container){
 function place(el,p){el.style.left=p.x+'px';el.style.top=p.y+'px'}
 // These bundled marks already include the app tile background.
 const edgeIcons=new Set(['zhihu','xiaohongshu','douban','mdn','npm'])
+function previewCell(item,appendIcon){
+ const cell=document.createElement('i')
+ cell.previewItem=item
+ appendIcon(cell,item)
+ return cell
+}
 function iconFor(item,appendIcon){
  const glyph=document.createElement('b')
  glyph.className='glyph'
  if(item.items){
   glyph.classList.add('stack')
-  for(const child of item.items.slice(0,4)){
-   const cell=document.createElement('i')
-   appendIcon(cell,child)
-   glyph.append(cell)
-  }
+  for(const child of item.items.slice(0,4))glyph.append(previewCell(child,appendIcon))
   if(!item.items.length)glyph.innerHTML=icon('folder')
  }else{
   if(edgeIcons.has(item.id))glyph.classList.add('edgeIcon')
@@ -173,23 +175,28 @@ function layout(el,container,grid=null,appendIcon=siteIcon.renderer(el)){
  el.model=container;el.metrics=m
  for(const x of grid?.items||container.items){
   if(x.hidden===state.layout)continue
-  const tile=document.createElement('div')
-  tile.className='app';tile.item=x
+  const tile=makeTile(el,container,x,appendIcon)
   if(m.cells)m.tiles.set(m.cells.get(x),tile)
-  const b=document.createElement(x.url?'a':'button')
-  configure(b,x)
-  b.draggable=false;b.className='launch'
-  const caption=document.createElement('span')
-  caption.className='caption';caption.textContent=x.name
-  b.append(iconFor(x,appendIcon),caption)
-  b.onpointerdown=e=>{if(!choosing)beginDrag(e,tile,el)}
-  b.oncontextmenu=e=>{e.preventDefault();if(!drag?.moved){cancelDrag();Directory.context(e,container,x)}}
-  b.onclick=e=>{
-   if(e.detail&&performance.now()<skipClick&&tile===lastDragged){e.preventDefault();return}
-   activate(e,b,x,container)
-  }
-  tile.append(b);place(tile,point(x,m));el.append(tile)
+  place(tile,point(x,m));el.append(tile)
  }
+}
+function makeTile(el,container,x,appendIcon){
+ const tile=document.createElement('div')
+ tile.className='app';tile.item=x
+ const b=document.createElement(x.url?'a':'button')
+ configure(b,x)
+ b.draggable=false;b.className='launch'
+ const caption=document.createElement('span')
+ caption.className='caption';caption.textContent=x.name
+ b.append(iconFor(x,appendIcon),caption)
+ b.onpointerdown=e=>{if(!choosing)beginDrag(e,tile,el)}
+ b.oncontextmenu=e=>{e.preventDefault();if(!drag?.moved){cancelDrag();Directory.context(e,container,x)}}
+ b.onclick=e=>{
+  if(e.detail&&performance.now()<skipClick&&tile===lastDragged){e.preventDefault();return}
+  activate(e,b,x,container)
+ }
+ tile.append(b)
+ return tile
 }
 // Resolve from the model rather than a click history. The directory view can
 // open a nested folder directly and the editor can change its parent.
@@ -519,7 +526,7 @@ function cancelDrag(revert=true){
   lastDragged=d.tile;skipClick=performance.now()+240
   document.body.classList.remove('dragging')
   d.ghost.remove();d.preview?.remove();d.tile.classList.remove('source')
-  if(revert){if(d.startSheet!==sheetIndex)goPage(d.startSheet,false);if(d.folder)openFolder(d.folder)}
+  if(revert){if(d.startSheet!==sheetIndex)goPage(d.startSheet,false);if(d.folder&&opened!==d.folder)openFolder(d.folder)}
   if(d.draft){pages.lastElementChild.remove();$('#pager').lastElementChild.remove()}
  }
 }
@@ -628,6 +635,41 @@ function updateDrop(d,dot=document.elementFromPoint(d.pointer.x,d.pointer.y)?.cl
   coords:[pos.x/Math.max(1,m.width-m.w),pos.y/Math.max(1,m.height-m.h)],
   sheet,page:dot?pages.children[sheet].page:-1}
 }
+// A drop within the open folder must not close the layer, restart its
+// entrance animation or replace unrelated tiles (including pending icons).
+function refreshFolderDrop(other){
+ const remaining=new Set(opened.items.filter(x=>x.hidden!==state.layout))
+ const appendIcon=other?siteIcon.renderer(inside):null
+ const m=inside.metrics=adapt(inside,opened)
+ const position=tile=>{
+  if(m.cells)m.tiles.set(m.cells.get(tile.item),tile)
+  place(tile,point(tile.item,m))
+ }
+ for(const tile of [...inside.children]){
+  if(!remaining.delete(tile.item)){tile.remove();continue}
+  if(tile.item===other)refreshStack(tile)
+  position(tile)
+ }
+ for(const x of remaining){
+  const tile=makeTile(inside,opened,x,appendIcon||siteIcon.renderer(inside))
+  position(tile)
+  inside.append(tile)
+ }
+ // Keep the folder preview behind the layer in sync with its first four items.
+ if(state.layout==='directory')renderDirectory()
+ else{
+  const parent=[...pages.querySelectorAll('.app')].find(tile=>tile.item===opened)
+  if(parent)refreshStack(parent)
+ }
+}
+function refreshStack(tile){
+ const stack=tile.querySelector('.stack')
+ const cells=new Map([...stack.querySelectorAll('i')].map(cell=>[cell.previewItem,cell]))
+ const preview=tile.item.items.slice(0,4)
+ if(preview.length===cells.size&&preview.every((x,i)=>stack.children[i].previewItem===x))return
+ const appendIcon=siteIcon.renderer(stack)
+ stack.replaceChildren(...preview.map(x=>cells.get(x)||previewCell(x,appendIcon)))
+}
 function release(e){
  const d=drag;if(!d||e.pointerId!==d.id)return
  if(!d.moved){
@@ -692,7 +734,8 @@ function release(e){
  }else{
   delete item.slot;item.pos=coords;target.items.push(item)
  }
- if(!draw())return
+ const inFolder=d.el===inside&&opened===d.src&&target===opened&&page<0&&!append
+ if(!commitView(inFolder?()=>refreshFolderDrop(other):paint))return
  if(other)msg(other.items?'已移入「'+other.name+'」':'已创建文件夹，点击名称可改名',undo)
  else{
   clearTimeout(notice);$('#msg').hidden=true

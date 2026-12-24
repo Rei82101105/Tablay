@@ -288,7 +288,14 @@ const Directory=(()=>{
   }
   dest.items.splice(before?dest.items.indexOf(before):dest.items.length,0,x)
   if(state.pages.includes(dest))state.page=state.pages.indexOf(dest)
-  if(draw()){
+  // A reorder within a single row can move the existing link directly.
+  const links=p===dest&&src.el.closest('.dirLinks')
+  const reorder=()=>{
+   const nodes=new Map([...links.children].map(el=>[el.member,el]))
+   const next=p.items.slice(p.items.indexOf(x)+1).find(item=>nodes.has(item))
+   links.insertBefore(src.el,nodes.get(next)||null)
+  }
+  if(commitView(links?reorder:paint)){
    moveUndo={undo,model:state,pages:JSON.stringify(state.pages)}
    reveal(x.uid)
   }

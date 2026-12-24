@@ -1,0 +1,133 @@
+"""Check real pointer drops with animations enabled in disposable profiles."""
+import sys
+from directory import ROOT, isolated, open_page, sync_playwright, expect, drop
+
+
+def watch(p):
+    p.evaluate("""async () => {
+        await Promise.all(document.getElementById('folderLayer').getAnimations({subtree:true})
+            .map(a=>a.finished.catch(()=>{})))
+        // Drain animation events from opening the tray before measuring a drop.
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+        window.flashes=[]
+        window.tiles=[...inside.querySelectorAll('.app,.mini')]
+        window.desktopTiles=[...pages.querySelectorAll('.app,.stack i')]
+        window.watcher=new MutationObserver(records=>{
+            for(const r of records)flashes.push(r.attributeName)
+        })
+        watcher.observe(layer,{attributes:true,attributeFilter:['hidden']})
+        layer.onanimationstart=e=>flashes.push(e.animationName)
+    }""")
+
+
+def check(p):
+    result=p.evaluate("""async () => {
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+        watcher.disconnect()
+        return {events:flashes, icons:tiles.every(el=>inside.contains(el)),
+            desktop:desktopTiles.every(el=>pages.contains(el))}
+    }""")
+    assert result==dict(events=[],icons=True,desktop=True),result
+
+
+def move(p, source, target, cancel=False):
+    start,end=p.evaluate("""([n,to])=>{
+        const m=inside.metrics,r=inside.getBoundingClientRect()
+        return [point(opened.items.find(x=>x.slot===n),m),point({slot:to},m)]
+            .map(q=>[r.left+q.x+m.w/2,r.top+q.y+m.h/3])
+    }""",[source,target])
+    p.mouse.move(*start)
+    p.mouse.down()
+    p.mouse.move(*end,steps=8)
+    if cancel:
+        p.keyboard.press('Escape')
+    p.mouse.up()
+
+
+def regression(ctx,url):
+    p,errors=open_page(ctx,url)
+    p.bring_to_front()
+    p.emulate_media(reduced_motion='no-preference')
+    p.evaluate("()=>view(true,'tablet')")
+    p.evaluate("""()=>{
+        state.motion=true
+        const f=foldersOn(current())[0]
+        f.items=slots(f.items.slice(0,2))
+        draw()
+        openFolder(f)
+    }""")
+    expect(p.locator('#inside .app')).to_have_count(2)
+    p.wait_for_function("Array.from(inside.querySelectorAll('img')).every(i=>i.complete)")
+    names=p.evaluate("opened.items.map(x=>x.name)")
+    watch(p)
+    move(p,0,2)
+    assert p.evaluate("inside.metrics.tiles.get(2)?.item===opened.items.at(-1)")
+    check(p)
+    watch(p)
+    move(p,1,0)
+    move(p,2,1)
+    move(p,0,2,cancel=True)
+    check(p)
+    assert p.evaluate("opened.items.map(x=>x.slot)")==[0,1]
+    p.reload()
+    p.wait_for_function("ready")
+    assert p.evaluate("foldersOn(current())[0].items.map(x=>x.slot)")==[0,1]
+    assert p.evaluate("foldersOn(current())[0].items.map(x=>x.name)")==names[::-1]
+
+    # Dropping onto another site still creates a subfolder, in the same tray.
+    p.evaluate("()=>openFolder(foldersOn(current())[0])")
+    watch(p)
+    move(p,0,1)
+    expect(p.locator('#inside .stack i')).to_have_count(2)
+    assert p.evaluate("flashes")==[]
+    p.locator('#inside .launch').click()
+    expect(p.locator('#inside .app')).to_have_count(2)
+    watch(p)
+    move(p,0,2)
+    check(p)
+    p.click('#folderBack')
+    expect(p.locator('#inside .stack i')).to_have_count(2)
+
+    # A manual gap on a scrolled row must not jump to the start.
+    p.evaluate("""()=>{
+        const f=opened
+        const sample=f.items[0].items[0]
+        f.items=Array.from({length:40},(_,slot)=>({...sample,slot,uid:Core.uid()}))
+        f.items.splice(13,1)
+        draw()
+        inside.parentElement.scrollTop=160
+    }""")
+    watch(p)
+    move(p,12,13)
+    check(p)
+    assert p.evaluate("inside.parentElement.scrollTop===160 && opened.items.at(-1).slot===13")
+
+    # Free positioning should also keep the tray and its images.
+    p.evaluate("""()=>{
+        state.snapGrid=false
+        opened.items=opened.items.slice(0,2)
+        draw()
+        inside.parentElement.scrollTop=0
+    }""")
+    watch(p)
+    move(p,0,3)
+    check(p)
+    assert p.evaluate("opened.items.at(-1).pos[0]>.5")
+
+    # Local directory rows use native dragging, independent of the tray.
+    p.click('#folderClose')
+    p.evaluate("()=>view(true,'directory')")
+    links=p.locator('.groupLine').nth(1).locator('.dirLinks .siteLink')
+    expect(links).to_have_count(2)
+    links.first.evaluate("el=>window.firstLink=el")
+    drop(p,links.first,links.last)
+    assert links.last.evaluate("el=>el===firstLink")
+    assert not errors,errors
+
+
+if __name__=='__main__':
+    with sync_playwright() as pw:
+        for target in sys.argv[1:] or ['edge','chrome','firefox','extension']:
+            with isolated(pw,target,ROOT/'dist') as (ctx,url):
+                regression(ctx,url)
+            print(target,'folder reorder OK')

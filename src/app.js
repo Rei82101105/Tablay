@@ -32,7 +32,8 @@ function save(){
  }catch{return reportSaveError('保存失败，请检查存储空间后重试。')}
 }
 // Commit before publishing changes to plugins, the desktop and undo history.
-function draw(){
+function draw(){return commitView(paint)}
+function commitView(render){
  Core.enforcePlugins(state)
  if(state.barOnly&&(!state.linkedBar||!state.bookmarks||state.pages.length!==1||current().toolbar||current().items.length))delete state.barOnly
  if(ready&&!save()){
@@ -49,7 +50,7 @@ function draw(){
   paint()
   return false
  }
- paint()
+ render()
  return ready
 }
 function paint(){
