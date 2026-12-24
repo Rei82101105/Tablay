@@ -1,13 +1,14 @@
 function syncMenuPlugins(){
- const clock=$('#clock'),desktop=hasDesktop()
- clock.title=organizing?'':desktop?'切换极简与桌面 · Alt + M':''
- clock.style.cursor=desktop||organizing?'':'default'
- if(desktop&&!organizing){
-  clock.tabIndex=0
-  clock.setAttribute('role','button')
- }else{
-  clock.removeAttribute('tabindex')
-  clock.removeAttribute('role')
+ const desktop=hasDesktop()
+ for(const widget of [$('#clock'),Brand.widget]){
+  widget.title=desktop&&!organizing?'切换极简与桌面 · Alt + M':''
+  if(desktop&&!organizing){
+   widget.tabIndex=0
+   widget.setAttribute('role','button')
+  }else{
+   widget.removeAttribute('tabindex')
+   widget.removeAttribute('role')
+  }
  }
  $('#switchMode').hidden=!desktop
  $('#deskModes').hidden=!desktop
@@ -24,9 +25,11 @@ function setupMenu(){
  const blank=target=>!busy()&&!target.closest('form,button,a,input,select,textarea,dialog,#deskMenu,#modeMenu,#nowPlaying,#tray,#msg')
  let hold,returnTo,swallowUntil=0
  const clock=$('#clock')
- clock.onclick=()=>{if(!organizing&&hasDesktop()&&!busy()&&performance.now()>=swallowUntil)switchView()}
- clock.onkeydown=e=>{
-  if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)clock.click()}
+ for(const widget of [clock,Brand.widget]){
+  widget.onclick=()=>{if(!organizing&&hasDesktop()&&!busy()&&performance.now()>=swallowUntil)switchView()}
+  widget.onkeydown=e=>{
+   if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)widget.click()}
+  }
  }
  if(!Core.lite)$('#switchMode').onclick=()=>switchView()
  $('#editMode').onclick=()=>organize(!organizing)

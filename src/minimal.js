@@ -418,13 +418,13 @@ const Minimal=(()=>{
  }
  function setupWidgets(){
   const clock=$('#clock'),search=q.form
-  // A canceled drag can end over the clock after its handle disappears.
-  let clockPress=false
-  clock.addEventListener('click',e=>{
-   if(clockPress&&e.detail)e.stopImmediatePropagation()
+  // A canceled drag may dispatch a click after editing ends.
+  let editPress=false
+  for(const widget of [clock,Brand.widget])widget.addEventListener('click',e=>{
+   if(editPress&&e.detail)e.stopImmediatePropagation()
   },true)
   window.addEventListener('pointerdown',e=>{
-   clockPress=organizing&&clock.contains(e.target)
+   editPress=organizing
    if(drag?.id===e.pointerId)finish()
   },true)
   // A release outside the window may not send pointerup.

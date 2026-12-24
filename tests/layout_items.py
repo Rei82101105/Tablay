@@ -38,6 +38,8 @@ def check(ctx,url):
         expect(p.locator('#clock')).to_be_visible()
         remove(p.locator('#clock'),'clock')
     mark('google')
+    p.click('#brand')
+    assert p.evaluate('organizing && !state.full')
     assert p.evaluate('state.engine')=='bing'
     move(p,'#brand',360,495)
     initial=p.evaluate('state.brand')
@@ -53,11 +55,31 @@ def check(ctx,url):
     assert p.evaluate('state.brand')==initial
     add('search')
     expect(p.locator('form')).to_be_visible()
-    if not lite:
+    p.click('#doneEditing')
+    if lite:
+        expect(p.locator('#brand[role=button]')).to_have_count(0)
+    else:
+        # The logo alone should be enough to switch when the clock is hidden.
+        for style in ('tablet','directory'):
+            p.evaluate('layout=>view(true,layout)',style)
+            expect(p.locator('#brand')).to_be_hidden()
+            start_edit(p)
+            mark('bing')
+            p.click('#doneEditing')
+            p.click('#brand')
+            p.wait_for_function('!state.full')
+            expect(p.locator('#clock')).to_be_hidden()
+            expect(p.locator('#brand')).to_have_attribute('data-mark','google')
+            p.click('#brand')
+            p.wait_for_function('layout=>state.full && state.layout===layout',arg=style)
+            expect(p.locator('#brand')).to_have_attribute('data-mark','bing')
+            p.locator('#brand').press('Enter')
+            p.wait_for_function('!state.full')
+            assert p.evaluate('state.engine')=='bing'
+        start_edit(p)
         switch('tablet')
         expect(p.locator('#clock')).to_be_visible()
-        expect(p.locator('#brand')).to_be_hidden()
-        mark('bing')
+        expect(p.locator('#brand')).to_be_visible()
         first=p.locator('#pages a.launch').first
         uid=first.evaluate('b=>b.member.uid')
         name=first.evaluate('b=>b.member.name')

@@ -58,7 +58,7 @@ body.deskGrid #extras{inset:0;padding:0}
 main :is(#clock,#brand,.miniSearch)[inert]{visibility:hidden}
 .deskGrid #pages{min-height:0;overflow-anchor:none}
 .deskGrid .sheet{overflow:clip}
-.deskGrid #clock{z-index:2}
+.deskGrid :is(#clock,#brand){z-index:2}
 .deskGrid #pager{z-index:3;right:4px}
 #pager.atLeft{left:4px;right:auto}
 #pages.horizontal{display:flex;scroll-snap-type:x mandatory;min-width:0;align-items:flex-start}

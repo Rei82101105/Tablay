@@ -1054,7 +1054,7 @@ const pageSwipe=(()=>{
  }
  function bind(signal){
   $('main').addEventListener('pointerdown',e=>{
-   if(e.button!==0||drag||e.target.closest('button,a,form,#clock,#pager,#dock,#directory,#folderLayer'))return
+   if(e.button!==0||drag||e.target.closest('button,a,form,#clock,#brand,#pager,#dock,#directory,#folderLayer'))return
    start(e)
   },{signal})
   document.addEventListener('pointermove',move,{signal})

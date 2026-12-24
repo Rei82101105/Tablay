@@ -71,8 +71,9 @@ body .compactBar #engine{padding-inline:0}
  aspect-ratio:var(--ratio);width:min(100%,calc(47dvh * var(--ratio)));margin:auto;
  user-select:none;isolation:isolate
 }
-#clock{cursor:pointer;user-select:none;border-radius:10px}
-#clock:focus-visible{outline:2px solid white;outline-offset:6px}
+#clock{user-select:none;border-radius:10px}
+:is(#clock,#brand)[role=button]{cursor:pointer}
+:is(#clock,#brand):focus-visible{outline:2px solid white;outline-offset:6px}
 .miniScene{text-align:center;transform-origin:top left;position:absolute;inset:0}
 .miniScene>canvas,.miniScene>img,.miniScene:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .miniScene:before{
@@ -135,7 +136,7 @@ body .compactBar #engine{padding-inline:0}
 }
 
 .darkInk :is(main,.miniScene) .miniClock,.darkInk .miniClock :is(#date,.miniDate){color:#14263b;text-shadow:none}
-.darkInk #clock:focus-visible{outline-color:#14263b}
+.darkInk :is(#clock,#brand):focus-visible{outline-color:#14263b}
 .darkInk .miniGrid .empty{background:#17305155}
 .darkInk .miniGrid .taken{background:#17305144}
 
@@ -180,7 +181,7 @@ main.snapCenter::before{
  background:transparent;user-select:none;color:white
 }
 .darkInk .miniBrand{color:#173051}
-body:not(.managing) #brand{pointer-events:none}
+body:not(.managing) #brand:not([role=button]){pointer-events:none}
 .miniBrand>span:first-child,.miniBrand>span:first-child :is(img.mini,svg){
  display:block;margin:0;padding:0;width:100%;height:100%;object-fit:contain;border-radius:0
 }

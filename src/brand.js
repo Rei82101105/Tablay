@@ -4,7 +4,6 @@ const Brand=(()=>{
  widget.id='brand'
  widget.className='miniBrand'
  widget.hidden=true
- widget.setAttribute('aria-hidden','true')
  widget.append(document.createElement('span'))
  $('#clock').before(widget)
  const ranges={x:[0,100,50],y:[0,100,20],size:[24,200,72]}
