@@ -139,16 +139,16 @@ def free_positioning(p):
 
 
 def desktop_actions(p):
-    actions = ('manage', 'add', 'newPage', 'multi')
+    actions = ('add', 'newPage', 'multi')
     for action in actions:
         expect(p.locator('#' + action)).to_be_hidden()
     desktop_menu(p)
     for action in actions:
         expect(p.locator('#' + action)).to_be_visible()
-    expect(p.locator('#manage')).to_have_text('编辑模式')
-    p.click('#manage')
-    expect(p.locator('#manage')).to_have_text('完成编辑')
-    expect(p.locator('#settings')).to_be_hidden()
+    expect(p.locator('#manage,#adjustLayout,#quickSite')).to_have_count(0)
+    expect(p.locator('#add')).to_have_text('添加')
+    p.keyboard.press('Escape')
+    p.evaluate('organize(true)')
     p.click('#doneEditing')
     expect(p.locator('#doneEditing')).to_be_hidden()
 
@@ -462,7 +462,7 @@ def run(ctx, url, target):
     p.on('pageerror', lambda error: errors.append(str(error)))
     p.goto(url)
     expect(p.locator('#q')).to_be_visible()
-    for action in ('settings', 'bookmarks', 'manage', 'add', 'newPage', 'multi'):
+    for action in ('settings', 'bookmarks', 'add', 'newPage', 'multi'):
         expect(p.locator('#' + action)).to_be_hidden()
     expect(p.locator('#nowPlaying')).to_be_hidden()
     expect(p.locator('#quickOpen')).to_be_hidden()

@@ -12,6 +12,27 @@ def check(p, url, target):
     panel = p.locator('#suggest')
     q = p.locator('#q')
     active = panel.locator('.tab[aria-pressed=true]')
+    q.focus()
+    if target == 'firefox':
+        q.evaluate("""q => {
+            q.dispatchEvent(new CompositionEvent('compositionstart'))
+            q.value='mingtian'
+            q.dispatchEvent(new InputEvent('input',{isComposing:true}))
+        }""")
+        expect(panel).to_be_hidden()
+        q.evaluate("""q => {
+            q.value='明天'
+            q.dispatchEvent(new InputEvent('input',{isComposing:true}))
+            q.dispatchEvent(new CompositionEvent('compositionend',{data:q.value}))
+        }""")
+    else:
+        cdp = p.context.new_cdp_session(p)
+        cdp.send('Input.imeSetComposition', dict(text='mingtian', selectionStart=8, selectionEnd=8))
+        expect(panel).to_be_hidden()
+        cdp.send('Input.insertText', dict(text='明天'))
+        cdp.detach()
+    expect(panel.locator('.result').first).to_contain_text('明天')
+    expect(q).to_be_focused()
     q.fill('ff')
     row = p.locator('#engineRow')
     p.click('#engine')
@@ -67,6 +88,7 @@ def check(p, url, target):
     expect(active).to_have_text('搜索联想')
     expect(panel.locator('.groupHit')).to_have_count(0)
     panel.locator('[data-tab=groups]').click()
+    q.focus()
     q.evaluate("""q => {
         q.dispatchEvent(new CompositionEvent('compositionstart'))
         q.value+='效应'

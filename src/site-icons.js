@@ -1,6 +1,6 @@
 // Icons stay in memory and never enter backups.
 const siteIcon=(()=>{
- const bundled=new Map(),remoteCache=new Map()
+ const bundled=new Map(),remoteCache=new Map(),misses=new Map()
  const hostOf=url=>new URL(url).hostname.replace(/^www\./,'')
  const chromium=location.protocol==='chrome-extension:'
  // A desktop edit can defer restoring another tab's changes. Pause requests
@@ -98,11 +98,18 @@ const siteIcon=(()=>{
   }
   return remoteCache.get(host)
  }
+ // Never paint Chromium's default document icon, even for one frame.
+ // Keep the initial in place until the cache result passes validation.
+ function reveal(el,replacement){
+  const pending=el.closest('.pendingIcon')
+  if(pending)pending.replaceWith(replacement)
+  else if(replacement!==el)el.replaceWith(replacement)
+ }
  function letter(el){
   const span=document.createElement('span')
   span.className='siteLetter mini'
   span.textContent=el.dataset.letter
-  el.replaceWith(span)
+  reveal(el,span)
  }
  async function resolve(event){
   const el=event.target
@@ -110,6 +117,7 @@ const siteIcon=(()=>{
   const {cache,origin}=el.dataset
   if(!el.hasAttribute('data-resolve')){
    if(event.type==='error')letter(el)
+   else reveal(el,el)
    return
   }
   delete el.dataset.resolve
@@ -118,7 +126,13 @@ const siteIcon=(()=>{
   let best=event.type==='load'?el:null
   let n=best?size(best):0
   if(cache){
-   if(el.src===cache)n=await cacheSize(best)
+   if(el.src===cache){
+    n=await cacheSize(best)
+    if(n<8){
+     if(misses.size>=512)misses.delete(misses.keys().next().value)
+     misses.set(cache,performance.now()+60000)
+    }
+   }
    else if(n<64&&!el.src.startsWith('data:image/svg')){
     const local=await load(cache),pixels=await cacheSize(local)
     if(pixels>n){best=local;n=pixels}
@@ -133,6 +147,7 @@ const siteIcon=(()=>{
   if(n<8)return letter(el)
   const src=state.enhanceIcons&&Core.active(state,'bookmarks')&&n<64&&!best.src.startsWith('data:image/svg')?enhance(best,n):best.src
   if(src!==el.src)el.src=src
+  else reveal(el,el)
  }
  document.addEventListener('error',resolve,true)
  document.addEventListener('load',resolve,true)
@@ -147,16 +162,20 @@ const siteIcon=(()=>{
     if(entry.icon&&entry.id!=='bewlycat'&&!bundled.has(host))bundled.set(host,entry)
    }
   }
-  const known=byId[Core.identify(item.url)]||bundled.get(hostOf(item.url))
+  const selected=builtin[item.id]
+  const known=selected?.icon&&hostOf(selected.url)===hostOf(item.url)
+   ?selected:byId[Core.identify(item.url)]||bundled.get(hostOf(item.url))
   if(known?.icon&&(!item.bookmarkId||known.icon.startsWith('data:image/svg')))return img(known)
   const host=item.bookmarkId&&online()?origin(item.url):''
   const cache=chromium?cached(item.url):''
+  if(!known?.icon&&!host&&misses.get(cache)>performance.now())return text
   // Even without a browser cache, start locally. Lazy-loaded images can
   // become visible after access has been revoked or the plugin disabled.
   const src=known?.icon||cache||(host?'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=':'')
   if(!src)return text
-  return '<img class="mini" draggable="false" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-resolve data-letter="'+esc(letter)+'"'+
+  const image='<img class="mini" draggable="false" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-resolve data-letter="'+esc(letter)+'"'+
    (cache?' data-cache="'+esc(cache)+'"':'')+
    (host?' data-origin="'+esc(host)+'"':'')+' src="'+esc(src)+'">'
+  return known?.icon?image:'<span class="mini pendingIcon" aria-hidden="true">'+esc(letter)+image+'</span>'
  }
 })()

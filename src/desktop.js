@@ -686,7 +686,6 @@ function release(e){
 }
 function organize(on){
  organizing=on;$('#extras').classList.toggle('managing',on)
- $('#manage').classList.toggle('active',on);$('#manage').innerHTML=icon(on?'check':'edit')+'<span>'+(on?'完成编辑':'编辑模式')+'</span>'
  if(on)msg(state.layout==='tablet'?'点击图标编辑，拖到另一个网站中央建文件夹':'点击网站或文件夹编辑')
 }
 function deskKeys(e){
@@ -723,12 +722,10 @@ function deskKeys(e){
 function setupDesk(){
  $('#bookmarks').insertAdjacentHTML('afterbegin',icon('book'))
  $('#bookmarks').onclick=openLibrary
- $('#quickSite').innerHTML=icon('plus')+'添加网址'
- $('#quickSite').onclick=()=>editItem(current())
  $('#quickFolder').innerHTML=icon('folder')+'新建文件夹'
  $('#quickFolder').onclick=()=>editItem(current(),null,true)
  $('#add').onclick=addMenu
- $('#manage').onclick=()=>{if(choosing)toggleSelect();organize(!organizing)};organize(false)
+ organize(false)
  $('#folderClose').onclick=closeFolder;layer.onclick=e=>{if(e.target===layer)closeFolder()}
  $('#folderBack').onclick=folderBack
  $('#folderTitle').onclick=()=>editItem(parentOf(opened),opened)

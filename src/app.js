@@ -243,29 +243,78 @@ async function view(full,layout){
  return committed
 }
 function addMenu(){
- pop('添加到当前桌面',[
-  ['plus','网站'],['folder','文件夹'],['group','从 200 个组预设添加'],['book','导入书签 HTML']
- ].filter(([k])=>k!=='book'||installed('bookmarks')).map(([k,t])=>'<button class="action">'+icon(k)+t+'</button>').join(''))
- const actions=[()=>editItem(current()),()=>editItem(current(),null,true),groupPicker,()=>openLibrary(true)]
- box.querySelectorAll('button').forEach((b,i)=>b.onclick=actions[i])
+ const actions=[
+  ['plus','网站',()=>editItem(current())],
+  ['folder','文件夹',()=>editItem(current(),null,true)],
+  ['grid','从平台库中添加',()=>catalogPicker(false,addMenu)],
+  ['group','从组预设添加',()=>catalogPicker(true,addMenu)]
+ ]
+ if(installed('bookmarks'))actions.push(['book','导入书签 HTML',()=>openLibrary(true)])
+ pop('添加到当前桌面',actions.map(([k,t])=>'<button class="action">'+icon(k)+t+'</button>').join(''))
+ box.querySelectorAll('button').forEach((b,i)=>b.onclick=actions[i][2])
 }
-function groupPicker(){
- pop('预设文件夹','<input id="filter" class="field" placeholder="搜索名称、领域或网站"><div class="shelf"></div>')
- function list(){
-  const keyword=$('#filter').value.trim().toLowerCase()
-  const shelf=$('.shelf');shelf.replaceChildren()
-  for(const g of groups){
-   const names=g.ids.map(id=>byId[id].name).join(' · ')
-   if(!(names+g.name+g.category).toLowerCase().includes(keyword))continue
-   const b=document.createElement('button')
-   b.className='action'
-   b.innerHTML=icon('folder')+'<span>'+esc(g.name)+'<small>'+esc(names)+'</small></span>'
-   b.disabled=foldersOn(current()).some(x=>x.name===g.name)
-   b.onclick=()=>{const undo=snapshot();insert(current(),Core.folder(g,byId,0));finish('已添加文件夹，缺少主页的入口仅供搜索',undo)}
-   shelf.append(b)
-  }
+function groupPicker(){catalogPicker(true)}
+function catalogPicker(foldersOnly,back){
+ // The built-in catalog is already loaded for a full desktop. Never use
+ // the search template (with its %s token) as the shortcut itself.
+ const destination=entry=>Core.home(entry.id)||new URL(entry.url).origin+'/'
+ const rows=(foldersOnly?groups:Object.values(builtin)).map(entry=>{
+  const sites=foldersOnly?entry.ids.map(id=>builtin[id]):[entry]
+  const url=foldersOnly?'':destination(entry)
+  const detail=foldersOnly?sites.map(s=>s.name).join(' · '):new URL(url).host
+  const category=entry.category||'综合'
+  const keywords=[entry.name,category,detail,...sites.flatMap(s=>[s.id,s.name,s.aliases,new URL(s.url).hostname])]
+  return {entry,sites,url,detail,category,search:keywords.join(' ').toLowerCase()}
+ })
+ const options=[...new Set(rows.map(r=>r.category))].map(s=>'<option>'+esc(s)+'</option>').join('')
+ pop(foldersOnly?'预设文件夹':'平台库',
+  '<div class="catalogTools">'+(back?'<button class="icon" id="catalogBack" aria-label="返回添加">'+icon('left')+'</button>':'')+
+  '<label>'+icon('lens')+'<input type="search" id="filter" autocomplete="off" aria-label="搜索" placeholder="'+(foldersOnly?'搜索文件夹或网站':'搜索平台或域名')+'"></label>'+
+  '<select aria-label="筛选领域"><option value="">全部领域</option>'+options+'</select></div>'+
+  '<div class="catalogList"></div>')
+ if(back)$('#catalogBack').onclick=back
+ const filter=$('#filter'),category=box.querySelector('select'),list=box.querySelector('.catalogList')
+ const existing=new Set(foldersOn(current()).map(x=>x.name))
+ function add(row){
+  const {entry,url}=row
+  const item=foldersOnly?Core.folder(entry,builtin,0):{uid:Core.uid(),id:entry.id,name:entry.name,url}
+  if(foldersOnly)for(const child of item.items)child.url=destination(builtin[child.id])
+  const undo=snapshot()
+  insert(current(),item)
+  if(finish('已添加「'+item.name+'」',undo)&&state.layout==='directory')Directory.reveal(item.uid)
  }
- $('#filter').oninput=list;list();$('#filter').focus()
+ function render(){
+  const terms=filter.value.toLowerCase().trim().split(/\s+/)
+  const fragment=document.createDocumentFragment()
+  for(const row of rows){
+   if(category.value&&row.category!==category.value||!terms.every(t=>row.search.includes(t)))continue
+   if(row.button){fragment.append(row.button);continue}
+   const {entry,sites,url,detail}=row
+   const b=document.createElement('button')
+   b.className='catalogEntry'
+   b.disabled=foldersOnly?existing.has(entry.name):repeatBlocked(current().items,url)
+   b.title=entry.name+' · '+(url||detail)
+   b.setAttribute('aria-label',(b.disabled?'已添加':'添加')+' '+entry.name)
+   const logos=sites.map(s=>'<i>'+img(s)+'</i>').join('')
+   b.innerHTML='<span class="catalogLogo'+(foldersOnly?' mosaic':'')+'">'+logos+'</span>'+
+    '<span class="catalogText"><strong>'+esc(entry.name)+'</strong><small>'+esc(detail)+'</small></span>'+
+    icon(b.disabled?'check':'plus')
+   b.onclick=()=>add(row)
+   row.button=b
+   fragment.append(b)
+  }
+  if(!fragment.childElementCount){
+   const empty=document.createElement('p')
+   empty.textContent='没有匹配的'+(foldersOnly?'文件夹':'平台')
+   fragment.append(empty)
+  }
+  list.replaceChildren(fragment)
+  list.scrollTop=0
+ }
+ filter.oninput=render
+ category.onchange=render
+ render()
+ filter.focus()
 }
 function editItem(parent,item,isFolder=!!item?.items){
  const blocked=new Set()
@@ -422,9 +471,16 @@ async function boot(){
   preview('临时搜索',[...selection])
  }
  $('#close').onclick=()=>dlg.close()
- $('form').onsubmit=e=>{e.preventDefault();search()}
- q.oncompositionstart=()=>{closeEngines();Suggestions.composing=true;Suggestions.close({keepTab:true})}
- q.oncompositionend=()=>{Suggestions.composing=false;if(document.activeElement===q)suggest()}
+ $('form').onsubmit=e=>{e.preventDefault();if(!Suggestions.composing)search()}
+ // Chromium can mark even the final input event as composing. Always read
+ // the committed value on compositionend, including when no input follows.
+ q.addEventListener('compositionstart',()=>{
+  closeEngines();Suggestions.composing=true;Suggestions.close({keepTab:true})
+ })
+ q.addEventListener('compositionend',()=>{
+  Suggestions.composing=false
+  if(document.activeElement===q)suggest()
+ })
  q.oninput=e=>{if(!e.isComposing&&!Suggestions.composing)suggest()}
  q.onfocus=()=>{if(sug.hidden&&engineRow.hidden)suggest()}
  q.onclick=()=>{if(sug.hidden)suggest()}

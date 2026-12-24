@@ -114,8 +114,10 @@ body.deskGrid #extras{inset:0;padding:0}
 #tray #folderBack.merge,#directory .merge{background:#cfe9ff;outline:2px solid var(--blue)}
 #tray .line button:not(#folderTitle){flex:none}
 #tray #folderTitle{min-width:0;max-height:72px;overflow:auto;margin-right:auto;font-weight:600;text-align:left}
-.siteLetter{display:inline-grid;place-items:center;color:#36628a;font-size:inherit;font-weight:600;line-height:1}
-.bookmark .name img,.bookmark .name .siteLetter{width:18px;height:18px;border-radius:4px}
+.pendingIcon{position:relative}
+.pendingIcon>img.mini{position:absolute;inset:0;opacity:0}
+.siteLetter,.pendingIcon{display:inline-grid;place-items:center;color:#36628a;font-size:inherit;font-weight:600;line-height:1}
+.bookmark .name img,.bookmark .name :is(.siteLetter,.pendingIcon){width:18px;height:18px;border-radius:4px}
 #msg{overflow-wrap:anywhere}
 #msg button{min-height:24px}
 
@@ -320,3 +322,42 @@ button.localAction svg{width:16px;height:16px;stroke-linecap:round;stroke-linejo
 dialog:has(#pageSummary){width:min(348px,94vw);padding:18px}
 #pageSummary{line-height:1.6;color:#506078;margin:0 0 16px}
 #deskMenu #deletePage{color:#bc2f40}
+
+/* Desktop catalog and preset folders share a compact, scrollable picker. */
+dialog:has(.catalogTools){width:min(700px,94vw);padding:18px 20px;border-radius:18px;background:#f1f5fb}
+dialog:has(.catalogTools) h2{font-size:17px}
+dialog:has(.catalogTools) #modal{margin-top:10px;overflow:hidden}
+.catalogTools{display:flex;align-items:center;gap:9px;margin:2px 2px 12px}
+.catalogTools label,.catalogTools select,.catalogTools button{margin:0;height:36px;background:white;border-radius:10px}
+.catalogTools label{display:flex;align-items:center;gap:8px;padding:0 11px;flex:1;min-width:0}
+.catalogTools label:focus-within,.catalogTools select:focus{box-shadow:0 0 0 2px #60a5fa}
+.catalogTools label svg{width:16px;color:#697b95}
+.catalogTools #filter:focus-visible{outline:none}
+.catalogTools input{min-width:0;width:100%;padding:0}
+.catalogTools select{width:auto;max-width:37%;padding:0 8px;cursor:pointer}
+.catalogTools button:hover{background:#dceafe}
+.catalogList{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-content:start;
+ height:clamp(62px,calc(85dvh - 148px),488px);overflow:auto;overscroll-behavior:contain;
+ padding:2px 6px 2px 2px;scrollbar-width:thin;scrollbar-color:#b4c4d9 transparent
+}
+.catalogList p{grid-column:1/-1;text-align:center;color:#63758e;margin:32px 0}
+.catalogEntry{min-height:64px;display:flex;justify-content:start;gap:10px;text-align:left;padding:10px 12px;min-width:0;background:white}
+.catalogEntry:enabled:is(:hover,:focus-visible){background:#dfedff;color:#045ec7;outline-offset:-2px}
+.catalogEntry>svg{width:16px;color:#627b9c;margin-left:auto}
+.catalogEntry:hover>svg,.catalogEntry:disabled>svg{color:#006bd0}
+.catalogEntry:disabled{opacity:.68}
+.catalogText{min-width:0}
+.catalogText strong,.catalogText small{display:block;overflow:hidden;text-overflow:ellipsis}
+.catalogText strong{font-weight:600;line-height:20px}
+.catalogText small{margin:2px 0 0;line-height:17px}
+.catalogLogo{display:grid;flex:none;width:36px;height:36px}
+.catalogLogo i{min-width:0;min-height:0;display:grid;place-items:center;background:white;border-radius:4px}
+.catalogLogo .mini{width:26px;height:26px;border-radius:6px}
+.catalogLogo.mosaic{width:44px;height:44px;padding:3px;gap:2px;grid-template:1fr 1fr / 1fr 1fr;background:#e2ecfa;border-radius:10px}
+.catalogLogo.mosaic .mini{width:14px;height:14px;border-radius:3px}
+@media(max-width:630px){
+ .catalogList{grid-template-columns:minmax(0,1fr)}
+ dialog:has(.catalogTools){padding:14px 12px}
+ .catalogTools{gap:6px}
+}

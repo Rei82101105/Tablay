@@ -69,6 +69,10 @@ def check(pw, folder):
             addIcon('small','local16.example')
         }""")
         p.wait_for_selector('#off .siteLetter')
+        # Rebuilding a tile should show the fallback immediately on a known miss.
+        p.evaluate("addIcon('redraw','apple.example')")
+        expect(p.locator('#redraw img')).to_have_count(0)
+        expect(p.locator('#redraw .siteLetter')).to_have_text('T')
         expect(p.locator('#small img')).to_have_js_property('naturalWidth', 128)
         assert not p.evaluate('sent')
         p.evaluate("""() => {

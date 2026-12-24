@@ -13,7 +13,6 @@ function syncMenuPlugins(){
  $('#deskModes').hidden=!desktop
  $('#deskTools').hidden=!desktop||!state.full||LiveBar.active()
  syncImportButton()
- $('#adjustLayout').innerHTML=icon('layout')+(installed('clock')?'调整时钟与搜索框':'调整搜索框')
 }
 // Keep native copy/paste for text fields. The rest of the launcher owns right-click.
 function setupMenu(){
@@ -29,7 +28,6 @@ function setupMenu(){
  clock.onkeydown=e=>{
   if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)clock.click()}
  }
- $('#adjustLayout').onclick=()=>settings('minimal')
  $('#switchMode').onclick=()=>switchView()
  icons.newScreen='M13 4H4v16h16v-9M18 2v8m-4-4h8'
  $('#newPage').insertAdjacentHTML('afterbegin',icon('newScreen'))
