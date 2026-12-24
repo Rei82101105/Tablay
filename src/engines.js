@@ -44,7 +44,6 @@ const Engines=(()=>{
    state.engineOptions=options;state.engine=active
    if(!save()){state.engineOptions=old;state.engine=previous;return false}
    renderEngine()
-   Minimal.apply()
    return true
   }
   function view(manage=false){

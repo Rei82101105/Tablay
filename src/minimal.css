@@ -1,9 +1,5 @@
 /* The editor and both views use the same widget styles. */
 main .miniSearch{z-index:5}
-body.pure #pureName{
- position:fixed;top:max(10px,calc(var(--bar-y) - var(--bar-height)/2 - 88px));
- left:var(--bar-x);transform:translateX(-50%);margin:0;font-size:40px
-}
 :is(main,.miniScene) .miniClock{
  position:fixed;left:var(--clock-x);top:var(--clock-y);margin:0;
  width:max-content;display:block;text-align:center;color:#fff;

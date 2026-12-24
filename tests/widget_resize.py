@@ -92,7 +92,7 @@ def check_move(p):
         expect(p.locator('dialog[open],#folderLayer:visible')).to_have_count(0)
     assert p.evaluate('state.pages') == pages
     p.locator('#pages a.launch').first.click(button='right')
-    expect(p.locator('#deskMenu button:visible')).to_have_text(['退出编辑模式'])
+    expect(p.locator('#deskMenu button:visible')).to_have_text(['从桌面移除','退出编辑模式'])
     p.keyboard.press('Escape')
     p.keyboard.press('Escape')
     expect(p.locator('#doneEditing')).to_be_hidden()

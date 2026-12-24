@@ -289,7 +289,7 @@ const siteIcon=(()=>{
   if(!Array.isArray(page?.items))return
   const keys=new Set()
   for(const item of page.items.slice(0,96)){
-   if(item?.hidden===data.layout)continue
+   if(Core.tileHidden(item,data.layout))continue
    for(const x of Array.isArray(item?.items)?item.items.slice(0,4):[item]){
     if(keys.size>=96)break
     if(!x?.bookmarkId||!Core.web(x.url))continue

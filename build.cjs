@@ -19,7 +19,7 @@ for (const plugin of core.desktops) {
   if (!row?.includes('render:')) throw Error('Missing desktop renderer: '+plugin.id)
 }
 const liteFiles = new Set(['index.html','core.js','land.js','style.css','studio.css','minimal.css','suggestions.css',
-  'platform.js','common.js','engines.js','studio.js','brand.js','minimal.js','menu.js','suggestions.js','app.js'])
+  'platform.js','common.js','engines.js','studio.js','widgets.js','brand.js','minimal.js','menu.js','suggestions.js','app.js'])
 const edition = process.argv[2]
 const example=edition==='--example'
 const community=edition==='--lite'?null:require('./community-build.cjs')(example)

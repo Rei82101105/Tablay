@@ -58,11 +58,10 @@ function paint(){
  document.body.classList.toggle('large',state.large)
  applyWallpaperTone()
  syncModules()
- if(!Core.lite&&(state.clock||state.date))tick()
- document.body.classList.toggle('pure',!state.full&&!state.clock&&!state.date)
- $('#clock').hidden=!state.clock&&!state.date
+ Widgets.sync()
+ if(Widgets.visible('clock'))tick()
+ document.body.classList.toggle('pure',!state.full&&!Widgets.visible('clock'))
  $('time').hidden=!state.clock;$('#date').hidden=!state.date
- $('#pureName').hidden=state.full||state.clock||state.date
  $('#cornerSettings').classList.toggle('pinned',state.pinSettings)
  renderEngine()
  $('#bookmarks').hidden=!state.bookmarks
@@ -97,8 +96,6 @@ function renderEngine(){
  engineButton.title='切换默认搜索引擎 · '+(engine?.name||'浏览器默认搜索')
  engineButton.setAttribute('aria-label',engineButton.title)
  q.placeholder=engine?.name||'输入搜索内容'
- $('#pureName').textContent=engine?.name||'搜索'
- Brand.render()
 }
 function closeEngines(){
  if(engineRow.hidden)return
@@ -127,7 +124,6 @@ function picker(){
    state.engine=id
    if(!save())state.engine=previous
    renderEngine()
-   Minimal.apply()
    q.focus({preventScroll:true})
    closeEngines()
   }

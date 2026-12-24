@@ -109,7 +109,7 @@ def interact(p, browser):
     p.click('[data-key=date]')
     plugin_nav(p, 'clock', False)
     p.click('#studioClose')
-    assert p.locator('#pureName').is_visible()
+    assert p.locator('#brand').is_hidden()
     assert not errors,errors
     print(browser,'interaction passed')
 

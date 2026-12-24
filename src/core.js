@@ -182,7 +182,15 @@ const Core = (() => {
   const palettes=new Map(Object.entries(wallpapers).flatMap(([group,rows])=>
     rows.map(([id,name,...colors])=>[id,{name,group,colors:colors.map(hex=>'#'+hex)}])))
   const legacyWalls=new Map([['linen','breeze'],['coast','mist'],['sky','ice'],['night','ink'],['dawn','coral']])
-  const initial=()=>enforcePlugins({schemaVersion:1,brand:{mode:'default',x:50,y:20,size:72},full:false,...pluginDefaults,uninstalled:[],engineOptions:[...defaults],suggestTabs:[...suggestTabs],hiddenTabs:[],suggestSource:'local',suggestRows:6,minimal:minimalDefaults(),desktopPosition:desktopDefaults(),desktopStyle:styleOf(minimalDefaults()),motion:true,mode:'mist',snapGrid:true,limitWidth:true,iconSpacing:'balanced',gridColumns:0,gridRows:0,allowRepeats:true,linkedBar:false,onlineIcons:false,shade:12,use24:true,seconds:false,large:false,layout:'tablet',
+  const newBrand=(mode='hidden')=>({mode,x:50,y:20,size:72})
+  const tileHidden=(item,layout)=>item?.hidden==='both'||item?.hidden===layout
+  function setTileHidden(item,layout,hide){
+    const other=layout==='tablet'?'directory':'tablet'
+    if(tileHidden(item,other))item.hidden=hide?'both':other
+    else if(hide)item.hidden=layout
+    else delete item.hidden
+  }
+  const initial=()=>enforcePlugins({schemaVersion:1,hiddenWidgets:[],brand:newBrand(),tabletBrand:newBrand(),directoryBrand:newBrand(),full:false,...pluginDefaults,uninstalled:[],engineOptions:[...defaults],suggestTabs:[...suggestTabs],hiddenTabs:[],suggestSource:'local',suggestRows:6,minimal:minimalDefaults(),desktopPosition:desktopDefaults(),desktopStyle:styleOf(minimalDefaults()),motion:true,mode:'mist',snapGrid:true,limitWidth:true,iconSpacing:'balanced',gridColumns:0,gridRows:0,allowRepeats:true,linkedBar:false,onlineIcons:false,shade:12,use24:true,seconds:false,large:false,layout:'tablet',
     pinSettings:false,clockEverywhere:false,searchEverywhere:false,horizontal:false,dotsLeft:false,enhanceIcons:false,desktopSearch:false,basicSuggestions:true,engine:'browser',page:0,pages:[{uid:uid(),items:[]}],custom:[]})
   function entry(e,slot){return {uid:uid(),name:e.name,id:e.id,url:home(e.id),slot}}
   function folder(g,catalog,slot){
@@ -240,11 +248,18 @@ const Core = (() => {
       check(Number.isInteger(data[k])&&data[k]>=0&&data[k]<=70)
       out[k]=data[k]
     }
-    if(data.brand!==undefined){
-      const {mode,x,y,size}=data.brand||{}
-      check(['default','hidden','auto','google','bing','baidu','so360','sogou','duckduckgo','yahoo'].includes(mode))
+    if(data.hiddenWidgets!==undefined){
+      const keys=data.hiddenWidgets
+      check(Array.isArray(keys)&&keys.length<=512&&keys.every(k=>typeof k==='string'&&/^[a-z][a-z0-9-]{0,47}\.[a-z][a-z0-9-]{0,47}$/.test(k)))
+      out.hiddenWidgets=[...new Set(keys)]
+    }
+    const marks=['google','bing','baidu','so360','sogou','duckduckgo','yahoo']
+    for(const key of ['brand','tabletBrand','directoryBrand']){
+      if(data[key]===undefined)continue
+      const {mode,x,y,size}=data[key]||{}
+      check(['hidden',...marks].includes(mode)||key==='brand'&&['default','auto'].includes(mode))
       check([x,y,size].every(Number.isInteger)&&x>=0&&x<=100&&y>=0&&y<=100&&size>=24&&size<=200)
-      out.brand={mode,x,y,size}
+      out[key]={mode,x,y,size}
     }
     if(data.directoryWidth!==undefined){
       check(Number.isInteger(data.directoryWidth)&&data.directoryWidth>=320&&data.directoryWidth<=32768)
@@ -300,6 +315,12 @@ const Core = (() => {
     }
     check(out.engineOptions.some(item=>(item.id||item)===data.engine))
     out.engine=data.engine
+    // Freeze the old automatic choice once. Future engine changes never touch the decoration.
+    if(['default','auto'].includes(out.brand.mode)){
+      const engine=out.engineOptions.find(e=>(e.id||e)===out.engine)
+      const id=engine.logoId||out.engine
+      out.brand.mode=id==='googlehk'?'google':marks.includes(id)?id:'hidden'
+    }
     check(Array.isArray(data.custom)&&data.custom.length<=1000)
     for(const item of data.custom){
       const e=target(item)
@@ -346,7 +367,7 @@ const Core = (() => {
         check(Array.isArray(x.pos)&&x.pos.length===2&&x.pos.every(v=>Number.isFinite(v)&&v>=0&&v<=1))
         y.pos=x.pos.slice()
       }
-      if(x.hidden!==undefined){check(['tablet','directory'].includes(x.hidden));y.hidden=x.hidden}
+      if(x.hidden!==undefined){check(['tablet','directory','both'].includes(x.hidden));y.hidden=x.hidden}
       return y
     }
     check(Array.isArray(data.pages)&&data.pages.length>0&&data.pages.length<=250)
@@ -501,6 +522,6 @@ const Core = (() => {
     if(added&&canView(state,state.layout))state.full=true
     return {state:validate(state,builtin),added,skipped}
   }
-  return {wallpapers,palettes,backupLimit,canImport,backupText,lite,plugins,pluginKeys,desktops,desktopFor,layouts,canView,affected,installed,active,setEnabled,setInstalled,enforcePlugins,toolbar,bookmarkItem,importToolbar,minimalRanges,minimalDefaults,positionOf,desktopDefaults,fontNames,validFamily,hosts,uid,home,identify,web,template,query,plan,execute,initial,entry,folder,seed,validate,migrate}
+  return {tileHidden,setTileHidden,wallpapers,palettes,backupLimit,canImport,backupText,lite,plugins,pluginKeys,desktops,desktopFor,layouts,canView,affected,installed,active,setEnabled,setInstalled,enforcePlugins,toolbar,bookmarkItem,importToolbar,minimalRanges,minimalDefaults,positionOf,desktopDefaults,fontNames,validFamily,hosts,uid,home,identify,web,template,query,plan,execute,initial,entry,folder,seed,validate,migrate}
 })()
 if(typeof module!=='undefined')module.exports=Core

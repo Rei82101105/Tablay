@@ -15,6 +15,7 @@
 <nav id="deskMenu" aria-label="桌面操作" hidden>
  <button id="switchMode"></button>
  <button id="deskModes" aria-haspopup="menu" aria-controls="modeMenu" aria-expanded="false">桌面模式</button>
+ <div id="layoutActions" hidden></div>
  <button id="syncSize" hidden></button>
  <button id="editMode" aria-pressed="false">编辑模式</button>
  <button id="connectToolbar" hidden>导入收藏夹栏 · 双向同步</button>
@@ -35,7 +36,7 @@
 <div id="modeMenu" role="menu" aria-labelledby="deskModes" hidden>
 </div>
 <main>
-<div id="pureName" hidden></div><div id="clock" class="miniClock"><time></time><div id="date"></div></div>
+<div id="clock" class="miniClock"><time></time><div id="date"></div></div>
 <form class="miniSearch">
 <button type="button" id="engine" aria-controls="engineRow" aria-expanded="false" title="选择搜索目标"></button>
 <div id="engineRow" role="group" aria-label="默认搜索引擎" hidden></div>
@@ -47,7 +48,7 @@
 <div id="pages"></div><nav id="pager" aria-label="切换桌面"></nav>
 <div id="folderLayer" hidden><section id="tray" role="dialog" aria-label="桌面文件夹"><div class="line"><button id="folderBack" title="返回上一级" aria-label="返回上一级" hidden></button><button id="folderTitle" title="编辑文件夹"></button><button id="folderAdd" title="添加网站"></button><button id="folderClose" title="关闭文件夹"></button></div><div class="trayScroll"><div id="inside"></div></div></section></div>
 </div>
-<div id="dock"><button id="review" hidden></button><button id="doneEditing">完成</button></div>
+<div id="dock"><button id="review" hidden></button><button id="editWidgets" aria-label="管理桌面组件" title="管理桌面组件" aria-controls="deskMenu" aria-expanded="false"></button><button id="doneEditing">完成</button></div>
 </main>
 <dialog><div class="line"><h2></h2><i class="spacer"></i><button class="icon" id="close" aria-label="关闭"></button></div><section id="modal"></section></dialog><div id="msg" hidden></div>
 <dialog id="studio" aria-label="Tablay 设置">
@@ -56,7 +57,7 @@
   <label class="settingFilter"><input type="search" id="findSetting" placeholder="搜索设置" aria-label="搜索设置" autocomplete="off"></label>
   <nav id="studioNav" aria-label="设置分类"></nav>
   <p id="noSetting" role="status" hidden>未找到相关设置</p>
-  <div class="studioVersion">Tablay <span>0.4.1</span></div>
+  <div class="studioVersion">Tablay <span>0.4.2</span></div>
  </aside>
  <div class="studioBody">
   <div class="studioBar"><h2 id="studioTitle"></h2>
@@ -81,6 +82,7 @@
 <script src="desktop-host.js"></script>
 <script src="community.js"></script>
 <script src="studio.js"></script>
+<script src="widgets.js"></script>
 <script src="brand.js"></script>
 <script src="minimal.js"></script>
 <script src="live-bar.js"></script>

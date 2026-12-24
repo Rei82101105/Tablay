@@ -5,7 +5,7 @@ body.lightPaper{--wall-overlay:rgba(4,16,39,var(--veil,.12))}
 body.plainPaper{--wall-overlay:none}
 body #shade{background:var(--wall-overlay);pointer-events:none}
 .darkInk #cornerSettings{color:#233756;filter:none}
-.darkInk :is(#pureName,.plane .caption,#dragItem .caption){color:#14263b;text-shadow:0 1px 2px #fff4}
+.darkInk :is(.plane .caption,#dragItem .caption){color:#14263b;text-shadow:0 1px 2px #fff4}
 .darkInk #pager b{background:#182b474d;box-shadow:none}
 .darkInk #pager b.homeMark{background:#166ba6}
 .darkInk #pager button.current b{background:#172944}

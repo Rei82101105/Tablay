@@ -107,13 +107,62 @@ function setupMenu(){
   hideModes()
   if(menu.hidden)return
   menu.hidden=true
+  picker.setAttribute('aria-expanded','false')
   if(restore&&returnTo?.isConnected)returnTo.focus({preventScroll:true})
  }
- const syncSize=$('#syncSize')
+ const syncSize=$('#syncSize'),actions=$('#layoutActions'),picker=$('#editWidgets')
+ picker.innerHTML=icon('plus')
+ picker.onclick=e=>{
+  const r=picker.getBoundingClientRect()
+  if(!menu.hidden)return close()
+  show(r.right-184,r.bottom+7,e.detail===0)
+  picker.setAttribute('aria-expanded','true')
+ }
+ function positionMenu(x,y,keyboard){
+  menu.hidden=false
+  menu.scrollTop=0
+  menu.style.left=Math.max(8,Math.min(x,innerWidth-menu.offsetWidth-8))+'px'
+  menu.style.top=Math.max(8,Math.min(y,innerHeight-menu.offsetHeight-8))+'px'
+  if(keyboard)controls()[0].focus()
+ }
+ function editActions(target,x,y){
+  actions.replaceChildren()
+  actions.hidden=!organizing
+  if(!organizing)return
+  const owner=state,layout=currentStyleId()
+  function add(label,symbol,run,options={}){
+   const b=document.createElement('button')
+   for(const key of ['remove','restore','widget','mark'])if(options[key])b.dataset[key]=options[key]
+   if(options.checked!=null)b.setAttribute('aria-pressed',String(options.checked))
+   if(options.next)b.dataset.next='true'
+   b.innerHTML=icon(symbol)+'<span>'+esc(label)+'</span>'+(options.next?icon('right'):options.checked?icon('check'):'')
+   if(options.mark){
+    const logo=new Image()
+    logo.className='markPreview';logo.alt=label
+    logo.src=Brand.source(options.mark)
+    b.setAttribute('aria-label',label)
+    b.querySelector('span').replaceChildren(logo)
+    b.querySelector('svg').remove()
+   }
+   b.onclick=e=>{
+    if(!organizing||state!==owner||currentStyleId()!==layout)return close()
+    if(options.next){
+     actions.replaceChildren()
+     run()
+     positionMenu(x,y,e.detail===0)
+    }else run()
+   }
+   actions.append(b)
+   return b
+  }
+  Widgets.actions(target,add)
+ }
+
  function show(x,y,keyboard=false,target=null){
   if(busy())return
   hideModes()
   hidePanel()
+  editActions(target,x,y)
   const widget=organizing&&hasDesktop()&&target?.closest('#clock,main form')
   syncSize.hidden=!widget
   if(widget){
@@ -137,13 +186,11 @@ function setupMenu(){
    $('#gridMode').setAttribute('aria-checked',String(state.snapGrid))
    $('#multi').innerHTML=icon('group')+(choosing?'取消多选':'多选搜索')
  }
-  menu.hidden=false
-  menu.scrollTop=0
-  menu.style.left=Math.max(8,Math.min(x,innerWidth-menu.offsetWidth-8))+'px'
-  menu.style.top=Math.max(8,Math.min(y,innerHeight-menu.offsetHeight-8))+'px'
-  if(keyboard)controls()[0].focus()
+  positionMenu(x,y,keyboard)
  }
- menu.addEventListener('click',e=>{if(e.target.closest('button')&&!trigger.contains(e.target))close(true)},true)
+ menu.addEventListener('click',e=>{
+  if(e.target.closest('button:not([data-next])')&&!trigger.contains(e.target))close(true)
+ },true)
  // Layout editing owns clicks on tiles, including native bookmark links.
  // Keep paging and drag events available, but never follow a link or edit its URL.
  for(const type of ['click','auxclick'])document.addEventListener(type,e=>{
@@ -186,13 +233,13 @@ function setupMenu(){
   else if(e.altKey||e.key==='/')close()
  },true)
  document.addEventListener('focusin',e=>{
-  if(!inside(e.target))close()
+  if(!inside(e.target)&&e.target!==picker)close()
   else if(menu.contains(e.target)&&e.target!==trigger)hideModes()
  })
  let start
  document.addEventListener('pointerdown',e=>{
   clearTimeout(hold)
-  if(!inside(e.target))close()
+  if(!inside(e.target)&&!picker.contains(e.target))close()
   if(e.isPrimary&&e.pointerType!=='mouse')swallowUntil=0
   if(!e.isPrimary||e.pointerType==='mouse'||!blank(e.target)||e.target.closest('#directory'))return
   start={x:e.clientX,y:e.clientY}

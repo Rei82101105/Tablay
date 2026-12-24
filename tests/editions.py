@@ -14,7 +14,7 @@ SUGGEST_HOSTS = {'https://api.bing.com/*', 'https://suggestqueries.google.com/*'
                  'https://suggestion.baidu.com/*'}
 CORE_SCRIPTS = {'app.js', 'basic.js', 'brand.js', 'common.js', 'core.js', 'engines.js',
                 'land.js', 'menu.js', 'minimal.js', 'platform.js', 'plugins.js',
-                'studio.js', 'suggestions.js'}
+                'studio.js', 'widgets.js', 'suggestions.js'}
 
 
 def check_packages():

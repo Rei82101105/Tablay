@@ -21,7 +21,7 @@ function desktopGrid(widgets=Minimal.desktopWidgets(),page=current()){
  if(part){
   // A larger window may remove a continuation. Keep the saved home so
   // narrowing the window can restore it without changing the user's choice.
-  const list=DeskGrid.partition(home,page.items.filter(x=>x.hidden!=='tablet'))
+  const list=DeskGrid.partition(home,page.items.filter(x=>!Core.tileHidden(x,'tablet')))
   part=(list.findLast(s=>s.part<=part)||list[0]).part
  }
  return DeskGrid.withHome(regular,home,part)
@@ -47,7 +47,7 @@ function metrics(el,container){
  const padding=inner?0:el.parentElement.inset||0
  const span=Math.min(1036,width),cols=Math.max(1,Math.min(inner?5:7,Math.floor(span/w)))
  if(state.snapGrid!==false){
-  const items=container.items.filter(x=>x.hidden!==state.layout)
+  const items=container.items.filter(x=>!Core.tileHidden(x,state.layout))
   const count=Math.max(1,items.length,...items.map(x=>(x.slot??-1)+1))
   const visibleRows=inner?1:Math.max(1,Math.floor((pages.clientHeight-padding-12)/(h+8)))
   const rows=Math.max(visibleRows,Math.ceil(count/cols))
@@ -174,8 +174,8 @@ function iconFor(item,appendIcon){
  glyph.className='glyph'
  if(item.items){
   glyph.classList.add('stack')
-  for(const child of item.items.slice(0,4))glyph.append(previewCell(child,appendIcon))
-  if(!item.items.length)glyph.innerHTML=icon('folder')
+  for(const child of item.items.filter(x=>!Core.tileHidden(x,state.layout)).slice(0,4))glyph.append(previewCell(child,appendIcon))
+  if(!glyph.childElementCount)glyph.innerHTML=icon('folder')
  }else{
   if(edgeIcons.has(item.id))glyph.classList.add('edgeIcon')
   appendIcon(glyph,item)
@@ -187,7 +187,7 @@ function layout(el,container,grid=null,appendIcon=siteIcon.renderer(el)){
  const m=grid||adapt(el,container)
  el.model=container;el.metrics=m
  for(const x of grid?.items||container.items){
-  if(x.hidden===state.layout)continue
+  if(Core.tileHidden(x,state.layout))continue
   const tile=makeTile(el,container,x,appendIcon)
   if(m.cells)m.tiles.set(m.cells.get(x),tile)
   place(tile,point(x,m));el.append(tile)
@@ -271,7 +271,7 @@ function moveTray(from,to,opacity,closing){
 }
 function openFolder(x,trigger=null){
  const path=deskPathTo(x)
- if(path.length<2||path[0]!==current()||path.slice(1).some(p=>p.hidden===state.layout))return
+ if(path.length<2||path[0]!==current()||path.slice(1).some(p=>Core.tileHidden(p,state.layout)))return
  const animate=trigger&&motionEnabled()
  const visible=!layer.hidden
  const from=animate&&(visible?tray.getBoundingClientRect():folderSource(trigger))
@@ -323,7 +323,7 @@ function retainedFolder(){
  const candidates=path[0]===current()?path.slice(1):openedPath
  let parent=current()
  for(const child of candidates){
-  if(!parent.items.includes(child)||child.hidden===state.layout)break
+  if(!parent.items.includes(child)||Core.tileHidden(child,state.layout))break
   parent=child
  }
  return parent===current()?null:parent
@@ -361,7 +361,7 @@ function syncPageWidgets(){
  const follows=state.full&&state.layout==='tablet'&&widgetSheet?.isConnected
  const horizontal=state.horizontal
  let x=0,y=0,away=false
- if(follows&&(!state.clockEverywhere||!state.searchEverywhere)){
+ if(follows&&(!state.clockEverywhere||!state.searchEverywhere||!Brand.widget.hidden)){
   const rect=widgetSheet.getBoundingClientRect()
   x=rect.left
   y=rect.top-pages.parentElement.getBoundingClientRect().top
@@ -381,6 +381,7 @@ function syncPageWidgets(){
  }
  position($('#clock'),state.clockEverywhere)
  position(q.form,state.searchEverywhere)
+ position(Brand.widget,false)
 }
 function selectSheet(i){
  const sheet=pages.children[i]
@@ -613,7 +614,7 @@ function renderDeskPages(grid,appendIcon){
  let active=0
  for(const [i,p] of state.pages.entries()){
   const metrics=i===homePage?grid:grid?.profile?.regular||grid
-  const list=grid?.capacity?DeskGrid.partition(metrics,p.items.filter(x=>x.hidden!==state.layout)):[null]
+  const list=grid?.capacity?DeskGrid.partition(metrics,p.items.filter(x=>!Core.tileHidden(x,state.layout))):[null]
   for(const [j,m] of list.entries()){
    const index=appendSheet(p,i,m,false,appendIcon,defer)
    if(state.page===i&&(!j||m.part<=currentPart()))active=index
@@ -782,7 +783,7 @@ function updateDrop(d,dot=document.elementFromPoint(d.pointer.x,d.pointer.y)?.cl
 // A drop within the open folder must not close the layer, restart its
 // entrance animation or replace unrelated tiles (including pending icons).
 function refreshFolderDrop(other){
- const remaining=new Set(opened.items.filter(x=>x.hidden!==state.layout))
+ const remaining=new Set(opened.items.filter(x=>!Core.tileHidden(x,state.layout)))
  const appendIcon=other?siteIcon.renderer(inside):null
  const m=inside.metrics=adapt(inside,opened)
  const position=tile=>{
@@ -809,7 +810,7 @@ function refreshFolderDrop(other){
 function refreshStack(tile){
  const stack=tile.querySelector('.stack')
  const cells=new Map([...stack.querySelectorAll('i')].map(cell=>[cell.previewItem,cell]))
- const preview=tile.item.items.slice(0,4)
+ const preview=tile.item.items.filter(x=>!Core.tileHidden(x,state.layout)).slice(0,4)
  if(preview.length===cells.size&&preview.every((x,i)=>stack.children[i].previewItem===x))return
  const appendIcon=siteIcon.renderer(stack)
  stack.replaceChildren(...preview.map(x=>cells.get(x)||previewCell(x,appendIcon)))

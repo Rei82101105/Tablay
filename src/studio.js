@@ -73,7 +73,7 @@ findSetting.parentElement.insertAdjacentHTML('afterbegin',icon('lens'))
 const controlPaths={
  home:[['壁纸','.wallGrid [aria-pressed=true]','浅色 深色 明亮 纯色 渐变 无壁纸 '+[...Core.palettes.values()].map(p=>p.name).join(' ')],['壁纸遮罩','#shadeLevel'],['本地图片','#photoPick'],['常驻设置按钮','[data-toggle=pinSettings]'],['界面动效','[data-toggle=motion]','动画 过渡']],
  directory:[['导航宽度','#navWidth'],['恢复隐藏项','#unhide']],
- minimal:[['搜索引擎标志','#mini-brandMode','logo google bing'],['桌面风格','#layoutStyles','切换 主页 手机桌面 网页导航 极简'],['搜索框宽度','#mini-searchWidth'],['搜索框高度','#mini-searchHeight'],['搜索框位置','#mini-searchX'],['时钟位置','#mini-clockX'],['时间字号','#mini-timeSize'],['日期字号','#mini-dateSize'],['时间字体','#mini-timeFont'],['日期字体','#mini-dateFont']],
+ minimal:[['品牌标志','#mini-brandMode','搜索引擎标志 logo google bing'],['桌面风格','#layoutStyles','切换 主页 手机桌面 网页导航 极简'],['搜索框宽度','#mini-searchWidth'],['搜索框高度','#mini-searchHeight'],['搜索框位置','#mini-searchX'],['时钟位置','#mini-clockX'],['时间字号','#mini-timeSize'],['日期字号','#mini-dateSize'],['时间字体','#mini-timeFont'],['日期字体','#mini-dateFont']],
  search:[['管理备选引擎','#engineSettings button, #engineSettings input','添加 自定义 回车 搜索引擎'],['联想词来源','#suggestSource','搜索建议 关联词'],['面板高度','#suggestRows'],['标签顺序','#suggestTabs input'],['网页侧栏','#omniSidebar'],['用桌面图标搜索','[data-toggle=desktopSearch]','站内搜索']],
  data:[['导出配置','#export','备份'],['导入配置','#import','恢复 迁移']],
  full:[['允许重复收藏','[data-toggle=allowRepeats]'],['图标间距','#iconSpacing','紧凑 适中 宽松'],['网格列数','#gridColumns','行列'],['网格行数','#gridRows'],['对齐网格','#snapGrid','自由拖动 容量'],['限制图标区域宽度','[data-toggle=limitWidth]','留白 居中'],['时钟在所有桌面显示','[data-toggle=clockEverywhere]','主屏 时间 日期 小组件'],['搜索框在所有桌面显示','[data-toggle=searchEverywhere]','主屏 小组件'],['左右翻页','[data-toggle=horizontal]','上下 横向'],['分页圆点靠左','[data-toggle=dotsLeft]'],['放大桌面图标','[data-toggle=large]'],['恢复隐藏项','#unhide'],],
@@ -114,7 +114,7 @@ function searchResults(nav,word){
   }
   const manage=moduleFor(id)&&!enabled(id)?moduleFor(id):null
   for(const [title,selector] of matches){
-   if(selector==='#layoutStyles'&&!hasDesktop()||selector==='#mini-brandMode'&&state.full)continue
+   if(selector==='#layoutStyles'&&!hasDesktop()||selector==='#mini-brandMode'&&state.full&&Core.desktopFor(state.layout).community)continue
    if(id==='minimal'&&selector?.startsWith('#mini-')&&!installed('clock')&&!selector.startsWith('#mini-search')&&selector!=='#mini-brandMode')continue
    if(!state.omni&&['#suggestTabs input','#omniSidebar','[data-toggle=desktopSearch]'].includes(selector))continue
    const page=manage?'plugins':id
@@ -493,7 +493,7 @@ function syncModules(){
  }
  for(const m of modules){
   if(!m.sync)continue
-  const present=installed(m.id),on=enabled(m.id)
+  const present=installed(m.id),on=m.id==='clock'?Widgets.visible('clock'):enabled(m.id)
   const next=!present?'removed':on?'running':'stopped'
   if(runningModules.get(m.id)===next)continue
   m.sync(on,present)

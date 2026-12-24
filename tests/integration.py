@@ -104,7 +104,7 @@ def pure_search(p):
                   page=0, pages=[dict(uid='test', name='主屏幕', items=[])], custom=[])
     p.evaluate('([name,data]) => localStorage.setItem(name, data)', [STORE, json.dumps(legacy)])
     p.reload()
-    expect(p.locator('#pureName')).to_be_visible()
+    expect(p.locator('#brand')).to_be_hidden()
     expect(p.locator('#q')).to_be_visible()
     for ident in ('#pages', '#clock', '#quickOpen', '#nowPlaying'):
         expect(p.locator(ident)).to_be_hidden()

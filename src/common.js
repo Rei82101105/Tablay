@@ -134,13 +134,15 @@ function organize(on){
   if(!Core.lite)Directory.dismiss()
  }
  document.body.classList.toggle('managing',on)
- for(const el of [q,$('#go'),$('#engine'),$('#cornerSettings'),$('#nowPlaying'),$('#folderTitle'),$('#folderAdd')])if(el)el.inert=on
+ for(const el of [q,$('#go'),$('#engine'),$('#cornerSettings'),$('#folderTitle'),$('#folderAdd')])if(el)el.inert=on
+ for(const child of $('#nowPlaying').children)child.inert=on
  syncMenuPlugins()
  const toggle=$('#editMode')
  toggle.setAttribute('aria-pressed',String(on))
  toggle.innerHTML=icon(on?'check':'edit')+(on?'退出编辑模式':'编辑模式')
 }
 function focusSearch(){
+ if(q.form.hidden)return
  if(state.full&&state.layout==='tablet'&&!state.searchEverywhere){
   const rect=q.form.getBoundingClientRect()
   if(q.form.inert||!isHomeScreen()||rect.bottom<=0||rect.top>=innerHeight)goPage(homeSheet(),false)

@@ -55,7 +55,7 @@ function refreshGridSummary(){
  if(!diagram)return
  const grid=desktopGrid()
  const {cols,rows}=grid
- const sheets=DeskGrid.partition(grid,current().items.filter(item=>item.hidden!=='tablet'))
+ const sheets=DeskGrid.partition(grid,current().items.filter(item=>!Core.tileHidden(item,'tablet')))
  const part=currentPart()
  const index=Math.max(0,sheets.findIndex(sheet=>sheet.part===part))
  const {capacity,blocked}=sheets[index]||grid
@@ -79,7 +79,7 @@ function freezeVisibleCells(parent,grid){
  if(!state.snapGrid||!state.pages.includes(parent)||(!grid&&state.layout!=='tablet'))return
  const m=grid||desktopGrid(undefined,parent)
  if(!m.capacity)return
- const visible=parent.items.filter(item=>item.hidden!=='tablet')
+ const visible=parent.items.filter(item=>!Core.tileHidden(item,'tablet'))
  const cells=DeskGrid.partition(m,visible)[0].cells
  for(const [item,n] of cells){
   if(!item.anchor)pinToCell(item,m,n)
@@ -87,20 +87,20 @@ function freezeVisibleCells(parent,grid){
  }
  return new Set(cells.values())
 }
-function restoreTiles(entries){
+function restoreTiles(entries,layout=state.layout){
  const grids=new Map(),occupied=new Map()
  for(const {parent,item} of entries){
   if(!state.pages.includes(parent)&&state.snapGrid&&item.slot!=null){
    // A folder has no page breaks. Keep visible siblings in their existing slots.
-   if(!occupied.has(parent))occupied.set(parent,new Set(parent.items.filter(x=>x.hidden!==item.hidden).map(x=>x.slot)))
+   if(!occupied.has(parent))occupied.set(parent,new Set(parent.items.filter(x=>!Core.tileHidden(x,layout)).map(x=>x.slot)))
    const used=occupied.get(parent)
    const origin=item.slot
    for(let d=1;used.has(item.slot);d++)item.slot=origin>=d&&!used.has(origin-d)?origin-d:origin+d
    used.add(item.slot)
-  }else if(item.hidden==='tablet'&&state.snapGrid&&state.pages.includes(parent)){
+  }else if(layout==='tablet'&&state.snapGrid&&state.pages.includes(parent)){
    if(!grids.has(parent))grids.set(parent,desktopGrid(undefined,parent))
    const grid=grids.get(parent)
-   if(!grid.capacity){delete item.hidden;continue}
+   if(!grid.capacity){Core.setTileHidden(item,layout,false);continue}
    if(!occupied.has(parent))occupied.set(parent,freezeVisibleCells(parent,grid))
    const used=occupied.get(parent)
    const {size,cols,rows}=grid
@@ -120,7 +120,7 @@ function restoreTiles(entries){
    pinToCell(item,grid,best)
    used.add(best)
   }
-  delete item.hidden
+  Core.setTileHidden(item,layout,false)
  }
 }
 function hiddenManager(layout){
@@ -129,7 +129,7 @@ function hiddenManager(layout){
  let entries=[],revert
  function collect(parent,path){
   for(const item of parent.items){
-   if(item.hidden===layout)entries.push({parent,item,path:path+' · '+(item.hidden==='tablet'?'手机桌面':'网页导航')})
+   if(Core.tileHidden(item,layout))entries.push({parent,item,path:path+' · '+(layout==='tablet'?'手机桌面':'网页导航')})
    if(item.items)collect(item,path+' › '+item.name)
   }
  }
@@ -144,7 +144,7 @@ function hiddenManager(layout){
  }
  function restore(items){
   const before=snapshot()
-  restoreTiles(items)
+  restoreTiles(items,layout)
   if(draw()){revert=before;refreshGridSummary()}
   refresh()
  }

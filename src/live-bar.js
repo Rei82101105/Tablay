@@ -2,6 +2,32 @@
 const LiveBar=(()=>{
  let root=null,folderId,epoch=0,watchers=[],timer,busy=false,dirty=false
  const api=Platform.api
+ // Bookmark IDs belong to this browser profile only. Never export them as layout preferences.
+ const hideKey=storeKey+'.hiddenBar'
+ function readHidden(){
+  try{
+   const ids=JSON.parse(localStorage.getItem(hideKey))
+   if(Array.isArray(ids))return new Set(ids)
+  }catch{}
+  return new Set()
+ }
+ let excluded
+ const hidden=item=>(excluded??=readHidden()).has(item.uid)
+ function setHidden(item,value){
+  if(!root||!item.raw)return
+  const next=readHidden()
+  if(value)next.add(item.uid)
+  else next.delete(item.uid)
+  try{localStorage.setItem(hideKey,JSON.stringify([...next]))}
+  catch{return msg('保存失败，请检查存储空间')}
+  excluded=next
+  renderDirectory()
+ }
+ window.addEventListener('storage',event=>{
+  if(event.key!==hideKey)return
+  excluded=null
+  if(root)renderDirectory()
+ })
  const supported=()=>extensionMode&&installed('bookmarks')&&enabled('directory')
  const available=()=>supported()&&state.full&&state.layout==='directory'&&state.bookmarks&&state.linkedBar
  const active=()=>!!root
@@ -176,5 +202,5 @@ const LiveBar=(()=>{
   if(before)target.index=before.raw.index
   return change(root,[item,dest,...(before?[before]:[])],()=>api.bookmarks.move(item.uid,target))
  }
- return {copy,all,supported,active,available,enter,resume:()=>enter(true),leave,edit,move,remove,currentFolder,parent,browse,writable,refresh,isRoot:x=>root===x}
+ return {hidden,setHidden,rootFolder:()=>root,copy,all,supported,active,available,enter,resume:()=>enter(true),leave,edit,move,remove,currentFolder,parent,browse,writable,refresh,isRoot:x=>root===x}
 })()

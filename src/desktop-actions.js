@@ -1,6 +1,6 @@
 const folders=()=>state.pages.flatMap(function walk(p){return [p,...foldersOn(p).flatMap(walk)]})
 const parentOf=x=>folders().find(p=>p.items.includes(x))
-const enhanced=()=>state.omni&&state.desktopSearch&&q.value.trim()
+const enhanced=()=>state.omni&&state.desktopSearch&&!q.form.hidden&&q.value.trim()
 function configure(button,item){
  button.member=item
  const url=enhanced()&&!item.items&&Core.query(byId[item.id]?.url,q.value)
@@ -266,7 +266,7 @@ function editItem(parent,item,isFolder=!!item?.items){
   $('#hide').onclick=()=>resolve((parent,item)=>{
    const undo=snapshot()
    freezeVisibleCells(parent)
-   item.hidden=state.layout
+   Core.setTileHidden(item,state.layout,true)
    finish('已在当前布局隐藏，可在设置中恢复',undo)
   })
  }

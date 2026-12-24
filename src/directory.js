@@ -247,7 +247,7 @@ const Directory=(()=>{
    folder&&['添加网址','plus',()=>edit(x)],
    folder&&['新建子文件夹','folder',()=>edit(x,null,true)],
    (!browser||LiveBar.writable(x))&&[folder?'编辑文件夹':'编辑网址','edit',()=>edit(p,x)],
-   !browser&&['在此布局隐藏','minimal',()=>change(()=>{freezeVisibleCells(p);x.hidden=state.layout})],
+   !browser&&['在此布局隐藏','minimal',()=>change(()=>{freezeVisibleCells(p);Core.setTileHidden(x,state.layout,true)})],
    browser?LiveBar.writable(x)&&(!folder||!x.raw.children.length)&&['从浏览器删除','trash',()=>LiveBar.remove(x),true]:
     ['移除','trash',()=>{
      if(folder&&x.items.length){
@@ -272,8 +272,8 @@ const Directory=(()=>{
   if(before===x||dest===x)return
   // A visual neighbour may be separated by folders in the browser's raw order.
   if(p===dest&&dest===root()){
-   const peers=dest.items.filter(n=>!!n.items===!!x.items&&n.hidden!=='directory')
-   const next=before&&dest.items.slice(dest.items.indexOf(before)).find(n=>!!n.items===!!x.items&&n.hidden!=='directory')
+   const peers=dest.items.filter(n=>!!n.items===!!x.items&&!Core.tileHidden(n,'directory'))
+   const next=before&&dest.items.slice(dest.items.indexOf(before)).find(n=>!!n.items===!!x.items&&!Core.tileHidden(n,'directory'))
    if(next===x||peers[peers.indexOf(x)+1]===next)return
   }
   if(p===dest&&p.items[p.items.indexOf(x)+1]===before)return
@@ -466,12 +466,12 @@ const Directory=(()=>{
   // Group for display only. Never reorder the source tree on read.
   const sites=[],dirs=[]
   for(const x of top.items){
-   if(x.hidden==='directory')continue
+   if(browser?LiveBar.hidden(x):Core.tileHidden(x,'directory'))continue
    if(x.items)dirs.push(x)
    else sites.push(x)
   }
   if(sites.length||!dirs.length)rowFor(top,sites,body,top,appendIcon)
-  for(const p of dirs)rowFor(p,p.items.filter(child=>child.hidden!=='directory'),body,top,appendIcon)
+  for(const p of dirs)rowFor(p,p.items.filter(child=>browser?!LiveBar.hidden(child):!Core.tileHidden(child,'directory')),body,top,appendIcon)
   body.scrollTop=offsets.get(key)||0
   header.querySelector('.active')?.setAttribute('aria-current','page')
   const active=tabs.querySelector('.active')

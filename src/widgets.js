@@ -1,0 +1,97 @@
+// A plugin supplies a widget. Its presence on a layout is a separate preference.
+const Widgets=(()=>{
+ const entries=new Map()
+ const key=id=>currentStyleId()+'.'+id
+ const hidden=id=>state.hiddenWidgets.includes(key(id))
+ const visible=id=>entries.get(id).available()&&!hidden(id)
+ function register({id,name,symbol,selector,available=()=>true,apply}){
+  if(!/^[a-z][a-z0-9-]{0,47}$/.test(id)||entries.has(id)||!name||!selector)throw Error('Invalid widget '+id)
+  entries.set(id,{id,name,symbol,selector,available,apply})
+ }
+ function setVisible(id,on){
+  const k=key(id)
+  state.hiddenWidgets=state.hiddenWidgets.filter(v=>v!==k)
+  if(!on)state.hiddenWidgets.push(k)
+ }
+ function sync(){
+  for(const entry of entries.values()){
+   const on=visible(entry.id)
+   if(entry.apply)entry.apply(on)
+   else for(const el of document.querySelectorAll(entry.selector))el.hidden=!on
+  }
+ }
+ register({id:'clock',name:'时钟与日期',symbol:'time',selector:'#clock',available:()=>enabled('clock')})
+ register({id:'search',name:'搜索框',symbol:'lens',selector:'main form'})
+ register({id:'brand',name:'品牌标志',symbol:'globe',selector:'#brand',
+  available:()=>!state.full||['tablet','directory'].includes(state.layout),apply:()=>Brand.render()})
+ register({id:'music',name:'音乐播放器',symbol:'music',selector:'#nowPlaying',
+  available:()=>enabled('music'),apply:on=>document.body.classList.toggle('hidePlayer',!on)})
+ function change(id,on,mode){
+  const previous=state.hiddenWidgets
+  const brand=Brand.config(),oldMode=brand.mode
+  if(mode)brand.mode=mode
+  setVisible(id,on)
+  if(draw()&&!on)msg('已从当前布局移除',()=>{state.hiddenWidgets=previous;brand.mode=oldMode})
+ }
+ function changeIcon(item,hide,native){
+  if(native){
+   LiveBar.setHidden(item,hide)
+   return
+  }
+  const parent=parentOf(item)
+  if(!parent)return
+  const undo=snapshot()
+  if(hide){
+   freezeVisibleCells(parent)
+   Core.setTileHidden(item,state.layout,true)
+  }else restoreTiles([{parent,item}])
+  if(draw()&&hide)msg('已从当前布局移除',undo)
+ }
+ function missingIcons(){
+  if(!state.full||!['tablet','directory'].includes(state.layout))return []
+  const native=LiveBar.active()
+  const items=[]
+  function collect(parent,path){
+   for(const item of parent.items){
+    if(native?LiveBar.hidden(item):Core.tileHidden(item,state.layout))items.push({item,path,native})
+    else if(item.items)collect(item,path+' › '+item.name)
+   }
+  }
+  if(native)collect(LiveBar.rootFolder(),'收藏夹栏')
+  else for(const page of state.pages)collect(page,pageName(page))
+  return items
+ }
+ function actions(target,add){
+  const entry=[...entries.values()].find(w=>w.available()&&target?.closest(w.selector))
+  const link=target?.closest('.launch,.siteLink')
+  const item=link?.member||target?.closest('.app')?.item
+  function marks(){
+   const mode=Brand.config().mode
+   for(const [value,name] of Object.entries(Brand.choices)){
+    if(value==='hidden')continue
+    add(name,'globe',()=>change('brand',true,value),{mark:value,checked:!hidden('brand')&&value===mode})
+   }
+  }
+  if(item){
+   add('从桌面移除','trash',()=>changeIcon(item,true,!!link?.nativeEntry),{remove:'icon'})
+  }else if(entry){
+   if(entry.id==='brand')add('更换标志','globe',marks,{next:true})
+   add('从桌面移除','trash',()=>change(entry.id,false),{remove:entry.id})
+  }else{
+   for(const w of entries.values()){
+    if(!w.available())continue
+    const brand=w.id==='brand'
+    const on=visible(w.id)&&(!brand||Brand.visible())
+    add(w.name,w.symbol,brand?marks:()=>change(w.id,!on),{widget:w.id,checked:on,next:brand})
+   }
+   const icons=missingIcons()
+   if(icons.length)add('恢复图标（'+icons.length+'）','restore',()=>{
+    for(const {item,path,native} of icons){
+     const b=add(item.name,item.items?'folder':'globe',()=>changeIcon(item,false,native),{restore:item.uid})
+     b.title=path+' › '+item.name
+    }
+   },{next:true})
+  }
+ }
+ return {register,visible,hidden,setVisible,sync,actions}
+})()

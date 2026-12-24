@@ -248,3 +248,34 @@ test('directory width and pale wallpaper shade survive backup validation',()=>{
  for(const directoryWidth of [0,319,400.5,1e6,'100%'])assert.throws(()=>C.validate({...state,directoryWidth},{}))
  assert.throws(()=>C.validate({...state,breezeShade:71},{}))
 })
+
+test('old engine-linked wordmarks are frozen once and survive a destination change',()=>{
+ for(const mode of ['auto','default']){
+  const old=C.initial()
+  old.engine='google'
+  old.brand={mode,x:22,y:17,size:95}
+  const updated=C.validate(old,targets)
+  assert.deepEqual(updated.brand,{mode:'google',x:22,y:17,size:95})
+  updated.engine='bing'
+  assert.deepEqual(C.validate(updated,targets).brand,updated.brand)
+  old.engine='browser'
+  assert.equal(C.validate(old,targets).brand.mode,'hidden')
+ }
+})
+test('hiding in each desktop preserves the other layout and all plugin switches',()=>{
+ const state=seed(),item=state.pages[0].items[0]
+ C.setTileHidden(item,'tablet',true)
+ C.setTileHidden(item,'directory',true)
+ state.hiddenWidgets=['minimal.clock','directory.search']
+ state.directoryBrand.mode='bing'
+ const saved=C.validate(state,targets),x=saved.pages[0].items[0]
+ assert.equal(saved.clock,true)
+ assert.equal(saved.directoryBrand.mode,'bing')
+ assert.deepEqual(saved.hiddenWidgets,state.hiddenWidgets)
+ assert.ok(C.tileHidden(x,'tablet')&&C.tileHidden(x,'directory'))
+ C.setTileHidden(x,'directory',false)
+ assert.ok(C.tileHidden(x,'tablet')&&!C.tileHidden(x,'directory'))
+ C.setTileHidden(x,'tablet',false)
+ assert.equal(x.hidden,undefined)
+ assert.throws(()=>C.validate({...saved,hiddenWidgets:['<bad>']},targets))
+})

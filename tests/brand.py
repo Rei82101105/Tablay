@@ -16,24 +16,11 @@ def check(ctx,url):
         p.click('#studioNav [data-section=minimal]')
         p.click('#mini-brand')
 
-    # With no explicit decoration set, named engines should supply the full logo.
+    # A search destination is not a choice of decoration.
     for key in ('google','bing','baidu','browser'):
         p.click('#engine')
         p.locator('#engineRow [data-engine='+key+']').click()
-        if key=='browser':
-            expect(widget).to_be_hidden()
-            continue
-        expect(widget).to_be_visible()
-        p.wait_for_function("document.querySelector('#brand img').naturalWidth>0")
-        box=widget.bounding_box()
-        field=p.locator('form').first.bounding_box()
-        assert abs(box['x']+box['width']/2-field['x']-field['width']/2)<1
-        assert box['width']>box['height']*2
-        assert box['y']+box['height']<field['y']
-        if key=='google':
-            initial_y=field['y']
-        assert abs(initial_y-field['y'])<1
-        assert widget.locator('img').get_attribute('src').startswith('wordmark-'+key+'.')
+        expect(widget).to_be_hidden()
     layout()
     mode=p.locator('#mini-brandMode')
     for key in ('sogou','so360','duckduckgo','yahoo','google'):
@@ -62,12 +49,12 @@ def check(ctx,url):
     p.wait_for_function('ready')
     expect(widget).to_be_visible()
     assert abs(widget.bounding_box()['width']-272*92/72)<1
-    layout()
-    mode.select_option('auto')
-    leave_studio(p)
+    original_box=widget.bounding_box()
     p.click('#engine')
     p.click('#engineRow [data-engine=bing]')
-    assert p.evaluate("document.querySelector('#brand img').src.endsWith('wordmark-bing.svg')")
+    assert p.evaluate('state.engine')=='bing'
+    assert widget.locator('img').get_attribute('src')=='wordmark-google.svg'
+    assert widget.bounding_box()==original_box
     if not p.evaluate('Core.lite'):
         p.evaluate("()=>view(true,'directory')")
         expect(widget).to_be_hidden()
@@ -77,7 +64,7 @@ def check(ctx,url):
     mode.select_option('hidden')
     leave_studio(p)
     expect(widget).to_be_hidden()
-    expect(p.locator('#pureName')).to_be_hidden()
+    assert p.evaluate('state.engine')=='bing'
     assert not errors,errors
 
 

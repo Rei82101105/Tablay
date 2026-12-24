@@ -151,6 +151,19 @@ def browser(ctx):
     expect(p.locator('.dirBar nav [data-page]')).to_have_count(0)
     def order():
         return p.evaluate("async()=> (await chrome.bookmarks.getChildren(Core.toolbar((await chrome.bookmarks.getTree())[0]).id)).map(n=>n.title).slice(-3)")
+    original=tree(p)
+    p.mouse.click(8,80,button='right')
+    p.click('#editMode')
+    link('A').click(button='right')
+    p.click('#layoutActions [data-remove=icon]')
+    expect(link('A')).to_have_count(0)
+    assert tree(p)==original
+    p.click('#editWidgets')
+    p.locator('#layoutActions button').filter(has_text='恢复图标').click()
+    p.locator('#layoutActions [data-restore]').filter(has_text='A').click()
+    expect(link('A')).to_be_visible()
+    assert tree(p)==original
+    p.click('#doneEditing')
     drop(p,link('A'),link('C'))
     p.wait_for_timeout(300)
     assert order()==['B','C','A'],order()
