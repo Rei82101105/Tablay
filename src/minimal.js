@@ -50,8 +50,8 @@ const Minimal=(()=>{
  function desktopWidgets({cx,cy,cw,ch,sx,sy,barWidth,barHeight}=geometry($('#clock'),true)){
   const rect=(x,y,w,h)=>({left:x-w/2,right:x+w/2,top:y-h/2,bottom:y+h/2})
   const bar=rect(sx,sy,barWidth,barHeight)
-  const widgets=[bar]
-  if(state.clock||state.date)widgets.push(rect(cx,cy,cw,ch))
+  const widgets=[{...bar,homeOnly:!state.searchEverywhere}]
+  if(state.clock||state.date)widgets.push({...rect(cx,cy,cw,ch),homeOnly:!state.clockEverywhere})
   if(state.music)widgets.push({left:0,right:300,top:innerHeight-78,bottom:innerHeight})
   return widgets
  }
@@ -68,23 +68,42 @@ const Minimal=(()=>{
   search.classList.toggle('above',sy>h*.5)
   search.classList.toggle('compactBar',barWidth<450)
   if(root!==$('main'))return layout
-  // Only continuous layouts need a single unobstructed scrolling area.
   if(!desktop)return layout
-  if(state.snapGrid&&state.layout==='tablet'&&desktopGrid(desktopWidgets(layout)).capacity){
+  if(state.layout==='tablet'&&state.snapGrid&&desktopGrid(desktopWidgets(layout),state.pages[homeIndex()]).capacity){
    root.style.removeProperty('--desk-top')
    root.style.removeProperty('--desk-bottom')
    return
   }
-  const bands=[[sy-barHeight/2,sy+barHeight/2+14]]
-  if(!clock.hidden)bands.push([cy-ch/2,cy+ch/2+16])
+  // Pinned widgets stay outside the scrollport. Only the extra space
+  // needed on the home sheet travels with its icons.
+  const home=freeArea(layout)
+  const area=state.layout==='tablet'?freeArea(layout,home):home
+  homeInset={top:home.top-area.top,bottom:home.bottom-area.bottom}
+  root.style.setProperty('--desk-top',area.top+'px')
+  root.style.setProperty('--desk-bottom',area.bottom+'px')
+ }
+ let homeInset
+ function sheetInset(home){return home&&homeInset||{top:0,bottom:0}}
+ function freeArea({sy,cy,ch,barHeight},inside){
+  const h=innerHeight,bands=[]
+  if(!inside||state.searchEverywhere)bands.push([sy-barHeight/2,sy+barHeight/2+14])
+  if((state.clock||state.date)&&(!inside||state.clockEverywhere))bands.push([cy-ch/2,cy+ch/2+16])
+  if(inside){
+   // Expand the home region up to the nearest pinned band on either side.
+   let top=0,bottom=0
+   for(const [a,b] of bands){
+    if(b<=inside.top)top=Math.max(top,b)
+    else bottom=Math.max(bottom,h-a+14)
+   }
+   return {top:Math.min(top,inside.top),bottom:Math.min(bottom,inside.bottom)}
+  }
   let start=0,best=[0,0]
   for(const [a,b] of bands.sort((l,r)=>l[0]-r[0])){
    if(a-start-14>best[1]-best[0])best=[start,a-14]
    start=Math.max(start,b)
   }
   if(h-start>=Math.min(245,h*.38)||h-start>=best[1]-best[0])best=[start,h]
-  root.style.setProperty('--desk-top',best[0]+'px')
-  root.style.setProperty('--desk-bottom',Math.max(0,h-best[1])+'px')
+  return {top:Math.max(0,best[0]),bottom:Math.max(0,h-best[1])}
  }
  function apply(){
   const draft=drag?.draft
@@ -111,19 +130,21 @@ const Minimal=(()=>{
   const layout=arrange(scene,clock,scene.querySelector('.miniSearch'),viewport.dataset.view==='desktop')
   const guide=scene.querySelector('.miniGrid')
   if(!guide||guide.hidden)return
-  const grid=desktopGrid(desktopWidgets(layout)),key=gridKey(grid)
+  const page=state.pages[homeIndex()]
+  const grid=desktopGrid(desktopWidgets(layout),page),key=gridKey(grid)
   if(guide.dataset.layout===key)return
   guide.dataset.layout=key
-  const sheets=DeskGrid.partition(grid,current().items.filter(item=>item.hidden!==state.layout))
-  const sheet=sheets.find(s=>s.part===currentPart())||sheets[0]
+  const sheets=DeskGrid.partition(grid,page.items.filter(item=>item.hidden!=='tablet'))
+  const sheet=sheets.find(s=>s.part===grid.profile?.part)||sheets[0]
   const taken=new Set(sheet?.items.map(item=>sheet.cells.get(item)-sheet.base))
   guide.style.width=grid.width+'px'
   guide.style.top=(grid.top+(grid.h-grid.pitch)/2)+'px'
   guide.style.gridTemplateColumns='repeat('+grid.cols+',1fr)'
   guide.style.gridAutoRows=grid.pitch+'px'
-  guide.innerHTML=Array.from({length:grid.size},(_,i)=>grid.blocked.has(i)?'<i></i>':
+  const active=sheet||grid
+  guide.innerHTML=Array.from({length:grid.size},(_,i)=>active.blocked.has(i)?'<i></i>':
    taken.has(i)?'<i class="taken"></i>':'<i class="empty"></i>').join('')
-  $('#miniCapacity').textContent=grid.cols+' 列 × '+grid.rows+' 行 · 每屏可放 '+grid.capacity+' 个图标'
+  $('#miniCapacity').textContent=grid.cols+' 列 × '+grid.rows+' 行 · 主屏可放 '+active.capacity+' 个图标'
  }
  function slider(key,label){
   const [min,max]=Core.minimalRanges[key]
@@ -140,7 +161,7 @@ const Minimal=(()=>{
  const motions=new WeakMap()
  function transition(root,render){
   const animate=motionEnabled()&&(!studio.open||root!==$('main'))
-  const nodes=[...root.querySelectorAll('.miniClock,.miniSearch,#pureName')].filter(el=>!el.hidden)
+  const nodes=[...root.querySelectorAll('.miniClock,.miniSearch,#pureName')].filter(el=>!el.hidden&&!el.inert)
   // Measure the visible frame before cancelling, including a half-finished reversal.
   const before=animate?nodes.map(el=>({rect:el.getBoundingClientRect(),font:getComputedStyle(el).fontSize})):[]
   for(const el of nodes)motions.get(el)?.cancel()
@@ -150,7 +171,7 @@ const Minimal=(()=>{
   const after=nodes.map(el=>el.getBoundingClientRect())
   nodes.forEach((el,i)=>{
    const a=before[i].rect,b=after[i]
-   if(!a.width||!b.width||!a.height||!b.height)return
+   if(el.inert||!a.width||!b.width||!a.height||!b.height)return
    const {x,y}=centerDelta(a,b)
    const distance=Math.hypot(x,y,a.width-b.width,a.height-b.height)/zoom
    if(distance<.5)return
@@ -431,5 +452,5 @@ const Minimal=(()=>{
   window.addEventListener('storage',e=>{if(e.key===storeKey)finish()})
  }
  window.addEventListener('resize',apply)
- return {apply,editor,desktopWidgets,transition,setupWidgets,syncSize,cancelGesture:()=>finish()}
+ return {apply,editor,desktopWidgets,sheetInset,transition,setupWidgets,syncSize,cancelGesture:()=>finish()}
 })()

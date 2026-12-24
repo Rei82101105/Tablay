@@ -329,7 +329,7 @@ def move_widget(p, before, part, x, y):
     p.click('#mini-' + part)
     p.fill('#mini-' + part + 'X', str(x))
     p.fill('#mini-' + part + 'Y', str(y))
-    expect(p.locator('#miniCapacity')).to_contain_text('每屏可放')
+    expect(p.locator('#miniCapacity')).to_contain_text('主屏可放')
     assert p.locator('.miniGrid i').count() == before['cols'] * before['rows']
     leave_studio(p)
     after = geometry(p)
@@ -351,6 +351,8 @@ def overflow_test(p, grid):
     p.evaluate("""([key,count]) => {
         const config = JSON.parse(localStorage.getItem(key))
         config.page = 0
+        // All screens have the same capacity when both widgets are pinned.
+        config.clockEverywhere = config.searchEverywhere = true
         config.onlineIcons = false
         const items = Array.from({length:count}, (_, i) => ({
             uid:'fixture_' + i, name:'Site ' + i, slot:i, url:'https://example.org/' + i

@@ -10,18 +10,31 @@ const slots=items=>items.map((x,i)=>({...x,slot:i}))
 const gridProjection=new WeakMap()
 // Use the same measurements in the settings preview and the launcher, even
 // when the shortcuts plugin is off and the plane has no client rect.
-function desktopGrid(widgets=Minimal.desktopWidgets()){
+function desktopGrid(widgets=Minimal.desktopWidgets(),page=current()){
  const {w,h}=tileSize()
- return DeskGrid.measure({viewport:innerWidth,height:innerHeight,w,h,columns:state.gridColumns,rows:state.gridRows,widgets,
-  limitWidth:state.limitWidth,iconSpacing:state.iconSpacing})
+ const measure=regions=>DeskGrid.measure({viewport:innerWidth,height:innerHeight,w,h,columns:state.gridColumns,rows:state.gridRows,
+  widgets:regions,limitWidth:state.limitWidth,iconSpacing:state.iconSpacing})
+ const regular=measure(widgets.filter(r=>!r.homeOnly))
+ if(page!==state.pages[homeIndex()]||!widgets.some(r=>r.homeOnly))return regular
+ const home=measure(widgets)
+ if(!home.capacity||regular.capacity===home.capacity)return home
+ let part=state.home?.part||0
+ if(part){
+  // A larger window may remove a continuation. Keep the saved home so
+  // narrowing the window can restore it without changing the user's choice.
+  const list=DeskGrid.partition(home,page.items.filter(x=>x.hidden!=='tablet'))
+  part=(list.findLast(s=>s.part<=part)||list[0]).part
+ }
+ return DeskGrid.withHome(regular,home,part)
 }
+const homeGrid=()=>desktopGrid(undefined,state.pages[homeIndex()])
 let layoutKey=''
 const gridKey=m=>[m.width,m.height,m.w,m.h,m.cols,m.rows,...m.blocked].join('/')
 function scheduleDeskLayout(){
  if(!state.full)return
  clearTimeout(resizeTimer)
  resizeTimer=setTimeout(()=>{
-  if(!drag&&(!state.snapGrid||state.layout!=='tablet'||layoutKey!==gridKey(desktopGrid())))renderDesk()
+  if(!drag&&(!state.snapGrid||state.layout!=='tablet'||layoutKey!==gridKey(homeGrid())))renderDesk()
  },70)
 }
 function tileSize(){
@@ -32,15 +45,16 @@ function tileSize(){
 function metrics(el,container){
  const {w,h}=tileSize()
  const width=el.clientWidth,inner=el===inside
+ const padding=inner?0:el.parentElement.inset||0
  const span=Math.min(1036,width),cols=Math.max(1,Math.min(inner?5:7,Math.floor(span/w)))
  if(state.snapGrid!==false){
   const items=container.items.filter(x=>x.hidden!==state.layout)
   const count=Math.max(1,items.length,...items.map(x=>(x.slot??-1)+1))
-  const visibleRows=inner?1:Math.max(1,Math.floor((pages.clientHeight-12)/(h+8)))
+  const visibleRows=inner?1:Math.max(1,Math.floor((pages.clientHeight-padding-12)/(h+8)))
   const rows=Math.max(visibleRows,Math.ceil(count/cols))
-  const pitch=inner?h+14:Math.max(h+8,Math.min(148,(pages.clientHeight-12)/visibleRows))
+  const pitch=inner?h+14:Math.max(h+8,Math.min(148,(pages.clientHeight-padding-12)/visibleRows))
   const surface=inner?el:el.parentElement
-  surface.style.height=Math.max(Math.ceil(rows*pitch)+12,inner?126:pages.clientHeight)+'px'
+  surface.style.height=Math.max(Math.ceil(rows*pitch)+12+padding,inner?126:pages.clientHeight)+'px'
   return {width,span,height:el.clientHeight,w,h,cols,rows,pitch,top:inner?8:6+(pitch-h)/2,
    cells:new Map(),occupied:new Map(),placed:new Map(),tiles:new Map(),items}
  }
@@ -48,7 +62,7 @@ function metrics(el,container){
  const rows=Math.ceil(n/cols)
  const minHeight=rows*(h+(inner?14:8))+12
  if(inner)el.style.height=Math.max(minHeight,126)+'px'
- else el.parentElement.style.height=Math.max(minHeight,pages.clientHeight)+'px'
+ else el.parentElement.style.height=Math.max(minHeight+padding,pages.clientHeight)+'px'
  const height=el.clientHeight
  const pitch=inner?h+14:Math.min(148,Math.max(h+8,(height-14)/Math.max(3,rows)))
  return {width,span,height,w,h,cols,pitch,top:inner?8:Math.max(6,(pitch-h)/2)}
@@ -138,7 +152,7 @@ function adapt(el,container){
     const y=m.height+4
     m.height+=m.h+10
     const surface=el===inside?el:el.parentElement
-    surface.style.height=m.height+'px'
+    surface.style.height=m.height+(surface.inset||0)+'px'
     free={x:p.x,y}
    }
    p=free
@@ -341,6 +355,41 @@ function mountSheet(sheet,appendIcon){
 const nearby=new IntersectionObserver(entries=>{
  for(const entry of entries)if(entry.target.isConnected&&entry.intersectionRatio>0)mountSheet(entry.target)
 },{root:pages,threshold:.01})
+// Keep one real search field and clock. Moving the same nodes with the
+// home sheet preserves the query, focus handling and editor bindings.
+let widgetSheet
+function syncPageWidgets(){
+ const follows=state.full&&state.layout==='tablet'&&widgetSheet?.isConnected
+ const horizontal=state.horizontal
+ let x=0,y=0,away=false
+ if(follows&&(!state.clockEverywhere||!state.searchEverywhere)){
+  const rect=widgetSheet.getBoundingClientRect()
+  x=rect.left
+  y=rect.top-pages.parentElement.getBoundingClientRect().top
+  away=horizontal?rect.right<=.5||x>=pages.clientWidth-.5:y+rect.height<=.5||y>=pages.clientHeight-.5
+ }
+ function position(el,pinned){
+  const hide=away&&!pinned
+  if(hide!==el.inert){
+   if(hide&&el===q.form){
+    hidePanel()
+    if(el.contains(document.activeElement))document.activeElement.blur()
+   }
+   el.inert=hide
+  }
+  const shift=(x||y)&&!pinned&&!hide?x+'px'+(y?' '+y+'px':''):''
+  if(el.style.translate!==shift)el.style.translate=shift
+ }
+ position($('#clock'),state.clockEverywhere)
+ position(q.form,state.searchEverywhere)
+}
+function focusSearch(){
+ if(state.full&&state.layout==='tablet'&&!state.searchEverywhere){
+  const rect=q.form.getBoundingClientRect()
+  if(q.form.inert||!isHomeScreen()||rect.bottom<=0||rect.top>=innerHeight)goPage(homeSheet(),false)
+ }
+ q.focus({preventScroll:true})
+}
 function selectSheet(i){
  const sheet=pages.children[i]
  mountSheet(sheet)
@@ -362,9 +411,10 @@ function goPage(i,smooth=true){
  closeFolder()
  selectSheet(i)
  const panel=sheet.getBoundingClientRect(),viewport=pages.getBoundingClientRect()
- const pos=state.horizontal?{left:Math.round(panel.left-viewport.left+pages.scrollLeft)}:
+ const pos=state.horizontal?{left:Math.round(panel.left-viewport.left+pages.scrollLeft),top:0}:
   {top:Math.round(panel.top-viewport.top+pages.scrollTop)}
  pages.scrollTo({...pos,behavior:smooth&&state.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'})
+ syncPageWidgets()
  if(smooth&&!drag)save()
 }
 function renderDesk(){
@@ -373,11 +423,15 @@ function renderDesk(){
  Directory.cancelResize()
  Directory.dismiss()
  if(!LiveBar.available())LiveBar.leave()
+ if(!state.full||state.layout==='directory'){
+  widgetSheet=null
+  syncPageWidgets()
+ }
  if(!state.full||!document.body.classList.contains('full'))return
  const directory=state.layout==='directory'
  const keep=retainedFolder()
  const rail=$('#pager')
- const grid=!directory&&state.snapGrid?desktopGrid():null
+ const grid=!directory&&state.snapGrid?homeGrid():null
  layoutKey=grid?gridKey(grid):''
  document.body.classList.toggle('deskGrid',!!grid?.capacity)
  $('#directory').hidden=!directory;pages.hidden=directory;rail.hidden=directory
@@ -416,7 +470,7 @@ function nextSlot(container){
   const m=el.metrics
   if(m?.cells){
    for(const n of m.cells.values())used.add(m.size?DeskGrid.slotOf(m,n):n)
-   if(m.size)i=(parts.get(container)||0)*m.capacity
+   if(m.size)i=DeskGrid.slotStart(m,parts.get(container)||0)
    while(used.has(i))i++
    return i
   }
@@ -428,8 +482,8 @@ function insert(container,item){
  delete item.pos;delete item.anchor
  item.slot=nextSlot(container)
  if(state.snapGrid&&state.layout==='tablet'&&state.pages.includes(container)){
-  const {capacity}=desktopGrid()
-  if(capacity)parts.set(container,Math.floor(item.slot/capacity))
+  const grid=desktopGrid(undefined,container)
+  if(grid.capacity)parts.set(container,DeskGrid.partOf(grid,item.slot))
  }
  container.items.push(item)
 }
@@ -544,7 +598,12 @@ function appendSheet(p,page,m,draft=false,appendIcon,defer=false){
  sheet.page=page;sheet.screenPart=m?.part||0
  sheet.className='sheet';sheet.setAttribute('aria-label',label);plane.className='plane'
  if(m)plane.style.width=m.width+'px'
- else if(state.limitWidth)plane.style.maxWidth=DeskGrid.planeWidth(innerWidth)+'px'
+ else{
+  if(state.limitWidth)plane.style.maxWidth=DeskGrid.planeWidth(innerWidth)+'px'
+  const inset=Minimal.sheetInset(page===homeIndex())
+  sheet.inset=inset.top+inset.bottom
+  sheet.style.paddingBlock=inset.top+'px '+inset.bottom+'px'
+ }
  sheet.append(plane);pages.append(sheet)
  if(defer){
   sheet.pending=true
@@ -558,9 +617,11 @@ function appendSheet(p,page,m,draft=false,appendIcon,defer=false){
 }
 function renderDeskPages(grid,appendIcon){
  const defer=grid?.capacity&&state.pages.reduce((n,p)=>n+p.items.length,0)>4*grid.capacity
+ const homePage=homeIndex()
  let active=0
  for(const [i,p] of state.pages.entries()){
-  const list=grid?.capacity?DeskGrid.partition(grid,p.items.filter(x=>x.hidden!==state.layout)):[null]
+  const metrics=i===homePage?grid:grid?.profile?.regular||grid
+  const list=grid?.capacity?DeskGrid.partition(metrics,p.items.filter(x=>x.hidden!==state.layout)):[null]
   for(const [j,m] of list.entries()){
    const index=appendSheet(p,i,m,false,appendIcon,defer)
    if(state.page===i&&(!j||m.part<=currentPart()))active=index
@@ -568,6 +629,7 @@ function renderDeskPages(grid,appendIcon){
  }
  mountSheet(pages.children[active],appendIcon)
  const home=homeSheet()
+ widgetSheet=pages.children[home]
  if(home>=0){
   const nav=$('#pager').children[home]
   nav.firstElementChild.classList.add('homeMark')
@@ -627,7 +689,7 @@ function flipWhileDragging(d,next){
  if(d!==drag||opened||state.layout!=='tablet'||next<0)return
  if(next===pages.childElementCount&&!d.draft&&state.pages.length<250){
   d.draft={uid:Core.uid(),items:[]}
-  const grid=state.snapGrid?desktopGrid():null
+  const grid=state.snapGrid&&homeGrid().capacity?desktopGrid(undefined,d.draft):null
   appendSheet(d.draft,state.pages.length,grid?.capacity?DeskGrid.partition(grid,[])[0]:null,true)
  }
  if(!pages.children[next])return
@@ -910,9 +972,10 @@ const pageSwipe=(()=>{
   pages[g.axis]=offset
   const visible=g.index+(offset<g.first-g.size/2?-1:offset>g.last+g.size/2?1:0)
   if(visible!==g.visible){g.visible=visible;updateDock(visible)}
-  // Give the first and last screen a little resistance without moving widgets.
+  // Home widgets follow edge resistance too. Pinned widgets stay put.
   const pull=motionEnabled()?42*Math.tanh((offset-position)/145):0
   pages.style.translate=pull?(g.horizontal?pull+'px 0':'0 '+pull+'px'):''
+  syncPageWidgets()
  }
  function stop(){
   if(!gesture)return
@@ -922,6 +985,7 @@ const pageSwipe=(()=>{
   if(g.id!=null&&pages.hasPointerCapture(g.id))pages.releasePointerCapture(g.id)
   pages.style.translate=''
   pages.classList.remove('panning')
+  syncPageWidgets()
   if(g.visible!==sheetIndex)updateDock()
  }
  function start(e,origin=e){
@@ -1056,6 +1120,7 @@ function syncDesktop(on){
  const {signal}=deskEvents
  pageSwipe.bind(signal)
  pages.addEventListener('scroll',()=>{
+  if(!pageSwipe.active())syncPageWidgets()
   if(drag||pageSwipe.active())return
   cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{
    if(!state.full||drag||pageSwipe.active()||state.layout==='directory')return

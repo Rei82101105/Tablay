@@ -55,6 +55,7 @@ dialog .primary{background:var(--blue);color:white}.warn{color:#ba243d!important
 /* The grid and the two fixed widgets share the entire viewport. */
 body.full #extras{display:flex;opacity:1}
 body.deskGrid #extras{inset:0;padding:0}
+main :is(#clock,.miniSearch)[inert]{visibility:hidden}
 .deskGrid #pages{min-height:0;overflow-anchor:none}
 .deskGrid .sheet{overflow:clip}
 .deskGrid #clock{z-index:2}

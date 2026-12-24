@@ -106,3 +106,35 @@ test('home is tied to an unnamed desktop id, including continuation screens',()=
  s.pages[0].items.push({uid:'folder',items:[]})
  assert.throws(()=>Core.validate(s,{}))
 })
+
+test('only the home screen reserves local widgets, with reversible dense slots',()=>{
+ const normal=measure(),home=measure({widgets:[clock,bar]})
+ for(const part of [0,1,2]){
+  const grid=Grid.withHome(normal,home,part)
+  const items=Array.from({length:2*normal.capacity+home.capacity},(_,slot)=>({slot}))
+  const sheets=Grid.partition(grid,items)
+  assert.equal(sheets.length,3)
+  for(const sheet of sheets){
+   assert.equal(sheet.items.length,sheet.part===part?home.capacity:normal.capacity)
+   for(const item of sheet.items){
+    const cell=sheet.cells.get(item)
+    assert.equal(Grid.slotOf(sheet,cell),item.slot)
+    assert.equal(Grid.cellAt(grid,item.slot),cell)
+    assert.equal(Grid.partOf(grid,item.slot),sheet.part)
+    assert.ok(!sheet.blocked.has(cell%sheet.size))
+   }
+  }
+ }
+})
+test('widget scope is independent and defaults to home on old backups',()=>{
+ const config=Core.initial()
+ delete config.clockEverywhere
+ delete config.searchEverywhere
+ const restored=Core.validate(config,{})
+ assert.equal(restored.clockEverywhere,false)
+ assert.equal(restored.searchEverywhere,false)
+ for(const key of ['clockEverywhere','searchEverywhere']){
+  assert.equal(Core.validate({...config,[key]:true},{})[key],true)
+  assert.throws(()=>Core.validate({...config,[key]:'true'},{}))
+ }
+})

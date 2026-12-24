@@ -43,8 +43,35 @@ const DeskGrid=(()=>{
   available.forEach((n,k)=>ranks.set(n,k))
   return {width,span:width,height,w,h,cols,rows,pitch,top,size,blocked,available,ranks,capacity:available.length}
  }
+ // One physical screen may reserve extra cells for home-only widgets.
+ // Slots are dense across the different capacities; anchors stay physical.
+ function withHome(regular,home,part){
+  return {...home,profile:{regular,home,part}}
+ }
+ function forPart(m,part){
+  const p=m.profile
+  return p?(part===p.part?p.home:p.regular):m
+ }
+ function slotStart(m,part){
+  const p=m.profile
+  if(!p)return part*m.capacity
+  return part*p.regular.capacity+(part>p.part?p.home.capacity-p.regular.capacity:0)
+ }
+ function partOf(m,slot){
+  const p=m.profile
+  if(!p)return Math.floor(slot/m.capacity)
+  const offset=slot-p.part*p.regular.capacity
+  if(offset<0)return Math.floor(slot/p.regular.capacity)
+  if(offset<p.home.capacity)return p.part
+  return p.part+1+Math.floor((offset-p.home.capacity)/p.regular.capacity)
+ }
+ function cellAt(m,slot){
+  const part=partOf(m,slot)
+  return part*m.size+forPart(m,part).available[slot-slotStart(m,part)]
+ }
  function slotOf(m,n){
-  return Math.floor(n/m.size)*m.capacity+m.ranks.get(n%m.size)
+  const part=Math.floor(n/m.size)
+  return slotStart(m,part)+forPart(m,part).ranks.get(n%m.size)
  }
  function ordered(items){
   return items.map((item,i)=>({item,rank:item.slot??i})).sort((a,b)=>a.rank-b.rank).map(t=>t.item)
@@ -52,11 +79,14 @@ const DeskGrid=(()=>{
  function partition(m,items){
   if(!m.capacity)return []
   const cells=new Map(),occupied=new Set(),sheets=new Map()
+  function sheetFor(part){
+   if(!sheets.has(part))sheets.set(part,{...forPart(m,part),profile:m.profile,base:part*m.size,part,cells,tiles:new Map(),items:[]})
+   return sheets.get(part)
+  }
   function claim(item,n){
-   if(occupied.has(n)||m.blocked.has(n%m.size))return
    const part=Math.floor(n/m.size)
-   if(!sheets.has(part))sheets.set(part,{...m,base:part*m.size,part,cells,tiles:new Map(),items:[]})
-   const sheet=sheets.get(part)
+   if(occupied.has(n)||forPart(m,part).blocked.has(n%m.size))return
+   const sheet=sheetFor(part)
    cells.set(item,n);occupied.add(n);sheet.items.push(item)
   }
   for(const item of items){
@@ -70,19 +100,20 @@ const DeskGrid=(()=>{
   for(const [i,item] of order.entries()){
    if(cells.has(item))continue
    const s=fixed?item.slot??i:i
-   claim(item,Math.floor(s/m.capacity)*m.size+m.available[s%m.capacity])
+   claim(item,cellAt(m,s))
   }
   let next=0
-  const at=s=>Math.floor(s/m.capacity)*m.size+m.available[s%m.capacity]
+  const at=s=>cellAt(m,s)
   for(const item of order){
    if(cells.has(item))continue
    while(occupied.has(at(next)))next++
    claim(item,at(next++))
   }
   // Don't create thousands of empty pages for a sparse imported backup.
-  if(!sheets.size)return [{...m,part:0,base:0,cells,tiles:new Map(),items:[]}]
+  if(m.profile)sheetFor(m.profile.part)
+  else if(!sheets.size)sheetFor(0)
   return [...sheets.values()].sort((a,b)=>a.part-b.part)
  }
- return {measure,partition,slotOf,planeWidth,ordered}
+ return {measure,partition,slotOf,planeWidth,ordered,withHome,forPart,slotStart,partOf,cellAt}
 })()
 if(typeof module!=='undefined')module.exports=DeskGrid

@@ -478,7 +478,7 @@ async function boot(){
  window.addEventListener('resize',positionEngines)
  $('#review').onclick=()=>{
   if(!selection.size)return msg('请先选择网站或文件夹')
-  if(!q.value.trim()){q.focus();return msg('请先输入关键词')}
+  if(!q.value.trim()){focusSearch();return msg('请先输入关键词')}
   preview('临时搜索',[...selection])
  }
  $('#close').onclick=()=>dlg.close()
@@ -508,7 +508,7 @@ async function boot(){
   if(e.key==='Escape'&&choosing){e.preventDefault();toggleSelect();return}
   if(deskKeys(e)||organizing)return
   if(installed('full')&&e.altKey&&e.code==='KeyM'){e.preventDefault();if(!e.repeat)switchView();return}
-  if(e.key==='/'&&e.target!==q&&!e.ctrlKey){e.preventDefault();q.focus()}
+  if(e.key==='/'&&e.target!==q&&!e.ctrlKey){e.preventDefault();focusSearch()}
   if(!sug.hidden)Suggestions.keydown(e)
   else if(e.key==='ArrowDown'&&e.target===q&&q.value.trim()){suggest();if(!sug.hidden)Suggestions.keydown(e)}
  })

@@ -295,3 +295,6 @@ dialog:not(#studio) h2{font-size:17px;letter-spacing:0}
 @media(max-width:540px){
  #segments button{padding:8px 7px}
 }
+
+#studioContent .prefRow>.widgetScope{margin:0;display:flex;gap:10px 18px;flex-wrap:wrap;justify-content:flex-end}
+.widgetScope label{display:inline-flex;align-items:center;gap:7px;font-size:13px;cursor:pointer}

@@ -82,7 +82,7 @@ const controlPaths={
  minimal:[['搜索框宽度','#mini-searchWidth'],['搜索框高度','#mini-searchHeight'],['搜索框位置','#mini-searchX'],['时钟位置','#mini-clockX'],['时间字号','#mini-timeSize'],['日期字号','#mini-dateSize'],['时间字体','#mini-timeFont'],['日期字体','#mini-dateFont']],
  search:[['管理备选引擎','#engineSettings button, #engineSettings input','添加 自定义 回车 搜索引擎'],['联想词来源','#suggestSource','搜索建议 关联词'],['面板高度','#suggestRows'],['标签顺序','#suggestTabs input'],['网页侧栏','#omniSidebar'],['用桌面图标搜索','[data-toggle=desktopSearch]','站内搜索']],
  data:[['导出配置','#export','备份'],['导入配置','#import','恢复 迁移']],
- full:[['允许重复收藏','[data-toggle=allowRepeats]'],['图标间距','#iconSpacing','紧凑 适中 宽松'],['网格列数','#gridColumns','行列'],['网格行数','#gridRows'],['对齐网格','#snapGrid','自由拖动 容量'],['限制图标区域宽度','[data-toggle=limitWidth]','留白 居中'],['左右翻页','[data-toggle=horizontal]','上下 横向'],['分页圆点靠左','[data-toggle=dotsLeft]'],['放大桌面图标','[data-toggle=large]'],['恢复隐藏项','#unhide'],['网站布局','#style','网页导航']],
+ full:[['允许重复收藏','[data-toggle=allowRepeats]'],['图标间距','#iconSpacing','紧凑 适中 宽松'],['网格列数','#gridColumns','行列'],['网格行数','#gridRows'],['对齐网格','#snapGrid','自由拖动 容量'],['限制图标区域宽度','[data-toggle=limitWidth]','留白 居中'],['时钟在所有桌面显示','[data-toggle=clockEverywhere]','主屏 时间 日期 小组件'],['搜索框在所有桌面显示','[data-toggle=searchEverywhere]','主屏 小组件'],['左右翻页','[data-toggle=horizontal]','上下 横向'],['分页圆点靠左','[data-toggle=dotsLeft]'],['放大桌面图标','[data-toggle=large]'],['恢复隐藏项','#unhide'],['网站布局','#style','网页导航']],
  bookmarks:[['允许重复收藏','[data-toggle=allowRepeats]'],['自动补全网站图标','[data-toggle=onlineIcons]'],['低清图标增强','[data-toggle=enhanceIcons]'],['导入书签 HTML','#htmlCopy'],['导入收藏夹栏','.barCopy']],
  clock:[['24 小时制','[data-toggle=use24]'],['显示秒数','[data-toggle=seconds]'],['显示日期','[data-toggle=date]']],
  music:[['播放音量','.bgm-level input'],['本地歌单','[data-bgm=add]','音频'],['播放模式','[data-bgm=mode]']]
@@ -548,10 +548,11 @@ function refreshGridSummary(){
  const diagram=content.querySelector('#gridDiagram')
  if(!diagram)return
  const grid=desktopGrid()
- const {cols,rows,capacity,blocked}=grid
+ const {cols,rows}=grid
  const sheets=DeskGrid.partition(grid,current().items.filter(item=>item.hidden!==state.layout))
  const part=currentPart()
  const index=Math.max(0,sheets.findIndex(sheet=>sheet.part===part))
+ const {capacity,blocked}=sheets[index]||grid
  const used=sheets[index]?.items.length||0
  const summary=content.querySelector('#gridSummary')
  summary.querySelector('b').textContent=(state.full?'当前':'启用后')+' '+cols+' 列 × '+rows+' 行'+
@@ -570,7 +571,7 @@ window.addEventListener('resize',refreshGridSummary)
 // Keep manual anchors from other window shapes so resizing back restores them.
 function freezeVisibleCells(parent,grid){
  if(!state.snapGrid||!state.pages.includes(parent)||(!grid&&state.layout!=='tablet'))return
- const m=grid||desktopGrid()
+ const m=grid||desktopGrid(undefined,parent)
  if(!m.capacity)return
  const visible=parent.items.filter(item=>item.hidden!=='tablet')
  const cells=DeskGrid.partition(m,visible)[0].cells
@@ -581,8 +582,7 @@ function freezeVisibleCells(parent,grid){
  return new Set(cells.values())
 }
 function restoreTiles(entries){
- const grid=state.snapGrid&&desktopGrid()
- const occupied=new Map()
+ const grids=new Map(),occupied=new Map()
  for(const {parent,item} of entries){
   if(!state.pages.includes(parent)&&state.snapGrid&&item.slot!=null){
    // A folder has no page breaks. Keep visible siblings in their existing slots.
@@ -591,17 +591,20 @@ function restoreTiles(entries){
    const origin=item.slot
    for(let d=1;used.has(item.slot);d++)item.slot=origin>=d&&!used.has(origin-d)?origin-d:origin+d
    used.add(item.slot)
-  }else if(item.hidden==='tablet'&&grid?.capacity&&state.pages.includes(parent)){
+  }else if(item.hidden==='tablet'&&state.snapGrid&&state.pages.includes(parent)){
+   if(!grids.has(parent))grids.set(parent,desktopGrid(undefined,parent))
+   const grid=grids.get(parent)
+   if(!grid.capacity){delete item.hidden;continue}
    if(!occupied.has(parent))occupied.set(parent,freezeVisibleCells(parent,grid))
    const used=occupied.get(parent)
-   const {size,capacity,cols,rows,available}=grid
+   const {size,cols,rows}=grid
    const slot=item.slot??0
    const origin=item.anchor?.[0]===cols&&item.anchor[1]===rows?item.anchor[2]:
-    Math.floor(slot/capacity)*size+available[slot%capacity]
+    DeskGrid.cellAt(grid,slot)
    let base=Math.floor(origin/size)*size
    let best,distance=Infinity
    while(best===undefined){
-    for(const n of available){
+    for(const n of DeskGrid.forPart(grid,base/size).available){
      if(used.has(base+n))continue
      const d=(n%cols-origin%cols)**2+(Math.floor(n/cols)-Math.floor(origin%size/cols))**2
      if(d<distance){distance=d;best=base+n}
@@ -672,7 +675,10 @@ function hiddenManager(){
 const repeatOption=()=>flagRow('allowRepeats','允许重复收藏','手动添加时，同一文件夹可以多次收藏同一网址。')
 function shortcutPage(el){
  el.innerHTML='<div class="sectionTitle">布局</div><div class="surface">'+row('网站布局','切换布局后保留网站和文件夹。',layoutChoice())+
- (state.layout==='tablet'?flagRow('horizontal','左右翻页','开启后分页圆点居中显示在底部，关闭后上下翻页。')+
+ (state.layout==='tablet'?row('所有桌面显示','', '<div class="widgetScope">'+
+  (installed('clock')?'<label>时钟'+toggle('clockEverywhere','时钟在所有桌面显示')+'</label>':'')+
+  '<label>搜索框'+toggle('searchEverywhere','搜索框在所有桌面显示')+'</label></div>')+
+ flagRow('horizontal','左右翻页','开启后分页圆点居中显示在底部，关闭后上下翻页。')+
  (state.horizontal?'':flagRow('dotsLeft','分页圆点靠左','关闭时显示在右侧。')):'')+
  gridSetting()+flagRow('large','放大桌面图标')+row('恢复隐藏项','','<button id="unhide" class="soft" aria-expanded="false" aria-controls="hiddenPanel"></button>')+
  '<div id="hiddenPanel" hidden><div class="line"><input id="hiddenFilter" type="search" aria-label="查找隐藏项" placeholder="搜索名称或文件夹">'+
