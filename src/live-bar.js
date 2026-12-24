@@ -46,20 +46,26 @@ const LiveBar=(()=>{
   clearTimeout(timer)
   timer=setTimeout(refresh,70)
  }
- async function enter(){
+ async function enter(resume=false){
   if(!supported()||busy)return
   if(root&&available()){folderId=null;await refresh();if(studio.open)closeAfterApply();return}
   const id=++epoch
   try{
-   if(!await api.permissions.request({permissions:['bookmarks']}))return studio.open?statusText('未授权读取书签',true):msg('未授权读取书签')
+   if(resume===true){
+    if(!available()||!await api.permissions.contains({permissions:['bookmarks']}))return
+    if(!available()||!state.barOnly||id!==epoch)return
+   }else if(!await api.permissions.request({permissions:['bookmarks']}))return studio.open?statusText('未授权读取书签',true):msg('未授权读取书签')
    await ensureCatalog()
-   if(id!==epoch||!supported())return
+   if(id!==epoch||!supported()||resume===true&&(!available()||!state.barOnly))return
    if(!available()){
     state.bookmarks=true
     state.linkedBar=true
     state.full=true
     state.layout='directory'
-    if(!state.initialized){Core.seed(state,byId,groups);state.initialized=true}
+    if(!state.initialized){
+     if(state.pages.length===1&&!state.pages[0].items.length)state.barOnly=true
+     state.initialized=true
+    }
     if(!draw())return
    }
    if(studio.open)closeAfterApply()
@@ -170,5 +176,5 @@ const LiveBar=(()=>{
   if(before)target.index=before.raw.index
   return change(root,[item,dest,...(before?[before]:[])],()=>api.bookmarks.move(item.uid,target))
  }
- return {copy,all,supported,active,available,enter,leave,edit,move,remove,currentFolder,parent,browse,writable,refresh,isRoot:x=>root===x}
+ return {copy,all,supported,active,available,enter,resume:()=>enter(true),leave,edit,move,remove,currentFolder,parent,browse,writable,refresh,isRoot:x=>root===x}
 })()

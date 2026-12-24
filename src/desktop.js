@@ -365,7 +365,8 @@ function finish(text,undo){
 }
 icons.home='M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3Z'
 const homeIndex=()=>state.home?Math.max(0,state.pages.findIndex(p=>p.uid===state.home.uid)):0
-const pageLabel=p=>'第 '+(state.pages.indexOf(p)+1)+' 页'+(p===state.pages[homeIndex()]?' · 主屏':'')
+const pageName=p=>p.toolbar?'收藏夹栏副本':'第 '+state.pages.slice(0,state.pages.indexOf(p)+1).filter(x=>!x.toolbar).length+' 页'
+const pageLabel=p=>pageName(p)+(p===state.pages[homeIndex()]?' · 主屏':'')
 function homeSheet(){
  const page=homeIndex(),part=state.home?.part??0
  // Match renderDeskPages when a wider grid reduces the number of screens.
@@ -385,22 +386,74 @@ function setCurrentHome(){
 }
 function createDesktop(){
  if(state.pages.length>=250)return msg('桌面数量已达上限')
- state.page=state.pages.push({uid:Core.uid(),items:[]})-1
+ if(!state.barOnly)state.page=state.pages.push({uid:Core.uid(),items:[]})-1
+ delete state.barOnly
  draw()
 }
-function deleteDesktop(){
- if(current().items.length||state.pages.length===1)return
- const removingHome=state.page===homeIndex()
- if(removingHome)delete state.home
- state.pages.splice(state.page,1)
- state.page=removingHome?0:Math.max(0,state.page-1)
- if(removingHome)parts.set(current(),0)
- draw()
+function pageRemoval(p){
+ if(p.toolbar)return '移除副本'
+ if(state.pages.length>1||LiveBar.available())return '删除页面'
+ return p.items.length?'清空页面':''
+}
+// Only references from state.pages are accepted here. A live folder can never
+// enter this flow, even if a browser bookmark has the same id as a local page.
+function deleteDesktop(p=current()){
+ const label=pageRemoval(p)
+ if(!label||!state.pages.includes(p))return
+ const before=state,version=saved,name=pageName(p)
+ function apply(){
+  if(state!==before||version!==saved||localStorage.getItem(storeKey)!==version||!state.pages.includes(p))
+   return reportSaveError('其他页面已修改配置，请重试。')
+  const oldPages=state.pages,oldIndex=state.page,oldHome=state.home
+  const previousPart=parts.get(oldPages[0])
+  const active=current(),removedHome=p===oldPages[homeIndex()]
+  const undo=()=>{
+   LiveBar.leave()
+   delete state.barOnly
+   state.pages=oldPages
+   state.page=oldIndex
+   if(previousPart!==undefined)parts.set(oldPages[0],previousPart)
+   if(oldHome)state.home=oldHome
+   else delete state.home
+  }
+  if(choosing)toggleSelect()
+  organize(false)
+  closeFolder()
+  moveUndo=null
+  state.pages=oldPages.filter(x=>x!==p)
+  if(!state.pages.length){
+   state.pages.push({uid:Core.uid(),items:[]})
+   if(LiveBar.available())state.barOnly=true
+  }
+  if(removedHome){
+   delete state.home
+   parts.set(state.pages[0],0)
+  }
+  state.page=active!==p?state.pages.indexOf(active):removedHome?0:Math.max(0,oldIndex-1)
+  if(!finish((label==='清空页面'?'已清空':'已移除')+name,undo))return
+  if(state.barOnly&&!LiveBar.active())LiveBar.resume()
+ }
+ if(!p.items.length)return apply()
+ let urls=0,dirs=0
+ function count(folder){
+  for(const x of folder.items){
+   if(x.items){dirs++;count(x)}
+   else urls++
+  }
+ }
+ count(p)
+ const detail=[urls&&urls+' 个网址',dirs&&dirs+' 个文件夹'].filter(Boolean).join('、')
+ const title=p.toolbar?'移除收藏夹栏副本？':(label==='清空页面'?'清空':'删除')+name+'？'
+ pop(title,'<p id="pageSummary">'+detail+' 将从本地移除。<br>浏览器书签不受影响。</p>'+
+  '<div class="line"><button class="btn" id="cancelPage">取消</button><button class="btn warn" id="confirmPage">'+label+'</button></div>')
+ $('#cancelPage').onclick=()=>dlg.close()
+ $('#confirmPage').onclick=apply
+ $('#cancelPage').focus()
 }
 function appendSheet(p,page,m,draft=false){
  const sheet=document.createElement('section'),plane=document.createElement('div'),nav=document.createElement('button')
  const index=pages.childElementCount
- const label=draft?'新桌面':'第 '+(index+1)+' 屏'
+ const label=draft?'新桌面':p.toolbar?'收藏夹栏副本'+(m?.part?' · '+(m.part+1):''):'第 '+(index+1)+' 屏'
  sheet.page=page;sheet.screenPart=m?.part||0
  sheet.className='sheet';sheet.setAttribute('aria-label',label);plane.className='plane'
  if(m)plane.style.width=m.width+'px'
@@ -519,7 +572,7 @@ function updateDrop(d,dot=document.elementFromPoint(d.pointer.x,d.pointer.y)?.cl
   const back=opened&&hit?.closest('#folderBack:not([hidden])')
   if(back||!opened){
    const tab=hit?.closest('#directory nav button[data-page]')
-   const page=tab?Array.from(tab.parentElement.children).indexOf(tab):-1
+   const page=tab?Number(tab.dataset.page):-1
    const link=hit?.closest('#directory .siteLink')
    const row=hit?.closest('#directory .groupLine')
    const label=link?.member?.items?link:row?.querySelector('.dirHeading')
@@ -654,10 +707,17 @@ function deskKeys(e){
  if(opened||!sug.hidden||e.target===q)return false
  if(e.key==='Home'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!drag){
   e.preventDefault()
-  goPage(Math.max(0,state.layout==='directory'?homeIndex():homeSheet()))
+  if(state.barOnly&&LiveBar.active())LiveBar.enter()
+  else goPage(Math.max(0,state.layout==='directory'?homeIndex():homeSheet()))
   return true
  }
- if(['PageUp','PageDown'].includes(e.key)){e.preventDefault();goPage((state.layout==='directory'?state.page:sheetIndex)+(e.key==='PageDown'?1:-1));return true}
+ if(['PageUp','PageDown'].includes(e.key)){
+  e.preventDefault()
+  const delta=e.key==='PageDown'?1:-1
+  if(state.layout==='directory')Directory.stepPage(delta)
+  else goPage(sheetIndex+delta)
+  return true
+ }
  return false
 }
 function setupDesk(){

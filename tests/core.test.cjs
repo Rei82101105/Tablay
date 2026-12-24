@@ -210,3 +210,13 @@ test('backups cannot register plugins or silently restore removed capabilities',
  assert.equal(result.added,1)
  assert.equal(result.state.full,false)
 })
+
+test('wallpaper palette and legacy backup migration',()=>{
+ const core=require('../src/core.js')
+ assert.equal(core.initial().mode,'mist')
+ assert.equal(core.palettes.size,20)
+ for(const id of core.palettes.keys())assert.equal(core.validate({...core.initial(),mode:id},{}).mode,id)
+ for(const [old,id] of Object.entries({coast:'mist',sky:'ice',dawn:'coral',night:'ink'}))
+  assert.equal(core.validate({...core.initial(),mode:old},{}).mode,id)
+ assert.throws(()=>core.validate({...core.initial(),mode:'toString'},{}))
+})

@@ -1,6 +1,17 @@
 /* Home and workspace use separate surfaces so a busy photograph stays legible. */
 body{--blue:#087cc1;--ink:#192b45;--muted:#607089;--ease:cubic-bezier(.25,.85,.33,1);font-family:"Segoe UI",system-ui,"Microsoft YaHei UI",sans-serif}
-body.full #shade,body #shade{background:linear-gradient(180deg,#04133019,transparent 40%,#04133016 65%,#020c232e),rgba(4,16,39,var(--veil,.12))!important;pointer-events:none}
+body{--wall-overlay:linear-gradient(180deg,#04133019,transparent 40%,#04133016 65%,#020c232e),rgba(4,16,39,var(--veil,.12))}
+body.lightPaper{--wall-overlay:rgba(4,16,39,var(--veil,.12))}
+body.plainPaper{--wall-overlay:none}
+body #shade{background:var(--wall-overlay);pointer-events:none}
+.darkInk #cornerSettings{color:#233756;filter:none}
+.darkInk :is(#pureName,.plane .caption,#dragItem .caption){color:#14263b;text-shadow:0 1px 2px #fff4}
+.darkInk #pager b{background:#182b474d;box-shadow:none}
+.darkInk #pager b.homeMark{background:#166ba6}
+.darkInk #pager button.current b{background:#172944}
+.darkInk #pager button:is(:hover,.over) b{background:#1776c2}
+.darkInk #studioContent .mock b{color:#14263b;text-shadow:none}
+.darkInk .mock:before{background:transparent}
 #studio input[role=switch]{flex:none}
 #studioContent :focus-visible{outline:2px solid #367ee3;outline-offset:2px}
 body.large{--unit:115px;--tile:122px;--glyph:79px}
@@ -109,13 +120,20 @@ dialog:not(#studio) h2{font-size:17px;letter-spacing:0}
 [data-preset="1"] .mock em:nth-child(3n){background:#b7dafe}
 [data-preset="2"] .mock div{width:78%;padding:8px 10px;background:#ffffffde;border-radius:7px;grid-template-columns:repeat(4,1fr);gap:5px}
 [data-preset="2"] .mock em{height:4px;background:linear-gradient(90deg,#5794eb 15%,transparent 15% 25%,#90a7c8 25%)}
-.wallGrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:11px}
-.wallGrid button{background-position:center;background-size:cover;position:relative;overflow:hidden;height:clamp(72px,9.7vh,92px);border-radius:13px;color:white}
-.wallGrid button[aria-pressed=true]{box-shadow:0 0 0 2px #f3f6fb,0 0 0 4px var(--accent)}
-.wallGrid span{background:linear-gradient(transparent,#0c224999);text-align:left;padding:20px 12px 9px;position:absolute;bottom:0;left:0;width:100%;font-size:13px}
-#photoPick{display:flex;flex-direction:column;gap:6px;color:#536d94;background-color:#e5ecf8;font-size:13px}
-#photoPick:hover{background-color:#dbe7f8}
-#photoPick[style]{color:white;text-shadow:0 1px 4px black}
+.wallTitle{display:flex;align-items:center;justify-content:space-between}
+.wallRow{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:8px;margin:12px 0}
+.wallRow>span{font-size:13px;color:#55667d}
+.wallGrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:11px}
+.wallGrid button{position:relative;background-position:center;background-size:cover;height:clamp(48px,7.5vh,70px);border-radius:10px;color:#17293f}
+.wallGrid button:hover{box-shadow:0 2px 8px #173c6033}
+.wallGrid button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:2px}
+.wallGrid button[aria-pressed=true]:after{content:'';position:absolute;top:8px;right:8px;width:4px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.wallGrid span{position:absolute;bottom:7px;left:10px;font-size:12px}
+.wallRow[aria-label="深色"] button,.wallGrid [data-mode="black"]{color:white}
+.wallGrid [data-mode="white"]{box-shadow:inset 0 0 0 1px #dce3ef}
+.wallRow[aria-label="无壁纸"] button{height:33px}
+.wallPapers .prefRow{border-top:1px solid #ecedf3}
+#photoPick[aria-pressed=true]:before{content:'';width:28px;height:20px;background:var(--local-photo) center/cover;border-radius:4px}
 .filters,.filters label{display:flex;align-items:center;gap:13px}
 .filters{justify-content:space-between;margin-bottom:22px;flex-wrap:wrap}
 #segments{background:#e6edf8;border-radius:13px;padding:4px;display:flex}
@@ -241,9 +259,9 @@ dialog:not(#studio) h2{font-size:17px;letter-spacing:0}
  .pluginGrid .moduleIcon svg{width:17px;height:17px}
  .pluginGrid [data-plugin]>svg{display:none}
  .filters label{width:100%}.filters input{flex:1}
- .wallGrid{gap:7px}.wallGrid button{height:68px}
- .wallGrid span{padding:16px 7px 7px;font-size:11px}
- #photoPick{font-size:11px}
+ .wallRow{grid-template-columns:minmax(0,1fr);gap:7px}
+ .wallGrid{gap:9px;grid-template-columns:repeat(3,minmax(0,1fr))}.wallGrid button{height:47px}
+ .wallGrid span{left:7px;bottom:5px;font-size:11px}
  .mock{height:80px;gap:6px;border-radius:9px}
  .mock div{grid-template-columns:repeat(4,7px);gap:4px}
  .mock em{height:6px}

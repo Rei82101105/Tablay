@@ -1,7 +1,6 @@
 // Directory entries share the desktop model. Live browser entries stay separate.
 const Directory=(()=>{
  const region=$('#directory')
- icons.newFolder='M3 5h7l2 3h9v12H3Z M12 11v6m-3-3h6'
  const menu=document.createElement('div')
  menu.id='dirMenu'
  menu.hidden=true
@@ -69,7 +68,7 @@ const Directory=(()=>{
    const names=[]
    for(let p=x;p;p=parent(p)){
     if(browser&&LiveBar.isRoot(p))break
-    if(!browser&&state.pages.includes(p)){names.unshift('第 '+(state.pages.indexOf(p)+1)+' 页');break}
+    if(!browser&&state.pages.includes(p)){names.unshift(pageName(p));break}
     names.unshift(p.name)
    }
    return names.join(' / ')
@@ -110,7 +109,7 @@ const Directory=(()=>{
   }
  }
  function newPage(){
-  LiveBar.leave()
+  if(state.pages.length<250)LiveBar.leave()
   createDesktop()
  }
  function switchPage(i){
@@ -128,7 +127,7 @@ const Directory=(()=>{
    ['新建文件夹','folder',()=>edit(p,null,true)],
    ['新建页','newScreen',newPage],
    !browser&&!isHomeScreen()&&['设为主屏','home',setCurrentHome],
-   !browser&&!current().items.length&&state.pages.length>1&&['删除空页','trash',deleteDesktop,true],
+   !browser&&pageRemoval(current())&&[pageRemoval(current()),'trash',()=>deleteDesktop(),true],
    !browser&&barAction(),
    !browser&&['从预设添加','group',groupPicker],
    browser&&['刷新收藏夹栏','restore',LiveBar.refresh],
@@ -138,6 +137,7 @@ const Directory=(()=>{
  }
  function disconnect(){
   state.linkedBar=false
+  delete state.barOnly
   draw()
  }
  function itemActions(p,x){
@@ -177,6 +177,12 @@ const Directory=(()=>{
  function place(src,dest,before){
   const {x,p}=src
   if(before===x||dest===x)return
+  // A visual neighbour may be separated by folders in the browser's raw order.
+  if(p===dest&&dest===root()){
+   const peers=dest.items.filter(n=>!!n.items===!!x.items&&n.hidden!=='directory')
+   const next=before&&dest.items.slice(dest.items.indexOf(before)).find(n=>!!n.items===!!x.items&&n.hidden!=='directory')
+   if(next===x||peers[peers.indexOf(x)+1]===next)return
+  }
   if(p===dest&&p.items[p.items.indexOf(x)+1]===before)return
   if(repeatBlocked(dest.items,x.url,x))return msg('此位置已有该网址')
   if(live())return LiveBar.move(x,dest,before)
@@ -224,7 +230,7 @@ const Directory=(()=>{
    if(x===dragged.x)return
    const header=b.classList.contains('dirHeading')
    const ratio=header?(e.clientY-r.top)/r.height:(e.clientX-r.left)/r.width
-   if(x.items&&ratio>.23&&ratio<.77&&!(header&&dragged.x.items)){
+   if(x.items&&(header?!dragged.x.items:ratio>.23&&ratio<.77)){
     dest=x;el=b
    }else{
     dest=b.container
@@ -232,7 +238,7 @@ const Directory=(()=>{
     edge=header?(ratio<.5?'top':'bottom'):(ratio<.5?'before':'after')
     before=ratio<.5?x:dest.items[dest.items.indexOf(x)+1]
    }
-  }else if(row.tail)before=row.tail
+  }
   if(dest===dragged.x||live()&&!LiveBar.writable(dest))return
   for(let node=dest;node;node=live()?(LiveBar.isRoot(node)?null:LiveBar.parent(node)):parentOf(node)){
    if(node===dragged.x)return
@@ -274,40 +280,32 @@ const Directory=(()=>{
   draggable(b,p,x)
   return b
  }
- function rowFor(p,items,body,top,tail){
+ function rowFor(p,items,body,top){
   const row=document.createElement('section')
-  row.className='groupLine';row.folder=p;row.tail=tail
+  row.className='groupLine';row.folder=p
   const head=document.createElement('div');head.className='dirLabel'
   if(p===top){
    const label=document.createElement('strong')
-   label.innerHTML=icon('star')+(body.children.length?'网址':'常用')
+   label.innerHTML=icon('star')+'网址'
    head.append(label)
   }else{
    const b=link(p,top,true)
    head.append(b)
-   head.append(button('管理「'+p.name+'」','more',e=>context(e,top,p)))
   }
   const links=document.createElement('div')
   links.className='dirLinks'
   for(const x of items){
-   const wrap=document.createElement('div')
-   wrap.className='dirCell'
-   const b=link(x,p)
-   wrap.append(b,button('更多操作 · '+x.name,'more',e=>context(e,p,x)))
-   links.append(wrap)
+   links.append(link(x,p))
   }
-  const add=button('添加网址到'+(p===top?'当前页':p.name),'plus',()=>edit(p))
-  add.className='dirInlineAdd'
-  links.append(add)
   row.append(head,links)
-  row.oncontextmenu=e=>context(e,p)
+  row.oncontextmenu=e=>p===top?context(e,p):context(e,top,p)
   body.append(row)
  }
  function pageMenu(e,p,i){
   const select=fn=>()=>{switchPage(i);fn()}
   show(e,[['添加网址','plus',select(()=>edit(p))],['新建文件夹','folder',select(()=>edit(p,null,true))],
    ['新建页','newScreen',newPage],i!==homeIndex()&&['设为主屏','home',select(setCurrentHome)],
-   state.pages.length>1&&!p.items.length&&['删除空页','trash',select(deleteDesktop),true]])
+   pageRemoval(p)&&[pageRemoval(p),'trash',()=>deleteDesktop(p),true]])
  }
  function render(){
   stopDrag();dismiss()
@@ -320,30 +318,25 @@ const Directory=(()=>{
   header.className='dirBar'
   const tabs=document.createElement('nav')
   tabs.setAttribute('aria-label','导航页')
-  state.pages.forEach((p,i)=>{
-   const name='第 '+(i+1)+' 页'+(p.toolbar?' · 副本':'')
-   const tab=button(pageLabel(p),'',()=>switchPage(i),name)
-   tab.dataset.page=i
-   tab.classList.toggle('active',!browser&&state.page===i)
-   if(i===homeIndex())tab.title+=' · 默认页'
-   tab.oncontextmenu=e=>pageMenu(e,p,i)
-   tabs.append(tab)
-  })
-  const plus=button('新建页','newScreen',newPage)
-  plus.id='dirNewPage'
-  if(LiveBar.supported()&&state.linkedBar&&state.bookmarks){
+  const sources=document.createElement('div')
+  sources.className='dirBookmarks'
+  if(LiveBar.available()){
    const tab=button('浏览器收藏夹栏 · 双向同步','book',LiveBar.enter,'收藏夹栏')
    tab.id='dirLive';tab.classList.toggle('active',browser)
-   tabs.append(tab)
+   tab.oncontextmenu=e=>show(e,browser?actions(top):[['打开收藏夹栏','book',LiveBar.enter],['断开同步','close',disconnect]])
+   sources.append(tab)
   }
-  const tools=document.createElement('div')
-  tools.className='dirTools'
-  const folder=button('新建文件夹','newFolder',()=>edit(top,null,true))
-  folder.id='dirAddFolder'
-  const add=button('添加网址','plus',()=>edit(top))
-  add.id='dirAddSite'
-  tools.append(folder,add,button('页面操作','more',e=>context(e,top)))
-  header.append(tabs,plus,tools)
+  state.pages.forEach((p,i)=>{
+   if(browser&&state.barOnly)return
+   const tab=button(pageLabel(p),p.toolbar?'folder':'',()=>switchPage(i),pageName(p))
+   tab.dataset.page=i
+   tab.classList.toggle('active',!browser&&state.page===i)
+   tab.oncontextmenu=e=>pageMenu(e,p,i)
+   if(p.toolbar)sources.append(tab)
+   else tabs.append(tab)
+  })
+  if(sources.childElementCount)header.append(sources)
+  header.append(tabs)
   region.append(header)
   if(browser){
    const path=document.createElement('div')
@@ -357,16 +350,17 @@ const Directory=(()=>{
   const body=document.createElement('div')
   body.className='dirList';body.dataset.key=key
   region.append(body)
-  // Preserve interleaved runs of top-level URLs and folders exactly as stored.
-  let run=[]
+  // Group for display only. Never reorder the source tree on read.
+  const sites=[],dirs=[]
   for(const x of top.items){
    if(x.hidden==='directory')continue
-   if(!x.items){run.push(x);continue}
-   if(run.length){rowFor(top,run,body,top,x);run=[]}
-   rowFor(x,x.items.filter(child=>child.hidden!=='directory'),body,top)
+   if(x.items)dirs.push(x)
+   else sites.push(x)
   }
-  if(run.length||!body.childElementCount)rowFor(top,run,body,top)
+  if(sites.length||!dirs.length)rowFor(top,sites,body,top)
+  for(const p of dirs)rowFor(p,p.items.filter(child=>child.hidden!=='directory'),body,top)
   body.scrollTop=offsets.get(key)||0
+  header.querySelector('.active')?.setAttribute('aria-current','page')
   const active=tabs.querySelector('.active')
   if(active)tabs.scrollLeft=active.offsetLeft-(tabs.clientWidth-active.clientWidth)/2
   tabs.onwheel=e=>{
@@ -375,6 +369,12 @@ const Directory=(()=>{
   }
   region.oncontextmenu=e=>context(e,top)
   region.onkeydown=e=>{
+   if(e.defaultPrevented)return
+   if(e.key==='ContextMenu'||e.shiftKey&&e.key==='F10'){
+    e.preventDefault()
+    e.target.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))
+    return
+   }
    if(e.key==='Escape'&&browser&&!LiveBar.isRoot(top)){e.preventDefault();LiveBar.browse(LiveBar.parent(top))}
   }
  }
@@ -382,6 +382,11 @@ const Directory=(()=>{
   const match=[...region.querySelectorAll('.siteLink')].find(b=>b.member?.uid===uid)
   match?.scrollIntoView({block:'nearest',inline:'nearest'})
  }
- return {render,context,dismiss,reveal}
+ function stepPage(delta){
+  const tabs=[...region.querySelectorAll('.dirBar button')]
+  const index=tabs.findIndex(b=>b.classList.contains('active'))
+  if(index>=0)tabs[index+delta]?.click()
+ }
+ return {render,context,dismiss,reveal,stepPage}
 })()
 function renderDirectory(){Directory.render()}

@@ -1,6 +1,6 @@
-*{box-sizing:border-box}body{margin:0;color:#182639;font:14px "Segoe UI","Microsoft YaHei",sans-serif;background:#1b528e;--blue:#065fd5;--ease:cubic-bezier(.25,.85,.33,1);overflow-x:hidden}
+*{box-sizing:border-box}body{margin:0;color:#182639;font:14px "Segoe UI","Microsoft YaHei",sans-serif;background:#506c97;--blue:#065fd5;--ease:cubic-bezier(.25,.85,.33,1);overflow-x:hidden}
 #land,#photo,#shade{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-3}
-#photo{z-index:-2}#shade{background:linear-gradient(180deg,#00163326,#1225390d 34%,#08284d14 60%,#0c263e3b);z-index:-1}
+#photo{z-index:-2}#shade{z-index:-1}
 button,input,select{font:inherit;color:inherit;border:0;outline:0;background:none}button,a{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0;text-decoration:none;color:inherit;white-space:nowrap}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #60b8ff;outline-offset:2px}
 svg{width:19px;height:19px;flex:none}img{object-fit:contain}button{border-radius:11px;transition:background .15s,box-shadow .2s}button:hover{background:#19579c0c}
 [hidden]{display:none!important}
@@ -166,19 +166,16 @@ h2{font-size:20px}h3{font-size:13px;color:#526682;margin:18px 0 9px}
  overflow:hidden;text-align:left;color:#253248;background:#f1f4f9;border-radius:21px;
  box-shadow:0 12px 38px #0e1f3b21;padding:0 6px 10px 12px;font-size:13px
 }
-.dirBar,.dirBar nav,.dirTools,.dirLabel,.dirLabel strong,.dirCell,.dirPath{display:flex;align-items:center;min-width:0}
+.dirBar,.dirBar nav,.dirBookmarks,.dirLabel,.dirLabel strong,.dirPath{display:flex;align-items:center;min-width:0}
 .dirBar{flex:none;gap:5px;padding:11px 8px 11px 2px;color:#526178}
 .dirBar nav{overflow:auto;scrollbar-width:none;position:relative;gap:3px}
 .dirBar button,.dirPath button{font-weight:500;flex:none;border-radius:9px;height:33px;min-width:32px;gap:6px}
 .dirBar button svg,.dirPath svg,#dirMenu svg{width:16px;height:16px}
-.dirBar nav button{padding:0 12px}
-.dirTools :is(#dirAddFolder,#dirAddSite){width:33px;padding:0}
-.dirTools #dirAddSite svg{width:19px;height:19px}
-.dirBar nav .active{background:white;box-shadow:0 1px 3px #1c427d14;color:#095fc0;font-weight:600}
-.dirTools{margin-left:auto;gap:6px;flex:none}
-.dirTools #dirAddSite{background:#106cd8;color:white}
-.dirTools #dirAddSite:hover{background:#055abb}
-.dirTools #dirAddFolder{background:white;color:#2d405a}
+.dirBar button{padding:0 12px}
+.dirBar .active{background:white;box-shadow:0 1px 3px #1c427d14;color:#095fc0;font-weight:600}
+.dirBookmarks{gap:3px;flex:none}
+.dirBookmarks:has(+nav:not(:empty))::after{content:'';height:16px;width:1px;background:#ced8e6;margin:0 5px}
+.dirBookmarks #dirLive.active{color:#12664f}
 #directory button:focus-visible,#directory a:focus-visible{outline:2px solid #58adff;outline-offset:-2px}
 .dirList{min-height:0;flex:1;overscroll-behavior:contain;overflow:auto;scrollbar-width:thin;scrollbar-color:#aab7ca transparent;padding-right:6px}
 .dirPath{justify-content:space-between;gap:10px;padding:0 14px 9px 10px;color:#346286}
@@ -187,22 +184,15 @@ h2{font-size:20px}h3{font-size:13px;color:#526682;margin:18px 0 9px}
 .groupLine{display:grid;grid-template-columns:minmax(124px,16%) minmax(0,1fr);align-items:start;gap:12px;padding:10px;border-radius:13px;background:white;position:relative}
 .groupLine+.groupLine{margin-top:7px}
 .dirLinks{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:3px 6px;min-width:0}
-.dirCell,.dirLabel{position:relative;border-radius:8px}
-.siteLink,.dirLabel strong,.dirInlineAdd{min-height:36px;min-width:0;gap:8px;justify-content:start;padding:0 9px;border-radius:8px}
+.dirLabel{position:relative;border-radius:8px}
+.siteLink,.dirLabel strong{min-height:36px;min-width:0;gap:8px;justify-content:start;padding:0 9px;border-radius:8px}
 .siteLink{width:100%;position:relative}
 .dirLabel{color:#1a548e;background:#f0f6ff}
 .dirLabel .siteLink{font-weight:600}
 .dirLabel strong{font-weight:600}
-.dirLabel svg,.siteLink svg,.dirInlineAdd svg{width:16px;height:16px;color:#3780c6}
-.dirCell .mini{width:18px;height:18px;object-fit:contain;flex:none}
-.dirCell:is(:hover,:focus-within){background:#f2f6fc}
-.dirCell>button:last-child,.dirLabel>button:nth-child(2){opacity:0;pointer-events:none;position:absolute;right:3px;width:26px;height:26px;color:#586d86}
-:is(.dirCell,.dirLabel):is(:hover,:focus-within)>button:nth-child(2){opacity:1;pointer-events:auto}
-:is(.dirCell,.dirLabel):is(:hover,:focus-within) .siteLink{padding-right:30px}
-.dirInlineAdd{width:max-content;color:#3974b7}
-.dirInlineAdd:not(:first-child){color:#879db7}
-.dirInlineAdd:hover{background:#edf5ff}
-.dirInlineAdd svg{color:inherit}
+.dirLabel svg,.siteLink svg{width:16px;height:16px;color:#3780c6}
+.dirLinks .mini{width:18px;height:18px;object-fit:contain;flex:none}
+.dirLinks .siteLink:hover{background:#f2f6fc}
 .siteLink span,.action span,.choice span,.query span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .siteLink.moving{opacity:.35}
 [data-drop=inside],.dirBar nav button[data-drop=inside]{background:#dceeff;color:#095fc0}
@@ -228,14 +218,14 @@ h2{font-size:20px}h3{font-size:13px;color:#526682;margin:18px 0 9px}
  .groupLine{grid-template-columns:1fr;gap:4px;padding:6px}
  .dirLinks{grid-template-columns:repeat(2,minmax(0,1fr))}
  .dirBar{padding:7px 0;gap:2px;flex-wrap:wrap}
- .dirBar nav{max-width:calc(100% - 36px)}
- .dirTools{gap:3px}
+ .dirBar button{padding:0 9px}
+ .dirBookmarks{max-width:100%;overflow:auto;scrollbar-width:none}
+ .dirBookmarks:has(+nav:not(:empty))::after{display:none}
+ .dirBookmarks+nav:not(:empty){flex:1 1 175px}
  .dirList{padding-right:3px}
- .dirLabel>button:nth-child(2){opacity:1;pointer-events:auto}
 }
 @media(pointer:coarse){
- .dirCell>button:last-child,.dirLabel>button:nth-child(2){opacity:1;pointer-events:auto}
- .siteLink{padding-right:30px;min-height:41px}
+ .siteLink{min-height:41px}
 }
 .searching .launch .glyph{position:relative}
 .searching .launch .glyph:after{content:'↗';display:grid;place-items:center;position:absolute;right:-4px;bottom:-3px;width:20px;height:20px;background:#0865dc;color:white;border-radius:50%;font-size:13px}
@@ -323,3 +313,7 @@ button.localAction svg{width:16px;height:16px;stroke-linecap:round;stroke-linejo
 :is(#modal,#bookmarkPanel) .line:has(>#ok){justify-content:flex-end;gap:6px}
 :is(#modal,#bookmarkPanel) .line:has(>#ok)>.btn{flex:none;width:auto;padding-inline:13px}
 :is(#modal,#bookmarkPanel) .line:has(>#ok)>.warn{margin-right:auto}
+
+dialog:has(#pageSummary){width:min(348px,94vw);padding:18px}
+#pageSummary{line-height:1.6;color:#506078;margin:0 0 16px}
+#deskMenu #deletePage{color:#bc2f40}

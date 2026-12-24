@@ -34,6 +34,7 @@ function save(){
 // Commit before publishing changes to plugins, the desktop and undo history.
 function draw(){
  Core.enforcePlugins(state)
+ if(state.barOnly&&(!state.linkedBar||!state.bookmarks||state.layout!=='directory'||state.pages.length!==1||current().toolbar||current().items.length))delete state.barOnly
  if(ready&&!save()){
   const page=current()?.uid
   if(saved){
@@ -57,7 +58,7 @@ function paint(){
  document.body.classList.toggle('motion',state.motion)
  document.body.classList.toggle('full',state.full)
  document.body.classList.toggle('large',state.large)
- document.body.style.setProperty('--veil',state.shade/100)
+ applyWallpaperTone()
  syncModules()
  if(state.clock||state.date)tick()
  document.body.classList.toggle('pure',!state.full&&!state.clock&&!state.date)
@@ -234,7 +235,10 @@ async function view(full){
  state.full=full
  if(full&&!state.initialized){Core.seed(state,byId,groups);state.initialized=true}
  let committed=false
- Minimal.transition($('main'),()=>{committed=draw()})
+ Minimal.transition($('main'),()=>{
+  committed=draw()
+  if(committed&&full&&state.barOnly&&!LiveBar.active())LiveBar.resume()
+ })
  return committed
 }
 function addMenu(){
@@ -472,6 +476,7 @@ async function boot(){
  setupBookmarks()
  draw()
  if(issue)msg(issue)
+ else if(state.barOnly)LiveBar.resume()
  dlg.addEventListener('close',resumeSync)
  window.addEventListener('storage',syncTab)
  async function syncTab(e){

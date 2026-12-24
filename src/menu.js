@@ -31,8 +31,7 @@ function setupMenu(){
  icons.newScreen='M13 4H4v16h16v-9M18 2v8m-4-4h8'
  $('#newPage').insertAdjacentHTML('afterbegin',icon('newScreen'))
  $('#newPage').onclick=createDesktop
- $('#deletePage').insertAdjacentHTML('afterbegin',icon('close'))
- $('#deletePage').onclick=deleteDesktop
+ $('#deletePage').onclick=()=>deleteDesktop()
  $('#setHome').onclick=setCurrentHome
  $('#tidyDesktop').insertAdjacentHTML('afterbegin',icon('layout'))
  $('#tidyDesktop').onclick=tidyDesktop
@@ -49,7 +48,9 @@ function setupMenu(){
   if(menu.hidden)returnTo=document.activeElement
   $('#switchMode').innerHTML=icon(state.full?'minimal':'grid')+(state.full?'切回极简':state.layout==='tablet'?'显示桌面':'显示导航')+'<kbd>Alt + M</kbd>'
   syncMenuPlugins()
-  $('#deletePage').hidden=state.pages.length===1||!!current().items.length
+  const remove=pageRemoval(current())
+  $('#deletePage').hidden=!remove
+  $('#deletePage').innerHTML=icon('trash')+remove
   const active=isHomeScreen()
   $('#setHome').innerHTML=icon('home')+'设为主屏'+(active?icon('check'):'')
   $('#setHome').setAttribute('aria-checked',String(active))
@@ -92,7 +93,7 @@ function setupMenu(){
   clearTimeout(hold)
   if(!menu.contains(e.target))close()
   if(e.isPrimary&&e.pointerType!=='mouse')swallowUntil=0
-  if(!e.isPrimary||e.pointerType==='mouse'||!blank(e.target))return
+  if(!e.isPrimary||e.pointerType==='mouse'||!blank(e.target)||e.target.closest('#directory'))return
   start={x:e.clientX,y:e.clientY}
   hold=setTimeout(()=>{
    swallowUntil=performance.now()+750

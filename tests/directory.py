@@ -26,13 +26,22 @@ def open_page(ctx,url):
     return p,errors
 
 
+def command(p,name,target=None):
+    if target is None:
+        p.locator('.dirBar').click(button='right',position={'x':3,'y':3})
+    else:
+        target.click(button='right')
+    p.locator('#dirMenu').get_by_text(name,exact=True).click()
+
+
 def local(ctx,url):
     p,errors=open_page(ctx,url)
     p.evaluate("async()=>{state.layout='directory';await view(true)}")
     links=p.locator('.dirLinks .siteLink')
     expect(links.first).to_have_text('GitHub')
-    expect(p.locator('#dirAddSite')).to_have_text('')
-    expect(p.locator('#dirAddSite')).to_have_accessible_name('添加网址')
+    expect(p.locator('.dirLabel strong')).to_have_text('网址')
+    expect(p.locator('.groupLine').first).to_contain_text('维基百科')
+    expect(p.locator('#dirAddSite,#dirAddFolder,#dirNewPage,.dirInlineAdd,.dirTools,.dirCell')).to_have_count(0)
     p.locator('.dirLinks .siteLink').first.click(button='right')
     p.locator('#dirMenu').get_by_text('添加到其他文件夹',exact=True).click()
     folders=p.locator('#copyFolders label')
@@ -56,9 +65,9 @@ def local(ctx,url):
     assert p.evaluate('current().items.at(-1).name')=='GitHub'
     p.keyboard.press('Control+z')
     expect(links.first).to_have_text('GitHub')
-    p.click('#dirNewPage')
+    command(p,'新建页')
     expect(p.locator('.dirBar .active')).to_contain_text('第 3 页')
-    p.click('#dirAddSite')
+    command(p,'添加网址')
     p.fill('#url','example.org/foo')
     p.press('#url','Enter')
     expect(links.first).to_have_attribute('href','https://example.org/foo')
@@ -67,16 +76,16 @@ def local(ctx,url):
     expect(setting).to_be_checked()
     setting.uncheck()
     p.click('#studioClose')
-    p.click('#dirAddSite')
+    command(p,'添加网址')
     p.fill('#url','example.org/foo')
     p.click('#ok')
     expect(p.locator('#error')).to_have_text('此位置已有该网址')
     p.keyboard.press('Escape')
     expect(links).to_have_count(1)
-    p.click('#dirAddFolder')
+    command(p,'新建文件夹')
     p.fill('#title','测试目录')
     p.click('#ok')
-    p.locator('.groupLine').last.locator('.dirInlineAdd').click()
+    command(p,'添加网址',p.locator('.dirHeading').last)
     p.fill('#url','example.org')
     p.click('#ok')
     assert p.evaluate("current().items[1].items[0].url")=='https://example.org/'
@@ -84,7 +93,7 @@ def local(ctx,url):
     expect(p.locator('#dirMenu')).to_contain_text('新建子文件夹')
     p.keyboard.press('Escape')
     expect(p.locator('#dirMenu')).to_be_hidden()
-    for selector in ['#clock','.dirBar','.dirList','.groupLine','#go','#dirAddFolder','#cornerSettings']:
+    for selector in ['#clock','.dirBar','.dirList','.groupLine','#go','#cornerSettings']:
         assert p.eval_on_selector(selector,"el=>!el.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))"), selector
     p.keyboard.press('Escape')
     assert p.eval_on_selector('#q',"el=>el.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))")
@@ -95,7 +104,7 @@ def local(ctx,url):
         p.eval_on_selector('.dirList','el=>el.scrollTop=el.scrollHeight')
         assert p.evaluate("""()=>{
             const d=$('#directory').getBoundingClientRect(),s=$('.dirList'),r=s.getBoundingClientRect()
-            return s.scrollTop>0&&r.right<d.right&&r.bottom<d.bottom&&$('#dirAddSite').getBoundingClientRect().top>=d.top&&s.scrollWidth===s.clientWidth
+            return s.scrollTop>0&&r.right<d.right&&r.bottom<d.bottom&&$('.dirBar').getBoundingClientRect().top>=d.top&&s.scrollWidth===s.clientWidth
         }""")
     assert not errors,errors
 
@@ -110,6 +119,15 @@ def browser(ctx):
     p.click('#dirLive')
     expect(p.locator('.dirPath')).to_contain_text('双向同步')
     assert tree(p)==start
+    expect(p.locator('.dirBar nav button')).to_have_count(0)
+    command(p,'新建页')
+    expect(p.locator('.dirBar nav button')).to_have_text('第 1 页')
+    command(p,'删除页面')
+    expect(p.locator('.dirPath')).to_contain_text('双向同步')
+    p.reload()
+    expect(p.locator('.dirPath')).to_contain_text('双向同步')
+    expect(p.locator('.dirBar nav button')).to_have_count(0)
+    assert tree(p)==start
     initial=p.evaluate('state.pages')
     p.evaluate("""async()=>{
         const bar=Core.toolbar((await chrome.bookmarks.getTree())[0])
@@ -119,6 +137,8 @@ def browser(ctx):
     def link(name):
         return p.locator('.dirLinks .siteLink').filter(has_text='').get_by_text(name,exact=True).locator('..')
     expect(link('C')).to_be_visible()
+    expect(p.locator('.groupLine').first).to_contain_text('C')
+    expect(p.locator('.dirBar nav [data-page]')).to_have_count(0)
     def order():
         return p.evaluate("async()=> (await chrome.bookmarks.getChildren(Core.toolbar((await chrome.bookmarks.getTree())[0]).id)).map(n=>n.title).slice(-3)")
     drop(p,link('A'),link('C'))
@@ -143,7 +163,7 @@ def browser(ctx):
     drop(p,link('C'),link('B'))
     p.wait_for_timeout(250)
     assert order()==['A','B','C'],order()
-    p.click('#dirAddSite')
+    command(p,'添加网址')
     p.fill('#url','test.invalid')
     p.click('#ok')
     expect(link('test.invalid')).to_be_visible()
@@ -179,7 +199,7 @@ def browser(ctx):
     expect(link('A')).to_have_count(3)
     before=tree(p)
     p.evaluate("()=>{state.allowRepeats=false;draw()}")
-    p.click('#dirAddSite')
+    command(p,'添加网址')
     p.fill('#url','example.org/A')
     p.click('#ok')
     expect(p.locator('[data-browser-write]')).to_have_text('此位置已有该网址')

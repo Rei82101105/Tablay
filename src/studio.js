@@ -66,7 +66,7 @@ function settings(page='home',target,keyword=q.value){
 }
 TablayOmni.connect((target,keyword)=>settings('omni',target,keyword))
 const settingsKeywords={
- home:'背景 壁纸 预设 图片 左下角 设置按钮 常驻 遮罩 极简 日常 效率 切换 动画 动效 过渡',
+ home:'背景 壁纸 纯色 雾蓝 渐变 纯白 纯黑 无壁纸 浅色 深色 明亮 预设 图片 左下角 设置按钮 常驻 遮罩 极简 日常 效率 切换 动画 动效 过渡',
  minimal:'极简 桌面 位置 字体 字号 大小 宽度 高度 时钟 时间 日期 搜索框',
  search:'默认搜索 搜索引擎 回车 添加 备选 自定义 导入 百度 必应 bing google 联想词 关联词 搜索建议 面板 标签 顺序 搜索组 桌面图标 站内搜索 文件夹 高度 其他网站 侧栏',
  plugins:'安装 重装 卸载 启用 停用 模块',
@@ -78,7 +78,7 @@ findSetting.parentElement.insertAdjacentHTML('afterbegin',icon('lens'))
 // Keep stable control selectors separate from plugin availability. A disabled
 // plugin is represented by its management card, never by a stale settings link.
 const controlPaths={
- home:[['壁纸遮罩','#shadeLevel'],['本地图片','#photoPick'],['常驻设置按钮','[data-toggle=pinSettings]'],['界面动效','[data-toggle=motion]','动画 过渡']],
+ home:[['壁纸','.wallGrid [aria-pressed=true]','浅色 深色 明亮 纯色 渐变 无壁纸 '+[...Core.palettes.values()].map(p=>p.name).join(' ')],['壁纸遮罩','#shadeLevel'],['本地图片','#photoPick'],['常驻设置按钮','[data-toggle=pinSettings]'],['界面动效','[data-toggle=motion]','动画 过渡']],
  minimal:[['搜索框宽度','#mini-searchWidth'],['搜索框高度','#mini-searchHeight'],['搜索框位置','#mini-searchX'],['时钟位置','#mini-clockX'],['时间字号','#mini-timeSize'],['日期字号','#mini-dateSize'],['时间字体','#mini-timeFont'],['日期字体','#mini-dateFont']],
  search:[['管理备选引擎','#engineSettings button, #engineSettings input','添加 自定义 回车 搜索引擎'],['联想词来源','#suggestSource','搜索建议 关联词'],['面板高度','#suggestRows'],['标签顺序','#suggestTabs input'],['网页侧栏','#omniSidebar'],['用桌面图标搜索','[data-toggle=desktopSearch]','站内搜索']],
  data:[['导出配置','#export','备份'],['导入配置','#import','恢复 迁移']],
@@ -99,6 +99,7 @@ async function locateSetting(page,selector,manage){
  if(section!==page||!selector)return
  if(page==='minimal')$(selector.startsWith('#mini-search')?'#mini-search':'#mini-clock')?.click()
  let control=content.querySelector(selector)
+ if(!control&&page==='home'&&selector.startsWith('.wallGrid'))control=$('#photoPick')
  if(!control&&page==='full'){
   if(selector.includes('dotsLeft'))control=content.querySelector('[data-toggle=horizontal]')
   control??=$('#snapGrid')||$('#style')
@@ -385,33 +386,42 @@ function pluginsPage(){
 }
 const wallpaperThumbs=new Map()
 function homePage(){
- const modes=[['coast','月湾'],['sky','远山'],['dawn','晚霞'],['night','星夜']]
+ const tile=([id,name])=>'<button data-mode="'+id+'" aria-pressed="'+(!state.bg&&state.mode===id)+'"><span>'+name+'</span></button>'
+ const flat=!state.bg&&Core.palettes.get(state.mode).group==='无壁纸'
+ const paperRows=Object.entries(Core.wallpapers).map(([group,rows])=>
+  '<div class="wallRow" role="group" aria-label="'+group+'"><span>'+group+'</span><div class="wallGrid">'+rows.map(tile).join('')+'</div></div>'
+ ).join('')
  const presets=[['极简','时间与基础搜索'],['日常','图标与文件夹'],['效率','分类导航与多站搜索']]
  const chosen=!state.full?'0':state.layout==='directory'?'2':'1'
  content.innerHTML='<div class="sectionTitle">主页预设</div><div class="presetGrid">'+presets.map(([t,d],i)=>'<button data-preset="'+i+'" class="presetTile" aria-pressed="'+(chosen===String(i))+'"><div class="mock"><b>10:24</b><i></i><div>'+Array.from({length:12},()=>'<em></em>').join('')+'</div></div><div><b>'+t+'</b><small>'+d+'</small></div></button>').join('')+'</div>'+
- '<div class="sectionTitle">壁纸</div><div class="wallGrid">'+modes.map(([id,t])=>'<button data-mode="'+id+'" aria-pressed="'+(!state.bg&&state.mode===id)+'"><span>'+t+'</span></button>').join('')+'<button id="photoPick">'+icon('plus')+'本地图片</button></div><input id="wall" type="file" accept="image/png,image/jpeg,image/webp" hidden>'+
- '<div class="surface">'+row('壁纸遮罩','', '<input id="shadeLevel" type="range" aria-label="壁纸遮罩" min="0" max="70" value="'+state.shade+'"><output id="shadeValue">'+state.shade+'%</output>')+'</div>'+
+ '<div class="sectionTitle wallTitle">壁纸<button id="photoPick" class="soft" aria-pressed="'+!!state.bg+'">'+icon('plus')+'本地图片</button></div>'+
+ '<div class="surface wallPapers">'+paperRows+'<input id="wall" type="file" accept="image/png,image/jpeg,image/webp" hidden>'+
+ (flat?'':row('壁纸遮罩','', '<input id="shadeLevel" type="range" aria-label="壁纸遮罩" min="0" max="70" value="'+state.shade+'"><output id="shadeValue">'+state.shade+'%</output>'))+'</div>'+
  '<div class="sectionTitle">桌面显示</div><div class="surface">'+(installed('full')?row('布局','两种布局共用网站和文件夹',layoutChoice())+flagRow('full','显示网站快捷方式')+gridLink():'')+
  (installed('clock')?flagRow('clock','显示时间').replace('data-toggle','data-only data-toggle')+flagRow('date','显示日期'):'')+flagRow('pinSettings','常驻设置按钮','关闭后移到左下角显示，也可以右键或长按空白处打开设置。')+flagRow('motion','界面动效','系统开启减少动态效果时自动停用。')+'</div>'
  for(const b of content.querySelectorAll('[data-mode]')){
   const mode=b.dataset.mode
   if(!wallpaperThumbs.has(mode)){
-   const c=document.createElement('canvas'),thumb=document.createElement('canvas')
-   thumb.width=340;thumb.height=200
-   landscape(mode,c,true);thumb.getContext('2d').drawImage(c,0,0,340,200)
-   wallpaperThumbs.set(mode,thumb.toDataURL('image/jpeg',.9))
+   const c=document.createElement('canvas')
+   landscape(mode,c,true)
+   wallpaperThumbs.set(mode,c.toDataURL())
   }
   b.style.backgroundImage='url('+wallpaperThumbs.get(mode)+')'
-  b.onclick=()=>{state.mode=mode;delete state.bg;draw();renderStudio()}
+  b.onclick=()=>{
+   const scroll=content.scrollTop
+   state.mode=mode;delete state.bg;draw();renderStudio()
+   content.scrollTop=scroll
+   content.querySelector('[data-mode="'+mode+'"]')?.focus({preventScroll:true})
+  }
  }
- content.querySelectorAll('.mock').forEach((el,i)=>el.style.backgroundImage='url('+wallpaperThumbs.get(['coast','sky','dawn'][i])+')')
- if(state.bg)$('#photoPick').style.backgroundImage='url('+state.bg+')'
- $('#shadeLevel').oninput=e=>{
+ content.querySelectorAll('.mock').forEach(el=>el.style.backgroundImage='url('+(state.bg||wallpaperThumbs.get(state.mode))+')')
+ if(state.bg)$('#photoPick').style.setProperty('--local-photo','url('+state.bg+')')
+ if(!flat)$('#shadeLevel').oninput=e=>{
   state.shade=Number(e.target.value)
   $('#shadeValue').textContent=state.shade+'%'
-  document.body.style.setProperty('--veil',state.shade/100)
+  applyWallpaperTone()
  }
- $('#shadeLevel').onchange=()=>{
+ if(!flat)$('#shadeLevel').onchange=()=>{
   if(!draw())renderStudio()
  }
  $('#photoPick').onclick=()=>$('#wall').click()

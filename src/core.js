@@ -139,7 +139,38 @@ const Core = (() => {
     for(const id of s.uninstalled)for(const key of pluginKeys[id])s[key]=false
     return s
   }
-  const initial=()=>({schemaVersion:1,...pluginDefaults,uninstalled:[],engineOptions:[...defaults],suggestTabs:[...suggestTabs],hiddenTabs:[],suggestSource:'local',suggestRows:6,minimal:minimalDefaults(),desktopPosition:desktopDefaults(),motion:true,mode:'coast',snapGrid:true,limitWidth:true,iconSpacing:'balanced',gridColumns:0,gridRows:0,allowRepeats:true,linkedBar:false,onlineIcons:false,shade:12,use24:true,seconds:false,large:false,layout:'tablet',
+  // ID, display name, base gradient, and three edge colours.
+  const wallpapers={
+    '浅色':[
+      ['ice','冰川','b8d6eb','dce9fb','b3c4e3','a3efe6','ccc4ff','f9ddd8'],
+      ['mint','薄荷','bce5db','d9eee1','a9d0c8','a1d5ed','f6ffbf','82d4bb'],
+      ['linen','亚麻','eddcc6','f6ebda','dbbea6','ecddb3','fff6cc','dbab9b'],
+      ['petal','樱粉','efccdc','fce2dc','d6b6cd','feeed6','e5d3fd','ffadba'],
+      ['lilac','淡藤','d2c6ed','e6e2f8','b9c0e6','b5e5f5','fbd4ef','cbb8e2'],
+      ['silver','云灰','dce1e7','e8e9ee','bcc8d0','b7c7d4','faf5ec','d1c9de']
+    ],
+    '深色':[
+      ['mist','雾蓝','476685','546f9f','393e68','55a5b4','878bd0','bc85a4'],
+      ['ink','深海','0c2543','172e51','131732','08758e','365a98','473776'],
+      ['pine','松青','183c3e','265250','09282f','376653','608876','0b424e'],
+      ['iris','鸢尾','2a254f','48396d','291f4b','484e9a','855d9d','8b416f'],
+      ['cocoa','可可','492e31','654344','311f2e','876048','a06461','693751'],
+      ['slate','石墨','303844','393d48','181e26','415360','525764','493845']
+    ],
+    '明亮':[
+      ['lagoon','晴空','53c4ff','72e6fb','669dff','38ffe2','a0f5ff','7885ff'],
+      ['lime','青柠','adf36c','c5f574','51dfb2','edff68','fff796','41efd8'],
+      ['mango','芒果','ffac4b','ffdb60','ff9c51','fff050','ffef99','ff7860'],
+      ['coral','珊瑚','ff957a','ffb59f','ff7796','ffd65a','ffa4d9','f966aa'],
+      ['berry','莓果','f597e7','ffa7cf','d48df2','ffbdab','f3b1ff','b285ff'],
+      ['periwinkle','风铃','909eff','a6c5ff','ad8afa','78e9fe','f4b1ff','a7a0ff']
+    ],
+    '无壁纸':[['white','纯白','ffffff'],['black','纯黑','000000']]
+  }
+  const palettes=new Map(Object.entries(wallpapers).flatMap(([group,rows])=>
+    rows.map(([id,name,...colors])=>[id,{name,group,colors:colors.map(hex=>'#'+hex)}])))
+  const legacyWalls=new Map([['coast','mist'],['sky','ice'],['night','ink'],['dawn','coral']])
+  const initial=()=>({schemaVersion:1,...pluginDefaults,uninstalled:[],engineOptions:[...defaults],suggestTabs:[...suggestTabs],hiddenTabs:[],suggestSource:'local',suggestRows:6,minimal:minimalDefaults(),desktopPosition:desktopDefaults(),motion:true,mode:'mist',snapGrid:true,limitWidth:true,iconSpacing:'balanced',gridColumns:0,gridRows:0,allowRepeats:true,linkedBar:false,onlineIcons:false,shade:12,use24:true,seconds:false,large:false,layout:'tablet',
     pinSettings:false,horizontal:false,dotsLeft:false,enhanceIcons:false,desktopSearch:false,basicSuggestions:true,engine:'browser',page:0,pages:[{uid:uid(),items:[]}],custom:[]})
   function entry(e,slot){return {uid:uid(),name:e.name,id:e.id,url:home(e.id),slot}}
   function folder(g,catalog,slot){
@@ -216,13 +247,14 @@ const Core = (() => {
     if(data.desktopPosition!==undefined)out.desktopPosition=positionOf(validateMinimal(data.desktopPosition))
     else if(data.minimal!==undefined)out.desktopPosition=positionOf(out.minimal)
     if(data.initialized===true)out.initialized=true
+    if(data.barOnly===true)out.barOnly=true
     for(const k of ['clock','date','full','omni','bookmarks']){
       check(typeof data[k]==='boolean')
       out[k]=data[k]
     }
-    for(const [k,values] of Object.entries({mode:['coast','sky','dawn','night'],layout:['directory','tablet']})){
-      check(values.includes(data[k]));out[k]=data[k]
-    }
+    out.mode=legacyWalls.get(data.mode)??data.mode
+    check(palettes.has(out.mode)&&['directory','tablet'].includes(data.layout))
+    out.layout=data.layout
     if(data.engineOptions!==undefined){
       const options=data.engineOptions,seen=new Set()
       check(Array.isArray(options)&&options.length<=1000)
@@ -438,6 +470,6 @@ const Core = (() => {
     if(added&&installed(state,'full'))state.full=true
     return {state:validate(state,builtin),added,skipped}
   }
-  return {backupLimit,canImport,backupText,plugins,pluginKeys,installed,active,setEnabled,setInstalled,enforcePlugins,toolbar,bookmarkItem,importToolbar,minimalRanges,minimalDefaults,positionOf,desktopDefaults,fontNames,validFamily,hosts,uid,home,identify,web,template,query,plan,execute,initial,entry,folder,seed,validate,migrate}
+  return {wallpapers,palettes,backupLimit,canImport,backupText,plugins,pluginKeys,installed,active,setEnabled,setInstalled,enforcePlugins,toolbar,bookmarkItem,importToolbar,minimalRanges,minimalDefaults,positionOf,desktopDefaults,fontNames,validFamily,hosts,uid,home,identify,web,template,query,plan,execute,initial,entry,folder,seed,validate,migrate}
 })()
 if(typeof module!=='undefined')module.exports=Core
