@@ -17,8 +17,8 @@ const Minimal=(()=>{
   root.style.setProperty('--'+part+'-size',p[part+'Size']+'px')
  }
  const position=desktop=>desktop?state.desktopPosition:state.minimal
- function geometry(clock,desktop,style=state.minimal){
-  const p=position(desktop),w=innerWidth,h=innerHeight,edge=Math.min(16,w*.035)
+ function geometry(clock,desktop,style=state.minimal,p=position(desktop)){
+  const w=innerWidth,h=innerHeight,edge=Math.min(16,w*.035)
   const display=state.clock||state.date
   const barWidth=Math.min(w-edge*2,style.searchWidth)
   const barHeight=Math.min(style.searchHeight,Math.max(38,h*.25))
@@ -54,10 +54,10 @@ const Minimal=(()=>{
   if(state.music)widgets.push({left:0,right:300,top:innerHeight-78,bottom:innerHeight})
   return widgets
  }
- function arrange(root,clock,search,desktop,style=state.minimal){
+ function arrange(root,clock,search,desktop,style=state.minimal,coords){
   typography(root,style,'time')
   typography(root,style,'date')
-  const layout=geometry(clock,desktop,style)
+  const layout=geometry(clock,desktop,style,coords)
   const {cx,cy,ch,sx,sy,barWidth,barHeight,scale}=layout,h=innerHeight
   for(const [k,v] of Object.entries({'clock-x':cx,'clock-y':cy,'bar-x':sx,'bar-y':sy,
    'bar-width':barWidth,'bar-height':barHeight,'field-size':clamp(barHeight*.31,14,26)})){
@@ -85,7 +85,10 @@ const Minimal=(()=>{
   root.style.setProperty('--desk-bottom',Math.max(0,h-best[1])+'px')
  }
  function apply(){
-  arrange($('main'),$('#clock'),$('main form'),state.full)
+  const draft=drag?.draft
+  const style=draft&&!drag.moving?{...state.minimal,...draft}:state.minimal
+  const coords=draft&&drag.moving?{...position(state.full),...draft}:position(state.full)
+  arrange($('main'),$('#clock'),$('main form'),state.full,style,coords)
   const viewport=$('#miniPreview')
   if(!viewport||!studio.open)return
   const scene=viewport.querySelector('.miniScene')
@@ -319,43 +322,56 @@ const Minimal=(()=>{
   select(selected)
   switchPreview(desktop)
  }
- // Keep live measurements out of the saved configuration until pointerup.
- function setupResize(){
+ // Widget edits stay local to this tab until the pointer is released.
+ let drag=null
+ function finish(commit=false){
+  if(!drag)return
+  const {handle,id,widget,draft,initial,moving}=drag
+  drag=null
+  widget.classList.remove('sizing','movingWidget')
+  $('main').classList.remove('snapCenter')
+  if(handle.hasPointerCapture(id))handle.releasePointerCapture(id)
+  if(commit&&organizing&&initial===state.minimal&&draft){
+   Object.assign(moving?position(state.full):initial,draft)
+   draw()
+  }else apply()
+ }
+ function setupWidgets(){
   const clock=$('#clock'),search=q.form
-  let drag=null
-  function finish(commit=false){
-   if(!drag)return
-   const {edge,id,widget,draft,initial}=drag
-   drag=null
-   widget.classList.remove('sizing')
-   if(edge.hasPointerCapture(id))edge.releasePointerCapture(id)
-   if(commit&&initial===state.minimal&&draft){
-    Object.assign(initial,draft)
-    draw()
-   }else apply()
-  }
-  // Some browsers omit pointerup if the release happens outside the window.
+  // A canceled drag can end over the clock after its handle disappears.
+  let clockPress=false
+  clock.addEventListener('click',e=>{
+   if(clockPress&&e.detail)e.stopImmediatePropagation()
+  },true)
+  window.addEventListener('pointerdown',e=>{
+   clockPress=organizing&&clock.contains(e.target)
+   if(drag?.id===e.pointerId)finish()
+  },true)
+  // A release outside the window may not send pointerup.
   window.addEventListener('pointermove',e=>{
    if(drag?.id===e.pointerId&&!(e.buttons&1))finish(true)
   },true)
-  window.addEventListener('pointerdown',e=>{
-   if(drag?.id===e.pointerId)finish()
-  },true)
-  function resize(e){
+  function preview(e){
    if(drag?.id!==e.pointerId)return
-   const {widget,x,y,rect,startX,startY,initial}=drag
+   const {widget,x,y,rect,startX,startY,initial,moving}=drag
    const dx=x*(e.clientX-startX),dy=y*(e.clientY-startY)
-   if(!drag.draft&&Math.hypot(dx,dy)<2)return
+   if(!drag.draft&&Math.hypot(dx,dy)<3)return
    const draft={}
    function set(key,value,limit=Infinity){
     const [min,max]=Core.minimalRanges[key]
     draft[key]=clamp(Math.round(value),min,Math.min(max,Math.floor(limit)))
    }
-   if(widget===clock){
-    // Project a corner drag onto the diagonal so the type keeps its proportions.
+   if(moving){
+    const part=widget===clock?'clock':'search'
+    const cx=rect.left+rect.width/2+dx,cy=rect.top+rect.height/2+dy
+    const snap=!e.altKey&&Math.abs(cx-innerWidth/2)<=Math.min(14,innerWidth*.025)
+    $('main').classList.toggle('snapCenter',snap)
+    set(part+'X',snap?50:100*cx/innerWidth)
+    set(part+'Y',100*cy/innerHeight)
+   }else if(widget===clock){
+    // Project a corner drag onto the diagonal to preserve the type proportions.
     const w=x?rect.width:0,h=y?rect.height:0
-    const ratio=Math.max(0,1+2*(dx*w+dy*h)/(w*w+h*h))
-    const factor=drag.scale*ratio
+    const factor=drag.scale*Math.max(0,1+2*(dx*w+dy*h)/(w*w+h*h))
     if(state.clock)set('timeSize',initial.timeSize*factor)
     if(state.date)set('dateSize',initial.dateSize*factor)
    }else{
@@ -363,49 +379,49 @@ const Minimal=(()=>{
     if(y)set('searchHeight',rect.height+2*dy,innerHeight*.25)
    }
    drag.draft=draft
-   arrange($('main'),clock,search,state.full,{...initial,...draft})
+   apply()
   }
   for(const widget of [clock,search]){
-   const keys=widget===clock?['timeSize','dateSize']:['searchWidth','searchHeight']
    for(const side of ['w','e','n','s','nw','ne','sw','se']){
     const edge=document.createElement('span')
     edge.className='sizeEdge '+side
+    edge.dataset.side=side
     edge.setAttribute('aria-hidden','true')
     edge.title='拖动调整大小，双击恢复默认'
-    edge.onpointerdown=e=>{
-     if(drag||!ready||!e.isPrimary||e.button!==0)return
-     e.preventDefault()
-     e.stopPropagation()
-     hidePanel()
-     for(const el of [clock,search])motions.get(el)?.cancel()
-     edge.setPointerCapture(e.pointerId)
-     drag={edge,widget,id:e.pointerId,startX:e.clientX,startY:e.clientY,
-      x:side.includes('w')?-1:side.includes('e')?1:0,
-      y:side.includes('n')?-1:side.includes('s')?1:0,
-      rect:widget.getBoundingClientRect(),initial:state.minimal,
-      scale:Number($('main').style.getPropertyValue('--clock-scale'))||1}
-     widget.classList.add('sizing')
-    }
-    edge.onpointermove=resize
-    edge.onpointerup=e=>{if(drag?.id===e.pointerId)finish(true)}
-    edge.onlostpointercapture=edge.onpointercancel=e=>{if(drag?.id===e.pointerId)finish()}
-    edge.onclick=e=>e.stopPropagation()
     edge.ondblclick=e=>{
      e.stopPropagation()
+     if(!organizing)return
+     const keys=widget===clock?['timeSize','dateSize']:['searchWidth','searchHeight']
      for(const key of keys)state.minimal[key]=Core.minimalRanges[key][2]
      draw()
     }
     widget.append(edge)
    }
+   widget.onpointerdown=e=>{
+    if(!organizing||drag||!ready||!e.isPrimary||e.button!==0)return
+    e.preventDefault()
+    e.stopPropagation()
+    const handle=e.target.closest('.sizeEdge')||widget
+    const side=handle.dataset.side||'',moving=!side
+    for(const el of [clock,search])motions.get(el)?.cancel()
+    handle.setPointerCapture(e.pointerId)
+    drag={handle,widget,moving,id:e.pointerId,startX:e.clientX,startY:e.clientY,
+     x:moving||side.includes('e')?1:side.includes('w')?-1:0,
+     y:moving||side.includes('s')?1:side.includes('n')?-1:0,
+     rect:widget.getBoundingClientRect(),initial:state.minimal,
+     scale:Number($('main').style.getPropertyValue('--clock-scale'))||1}
+    widget.classList.add(moving?'movingWidget':'sizing')
+   }
+   widget.onpointermove=preview
+   widget.onpointerup=e=>{if(drag?.id===e.pointerId)finish(true)}
+   widget.onlostpointercapture=widget.onpointercancel=e=>{if(drag?.id===e.pointerId)finish()}
   }
   window.addEventListener('keydown',e=>{
-   if(!drag)return
-   if(e.key==='Escape'){e.preventDefault();finish()}
-   else if(e.altKey&&e.code==='KeyM')finish()
+   if(drag&&e.key==='Escape'){e.preventDefault();finish()}
   },true)
   for(const name of ['blur','resize'])window.addEventListener(name,()=>finish())
   window.addEventListener('storage',e=>{if(e.key===storeKey)finish()})
  }
  window.addEventListener('resize',apply)
- return {apply,editor,desktopWidgets,transition,setupResize}
+ return {apply,editor,desktopWidgets,transition,setupWidgets,cancelGesture:()=>finish()}
 })()

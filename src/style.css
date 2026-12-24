@@ -65,7 +65,7 @@ body.deskGrid #extras{inset:0;padding:0}
  position:fixed;left:50%;right:auto;top:auto;bottom:3px;transform:translateX(-50%);
  flex-direction:row;max-width:72vw;padding:0 4px
 }
-:is(.managing,.selecting) #pager.horizontal{bottom:58px}
+.selecting #pager.horizontal{bottom:58px}
 #pager.horizontal button{width:24px;height:26px}
 .deskGrid #pager button{width:24px}
 .gridPreview{position:absolute;pointer-events:none;display:grid;place-items:center}
@@ -76,6 +76,7 @@ body.deskGrid #extras{inset:0;padding:0}
 #inside .gridPreview::before{background:rgb(115 155 210 / 22%)}
 #dock{display:none}
 .managing #dock,.selecting #dock{display:flex;position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:6}
+.managing #dock{inset:clamp(4px,2vh,16px) 16px auto auto;transform:none}
 #review{background:#0865cf;color:white;border-radius:22px;padding:0 17px;margin-right:8px;font-size:13px}
 #doneEditing{background:white;color:#086bb6;border-radius:22px;height:38px;padding:0 24px;box-shadow:0 2px 10px #0b1e4426}
 #pages{scroll-snap-type:y mandatory;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;flex:1}
@@ -97,9 +98,9 @@ body.deskGrid #extras{inset:0;padding:0}
 .stack i svg{width:72%;height:72%;color:#216abb}
 .stack>svg{grid-column:span 2;grid-row:span 2;width:60%;height:60%;color:#24619e}
 @media(hover:hover){.launch:hover .glyph{box-shadow:0 0 0 2px #9edaff,0 2px 7px #0a183239}}
-.app .edit{position:absolute;right:3%;top:-4%;width:25px;height:25px;background:#f6faff;color:#0d4674;box-shadow:0 2px 6px #07132b29;border-radius:50%;display:none}
-.edit svg{width:14px}
-.managing .edit{display:flex}
+.managing :is(.launch,.siteLink){cursor:grab}
+.managing #deskMenu{width:auto}
+.managing #deskMenu>:not(#editMode),.managing #cornerSettings{display:none!important}
 .managing:not(:has(.source)) .glyph{outline:2px solid #ffffff94;outline-offset:3px}
 #pager{position:absolute;right:1.7vw;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;border-radius:40px;padding:5px 0;max-height:80%;overflow:auto;scrollbar-width:none}
 #pager button{width:30px;height:28px;flex:none}
@@ -173,10 +174,12 @@ h2{font-size:20px}h3{font-size:13px;color:#526682;margin:18px 0 9px}
  overflow:clip;overflow-clip-margin:7px;text-align:left;color:#253248;background:#f1f4f9;border-radius:21px;
  box-shadow:0 12px 38px #0e1f3b21;padding:0 6px 10px 12px;font-size:13px
 }
+body:not(.managing) :is(.sizeEdge,.dirResize){display:none}
 .dirResize{position:absolute;inset-block:16px;width:12px;z-index:2;cursor:ew-resize;touch-action:none;outline:none}
 .dirResize.left{left:-6px}
 .dirResize.right{right:-6px}
 .dirResize::after{content:'';position:absolute;top:50%;left:4px;transform:translateY(-50%);width:4px;height:min(44px,70%);border-radius:4px}
+.managing .dirResize::after{background:#4286d66b}
 .dirResize:hover::after,.dirResize:focus-visible::after,#directory.resizing .dirResize::after{background:#4286d6}
 #directory.resizing{cursor:ew-resize}
 @media(max-width:344px){.dirResize{display:none}}

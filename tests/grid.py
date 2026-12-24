@@ -143,6 +143,12 @@ def drag_to(p, before, destination):
 def grid_test(p):
     before = positions(p)
     x, y = empty_cell(p, before)
+    # Reordering must keep already decoded images, including folder thumbnails.
+    p.evaluate("""()=>{
+        window.loadedIcons=[...document.querySelectorAll('#pages .glyph img')]
+            .filter(i=>i.complete&&i.naturalWidth)
+    }""")
+    assert p.evaluate("loadedIcons.some(i=>i.closest('.stack'))")
     # Drop off-centre. The preview and final position must both snap to centre.
     drag_to(p, before, (x + 16, y + 9))
     preview = p.locator(PLANE + ' .gridPreview')
@@ -156,6 +162,7 @@ def grid_test(p):
     expect(preview).to_have_count(0)
     expect(p.locator('#dragItem')).to_have_count(0)
     expect(p.locator('#msg')).to_be_hidden()
+    assert p.evaluate("loadedIcons.every(i=>i.isConnected&&i.complete&&i.naturalWidth)")
     moved = {**before, 'GitHub': [x, y]}
     check_positions(p, moved)
     p.reload()

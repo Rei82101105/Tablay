@@ -151,7 +151,7 @@ const siteIcon=(()=>{
  }
  document.addEventListener('error',resolve,true)
  document.addEventListener('load',resolve,true)
- return item=>{
+ function markup(item){
   if(item.items)return icon('folder')
   const letter=Array.from(item.name||'?')[0]
   const text='<span class="siteLetter mini">'+esc(letter)+'</span>'
@@ -178,4 +178,31 @@ const siteIcon=(()=>{
    (host?' data-origin="'+esc(host)+'"':'')+' src="'+esc(src)+'">'
   return known?.icon?image:'<span class="mini pendingIcon" aria-hidden="true">'+esc(letter)+image+'</span>'
  }
+ // Reuse validated, decoded images for one synchronous redraw. Do not keep
+ // detached desktops or failed placeholders alive across renders.
+ const keys=new WeakMap()
+ markup.renderer=root=>{
+  const pool=new Map()
+  for(const image of root.querySelectorAll('img.mini')){
+   const key=keys.get(image)
+   if(!key||!image.complete||!image.naturalWidth||image.closest('.pendingIcon'))continue
+   pool.set(key,image)
+  }
+  const enhanced=state.enhanceIcons&&Core.active(state,'bookmarks')
+  const allowed=online()
+  return (parent,item)=>{
+   const key=item.uid&&item.url&&JSON.stringify([item.uid,item.url,item.id,item.bookmarkId,
+    !!item.bookmarkId&&allowed,enhanced,Array.from(item.name||'?')[0]])
+   const image=key&&pool.get(key)
+   if(image){
+    pool.delete(key)
+    parent.append(image)
+    return
+   }
+   parent.innerHTML=markup(item)
+   const fresh=parent.querySelector('img.mini')
+   if(fresh&&key)keys.set(fresh,key)
+  }
+ }
+ return markup
 })()

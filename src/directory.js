@@ -23,7 +23,7 @@ const Directory=(()=>{
   edge.setAttribute('aria-orientation','vertical')
   edge.setAttribute('aria-label',(side<0?'左':'右')+'边缘，调整导航宽度')
   edge.onpointerdown=e=>{
-   if(e.button!==0||!e.isPrimary||dragged||sizing||maxWidth()<=320)return
+   if(!organizing||e.button!==0||!e.isPrimary||dragged||sizing||maxWidth()<=320)return
    e.preventDefault()
    edge.setPointerCapture(e.pointerId)
    sizing={edge,id:e.pointerId,x:e.clientX,start:actualWidth()}
@@ -48,7 +48,7 @@ const Directory=(()=>{
   }
   edge.ondblclick=()=>storeWidth()
   edge.onkeydown=e=>{
-   if(sizing||e.altKey||e.ctrlKey||e.metaKey)return
+   if(!organizing||sizing||e.altKey||e.ctrlKey||e.metaKey)return
    if(!['ArrowLeft','ArrowRight','Enter'].includes(e.key))return
    e.preventDefault()
    if(e.key==='Enter')storeWidth()
@@ -70,6 +70,7 @@ const Directory=(()=>{
   }
  }
  function storeWidth(width){
+  if(!organizing)return
   const previous=state.directoryWidth
   if(width===undefined)delete state.directoryWidth
   else state.directoryWidth=width
@@ -352,7 +353,7 @@ const Directory=(()=>{
   stopDrag()
   if(target)place(src,target.dest,target.before)
  }
- function link(x,p,heading=false){
+ function link(x,p,appendIcon,heading=false){
   const b=document.createElement(x.url?'a':'button')
   b.className='siteLink'+(heading?' dirHeading':'')
   b.container=p
@@ -364,7 +365,10 @@ const Directory=(()=>{
    configure(b,x)
    b.onclick=e=>activate(e,b,x,p)
   }
-  b.innerHTML=(x.items?icon('folder'):siteIcon(x))+'<span>'+esc(x.name)+'</span>'
+  appendIcon(b,x)
+  const label=document.createElement('span')
+  label.textContent=x.name
+  b.append(label)
   b.oncontextmenu=e=>context(e,p,x)
   b.onkeydown=e=>{
    if(e.key==='ContextMenu'||e.shiftKey&&e.key==='F10')context(e,p,x)
@@ -372,7 +376,7 @@ const Directory=(()=>{
   draggable(b,p,x)
   return b
  }
- function rowFor(p,items,body,top){
+ function rowFor(p,items,body,top,appendIcon){
   const row=document.createElement('section')
   row.className='groupLine';row.folder=p
   const head=document.createElement('div');head.className='dirLabel'
@@ -381,13 +385,13 @@ const Directory=(()=>{
    label.innerHTML=icon('star')+'网址'
    head.append(label)
   }else{
-   const b=link(p,top,true)
+   const b=link(p,top,appendIcon,true)
    head.append(b)
   }
   const links=document.createElement('div')
   links.className='dirLinks'
   for(const x of items){
-   links.append(link(x,p))
+   links.append(link(x,p,appendIcon))
   }
   row.append(head,links)
   row.oncontextmenu=e=>p===top?context(e,p):context(e,top,p)
@@ -405,6 +409,7 @@ const Directory=(()=>{
   const browser=live(),top=root(),key=(browser?'bar':'page')+top.uid
   const old=region.querySelector('.dirList')
   if(old)offsets.set(old.dataset.key,old.scrollTop)
+  const appendIcon=siteIcon.renderer(region)
   region.replaceChildren(...handles)
   applyWidth()
   const header=document.createElement('header')
@@ -450,8 +455,8 @@ const Directory=(()=>{
    if(x.items)dirs.push(x)
    else sites.push(x)
   }
-  if(sites.length||!dirs.length)rowFor(top,sites,body,top)
-  for(const p of dirs)rowFor(p,p.items.filter(child=>child.hidden!=='directory'),body,top)
+  if(sites.length||!dirs.length)rowFor(top,sites,body,top,appendIcon)
+  for(const p of dirs)rowFor(p,p.items.filter(child=>child.hidden!=='directory'),body,top,appendIcon)
   body.scrollTop=offsets.get(key)||0
   header.querySelector('.active')?.setAttribute('aria-current','page')
   const active=tabs.querySelector('.active')

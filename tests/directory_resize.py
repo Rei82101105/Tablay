@@ -3,6 +3,7 @@ import sys
 from playwright.sync_api import expect, sync_playwright
 from integration import ROOT, isolated
 from directory import open_page
+from integration import desktop_menu
 
 
 def check(ctx,url):
@@ -32,6 +33,9 @@ def check(ctx,url):
             p.keyboard.press('Escape')
         p.mouse.up()
 
+    expect(left).to_be_hidden()
+    desktop_menu(p)
+    p.click('#editMode')
     expect(left).to_have_css('cursor','ew-resize')
     assert width()==1050
     # The scrollbar stays outside the resize target.
@@ -46,6 +50,12 @@ def check(ctx,url):
     p.reload()
     p.wait_for_function('ready')
     assert width()==1150
+    expect(right).to_be_hidden()
+    right.dispatch_event('dblclick')
+    right.dispatch_event('keydown', dict(key='ArrowRight'))
+    assert width()==1150
+    desktop_menu(p)
+    p.click('#editMode')
     p.set_viewport_size(dict(width=410,height=720))
     p.wait_for_timeout(200)
     assert width()==386
@@ -67,6 +77,9 @@ def check(ctx,url):
     assert width()==1066
     right.press('Enter')
     assert width()==1050 and p.evaluate("!('directoryWidth' in state)")
+    p.keyboard.press('Escape')
+    expect(left).to_be_hidden()
+    expect(right).to_be_hidden()
     assert not errors,errors
 
 

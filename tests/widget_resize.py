@@ -2,6 +2,16 @@
 import sys
 from directory import ROOT, isolated, open_page, sync_playwright, expect
 from grid import check_obstacles, geometry
+from integration import desktop_menu
+
+
+def start_edit(p):
+    expect(p.locator('.sizeEdge:visible,.dirResize:visible,#doneEditing:visible')).to_have_count(0)
+    desktop_menu(p)
+    expect(p.locator('#editMode')).to_have_text('编辑模式')
+    p.click('#editMode')
+    expect(p.locator('#doneEditing')).to_be_visible()
+    expect(p.locator('form .sizeEdge.w')).to_be_visible()
 
 
 def point(p, part, edge):
@@ -27,13 +37,94 @@ def resize(p, part, edge, dx, dy, cancel=False):
     return p.evaluate('state.minimal')
 
 
+def center(p, selector):
+    r = p.locator(selector).first.bounding_box()
+    return r['x'] + r['width']/2, r['y'] + r['height']/2
+
+
+def move(p, part, x, y, cancel=False):
+    initial = p.evaluate("saved")
+    p.mouse.move(*center(p, part))
+    p.mouse.down()
+    p.mouse.move(x, y, steps=8)
+    assert p.evaluate("saved") == initial
+    if cancel:
+        p.keyboard.press('Escape')
+    p.mouse.up()
+    if cancel:
+        assert p.evaluate("saved") == initial
+        expect(p.locator('#doneEditing')).to_be_visible()
+    else:
+        a, b = center(p, part)
+        assert abs(x-a) <= 8 and abs(y-b) <= 6, (part, x, y, a, b)
+
+
+def check_move(p):
+    start_edit(p)
+    # Hit the actual coordinates, even when the controls underneath are inert.
+    for selector in ['#clock', '#engine', '#q', '#go']:
+        p.mouse.click(*center(p, selector))
+    p.keyboard.press('Alt+m')
+    p.keyboard.press('/')
+    assert p.evaluate("!state.full && document.activeElement!==q && engineRow.hidden && sug.hidden")
+    move(p, '#clock', 350, 180)
+    move(p, 'form', 985, 410)
+    move(p, 'form', 600, 470, cancel=True)
+    assert p.evaluate("state.minimal.searchX") == 68
+    move(p, 'form', 726, 410)
+    assert p.evaluate("state.minimal.searchX") == 50
+    minimal = p.evaluate('state.minimal')
+    p.click('#doneEditing')
+    p.reload()
+    p.wait_for_function('ready')
+    assert p.evaluate('state.minimal') == minimal
+    p.evaluate("async()=>{state.motion=false;await view(true,'tablet')}")
+    start_edit(p)
+    move(p, '#clock', 465, 167)
+    move(p, 'form', 800, 380)
+    assert p.evaluate('state.minimal') == minimal
+    desktop = p.evaluate('state.desktopPosition')
+    assert desktop['clockX'] == 32 and desktop['searchY'] == 42
+    expect(p.locator('.app .edit')).to_have_count(0)
+    pages = p.evaluate('state.pages')
+    for selector in ['#pages a.launch','#pages button.launch']:
+        p.locator(selector).first.click()
+        expect(p.locator('dialog[open],#folderLayer:visible')).to_have_count(0)
+    assert p.evaluate('state.pages') == pages
+    p.locator('#pages a.launch').first.click(button='right')
+    expect(p.locator('#deskMenu button:visible')).to_have_text(['退出编辑模式'])
+    p.keyboard.press('Escape')
+    p.keyboard.press('Escape')
+    expect(p.locator('#doneEditing')).to_be_hidden()
+    p.evaluate("()=>view(true,'directory')")
+    start_edit(p)
+    p.locator('.dirLinks a').first.click()
+    expect(p.locator('dialog[open]')).to_have_count(0)
+    assert p.evaluate("state.desktopPosition") == desktop
+    p.click('#doneEditing')
+
+
 def check(ctx, url):
     p, errors = open_page(ctx, url)
     p.set_viewport_size(dict(width=1440, height=900))
     p.evaluate("state.motion=false")
+    check_move(p)
+    p.evaluate("async()=>{state.minimal=Core.minimalDefaults();state.desktopPosition=Core.desktopDefaults();await view(false)}")
     initial = p.evaluate('state.minimal')
+    start_edit(p)
+    spots = [point(p, part, 'w') for part in ('#clock', 'form')]
+    p.keyboard.press('Escape')
+    for x, y in spots:
+        p.mouse.move(x, y)
+        assert p.evaluate("([x,y])=>!document.elementFromPoint(x,y).closest('.sizeEdge')", [x,y])
+        p.mouse.down()
+        p.mouse.move(x-60, y, steps=5)
+        p.mouse.up()
+    assert p.evaluate('state.minimal') == initial
     p.fill('#q', 'c语言')
     expect(p.locator('#suggest')).to_be_visible()
+    start_edit(p)
+    expect(p.locator('#suggest')).to_be_hidden()
     new = resize(p, 'form', 'w', -90, 0)
     assert new['searchWidth'] == 780 and new['searchHeight'] == 46, new
     expect(p.locator('#q')).to_have_value('c语言')
@@ -47,6 +138,14 @@ def check(ctx, url):
     p.reload()
     p.wait_for_function('ready')
     assert p.evaluate('state.minimal') == new
+    start_edit(p)
+    x, y = point(p, '#clock', 'w')
+    p.mouse.down()
+    p.mouse.move(x+30, y)
+    p.evaluate('organize(false)')
+    p.mouse.up()
+    assert p.evaluate('state.minimal') == new and not p.evaluate('state.full')
+    start_edit(p)
     p.mouse.dblclick(*point(p, '#clock', 's'))
     assert not p.evaluate('state.full')
     p.mouse.dblclick(*point(p, 'form', 'e'))
@@ -56,6 +155,7 @@ def check(ctx, url):
         await view(true,'directory')
     }""")
     expect(p.locator('#directory')).to_be_visible()
+    start_edit(p)
     assert resize(p, 'form', 's', 0, 65)['searchHeight'] == 100
     assert resize(p, '#clock', 'w', -300, 0)['timeSize'] == 240
     bar, clock, directory = [p.locator(s).bounding_box() for s in ('form','#clock','#directory')]
@@ -79,18 +179,27 @@ def check(ctx, url):
     expect(p.locator('.sizing')).to_have_count(0)
     p.mouse.up()
     assert p.evaluate("state.minimal.searchWidth") == 304
+    p.click('#doneEditing')
     p.click('#engine')
     expect(p.locator('#engineRow')).to_be_visible()
     p.keyboard.press('Escape')
+    expect(p.locator('.sizeEdge:visible,.dirResize:visible')).to_have_count(0)
     p.click('#clock')
     p.wait_for_function('!state.full')
     p.set_viewport_size(dict(width=1920, height=1080))
     p.evaluate("()=>view(true,'tablet')")
     expect(p.locator('#pages .plane').first).to_be_visible()
+    start_edit(p)
     resize(p, 'form', 'e', 530, 0)
     resize(p, '#clock', 'e', 160, 0)
     check_obstacles(geometry(p))
     assert p.evaluate("layoutKey===gridKey(desktopGrid())")
+    p.mouse.click(8, 80, button='right')
+    expect(p.locator('#editMode')).to_have_text('退出编辑模式')
+    p.click('#editMode')
+    expect(p.locator('#doneEditing')).to_be_hidden()
+    p.locator('form .sizeEdge.e').dispatch_event('dblclick')
+    assert p.evaluate('state.minimal.searchWidth') > 1000
     assert not errors, errors
 
 

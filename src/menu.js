@@ -1,8 +1,8 @@
 function syncMenuPlugins(){
  const clock=$('#clock'),desktop=installed('full')
- clock.title=desktop?'切换极简与桌面 · Alt + M':''
- clock.style.cursor=desktop?'':'default'
- if(desktop){
+ clock.title=organizing?'':desktop?'切换极简与桌面 · Alt + M':''
+ clock.style.cursor=desktop||organizing?'':'default'
+ if(desktop&&!organizing){
   clock.tabIndex=0
   clock.setAttribute('role','button')
  }else{
@@ -24,11 +24,12 @@ function setupMenu(){
  const blank=target=>!busy()&&!target.closest('form,button,a,input,select,textarea,dialog,#deskMenu,#modeMenu,#nowPlaying,#tray,#msg')
  let hold,returnTo,swallowUntil=0
  const clock=$('#clock')
- clock.onclick=()=>{if(installed('full')&&!busy()&&performance.now()>=swallowUntil)switchView()}
+ clock.onclick=()=>{if(!organizing&&installed('full')&&!busy()&&performance.now()>=swallowUntil)switchView()}
  clock.onkeydown=e=>{
   if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)clock.click()}
  }
  $('#switchMode').onclick=()=>switchView()
+ $('#editMode').onclick=()=>organize(!organizing)
  icons.newScreen='M13 4H4v16h16v-9M18 2v8m-4-4h8'
  $('#newPage').insertAdjacentHTML('afterbegin',icon('newScreen'))
  $('#newPage').onclick=createDesktop
@@ -125,6 +126,19 @@ function setupMenu(){
   if(keyboard)controls()[0].focus()
  }
  menu.addEventListener('click',e=>{if(e.target.closest('button')&&!trigger.contains(e.target))close(true)},true)
+ // Layout editing owns clicks on tiles, including native bookmark links.
+ // Keep paging and drag events available, but never follow a link or edit its URL.
+ for(const type of ['click','auxclick'])document.addEventListener(type,e=>{
+  if(!organizing||!e.target.closest('main :is(.launch,.siteLink,#dirLive,.dirPath button)'))return
+  e.preventDefault()
+  e.stopPropagation()
+ },true)
+ document.addEventListener('contextmenu',e=>{
+  if(!organizing||busy()||inside(e.target))return
+  e.preventDefault()
+  e.stopPropagation()
+  show(e.clientX,e.clientY)
+ },true)
  document.addEventListener('contextmenu',e=>{
   if(inside(e.target)){e.preventDefault();return}
   if(e.defaultPrevented||e.composedPath().some(el=>el.matches?.('input:not([type=checkbox]):not([type=radio]),textarea,[contenteditable=true]')))return
@@ -136,8 +150,8 @@ function setupMenu(){
  })
  document.addEventListener('keydown',e=>{
   if(busy()||e.isComposing)return
-  if((e.key==='ContextMenu'||e.shiftKey&&e.key==='F10')&&blank(e.target)){
-   e.preventDefault();show(innerWidth/2,innerHeight/2,true);return
+  if((e.key==='ContextMenu'||e.shiftKey&&e.key==='F10')&&(organizing||blank(e.target))){
+   e.preventDefault();e.stopPropagation();show(innerWidth/2,innerHeight/2,true);return
   }
   if(menu.hidden)return
   if(!modes.hidden&&(e.key==='Escape'||e.key==='ArrowLeft')){

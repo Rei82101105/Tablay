@@ -147,8 +147,7 @@ def desktop_actions(p):
         expect(p.locator('#' + action)).to_be_visible()
     expect(p.locator('#manage,#adjustLayout,#quickSite')).to_have_count(0)
     expect(p.locator('#add')).to_have_text('添加')
-    p.keyboard.press('Escape')
-    p.evaluate('organize(true)')
+    p.click('#editMode')
     p.click('#doneEditing')
     expect(p.locator('#doneEditing')).to_be_hidden()
 

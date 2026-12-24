@@ -75,6 +75,24 @@ def check(ctx, url, target):
             const tile=[...document.querySelectorAll('.app .launch')].find(b=>b.member.name==='上网认证')
             return tile.querySelector('.glyph').textContent==='上' && !tile.querySelector('img')
         }""")
+        # Simulate a validated Chromium cache hit without visiting a real site.
+        p.evaluate("""()=>{
+            insert(current(),{uid:Core.uid(),name:'图标测试',url:'https://hit.invalid/',bookmarkId:'hit'})
+            draw()
+            window.hitTile=()=>[...document.querySelectorAll('.app .launch')].find(b=>b.member.name==='图标测试')
+            hitTile().querySelector('img').src=builtin.github.icon
+        }""")
+        hit = p.locator('.app .launch').filter(has_text='图标测试')
+        expect(hit.locator('.glyph > img')).to_be_visible()
+        assert p.evaluate("""()=>{
+            const loaded=hitTile().querySelector('img')
+            renderDesk()
+            const kept=hitTile().querySelector('.glyph > img')===loaded && loaded.naturalWidth>0
+            hitTile().member.url='https://different.invalid/'
+            renderDesk()
+            return kept&&!loaded.isConnected
+        }""")
+        expect(hit.locator('.siteLetter')).to_have_text('图')
     assert not errors, errors
     print(target, 'catalog, domains, duplicate setting, undo, narrow preset picker OK')
 

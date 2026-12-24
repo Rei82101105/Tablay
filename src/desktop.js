@@ -150,11 +150,24 @@ function adapt(el,container){
 function place(el,p){el.style.left=p.x+'px';el.style.top=p.y+'px'}
 // These bundled marks already include the app tile background.
 const edgeIcons=new Set(['zhihu','xiaohongshu','douban','mdn','npm'])
-function iconFor(item){
- const unit=x=>siteIcon(x)
- return item.items?'<b class="glyph stack">'+(item.items.slice(0,4).map(x=>'<i>'+unit(x)+'</i>').join('')||icon('folder'))+'</b>':'<b class="glyph'+(edgeIcons.has(item.id)?' edgeIcon':'')+'">'+unit(item)+'</b>'
+function iconFor(item,appendIcon){
+ const glyph=document.createElement('b')
+ glyph.className='glyph'
+ if(item.items){
+  glyph.classList.add('stack')
+  for(const child of item.items.slice(0,4)){
+   const cell=document.createElement('i')
+   appendIcon(cell,child)
+   glyph.append(cell)
+  }
+  if(!item.items.length)glyph.innerHTML=icon('folder')
+ }else{
+  if(edgeIcons.has(item.id))glyph.classList.add('edgeIcon')
+  appendIcon(glyph,item)
+ }
+ return glyph
 }
-function layout(el,container,grid=null){
+function layout(el,container,grid=null,appendIcon=siteIcon.renderer(el)){
  el.replaceChildren()
  const m=grid||adapt(el,container)
  el.model=container;el.metrics=m
@@ -166,16 +179,16 @@ function layout(el,container,grid=null){
   const b=document.createElement(x.url?'a':'button')
   configure(b,x)
   b.draggable=false;b.className='launch'
-  b.innerHTML=iconFor(x)+'<span class="caption">'+esc(x.name)+'</span>'
+  const caption=document.createElement('span')
+  caption.className='caption';caption.textContent=x.name
+  b.append(iconFor(x,appendIcon),caption)
   b.onpointerdown=e=>{if(!choosing)beginDrag(e,tile,el)}
   b.oncontextmenu=e=>{e.preventDefault();if(!drag?.moved){cancelDrag();Directory.context(e,container,x)}}
   b.onclick=e=>{
    if(e.detail&&performance.now()<skipClick&&tile===lastDragged){e.preventDefault();return}
    activate(e,b,x,container)
   }
-  const edit=document.createElement('button');edit.className='edit';edit.title='编辑 '+x.name
-  edit.innerHTML=icon('edit');edit.onclick=()=>editItem(container,x)
-  tile.append(b,edit);place(tile,point(x,m));el.append(tile)
+  tile.append(b);place(tile,point(x,m));el.append(tile)
  }
 }
 // Resolve from the model rather than a click history. The directory view can
@@ -301,11 +314,12 @@ function renderDesk(){
   if(keep)openFolder(keep)
   return
  }
+ const appendIcon=siteIcon.renderer(pages)
  pages.replaceChildren();rail.replaceChildren()
  pages.classList.toggle('horizontal',state.horizontal)
  rail.classList.toggle('horizontal',state.horizontal)
  rail.classList.toggle('atLeft',!state.horizontal&&state.dotsLeft)
- goPage(renderDeskPages(grid),false)
+ goPage(renderDeskPages(grid,appendIcon),false)
  if(keep)openFolder(keep)
 }
 function tidyDesktop(){
@@ -451,7 +465,7 @@ function deleteDesktop(p=current()){
  $('#confirmPage').onclick=apply
  $('#cancelPage').focus()
 }
-function appendSheet(p,page,m,draft=false){
+function appendSheet(p,page,m,draft=false,appendIcon){
  const sheet=document.createElement('section'),plane=document.createElement('div'),nav=document.createElement('button')
  const index=pages.childElementCount
  const label=draft?'新桌面':p.toolbar?'收藏夹栏副本'+(m?.part?' · '+(m.part+1):''):'第 '+(index+1)+' 屏'
@@ -459,18 +473,18 @@ function appendSheet(p,page,m,draft=false){
  sheet.className='sheet';sheet.setAttribute('aria-label',label);plane.className='plane'
  if(m)plane.style.width=m.width+'px'
  else if(state.limitWidth)plane.style.maxWidth=DeskGrid.planeWidth(innerWidth)+'px'
- sheet.append(plane);pages.append(sheet);layout(plane,p,m)
+ sheet.append(plane);pages.append(sheet);layout(plane,p,m,appendIcon)
  nav.innerHTML='<b></b>';nav.setAttribute('aria-label',label);nav.onclick=()=>goPage(index)
  nav.classList.toggle('draft',draft)
  $('#pager').append(nav)
  return index
 }
-function renderDeskPages(grid){
+function renderDeskPages(grid,appendIcon){
  let active=0
  for(const [i,p] of state.pages.entries()){
   const list=grid?.capacity?DeskGrid.partition(grid,p.items.filter(x=>x.hidden!==state.layout)):[null]
   for(const [j,m] of list.entries()){
-   const index=appendSheet(p,i,m)
+   const index=appendSheet(p,i,m,false,appendIcon)
    if(state.page===i&&(!j||m.part<=currentPart()))active=index
   }
  }
@@ -686,10 +700,27 @@ function release(e){
  }
 }
 function organize(on){
- organizing=on;$('#extras').classList.toggle('managing',on)
- if(on)msg(state.layout==='tablet'?'点击图标编辑，拖到另一个网站中央建文件夹':'点击网站或文件夹编辑')
+ if(on&&choosing)toggleSelect()
+ if(!on&&organizing){
+  Minimal.cancelGesture()
+  Directory.cancelResize()
+ }
+ organizing=on
+ if(on){
+  hidePanel()
+  Directory.dismiss()
+ }
+ document.body.classList.toggle('managing',on)
+ for(const el of [q,$('#go'),$('#engine'),$('#cornerSettings'),$('#nowPlaying'),$('#folderTitle'),$('#folderAdd')])el.inert=on
+ syncMenuPlugins()
+ const toggle=$('#editMode')
+ toggle.setAttribute('aria-pressed',String(on))
+ toggle.innerHTML=icon(on?'check':'edit')+(on?'退出编辑模式':'编辑模式')
 }
 function deskKeys(e){
+ if(e.key==='Escape'&&organizing&&!opened&&!drag){
+  e.preventDefault();organize(false);return true
+ }
  if(!state.full)return false
  if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'&&!e.shiftKey&&!e.altKey&&!drag&&
     !e.target.closest('input,textarea,select,[contenteditable]')&&moveUndo){
@@ -701,7 +732,6 @@ function deskKeys(e){
  if(e.key==='Escape'){
   if(drag){cancelDrag();return true}
   if(opened){e.preventDefault();folderBack();return true}
-  if(organizing){organize(false);return true}
  }
  if(e.altKey&&e.code==='KeyM')cancelDrag()
  if(opened||!sug.hidden||e.target===q)return false

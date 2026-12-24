@@ -106,7 +106,7 @@ function activate(e,b,item,container){
   if(selection.has(item))selection.delete(item);else selection.add(item)
   refreshActions();return
  }
- if(organizing){e.preventDefault();editItem(container,item);return}
+ if(organizing){e.preventDefault();return}
  if(item.items){
   e.preventDefault()
   if(enhanced())preview(item.name,item.items)
@@ -149,7 +149,7 @@ function preview(name,items,targets=byId){
 function suggest(){
  closeEngines()
  if(state.omni&&state.desktopSearch)refreshActions()
- if(choosing||dlg.open||studio.open||opened||!q.value.trim())return hidePanel()
+ if(organizing||choosing||dlg.open||studio.open||opened||!q.value.trim())return hidePanel()
  Suggestions.show()
 }
 async function search(id=state.engine){
@@ -471,7 +471,7 @@ async function boot(){
   preview('临时搜索',[...selection])
  }
  $('#close').onclick=()=>dlg.close()
- $('form').onsubmit=e=>{e.preventDefault();if(!Suggestions.composing)search()}
+ $('form').onsubmit=e=>{e.preventDefault();if(!organizing&&!Suggestions.composing)search()}
  // Chromium can mark even the final input event as composing. Always read
  // the committed value on compositionend, including when no input follows.
  q.addEventListener('compositionstart',()=>{
@@ -495,7 +495,7 @@ async function boot(){
   if(e.key==='Escape'&&!engineRow.hidden){e.preventDefault();closeEngines();engineButton.focus();return}
   if(e.key==='Escape'&&!sug.hidden){e.preventDefault();q.focus();hidePanel();return}
   if(e.key==='Escape'&&choosing){e.preventDefault();toggleSelect();return}
-  if(deskKeys(e))return
+  if(deskKeys(e)||organizing)return
   if(installed('full')&&e.altKey&&e.code==='KeyM'){e.preventDefault();if(!e.repeat)switchView();return}
   if(e.key==='/'&&e.target!==q&&!e.ctrlKey){e.preventDefault();q.focus()}
   if(!sug.hidden)Suggestions.keydown(e)
@@ -528,7 +528,7 @@ async function boot(){
    draw()
   })
  }
- Minimal.setupResize()
+ Minimal.setupWidgets()
  setupDesk()
  const closeDeskMenu=setupMenu()
  setupBookmarks()
