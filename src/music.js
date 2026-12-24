@@ -162,7 +162,7 @@
         items = await records(edit)
         write('.queue', crypto.randomUUID())
       }
-      if (token !== refreshId) { if (!memory) await refresh(); return }
+      if (token !== refreshId) { if (listeners && !memory) await refresh(); return }
       note = memory ? '本地存储不可用，歌单仅在此标签页有效。' :
         files && !count ? '这些曲目已在歌单中。' : ''
       syncQueue(items)
@@ -393,7 +393,7 @@
     input.onchange = () => {
       const files = Array.from(input.files)
       input.value = ''
-      if (!files.length) return
+      if (!files.length || !root.isConnected || !listeners) return
       if (root === slot()) lifted = true
       editQueue(files)
     }
@@ -433,7 +433,23 @@
     }
   }
 
+  function dispose() {
+    sync(false)
+    listeners?.abort()
+    listeners = null
+    sheet = null
+    refreshId++
+    if (!memory) {
+      queue = []
+      loaded = false
+      dbPromise?.then(db => db.close(), () => {})
+      dbPromise = null
+    }
+    const root = slot()
+    if (root) root.onclick = root.oninput = null
+  }
   function sync(on) {
+    if (on) listen()
     if (!!on === enabled) return
     enabled = !!on
     if (enabled) {
@@ -453,6 +469,7 @@
     render()
   }
   function settings(container) {
+    listen()
     loadPrefs()
     sheet = document.createElement('div')
     sheet.className = 'bgm-settings'
@@ -463,29 +480,35 @@
     if (!loaded) refresh()
   }
 
-  window.addEventListener('storage', e => {
-    if (!enabled && !sheet?.isConnected) return
-    if (e.key === key + '.owner') takeOver(e.newValue)
-    if (e.key === key + '.queue' && !memory) refresh()
-    if (e.key === key + '.prefs') {
-      loadPrefs()
-      if (audio) audio.volume = prefs.volume / 100
-      render()
-    }
-  })
-  window.addEventListener('pagehide', () => { reset(); update() })
-  document.addEventListener('pointerdown', e => {
-    if (lifted && !slot()?.contains(e.target)) {
-      lifted = showList = false
-      mini()
-      update()
-    }
-  }, true)
-  document.addEventListener('keydown', e => {
-    if (!lifted || e.key !== 'Escape' || e.isComposing || document.querySelector('dialog[open]')) return
-    e.preventDefault()
-    e.stopPropagation()
-    togglePanel(false)
-  }, true)
-  window.TablayMusic = Object.freeze({ sync, settings })
+  let listeners
+  function listen() {
+    if (listeners) return
+    listeners = new AbortController()
+    const { signal } = listeners
+    window.addEventListener('storage', e => {
+      if (!enabled && !sheet?.isConnected) return
+      if (e.key === key + '.owner') takeOver(e.newValue)
+      if (e.key === key + '.queue' && !memory) refresh()
+      if (e.key === key + '.prefs') {
+        loadPrefs()
+        if (audio) audio.volume = prefs.volume / 100
+        render()
+      }
+    }, { signal })
+    window.addEventListener('pagehide', () => { reset(); update() }, { signal })
+    document.addEventListener('pointerdown', e => {
+      if (lifted && !slot()?.contains(e.target)) {
+        lifted = showList = false
+        mini()
+        update()
+      }
+    }, { capture:true, signal })
+    document.addEventListener('keydown', e => {
+      if (!lifted || e.key !== 'Escape' || e.isComposing || document.querySelector('dialog[open]')) return
+      e.preventDefault()
+      e.stopPropagation()
+      togglePanel(false)
+    }, { capture:true, signal })
+  }
+  window.TablayMusic = Object.freeze({ sync, settings, dispose })
 })()

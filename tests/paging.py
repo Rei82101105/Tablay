@@ -1,0 +1,158 @@
+"""Offline settings and desktop paging regression.
+
+python -B -X utf8 tests/paging.py [edge chrome firefox extension]
+"""
+
+import argparse
+import re
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+from integration import ROOT, VIEW, desktop_menu, isolated, leave_studio
+
+
+def corner_test(p):
+    corner = p.locator('#cornerSettings')
+    expect(p.locator('#mini, #more, #full')).to_have_count(0)
+    expect(corner).to_have_css('opacity', '0')
+    p.mouse.move(5, VIEW['height'] - 5)
+    expect(corner).to_have_css('opacity', '1')
+    p.mouse.move(120, 80)
+    expect(corner).to_have_css('opacity', '0')
+    corner.click()
+    expect(p.locator('#studio[open]')).to_be_visible()
+    expect(p.locator('#studioNav [data-section=home]')).to_have_attribute('aria-current', 'page')
+    pin = p.locator('[data-toggle=pinSettings]')
+    expect(pin).not_to_be_checked()
+    pin.click()
+    expect(pin).to_be_checked()
+    leave_studio(p)
+    p.mouse.move(120, 80)
+    expect(corner).to_have_css('opacity', '1')
+    p.reload()
+    expect(corner).to_have_css('opacity', '1')
+    expect(p.locator('#pages')).to_be_hidden()
+    p.click('#clock')
+    expect(p.locator('#pages')).to_be_visible()
+    expect(p.locator('#mini, #more, #full')).to_have_count(0)
+
+
+def check_page(p, index, position, home=0):
+    dots = p.locator('#pager button')
+    sheets = p.locator('#pages .sheet')
+    expect(sheets).to_have_count(2)
+    expect(dots).to_have_count(2)
+    expect(dots.nth(index)).to_have_attribute('aria-current', 'true')
+    expect(dots.nth(home).locator('.homeMark')).to_have_count(1)
+    expect(sheets.nth(index)).to_be_in_viewport(ratio=.99)
+    expect(sheets.nth(1 - index)).not_to_be_in_viewport()
+    rail = p.locator('#pager')
+    expect(rail).to_be_visible()
+    box = rail.bounding_box()
+    w, h = VIEW['width'], VIEW['height']
+    x, y = box['x'] + box['width']/2, box['y'] + box['height']/2
+    first, last = sheets.first.bounding_box(), sheets.last.bounding_box()
+    if position == 'bottom':
+        expect(p.locator('#pager.horizontal')).to_be_visible()
+        assert abs(x - w/2) < 2 and h - 50 < y < h, box
+        assert abs(last['x'] - first['x'] - w) < 2, (first, last)
+    else:
+        expect(p.locator('#pager.horizontal')).to_have_count(0)
+        assert abs(y - h/2) < 2 and abs(x - (0 if position == 'left' else w)) < 60, box
+        assert abs(last['y'] - first['y'] - h) < 2, (first, last)
+
+
+def shortcut_settings(p):
+    p.click('#cornerSettings')
+    p.click('#studioNav [data-section=full]')
+
+
+def paging_test(p):
+    dots = p.locator('#pager button')
+    left = p.locator('[data-toggle=dotsLeft]')
+    horizontal = p.locator('[data-toggle=horizontal]')
+    check_page(p, 0, 'right')
+    shortcut_settings(p)
+    expect(left).not_to_be_checked()
+    expect(horizontal).not_to_be_checked()
+    left.click()
+    leave_studio(p)
+    check_page(p, 0, 'left')
+    shortcut_settings(p)
+    horizontal.click()
+    expect(left).to_have_count(0)
+    leave_studio(p)
+    check_page(p, 0, 'bottom')
+    dots.last.click()
+    check_page(p, 1, 'bottom')
+    desktop_menu(p)
+    p.click('#setHome')
+    dots.first.click()
+    check_page(p, 0, 'bottom', home=1)
+    p.keyboard.press('Home')
+    check_page(p, 1, 'bottom', home=1)
+    dots.first.click()
+    p.reload()
+    check_page(p, 1, 'bottom', home=1)
+
+    # Use a real blank area on each page, away from icons and fixed widgets.
+    def blank():
+        x, y = p.evaluate("""() => {
+            for (let y = innerHeight - 95; y > 70; y -= 40) {
+                const x = 190, el = document.elementFromPoint(x,y)
+                if (el.closest('#pages') && !el.closest('.app,button,a')) return [x,y]
+            }
+            throw Error('No blank desktop area')
+        }""")
+        p.mouse.move(x, y)
+        return x, y
+
+    blank()
+    p.mouse.wheel(0, -120)
+    check_page(p, 0, 'bottom', home=1)
+    x, y = blank()
+    p.mouse.down()
+    p.mouse.move(x - 130, y, steps=8)
+    p.mouse.up()
+    check_page(p, 1, 'bottom', home=1)
+    shortcut_settings(p)
+    expect(horizontal).to_be_checked()
+    horizontal.click()
+    expect(left).to_be_checked()
+    leave_studio(p)
+    check_page(p, 1, 'left', home=1)
+    dots.first.click()
+    check_page(p, 0, 'left', home=1)
+    p.reload()
+    check_page(p, 1, 'left', home=1)
+
+
+def run(ctx, url, target):
+    errors, requests = [], []
+
+    def deny(route):
+        requests.append(route.request.url.split('?')[0])
+        route.abort()
+
+    ctx.route(re.compile(r'^https?://'), deny)
+    p = ctx.pages[0] if ctx.pages else ctx.new_page()
+    p.on('pageerror', lambda error: errors.append(str(error)))
+    p.set_default_timeout(5000)
+    p.goto(url)
+    corner_test(p)
+    paging_test(p)
+    assert not errors, errors
+    assert not requests, requests
+    print(target, 'corner settings, pinning, paging directions, wheel, drag and home persistence')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--dist', type=Path, default=ROOT / 'dist')
+    parser.add_argument('targets', nargs='*', default=['edge', 'extension'])
+    args = parser.parse_args()
+    with sync_playwright() as pw:
+        for target in args.targets:
+            with isolated(pw, target, args.dist.resolve()) as (ctx, url):
+                run(ctx, url, target)

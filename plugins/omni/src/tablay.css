@@ -41,7 +41,13 @@
 #workspace .setting strong,#workspace .g-option .grow strong {font-size:13px}
 #workspace .muted,#workspace .setting small,#workspace .backup-row small,
 #workspace .library-total,#workspace .samples,#workspace .g-samples {font-size:12px}
-#workspace .group-feedback {grid-column:1; border:0; border-radius:10px; margin-top:8px}
+#workspace .group-feedback {
+    grid-column:1; justify-self:center; width:fit-content; max-width:100%; min-width:0;
+    min-height:38px; padding:3px 8px 3px 12px; gap:7px;
+    border:0; border-radius:10px; margin-top:8px; background:var(--paper)
+}
+#workspace .group-feedback .grow {min-width:0; max-width:36ch}
+#workspace .group-feedback .text {font-size:12px; padding-inline:6px}
 #workspace .btn {border-radius:7px; min-height:32px; padding:5px 11px}
 #workspace .findbox {border-radius:8px; height:34px}
 #workspace .browse-panel {box-shadow:var(--shadow)}

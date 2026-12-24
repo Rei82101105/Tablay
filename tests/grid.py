@@ -33,7 +33,7 @@ def menu_test(p):
         expect(menu.locator('button:focus')).to_be_visible()
         p.keyboard.press('Escape')
         expect(menu).to_be_hidden()
-        expect(p.locator('#more')).to_have_attribute('aria-expanded', 'false')
+        expect(p.locator('#more')).to_have_count(0)
 
     p.mouse.click(2, 2)
     p.keyboard.press('Shift+F10')
@@ -196,6 +196,12 @@ def desktop_flow(p):
     dots = p.locator('#pager button')
     expect(sheets).to_have_count(2)
     def check_home(dot):
+        expect(dots.locator('svg')).to_have_count(0)
+        expect(dots.locator('b')).to_have_count(dots.count())
+        assert dots.evaluate_all('''buttons => buttons.every(b => {
+            const d=b.querySelector('b')
+            return d.offsetWidth===7 && d.offsetHeight===7
+        })''')
         expect(dots.locator('.homeMark')).to_have_count(1)
         expect(dot.locator('.homeMark')).to_have_count(1)
         desktop_menu(p)
@@ -420,7 +426,7 @@ def run(ctx, url, target):
     p.on('pageerror', lambda error: errors.append(str(error)))
     p.set_default_timeout(5000)
     p.goto(url)
-    p.click('#full')
+    p.click('#clock')
     expect(tile(p, 'GitHub')).to_be_visible()
     menu_test(p)
     print(target, 'default grid, menu boundaries, keyboard and native input context menu')

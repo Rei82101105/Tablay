@@ -4,14 +4,45 @@
         return box;
     }
 
+    // The studio and the webpage manager each have their own shadow root.
+    function anchorActions(box, trigger) {
+        box.popover = 'auto';
+        box.classList.add('anchored-actions');
+        box.onbeforetoggle = e => {
+            if (e.newState !== 'open') return;
+            box.style.visibility = 'hidden';
+            requestAnimationFrame(() => {
+                if (!box.matches(':popover-open')) return;
+                const r = (trigger?.isConnected ? trigger : section).getBoundingClientRect();
+                const x = Math.min(innerWidth - box.offsetWidth - 8, r.right - box.offsetWidth);
+                const y = r.bottom + box.offsetHeight + 14 <= innerHeight ? r.bottom + 6 : r.top - box.offsetHeight - 6;
+                box.style.left = Math.max(8, x) + 'px';
+                box.style.top = Math.max(8, y) + 'px';
+                box.style.visibility = 'visible';
+                box.querySelector('button:not(:disabled):not([hidden])')?.focus({preventScroll:true});
+            });
+        };
+        box.onkeydown = e => {
+            if (e.key !== 'Escape') return;
+            e.preventDefault();
+            box.hidePopover();
+            trigger?.focus({preventScroll:true});
+        };
+        box.addEventListener('click', e => {
+            if (e.target.closest('button') && box.matches(':popover-open')) box.hidePopover();
+        }, true);
+    }
+
     function confirmAction(text, label, action) {
+        const trigger = root.activeElement;
         const box = el('div','line confirm');
-        const cancel = button('取消',null,() => box.remove(),'btn');
+        const cancel = button('取消',null,() => trigger?.focus({preventScroll:true}),'btn');
         box.append(el('span','',text),cancel,button(label,null,action,'btn danger'));
         section.querySelector('.confirm')?.remove();
-        section.prepend(box);
-        cancel.focus();
-        box.scrollIntoView({block:'nearest'});
+        anchorActions(box, trigger);
+        box.ontoggle = e => { if (e.newState === 'closed') box.remove(); };
+        section.append(box);
+        box.showPopover();
     }
 
     function editEngine(engine) {

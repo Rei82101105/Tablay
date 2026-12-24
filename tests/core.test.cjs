@@ -157,3 +157,56 @@ test('search panel defaults, reordering and invalid settings',()=>{
   assert.throws(()=>C.validate({...custom,...bad},targets))
  }
 })
+
+test('return engines and independent search and paging preferences',()=>{
+ const legacy=seed()
+ delete legacy.engineOptions
+ const clean=C.validate(legacy,targets)
+ assert.equal(clean.engineOptions.length,6)
+ assert.equal(clean.enhanceIcons,false)
+ assert.equal(clean.desktopSearch,false)
+ assert.equal(clean.basicSuggestions,true)
+ const custom={id:'option-local',name:'示例',url:'https://example.org/q=%s'}
+ const changed={...clean,engine:custom.id,engineOptions:['browser',custom],horizontal:true,dotsLeft:true,pinSettings:true}
+ const result=C.validate(changed,targets)
+ assert.deepEqual(result.engineOptions,changed.engineOptions)
+ assert.ok(result.horizontal&&result.dotsLeft&&result.pinSettings)
+ for(const bad of [{engine:'missing'},{engineOptions:['browser',custom,custom]},{engineOptions:[custom]},{engineOptions:['browser',{...custom,url:'javascript:alert(%s)'}]},{enhanceIcons:'yes'}])assert.throws(()=>C.validate({...changed,...bad},targets))
+})
+
+test('installed, stopped and removed are distinct, including after a backup round trip',()=>{
+ const s=seed(), pages=structuredClone(s.pages)
+ delete s.uninstalled
+ const old=C.validate(s,targets)
+ assert.deepEqual(old.uninstalled,[])
+ old.clock=false
+ for(const id of Object.keys(C.pluginKeys)){
+  assert.equal(C.installed(old,id),true)
+  C.setInstalled(old,id,false)
+  assert.equal(C.setEnabled(old,id,true),false)
+  assert.equal(C.active(old,id),false)
+ }
+ const next=C.validate({...old,full:true,music:true,omni:true,clock:true,date:true,bookmarks:true},targets)
+ assert.deepEqual(next.pages,pages)
+ for(const id of Object.keys(C.pluginKeys)){
+  for(const key of C.pluginKeys[id])assert.equal(next[key],false)
+  C.setInstalled(next,id,true)
+  assert.equal(C.active(next,id),false)
+  C.setEnabled(next,id,true)
+  assert.equal(C.active(next,id),true)
+ }
+ assert.equal(next.clock,false)
+ assert.equal(next.date,true)
+ assert.deepEqual(next.pages,pages)
+})
+test('backups cannot register plugins or silently restore removed capabilities',()=>{
+ const s=C.initial()
+ for(const uninstalled of [null,{},['full','full'],['__proto__'],['unknown'],[['omni']]]){
+  assert.throws(()=>C.validate({...s,uninstalled},targets))
+ }
+ C.setInstalled(s,'full',false)
+ assert.throws(()=>C.importToolbar(s,{children:[{id:'1',children:[{id:'2',url:'https://example.com'}]}]},targets))
+ const result=C.migrate({version:'4.0',groups:[{name:'学习',ids:['google']}],engines:[]},s,targets)
+ assert.equal(result.added,1)
+ assert.equal(result.state.full,false)
+})

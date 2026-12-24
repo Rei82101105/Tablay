@@ -4,6 +4,7 @@ function icon(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentCol
 const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 
 Object.assign(icons,{
+ trash:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
  settings:'M4 6h3m4 0h9M4 12h9m4 0h3M4 18h3m4 0h9 M11 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M17 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M11 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
  book:'M2 5q5-2 10 0 5-2 10 0v15q-5-2-10 0-5-2-10 0ZM12 5v15',
  lens:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0Zm-2 6 6 6',
@@ -13,6 +14,7 @@ Object.assign(icons,{
 const storeKey='tablay.config.v1'
 const byId=Object.create(null),builtin=Object.create(null)
 let state=Core.initial(),groups=[],loading,notice,ready=false
+const installed=id=>Core.installed(state,id)
 function register(entries){
  for(const e of entries)builtin[e.id]=byId[e.id]=e
 }
@@ -69,3 +71,43 @@ function tick(){
  if(newDay)$('#date').textContent=date
  return changed||newDay
 }
+
+// Keep the trigger and the affected item in place, even inside a scrolled list.
+function actionButton(trigger,label,detail,apply){
+ const action=document.createElement('button')
+ action.type='button'
+ action.className='localAction'
+ action.popover='auto'
+ action.append(Engines.symbol('trash'),label)
+ action.setAttribute('aria-description',detail)
+ action.title=detail
+ trigger.type='button'
+ trigger.popoverTargetElement=action
+ trigger.after(action)
+ action.onbeforetoggle=e=>{
+  if(e.newState==='closed')return
+  action.style.visibility='hidden'
+  requestAnimationFrame(()=>{
+   if(!action.matches(':popover-open'))return
+   const r=trigger.getBoundingClientRect(),w=action.offsetWidth,h=action.offsetHeight
+   action.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+'px'
+   action.style.top=Math.max(8,r.bottom+h+14>innerHeight?r.top-h-6:r.bottom+6)+'px'
+   action.style.visibility='visible'
+   action.focus({preventScroll:true})
+  })
+ }
+ action.onkeydown=e=>{
+  if(e.key==='Escape'){
+   e.preventDefault()
+   action.hidePopover()
+   trigger.focus({preventScroll:true})
+  }
+ }
+ action.onclick=()=>{action.hidePopover();apply()}
+ return action
+}
+function closeLocalAction(){
+ document.querySelector('.localAction:popover-open')?.hidePopover()
+}
+window.addEventListener('resize',closeLocalAction)
+document.addEventListener('scroll',closeLocalAction,true)

@@ -5,8 +5,9 @@ const originAccess = {origins:['http://*/*','https://*/*']}
 const sidebarKey = 'tablay.omni.sidebar'
 const base = new URL('.',document.currentScript.src)
 const api = native ? globalThis.browser || globalThis.chrome : previewStorage()
-let enabled = false
-let pending, controller, openPanel
+let enabled = false, installed = true
+let pending, factory, controller, openPanel
+let generation = 0, sidebarRequest = 0
 
 function previewStorage() {
     const key = 'tablay.omni.preview'
@@ -19,9 +20,9 @@ function previewStorage() {
         }
         for(const fn of listeners) fn(diff,'local')
     }
-    window.addEventListener('storage',e=>{
+    function changed(e){
         if(e.key===key && e.newValue) notify(JSON.parse(e.newValue),JSON.parse(e.oldValue || '{}'))
-    })
+    }
     return {
         storage: {
             local:{
@@ -36,8 +37,14 @@ function previewStorage() {
                 }
             },
             onChanged:{
-                addListener:fn=>listeners.add(fn),
-                removeListener:fn=>listeners.delete(fn)
+                addListener(fn){
+                    if(!listeners.size)window.addEventListener('storage',changed)
+                    listeners.add(fn)
+                },
+                removeListener(fn){
+                    listeners.delete(fn)
+                    if(!listeners.size)window.removeEventListener('storage',changed)
+                }
             }
         },
         runtime:{
@@ -47,42 +54,64 @@ function previewStorage() {
     }
 }
 
-async function init(){
-    if(!globalThis.createTablayOmni) await new Promise((resolve,reject)=>{
+async function init(token){
+    if(!globalThis.createTablayOmni) await (factory ??= new Promise((resolve,reject)=>{
         const script=document.createElement('script')
         script.src=new URL('manager.js',base).href
         script.onload=resolve
-        script.onerror=()=>reject(Error('无法加载 OmniSearch'))
+        script.onerror=()=>{factory=null;reject(Error('无法加载 OmniSearch'))}
         document.head.append(script)
-    })
-    controller=await globalThis.createTablayOmni(api, openPanel)
-    if(!controller)throw Error('无法读取 OmniSearch 配置')
-    controller.enable(enabled)
-    return controller
+    }))
+    if(token!==generation)return null
+    const ui=await globalThis.createTablayOmni(api, openPanel)
+    if(!ui)throw Error('无法读取 OmniSearch 配置')
+    if(token!==generation){ui.dispose();return null}
+    controller=ui
+    ui.enable(enabled)
+    return ui
 }
 function load(){
-    if(!pending)pending=init().catch(err=>{pending=null;throw err})
+    if(!installed)return null
+    if(!pending){
+        const token=generation
+        pending=init(token).catch(err=>{
+            if(token!==generation)return null
+            pending=null
+            throw err
+        })
+    }
     return pending
 }
 async function sidebar(){
-    if(!canSidebar)return false
+    if(!canSidebar || !enabled)return false
+    const request=sidebarRequest
     const flags=await api.storage.local.get([sidebarKey])
-    return flags[sidebarKey]===true && await api.permissions.contains(originAccess)
+    return flags[sidebarKey]===true && await api.permissions.contains(originAccess) &&
+        request===sidebarRequest && enabled
 }
 async function setSidebar(on){
-    if(!canSidebar)return false
-    if(on && !enabled)return false
-    // request() must run directly within the click handler.
+    if(!canSidebar || (on && !enabled))return false
+    const request=++sidebarRequest
+    // Keep request() in the user gesture. A later disable / uninstall wins,
+    // even if the user accepts this prompt after reinstalling the plugin.
     if(on && !await api.permissions.request(originAccess))return false
-    const value=!!on && enabled
-    await api.storage.local.set({[sidebarKey]:value})
-    return value
+    if(request!==sidebarRequest)return false
+    await api.storage.local.set({[sidebarKey]:!!on})
+    return !!on && enabled && request===sidebarRequest
 }
-async function enable(on){
-    enabled=!!on
-    if(controller)controller.enable(enabled)
+async function enable(on, present=installed){
+    const wasEnabled=enabled
+    installed=!!present
+    enabled=installed && !!on
+    if(!installed){
+        generation++
+        controller?.dispose()
+        pending=controller=null
+    }else controller?.enable(enabled)
     if(!enabled){
-        if(canSidebar && (await api.storage.local.get([sidebarKey]))[sidebarKey]===true)await setSidebar(false)
+        const request=++sidebarRequest
+        if(canSidebar && (wasEnabled || (await api.storage.local.get([sidebarKey]))[sidebarKey]===true)
+            && request===sidebarRequest)await setSidebar(false)
         return
     }
     await load()
@@ -91,12 +120,22 @@ globalThis.TablayOmni=Object.freeze({
     enable, sidebar, setSidebar, canSidebar,
     active:()=>!!controller?.active(),
     connect:navigate=>{openPanel=navigate},
-    open:(page='favorites',keyword='')=>openPanel(page,keyword),
+    open:(page='favorites',keyword='')=>installed && openPanel(page,keyword),
     async mount(container,page,keyword){
         const ui=controller || await load()
-        if(container.isConnected)ui.mount(container,page,keyword)
+        if(ui && ui===controller && container.isConnected)ui.mount(container,page,keyword)
     },
     unmount:()=>controller?.unmount() ?? true,
-    quick:async(keyword='')=>(await load()).quick(keyword),
-    get:async()=>(await load()).get()
+    async quick(keyword=''){
+        if(!enabled)return
+        const ui=await load()
+        if(enabled && ui && ui===controller)ui.quick(keyword)
+    },
+    async get(){
+        if(!enabled)return null
+        const ui=await load()
+        if(!enabled || !ui || ui!==controller)return null
+        const result=await ui.get()
+        return enabled && ui===controller ? result : null
+    }
 })

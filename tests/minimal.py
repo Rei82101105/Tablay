@@ -129,12 +129,8 @@ def verify_changes(original, changed, directions):
 
 
 def switch_view(p, full):
-    current, other = ('#mini', '#full') if full else ('#full', '#mini')
-    expect(p.locator(current)).to_be_hidden()
-    expect(p.locator(other)).to_be_visible()
-    p.click(other)
-    expect(p.locator(other)).to_be_hidden()
-    expect(p.locator(current)).to_be_visible()
+    expect(p.locator('#mini, #full')).to_have_count(0)
+    p.keyboard.press('Alt+m')
     if full:
         expect(p.locator('#pages')).to_be_visible()
     else:

@@ -9,12 +9,17 @@ svg{width:19px;height:19px;flex:none}img{object-fit:contain}button{border-radius
 body{height:100dvh;overflow:hidden;-webkit-touch-callout:none}
 input,textarea{-webkit-touch-callout:default}
 main{position:fixed;inset:0;text-align:center}
-header{position:fixed;right:14px;top:10px;display:flex;z-index:6;color:#fff;padding:4px}
-header button{height:40px;width:40px;border-radius:50%;filter:drop-shadow(0 1px 2px #05183175)}
-header button:hover,header button:focus-visible{background:#233e65}
-header{opacity:0}
-header:is(:hover,:focus-within),body.pure header{opacity:1}
-@media(pointer:coarse){header{display:none}body.pure header{display:flex}}
+#cornerSettings{
+ position:fixed;left:0;bottom:0;z-index:6;width:60px;height:60px;opacity:0;
+ color:white;filter:drop-shadow(0 1px 3px #091833aa)
+}
+#cornerSettings svg{width:21px;height:21px}
+#cornerSettings:is(:hover,:focus-visible,.pinned){opacity:1}
+#cornerSettings:hover{background:transparent}
+#cornerSettings:focus-visible{outline-offset:-6px}
+body:has(#nowPlaying:not([hidden])) #cornerSettings{bottom:76px}
+body:has(#nowPlaying .bgm-panel:not([hidden])) #cornerSettings{display:none}
+@media(pointer:coarse){#cornerSettings:not(.pinned){display:none}}
 #deskMenu{
  position:fixed;z-index:40;max-height:calc(100dvh - 16px);overflow:auto;
  background:white;color:#222935;padding:5px;border-radius:12px;
@@ -49,7 +54,15 @@ body.deskGrid #extras{inset:0;padding:0}
 .deskGrid .sheet{overflow:clip}
 .deskGrid #clock{z-index:2}
 .deskGrid #pager{z-index:3;right:4px}
-.deskGrid #pager.atLeft{left:4px;right:auto}
+#pager.atLeft{left:4px;right:auto}
+#pages.horizontal{display:flex;scroll-snap-type:x mandatory;min-width:0;align-items:flex-start}
+#pages.horizontal .sheet{flex:none}
+#pager.horizontal{
+ position:fixed;left:50%;right:auto;top:auto;bottom:3px;transform:translateX(-50%);
+ flex-direction:row;max-width:72vw;padding:0 4px
+}
+:is(.managing,.selecting) #pager.horizontal{bottom:58px}
+#pager.horizontal button{width:24px;height:26px}
 .deskGrid #pager button{width:24px}
 .gridPreview{position:absolute;pointer-events:none;display:grid;place-items:center}
 .gridPreview::before{
@@ -59,6 +72,7 @@ body.deskGrid #extras{inset:0;padding:0}
 #inside .gridPreview::before{background:rgb(115 155 210 / 22%)}
 #dock{display:none}
 .managing #dock,.selecting #dock{display:flex;position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:6}
+#review{background:#0865cf;color:white;border-radius:22px;padding:0 17px;margin-right:8px;font-size:13px}
 #doneEditing{background:white;color:#086bb6;border-radius:22px;height:38px;padding:0 24px;box-shadow:0 2px 10px #0b1e4426}
 #pages{scroll-snap-type:y mandatory;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;flex:1}
 .sheet{height:100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;justify-content:center}
@@ -86,13 +100,11 @@ body.deskGrid #extras{inset:0;padding:0}
 #pager{position:absolute;right:1.7vw;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;border-radius:40px;padding:5px 0;max-height:80%;overflow:auto;scrollbar-width:none}
 #pager button{width:30px;height:28px;flex:none}
 #pager:has(button:only-child){display:none}
-#pager b{width:7px;height:7px;background:#ffffffa6;border-radius:6px;box-shadow:0 1px 3px #10274b80}
-#pager .homeMark{width:14px;height:14px;color:#fff;filter:drop-shadow(0 1px 2px #00163488)}
-#pager .current .homeMark{fill:currentColor}
-#pager .draft b{width:10px;height:10px;background:transparent;box-shadow:none}
-#pager .draft b:after{content:"+";display:block;line-height:10px;font-size:16px;color:white}
-#pager .current b{height:18px;background:white}
-#pager button:hover,#pager button.over{background:#ffffff42}
+#pager b{width:7px;height:7px;border-radius:50%;background:#ffffff70;box-shadow:0 1px 4px #071a4180}
+#pager b.homeMark{background:#6fdcff}
+#pager button.current b{background:#fff}
+#pager button:hover,#pager button.over{background:none}
+#pager button:is(:hover,.over) b{background:#bceeff}
 #folderLayer{position:fixed;inset:0;z-index:7;display:grid;place-items:center;background:#06172a4d}
 #tray{width:min(var(--folder-width,610px),92%);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;background:#eff2f8;color:#27384c;border-radius:18px;padding:18px;box-shadow:0 10px 40px #00143538}
 #tray .line{gap:6px;margin-bottom:14px}
@@ -149,8 +161,6 @@ h2{font-size:20px}h3{font-size:13px;color:#526682;margin:18px 0 9px}
 #engine svg:first-child{color:var(--blue);width:23px;height:23px}
 #engine{gap:5px}
 #pureName{color:white;font:500 48px/1.3 "Segoe UI","Microsoft YaHei",sans-serif;margin:72px 0 30px;text-shadow:0 1px 14px #18386230}
-#hint{position:absolute;align-self:center;font-size:13px;color:white;text-shadow:0 1px 5px #11274690;z-index:3}
-#hint button{padding:6px 18px;background:#1258bc;border-radius:24px}
 #directory{width:min(990px,91vw);margin:0 auto;overflow:auto;flex:1;text-align:left;color:#213957;background:#f8fbff;border-radius:26px;box-shadow:0 10px 40px #193c6525;padding:16px;scrollbar-width:thin}
 #directory nav{display:flex;gap:6px;flex-wrap:wrap;padding:2px 0 12px}
 #directory nav button{height:35px;padding:0 16px;color:#57718d}
@@ -201,7 +211,6 @@ input:focus-visible:not(#q){outline:2px solid #69b2fb}
 :is(#modal,#bookmarkPanel) .btn.primary{color:white;background:#0a66d9}
 :is(#modal,#bookmarkPanel) .btn.warn{background:#ffebee}
 :is(#modal,#bookmarkPanel) .btn:hover{filter:brightness(.96)}
-#hint{top:calc(100% + 9px);width:100%;left:0;white-space:nowrap}
 .settingsBlock label{padding:7px 0}
 .settingsBlock label small{line-height:1.5}
 .preset{padding-block:13px 9px}
@@ -214,7 +223,6 @@ input:focus-visible:not(#q){outline:2px solid #69b2fb}
  .groupLine{grid-template-columns:1fr}
  .groupLine>div{grid-template-columns:repeat(2,minmax(0,1fr))}
  #directory{padding:9px}
- #hint{font-size:11px}
 }
 @media(prefers-reduced-motion:no-preference){
  @keyframes revealSurface{from{opacity:0;translate:0 var(--rise,4px)}}
@@ -222,16 +230,15 @@ input:focus-visible:not(#q){outline:2px solid #69b2fb}
  .motion #extras{transition:opacity 95ms ease-out,display 95ms allow-discrete}
  .motion.full #extras{transition:opacity 155ms var(--ease)}
  @starting-style{.motion.full #extras{opacity:0}}
- .motion :is(header,.miniSearch){transition:opacity 120ms,box-shadow 130ms}
+ .motion :is(#cornerSettings,.miniSearch){transition:opacity 120ms,box-shadow 130ms}
  .motion :is(#deskMenu,#suggest,dialog[open],#dock){animation:revealSurface 125ms var(--ease)}
  .motion #studio[open]{animation-duration:155ms}
  .motion #tray{animation:openTray 145ms var(--ease)}
  .motion .glyph{transition:transform 115ms var(--ease),box-shadow 120ms}
  .motion:not(.dragging) .launch:active .glyph{transform:scale(.95)}
- .motion #pager b{transition:height 135ms var(--ease),background 120ms}
+ .motion #pager b{transition:background-color 120ms}
  .motion :is(#folderLayer,#msg):not([hidden]){animation:surfaceFade 115ms ease-out}
  @keyframes surfaceFade{from{opacity:0}}
- .motion #pager .homeMark{transition:fill 120ms}
  .motion #deskMenu{--rise:2px}
  .motion #suggest{--rise:-3px}
  .motion #suggest.up{--rise:3px}
@@ -239,3 +246,17 @@ input:focus-visible:not(#q){outline:2px solid #69b2fb}
 }
 body:not(.motion) *{transition:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* One compact contextual action shared by plugins, search options and shortcuts. */
+button.localAction:not(:popover-open){display:none}
+button.localAction:popover-open{
+ position:fixed;inset:auto;margin:0;padding:0 14px;min-height:39px;gap:8px;
+ border:0;border-radius:10px;background:white;color:#b2293b;
+ font:500 13px "Segoe UI",system-ui,"Microsoft YaHei UI",sans-serif;
+ box-shadow:0 3px 18px #1d2a4729,0 1px 4px #1d2a471c;
+}
+button.localAction:popover-open:hover{background:#fff1f2}
+button.localAction svg{width:16px;height:16px;stroke-linecap:round;stroke-linejoin:round}
+:is(#modal,#bookmarkPanel) .line:has(>#ok){justify-content:flex-end;gap:6px}
+:is(#modal,#bookmarkPanel) .line:has(>#ok)>.btn{flex:none;width:auto;padding-inline:13px}
+:is(#modal,#bookmarkPanel) .line:has(>#ok)>.warn{margin-right:auto}

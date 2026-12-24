@@ -49,10 +49,6 @@ const Minimal=(()=>{
  function desktopWidgets({cx,cy,cw,ch,sx,sy,barWidth,barHeight}=geometry($('#clock'),true)){
   const rect=(x,y,w,h)=>({left:x-w/2,right:x+w/2,top:y-h/2,bottom:y+h/2})
   const bar=rect(sx,sy,barWidth,barHeight)
-  if(state.omni){
-   if(bar.bottom+40>innerHeight)bar.top-=40
-   else bar.bottom+=40
-  }
   const widgets=[bar]
   if(state.clock||state.date)widgets.push(rect(cx,cy,cw,ch))
   if(state.music)widgets.push({left:0,right:300,top:innerHeight-78,bottom:innerHeight})
@@ -69,7 +65,6 @@ const Minimal=(()=>{
   }
   root.style.setProperty('--clock-scale',scale)
   search.classList.toggle('above',sy>h*.5)
-  search.classList.toggle('hintAbove',sy+barHeight/2+40>h)
   search.classList.toggle('compactBar',barWidth<450)
   if(root!==$('main'))return layout
   // Only continuous layouts need a single unobstructed scrolling area.
@@ -78,7 +73,7 @@ const Minimal=(()=>{
    root.style.removeProperty('--desk-bottom')
    return
   }
-  const bands=[search.classList.contains('hintAbove')?[sy-barHeight/2-40,sy+barHeight/2]:[sy-barHeight/2,sy+barHeight/2+40]]
+  const bands=[[sy-barHeight/2,sy+barHeight/2+14]]
   if(!clock.hidden)bands.push([cy-ch/2,cy+ch/2+16])
   let start=0,best=[0,0]
   for(const [a,b] of bands.sort((l,r)=>l[0]-r[0])){
@@ -179,7 +174,7 @@ const Minimal=(()=>{
        <button class="miniClock" data-part="clock" aria-label="移动时钟和日期"><span class="miniTime"></span><span class="miniDate"></span></button>
        <button class="miniSearch" data-part="search" aria-label="移动搜索框">
         <span class="miniEngine">${$('#engine').innerHTML}</span><span class="miniText">${esc(q.placeholder)}</span>
-        ${state.omni?icon('group'):''}${icon('lens')}
+        ${icon('lens')}
        </button>
       </div>
      </div>
@@ -238,6 +233,8 @@ const Minimal=(()=>{
    }
    for(const card of content.querySelectorAll('[data-for]'))card.hidden=card.dataset.for!==part
   }
+  $('#mini-clock').hidden=!installed('clock')
+  $('#miniDesktop').hidden=$('#miniCopy').hidden=!installed('full')
   $('#mini-clock').onclick=()=>select('clock')
   $('#mini-search').onclick=()=>select('search')
   function switchPreview(full){

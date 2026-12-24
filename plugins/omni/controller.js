@@ -47,6 +47,12 @@ return {
             if (!quick.hidden) closeQuick(false);
         }
     },
+    dispose() {
+        this.enable(false);
+        dialog.removeAttribute('open');
+        resetManager();
+        disposeUI();
+    },
     mount(container,page,keyword) {
         const key = Object.hasOwn(pages,page) ? page : lastPage;
         if (dialog.hasAttribute('open')) {

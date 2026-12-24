@@ -3,8 +3,6 @@ body{--blue:#087cc1;--ink:#192b45;--muted:#607089;--ease:cubic-bezier(.25,.85,.3
 body.full #shade,body #shade{background:linear-gradient(180deg,#04133019,transparent 40%,#04133016 65%,#020c232e),rgba(4,16,39,var(--veil,.12))!important;pointer-events:none}
 #studio input[role=switch]{flex:none}
 #studioContent :focus-visible{outline:2px solid #367ee3;outline-offset:2px}
-#hint{font-size:13px;font-weight:400;color:white;text-shadow:0 1px 5px #041430cc}
-#hint button{background:#085f98}
 #directory{background:#eff0f7;display:flex;flex-direction:column;gap:9px;max-height:100%;flex:0 1 auto;padding:18px 20px;width:min(1020px,91vw);border-radius:24px;box-shadow:0 14px 56px #05183c27}
 #directory nav{padding:0 0 6px;gap:5px}
 #directory nav .active{color:#255ebf;background:#fff;box-shadow:0 2px 6px #304f810e}
@@ -148,6 +146,25 @@ dialog:not(#studio) h2{font-size:17px;letter-spacing:0}
 #studioContent #tablay-omnisearch .prefRow{padding:10px 14px;border-radius:11px;background:var(--panel);color:var(--ink);margin-bottom:7px}
 #studioContent #sidebarNote{color:var(--sub,#666e80);line-height:1.4;font-size:12px}
 #studioContent .engineList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:15px}
+#engineSettings .engineHead,.optionLine,.optionsImport label{display:flex;align-items:center;gap:8px}
+#engineSettings .engineHead{flex-wrap:wrap}
+#engineSettings .engineList,.engineManager{max-height:35vh;overflow:auto;scrollbar-width:thin}
+.optionLine,.optionsImport label{min-height:42px;font-size:13px}
+.optionLine span,.optionsImport span,.engineList span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.optionLine span,.optionsImport span{flex:1}
+.optionLine button,.engineHead button{font-size:13px;padding:6px;color:#185899}
+.optionLine [aria-label^=移除]{color:#a63935}
+#studioContent .surface.engineEditor{padding:16px;display:grid;gap:9px}
+.engineEditor>label{display:grid;gap:5px;font-size:13px}
+.engineEditor input:not([type=checkbox]){width:100%;padding:9px 12px;border-radius:8px;background:#f0f3f8;font-size:13px}
+#studioContent .engineEditor [role=alert]{color:#ba3434}
+.engineEditor [role=alert]:empty{display:none}
+.optionsImport{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));max-height:34vh;overflow:auto;gap:2px 12px;scrollbar-width:thin}
+.optionsImport label{cursor:pointer;padding:5px 8px;border-radius:8px;min-width:0}
+.optionsImport label:has(:disabled){opacity:.55;cursor:default}
+.optionsImport label:hover,.optionsImport label:has(:checked){background:#eaf4ff}
+.optionsImport small{max-width:46%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.optionsImport input{accent-color:#0877d3}
 .engineList button{padding:14px 12px;justify-content:start;gap:10px}
 .engineList button[aria-pressed=true]{background:#def2fe;color:var(--blue)}
 .engineList button>svg:last-child{margin-left:auto}
@@ -210,7 +227,7 @@ dialog:not(#studio) h2{font-size:17px;letter-spacing:0}
  #studioContent #bookmarkPanel{padding:12px}
  .pluginGrid article{display:grid;grid-template-columns:1fr auto;gap:0 5px;padding-right:12px}
  .pluginGrid [data-plugin]{padding:12px;gap:9px}
- .pluginGrid .barCopy{grid-row:2;grid-column:1/-1;margin:0 0 12px 12px}
+ .pluginGrid .barCopy{grid-row:2;grid-column:1/-1;justify-self:start;margin:0 0 12px 12px}
  .pluginGrid input{grid-row:1;grid-column:2}
  .pluginGrid .moduleIcon{width:31px;height:31px}
  .pluginGrid .moduleIcon svg{width:17px;height:17px}
@@ -239,4 +256,19 @@ dialog:not(#studio) h2{font-size:17px;letter-spacing:0}
  .groupLine>div{grid-template-columns:repeat(2,minmax(0,1fr))}
  body.full #extras{padding-bottom:14px}
  .app .caption{font-size:12px}
+}
+
+.pluginGrid article{gap:10px}
+.pluginGrid .missingPlugin{display:flex;align-items:center;gap:13px;flex:1;min-width:0;padding:16px}
+.missingPlugin .moduleIcon{background:#edf0f5;color:#728099}
+.pluginGrid .removePlugin{width:32px;height:32px;color:#657187;border-radius:8px}
+.pluginGrid .removePlugin:hover,.pluginGrid .removePlugin:has(+ :popover-open){color:var(--blue);background:#e9f3ff}
+#studioContent .pluginNote,#studioContent #noModule{color:#626e81;font-size:12px;margin:13px 4px}
+@media(max-width:780px){
+ .pluginGrid article{grid-template-columns:minmax(0,1fr) auto auto;gap:3px;padding-right:6px}
+ .pluginGrid .missingPlugin{padding:12px;gap:9px}
+ .pluginGrid [data-install]{grid-column:2/-1}
+}
+@media(max-width:540px){
+ #segments button{padding:8px 7px}
 }

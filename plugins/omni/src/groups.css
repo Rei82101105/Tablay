@@ -34,7 +34,18 @@
 .g-samples .line { gap:5px; max-width:100% }
 .g-row .toggle { justify-self:center }
 .g-tools,.g-menu { justify-content:center }
-.g-menu { grid-column:1 / -1; flex-wrap:wrap; justify-content:flex-end; gap:6px }
+.anchored-actions:not(:popover-open) { display:none }
+.anchored-actions:popover-open {
+    position:fixed; inset:auto; margin:0; padding:5px; pointer-events:auto; color:var(--ink);
+    background:var(--paper); border:none; box-shadow:var(--shadow); border-radius:12px;
+    width:max-content; max-width:calc(100vw - 16px); max-height:calc(100vh - 16px); overflow:auto;
+}
+section .confirm.anchored-actions { width:min(258px,calc(100vw - 16px)); padding:14px; gap:10px; justify-content:flex-end; margin:0; background:var(--paper) }
+section .confirm.anchored-actions span { font-size:13px; margin-bottom:3px; text-wrap:balance }
+.g-menu:popover-open { flex-direction:column; gap:2px; align-items:stretch }
+.g-menu:popover-open .text { padding:6px 12px; justify-content:flex-start; color:var(--ink) }
+.g-menu:popover-open .text.danger { color:var(--error) }
+.g-menu:popover-open .text:enabled:hover { background:var(--wash) }
 .g-row .text { font-size:13px; font-weight:500; min-height:32px }
 .g-tools { gap:6px }
 .g-tools .text { padding-inline:7px }
@@ -92,7 +103,7 @@
 .g-option {padding:8px 5px}
 .g-list.searching .g-row,.g-list.searching .g-grip {cursor:default}
 .g-list.searching .g-grip {opacity:.25}
-.g-list.searching .g-menu .text:nth-child(-n+2) {display:none}
+.g-list.searching .g-menu .text:is(:nth-child(2),:nth-child(3)),.g-menu .text:disabled {display:none}
 .g-member { min-height:46px; gap:5px; padding-inline:1px }
 .g-member .logo { margin:0 6px }
 .g-member .tool { width:25px }

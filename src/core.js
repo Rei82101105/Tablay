@@ -90,8 +90,33 @@ const Core = (() => {
     return out
   }
   const suggestTabs=['words','engines','groups']
-  const initial=()=>({schemaVersion:1,suggestTabs:[...suggestTabs],hiddenTabs:[],suggestSource:'local',suggestRows:6,minimal:minimalDefaults(),desktopPosition:desktopDefaults(),motion:true,mode:'coast',music:false,snapGrid:true,limitWidth:true,iconSpacing:'balanced',gridColumns:0,gridRows:0,onlineIcons:true,shade:12,use24:true,seconds:false,large:false,clock:true,date:true,full:false,layout:'tablet',
-    omni:false,bookmarks:false,engine:'browser',page:0,pages:[{uid:uid(),items:[]}],custom:[]})
+  const defaults=['browser','baidu','google','bing','bilibili','github']
+  // Only bundled plugins can be registered. Backups carry IDs, never executable code.
+  const pluginKeys=Object.freeze({omni:['omni'],music:['music'],full:['full'],bookmarks:['bookmarks'],clock:['clock','date']})
+  const installed=(s,id)=>Object.hasOwn(pluginKeys,id)&&!s.uninstalled?.includes(id)
+  const active=(s,id)=>installed(s,id)&&pluginKeys[id].some(key=>s[key])
+  function setEnabled(s,id,on){
+    if(!installed(s,id))return false
+    if(id==='clock'){
+      if(!on&&active(s,id))s.clockDisplay=s.clock&&s.date?'both':s.clock?'clock':'date'
+      s.clock=on&&s.clockDisplay!=='date'
+      s.date=on&&s.clockDisplay!=='clock'
+    }else s[id]=on
+    return true
+  }
+  function setInstalled(s,id,on){
+    if(!Object.hasOwn(pluginKeys,id)||installed(s,id)===on)return false
+    if(on)s.uninstalled=s.uninstalled.filter(key=>key!==id)
+    setEnabled(s,id,false)
+    if(!on)s.uninstalled.push(id)
+    return true
+  }
+  function enforcePlugins(s){
+    for(const id of s.uninstalled)for(const key of pluginKeys[id])s[key]=false
+    return s
+  }
+  const initial=()=>({schemaVersion:1,uninstalled:[],engineOptions:[...defaults],suggestTabs:[...suggestTabs],hiddenTabs:[],suggestSource:'local',suggestRows:6,minimal:minimalDefaults(),desktopPosition:desktopDefaults(),motion:true,mode:'coast',music:false,snapGrid:true,limitWidth:true,iconSpacing:'balanced',gridColumns:0,gridRows:0,onlineIcons:true,shade:12,use24:true,seconds:false,large:false,clock:true,date:true,full:false,layout:'tablet',
+    pinSettings:false,horizontal:false,dotsLeft:false,enhanceIcons:false,omni:false,desktopSearch:false,basicSuggestions:true,bookmarks:false,engine:'browser',page:0,pages:[{uid:uid(),items:[]}],custom:[]})
   function entry(e,slot){return {uid:uid(),name:e.name,id:e.id,url:home(e.id),slot}}
   function folder(g,catalog,slot){
     return {uid:uid(),name:g.name,slot,items:g.ids.map((id,i)=>entry(catalog[id],i))}
@@ -116,7 +141,7 @@ const Core = (() => {
   function validate(data,catalog){
     check(data?.schemaVersion===1)
     const out=initial(), ids=new Set(), all=new Set(Object.keys(catalog))
-    for(const k of ['motion','music','onlineIcons','snapGrid','limitWidth','use24','seconds','large']){
+    for(const k of ['pinSettings','horizontal','dotsLeft','enhanceIcons','desktopSearch','basicSuggestions','motion','music','onlineIcons','snapGrid','limitWidth','use24','seconds','large']){
       if(data[k]!==undefined){check(typeof data[k]==='boolean');out[k]=data[k]}
     }
     for(const [key,min,max] of [['gridColumns',4,16],['gridRows',3,10]]){
@@ -156,9 +181,25 @@ const Core = (() => {
       check(typeof data[k]==='boolean')
       out[k]=data[k]
     }
-    for(const [k,values] of Object.entries({mode:['coast','sky','dawn','night'],layout:['directory','tablet'],engine:['browser','google','bing','baidu','github','bilibili']})){
+    for(const [k,values] of Object.entries({mode:['coast','sky','dawn','night'],layout:['directory','tablet']})){
       check(values.includes(data[k]));out[k]=data[k]
     }
+    if(data.engineOptions!==undefined){
+      const options=data.engineOptions,seen=new Set()
+      check(Array.isArray(options)&&options.length<=1000)
+      out.engineOptions=options.map(item=>{
+        const id=typeof item==='string'?item:item?.id
+        check(!seen.has(id));seen.add(id)
+        if(typeof item==='string'){check(defaults.includes(id));return id}
+        const e=target(item)
+        check(id.startsWith('option-'))
+        if(item.logoId!==undefined){check(idOK(item.logoId));e.logoId=item.logoId}
+        return e
+      })
+      check(seen.has('browser'))
+    }
+    check(out.engineOptions.some(item=>(item.id||item)===data.engine))
+    out.engine=data.engine
     check(Array.isArray(data.custom)&&data.custom.length<=1000)
     for(const item of data.custom){
       const e=target(item)
@@ -211,7 +252,16 @@ const Core = (() => {
       check(Number.isInteger(part)&&part>=0&&part<=20000)
       out.home={uid:data.home.uid,part}
     }
-    return out
+    if(data.uninstalled!==undefined){
+      const ids=data.uninstalled
+      check(Array.isArray(ids)&&ids.every(id=>typeof id==='string'&&Object.hasOwn(pluginKeys,id))&&new Set(ids).size===ids.length)
+      out.uninstalled=ids.slice()
+    }
+    if(data.clockDisplay!==undefined){
+      check(['clock','date','both'].includes(data.clockDisplay))
+      out.clockDisplay=data.clockDisplay
+    }
+    return enforcePlugins(out)
   }
   // Only the top-level browser toolbar belongs here, never "other" or mobile.
   function toolbar(root){
@@ -239,6 +289,7 @@ const Core = (() => {
     return item
   }
   function importToolbar(source,root,catalog){
+    check(installed(source,'bookmarks')&&installed(source,'full'))
     const bar=toolbar(root)
     if(!bar?.children)throw Error('没有找到收藏夹栏。可以在书签管理中选择文件夹。')
     const stats={links:0,folders:0,skipped:0}
@@ -314,9 +365,9 @@ const Core = (() => {
       const f=folder({name:g.name,ids},catalog,slot)
       folders.push(f);p.items.push(f);added++
     }
-    if(added)state.full=true
+    if(added&&installed(state,'full'))state.full=true
     return {state:validate(state,builtin),added,skipped}
   }
-  return {toolbar,bookmarkItem,importToolbar,minimalRanges,minimalDefaults,positionOf,desktopDefaults,fontNames,validFamily,hosts,uid,home,identify,web,template,query,plan,execute,initial,entry,folder,seed,validate,migrate}
+  return {pluginKeys,installed,active,setEnabled,setInstalled,enforcePlugins,toolbar,bookmarkItem,importToolbar,minimalRanges,minimalDefaults,positionOf,desktopDefaults,fontNames,validFamily,hosts,uid,home,identify,web,template,query,plan,execute,initial,entry,folder,seed,validate,migrate}
 })()
 if(typeof module!=='undefined')module.exports=Core

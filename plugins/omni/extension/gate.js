@@ -54,4 +54,10 @@
     window.navigation?.addEventListener('currententrychange',checkRoute);
     for (const type of events) window.addEventListener(type,checkRoute);
     chrome.storage.local.onChanged.addListener(onSettings);
-    checkRoute();
+    // A previously issued executeScript may arrive after the flag change.
+    // Register the listener first so a late result cannot revive a stale gate.
+    chrome.storage.local.get('tablay.omni.sidebar').then(flags => {
+        if (disposed) return;
+        if (flags['tablay.omni.sidebar'] === true) checkRoute();
+        else onSettings({'tablay.omni.sidebar':{newValue:false}});
+    }).catch(() => onSettings({'tablay.omni.sidebar':{newValue:false}}));

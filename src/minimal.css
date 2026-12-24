@@ -39,13 +39,12 @@ main .miniSearch:focus-within{
 body #q,.miniScene .miniText{flex:1;min-width:0;font-size:inherit;text-align:left;padding:0 4px;height:auto}
 body #q{height:100%}
 body #q::placeholder,.miniScene .miniText{color:#405976}
-body #go,body #quickOpen,.miniScene .miniSearch>svg{
+body #go,.miniScene .miniSearch>svg{
  color:#36506a;background:transparent;box-shadow:none;border-radius:50%;margin:0;height:34px;width:34px
 }
-body #go:hover,body #quickOpen:hover{color:#0b59cc;background:#4277ad16}
+body #go:hover{color:#0b59cc;background:#4277ad16}
 body #go svg{width:1.38em;height:1.38em}
 .miniScene .miniSearch>svg{padding:7px}
-body .miniSearch.hintAbove #hint{top:auto;bottom:calc(100% + 9px)}
 body .compactBar #q{font-size:14px}
 body .compactBar #engine{padding-inline:0}
 /* Layout editor */

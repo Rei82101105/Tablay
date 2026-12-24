@@ -255,7 +255,9 @@ function updateDock(){
  const rail=$('#pager')
  for(const [i,b] of Array.from(rail.children).entries()){
   b.classList.toggle('current',i===sheetIndex);b.setAttribute('aria-current',String(i===sheetIndex))
-  if(i===sheetIndex&&rail.scrollHeight>rail.clientHeight)rail.scrollTop=b.offsetTop+(b.offsetHeight-rail.clientHeight)/2
+  if(i!==sheetIndex)continue
+  if(state.horizontal)rail.scrollLeft=b.offsetLeft+(b.offsetWidth-rail.clientWidth)/2
+  else rail.scrollTop=b.offsetTop+(b.offsetHeight-rail.clientHeight)/2
  }
 }
 function selectSheet(i){
@@ -276,8 +278,10 @@ function goPage(i,smooth=true){
  if(!sheet)return
  closeFolder()
  selectSheet(i)
- const y=sheet.getBoundingClientRect().top-pages.getBoundingClientRect().top+pages.scrollTop
- pages.scrollTo({top:Math.round(y),behavior:smooth&&state.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'})
+ const panel=sheet.getBoundingClientRect(),viewport=pages.getBoundingClientRect()
+ const pos=state.horizontal?{left:Math.round(panel.left-viewport.left+pages.scrollLeft)}:
+  {top:Math.round(panel.top-viewport.top+pages.scrollTop)}
+ pages.scrollTo({...pos,behavior:smooth&&state.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'})
  if(smooth&&!drag)save()
 }
 function renderDesk(){
@@ -295,8 +299,9 @@ function renderDesk(){
   return
  }
  pages.replaceChildren();rail.replaceChildren()
- const nearRight=Minimal.desktopWidgets().some(rect=>rect.right>innerWidth-30)
- rail.classList.toggle('atLeft',nearRight)
+ pages.classList.toggle('horizontal',state.horizontal)
+ rail.classList.toggle('horizontal',state.horizontal)
+ rail.classList.toggle('atLeft',!state.horizontal&&state.dotsLeft)
  goPage(renderDeskPages(grid),false)
  if(keep)openFolder(keep)
 }
@@ -412,7 +417,8 @@ function renderDeskPages(grid){
  const home=homeSheet()
  if(home>=0){
   const nav=$('#pager').children[home]
-  nav.innerHTML=icon('home').replace('<svg ','<svg class="homeMark" ')
+  nav.firstElementChild.classList.add('homeMark')
+  nav.title='主屏'
   nav.setAttribute('aria-label',nav.getAttribute('aria-label')+'，主屏')
  }
  return active
@@ -473,10 +479,11 @@ function track(e){
  const x=e.clientX,y=e.clientY
  if(!d.moved){
   if(Math.hypot(x-d.x,y-d.y)<6)return
-  if(d.touch&&!organizing&&!d.lifted&&!opened&&Math.abs(y-d.y)>Math.abs(x-d.x)){
+  const delta=state.horizontal?x-d.x:y-d.y,cross=state.horizontal?y-d.y:x-d.x
+  if(d.touch&&!organizing&&!d.lifted&&!opened&&Math.abs(delta)>Math.abs(cross)){
    e.preventDefault()
-   if(Math.abs(y-d.y)>25){
-    cancelDrag();lastDragged=d.tile;skipClick=performance.now()+500;goPage(sheetIndex+(y<d.y?1:-1))
+   if(Math.abs(delta)>25){
+    cancelDrag();lastDragged=d.tile;skipClick=performance.now()+500;goPage(sheetIndex-Math.sign(delta))
    }
    return
   }
@@ -652,17 +659,53 @@ function setupDesk(){
  $('#folderBack').onclick=folderBack
  $('#folderTitle').onclick=()=>editItem(parentOf(opened),opened)
  $('#folderAdd').onclick=()=>editItem(opened)
- pages.onscroll=()=>{
+}
+// Scope drag, swipe, scrolling and resize handlers to the running desktop.
+let deskEvents
+function syncDesktop(on){
+ if(!on){
+  deskEvents?.abort()
+  deskEvents=null
+  clearTimeout(resizeTimer)
+  cancelAnimationFrame(frame)
+  if(drag)cancelDrag()
+  if(organizing)organize(false)
+  closeFolder()
+  for(const el of [pages,$('#directory'),$('#pager'),inside])el.replaceChildren()
+  moveUndo=null
+  return
+ }
+ if(deskEvents)return
+ deskEvents=new AbortController()
+ const {signal}=deskEvents
+ pages.addEventListener('scroll',()=>{
   if(drag)return
   cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{
    if(!state.full||drag||state.layout==='directory')return
-   const mid=pages.getBoundingClientRect().top+pages.clientHeight/2
-   const i=Array.from(pages.children).findIndex(el=>el.getBoundingClientRect().bottom>mid)
+   const bounds=pages.getBoundingClientRect()
+   const mid=state.horizontal?bounds.left+bounds.width/2:bounds.top+bounds.height/2
+   const i=Array.from(pages.children).findIndex(el=>el.getBoundingClientRect()[state.horizontal?'right':'bottom']>mid)
    if(i>=0&&sheetIndex!==i){selectSheet(i);save()}
   })
- }
+ },{signal})
+ // Native touch scrolling handles the background. A mouse drag on empty space
+ // turns one page without interfering with shortcut dragging.
+ let swipe
+ pages.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='mouse'||e.button!==0||!state.horizontal||e.target.closest('.app,button,a'))return
+  swipe={x:e.clientX,y:e.clientY,id:e.pointerId}
+  pages.setPointerCapture(e.pointerId)
+ },{signal})
+ pages.addEventListener('pointerup',e=>{
+  if(swipe?.id!==e.pointerId)return
+  const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y
+  swipe=null
+  if(Math.abs(dx)>Math.max(38,Math.abs(dy)))goPage(sheetIndex-Math.sign(dx))
+ },{signal})
+ pages.addEventListener('lostpointercapture',()=>{swipe=null},{signal})
+ let wheelLock=0
  window.addEventListener('wheel',e=>{
-  if(state.layout==='directory'||!state.full||!sug.hidden||opened||dlg.open||$('#studio')?.open||
+  if(e.defaultPrevented||state.layout==='directory'||!state.full||!sug.hidden||!engineRow.hidden||opened||dlg.open||$('#studio')?.open||
    $('#deskMenu:not([hidden])')||window.TablayOmni?.active?.()||e.ctrlKey||e.target.closest('#pager'))return
   if(drag){
    e.preventDefault()
@@ -673,12 +716,24 @@ function setupDesk(){
    }
    return
   }
+  if(state.horizontal){
+   if(Math.abs(e.deltaX)>Math.abs(e.deltaY)&&pages.contains(e.target))return
+   const sheet=pages.children[sheetIndex]
+   if(pages.contains(e.target)&&sheet?.offsetHeight>pages.clientHeight+1)return
+   e.preventDefault()
+   const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY
+   if(Math.abs(delta)>2&&performance.now()>wheelLock){
+    wheelLock=performance.now()+350
+    goPage(sheetIndex+Math.sign(delta))
+   }
+   return
+  }
   if(!pages.contains(e.target)&&Math.abs(e.deltaY)>2){e.preventDefault();pages.scrollBy({top:e.deltaY,behavior:state.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'})}
- },{passive:false})
- document.addEventListener('pointermove',track,{passive:false})
- document.addEventListener('pointerup',release)
- document.addEventListener('pointercancel',()=>cancelDrag())
- document.addEventListener('dragstart',e=>{if(e.target.closest('.app'))e.preventDefault()})
- window.addEventListener('blur',()=>cancelDrag())
- window.addEventListener('resize',()=>{cancelDrag();clearTimeout(resizeTimer);resizeTimer=setTimeout(renderDesk,100)})
+ },{passive:false,signal})
+ document.addEventListener('pointermove',track,{passive:false,signal})
+ document.addEventListener('pointerup',release,{signal})
+ document.addEventListener('pointercancel',()=>cancelDrag(),{signal})
+ document.addEventListener('dragstart',e=>{if(e.target.closest('.app'))e.preventDefault()},{signal})
+ window.addEventListener('blur',()=>cancelDrag(),{signal})
+ window.addEventListener('resize',()=>{cancelDrag();clearTimeout(resizeTimer);resizeTimer=setTimeout(renderDesk,100)},{signal})
 }

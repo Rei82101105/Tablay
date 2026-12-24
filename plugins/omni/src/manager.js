@@ -56,6 +56,11 @@
         const r = dialog.getBoundingClientRect();
         if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) requestClose();
     };
+    // An action belongs to its list item, never leave it floating after scrolling.
+    section.addEventListener('scroll', e => {
+        const menu = section.querySelector('.anchored-actions:popover-open');
+        if (menu && !menu.contains(e.target)) menu.hidePopover();
+    }, true);
     function resetManager() {
         toast.hidden = feedback.hidden = true;
         groupHistory.length = 0;

@@ -1,62 +1,128 @@
-// Keep icons out of backups. A local catalog hit needs neither network nor permissions.
+// Icons stay in memory and never enter backups.
 const siteIcon=(()=>{
- const bundled=new Map()
+ const bundled=new Map(),remoteCache=new Map()
  const hostOf=url=>new URL(url).hostname.replace(/^www\./,'')
  const chromium=location.protocol==='chrome-extension:'
+ const online=()=>Platform.extension&&installed('bookmarks')&&navigator.onLine&&state.onlineIcons&&Platform.icons.allowed
+ const size=image=>Math.min(image.naturalWidth,image.naturalHeight)
  function cached(url){
   const path=new URL(Platform.api.runtime.getURL('/_favicon/'))
   path.searchParams.set('pageUrl',url)
-  path.searchParams.set('size','64')
+  path.searchParams.set('size','128')
   return path.href
  }
- function original(url){
+ function origin(url){
   const u=new URL(url)
-  if(u.protocol!=='https:'||u.port||!u.hostname.includes('.')||/\.(?:local|lan|internal|localhost|\d+)$/i.test(u.hostname))return ''
-  return u.origin+'/favicon.ico'
+  if(u.protocol!=='https:'||u.port||!u.hostname.includes('.')||u.hostname.endsWith('.')||/\.(?:local|lan|internal|localhost|\d+)$/i.test(u.hostname))return ''
+  return u.origin
  }
- // Chromium can return its default page icon with HTTP 200 for a cache miss.
- let placeholder
- function fingerprint(image){
+ function load(src){
+  const image=new Image()
+  image.referrerPolicy='no-referrer'
+  image.src=src
+  return image.decode().then(()=>image,()=>null)
+ }
+ function draw(image,width,height=width){
   const canvas=document.createElement('canvas')
-  canvas.width=canvas.height=16
-  canvas.getContext('2d').drawImage(image,0,0,16,16)
-  return canvas.toDataURL()
+  canvas.width=width
+  canvas.height=height
+  const ctx=canvas.getContext('2d')
+  ctx.drawImage(image,0,0,width,height)
+  return ctx
  }
- async function missing(image){
-  if(!placeholder){
-   const sample=new Image()
-   sample.src=cached('https://tablay-no-icon.invalid/')
-   placeholder=sample.decode().then(()=>fingerprint(sample)).catch(()=>null)
+ // Chrome returns a generic icon on a cache miss, and may repeat each pixel
+ // of a small cached bitmap to fill the requested 128px square.
+ let placeholder
+ async function cacheSize(image){
+  if(!image)return 0
+  try{
+   if(!placeholder)placeholder=load(cached('https://tablay-no-icon.invalid/'))
+    .then(sample=>sample&&draw(sample,16).canvas.toDataURL()).catch(()=>null)
+   if(await placeholder===draw(image,16).canvas.toDataURL())return 0
+   const n=size(image)
+   if(n!==128||image.naturalWidth!==image.naturalHeight)return n
+   const pixels=new Uint32Array(draw(image,n).getImageData(0,0,n,n).data.buffer)
+   let block=1
+   outer:while(block<8){
+    for(let y=0;y<n;y+=2*block)for(let x=0;x<n;x+=2*block){
+     const i=y*n+x
+     if(pixels[i]!==pixels[i+block]||pixels[i]!==pixels[i+block*n]||pixels[i]!==pixels[i+block*n+block])break outer
+    }
+    block*=2
+   }
+   return n/block
+  }catch{return size(image)}
+ }
+ // A mild unsharp mask on the enlarged bitmap. Preserve alpha and skip
+ // translucent neighbours so transparent padding cannot introduce dark fringes.
+ function enhance(image,n){
+  try{
+   const source=n<size(image)?draw(image,n).canvas:image
+   const ctx=draw(source,128)
+   const frame=ctx.getImageData(0,0,128,128),out=frame.data,input=out.slice()
+   for(let y=2;y<126;y++)for(let x=2;x<126;x++){
+    const i=(128*y+x)*4
+    const a=i+3,dx=2*4,dy=128*dx
+    if(Math.min(input[a],input[a-dx],input[a+dx],input[a-dy],input[a+dy])<240)continue
+    for(let j=i;j<i+3;j++){
+     const mean=(input[j-dx]+input[j+dx]+input[j-dy]+input[j+dy])/4
+     out[j]+=Math.max(-24,Math.min(24,(input[j]-mean)*.8))
+    }
+   }
+   ctx.putImageData(frame,0,0)
+   return ctx.canvas.toDataURL()
+  }catch{return image.src} // Cross-origin images may be display-only.
+ }
+ function remote(host,initial){
+  if(!remoteCache.has(host)){
+   if(remoteCache.size>=128)remoteCache.delete(remoteCache.keys().next().value)
+   remoteCache.set(host,(async()=>{
+    const touch=initial===undefined?await load(host+'/apple-touch-icon.png'):initial
+    if((touch&&size(touch)>=64)||!online())return touch
+    const ico=await load(host+'/favicon.ico')
+    return ico&&(!touch||size(ico)>size(touch))?ico:touch
+   })())
   }
-  const generic=await placeholder
-  try{return generic&&fingerprint(image)===generic}catch{return false}
+  return remoteCache.get(host)
  }
- function fallback(el){
-  const bundledIcon=builtin[el.dataset.builtin]?.icon
-  if(bundledIcon){
-   delete el.dataset.builtin
-   el.src=bundledIcon
+ function letter(el){
+  const span=document.createElement('span')
+  span.className='siteLetter mini'
+  span.textContent=el.dataset.letter
+  el.replaceWith(span)
+ }
+ async function resolve(event){
+  const el=event.target
+  if(!el.matches?.('img[data-letter]')||!el.isConnected)return
+  const {cache,origin}=el.dataset
+  if(!el.hasAttribute('data-resolve')){
+   if(event.type==='error')letter(el)
    return
   }
-  const url=el.dataset.origin
-  if(url&&navigator.onLine&&state.onlineIcons&&Platform.icons.allowed){
-   delete el.dataset.origin
-   el.src=url
-  }else{
-   const letter=document.createElement('span')
-   letter.className='siteLetter mini'
-   letter.textContent=el.dataset.letter
-   el.replaceWith(letter)
+  delete el.dataset.resolve
+  delete el.dataset.cache
+  delete el.dataset.origin
+  let best=event.type==='load'?el:null
+  let n=best?size(best):0
+  if(cache){
+   if(el.src===cache)n=await cacheSize(best)
+   else if(n<64&&!el.src.startsWith('data:image/svg')){
+    const local=await load(cache),pixels=await cacheSize(local)
+    if(pixels>n){best=local;n=pixels}
+   }
   }
+  if(!el.isConnected)return
+  if(n<64&&origin&&online()){
+   const candidate=await remote(origin,el.src.startsWith('https:')?best:undefined)
+   if(candidate&&online()&&size(candidate)>n){best=candidate;n=size(candidate)}
+  }
+  if(!el.isConnected)return
+  if(n<8)return letter(el)
+  const src=state.enhanceIcons&&installed('bookmarks')&&n<64&&!best.src.startsWith('data:image/svg')?enhance(best,n):best.src
+  if(src!==el.src)el.src=src
  }
- document.addEventListener('error',e=>{
-  if(e.target.matches?.('img[data-letter]'))fallback(e.target)
- },true)
- document.addEventListener('load',async e=>{
-  const el=e.target
-  if(!el.matches?.('img[data-letter]')||!el.src.startsWith('chrome-extension:'))return
-  if(await missing(el)&&el.isConnected)fallback(el)
- },true)
+ document.addEventListener('error',resolve,true)
+ document.addEventListener('load',resolve,true)
  return item=>{
   if(item.items)return icon('folder')
   const letter=Array.from(item.name||'?')[0]
@@ -68,14 +134,14 @@ const siteIcon=(()=>{
     if(entry.icon&&entry.id!=='bewlycat'&&!bundled.has(host))bundled.set(host,entry)
    }
   }
-  // Some search endpoints share a host with an unrelated integration (e.g. BewlyCat).
   const known=byId[Core.identify(item.url)]||bundled.get(hostOf(item.url))
-  if(known&&(!chromium||!item.bookmarkId))return img(known)
-  const remote=!known&&Platform.extension&&item.bookmarkId&&state.onlineIcons&&Platform.icons.allowed&&navigator.onLine?original(item.url):''
-  const src=chromium?cached(item.url):remote
+  if(known?.icon&&(!item.bookmarkId||known.icon.startsWith('data:image/svg')))return img(known)
+  const host=item.bookmarkId&&online()?origin(item.url):''
+  const cache=chromium?cached(item.url):''
+  const src=known?.icon||cache||(host?host+'/apple-touch-icon.png':'')
   if(!src)return text
-  return '<img class="mini" draggable="false" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-letter="'+esc(letter)+'"'+
-   (known?' data-builtin="'+esc(known.id)+'"':'')+
-   (chromium&&remote?' data-origin="'+esc(remote)+'"':'')+' src="'+esc(src)+'">'
+  return '<img class="mini" draggable="false" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-resolve data-letter="'+esc(letter)+'"'+
+   (cache?' data-cache="'+esc(cache)+'"':'')+
+   (host?' data-origin="'+esc(host)+'"':'')+' src="'+esc(src)+'">'
  }
 })()

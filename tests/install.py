@@ -16,6 +16,6 @@ with webdriver.Chrome(options=options) as d:
     WebDriverWait(d,6).until(lambda dr: dr.find_elements('id','q'))
     assert 'Tablay' in d.find_element('id','settings').get_attribute('aria-label')
     assert d.find_element('id','q').is_displayed()
-    d.find_element('id','full').click()
+    d.find_element('id','clock').click()
     WebDriverWait(d,4).until(lambda dr:dr.find_elements('css selector','.launch'))
     print('Chrome', d.capabilities['browserVersion'], 'new tab and shortcuts passed')

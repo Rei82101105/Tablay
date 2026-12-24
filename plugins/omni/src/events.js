@@ -94,7 +94,16 @@
         darkMedia.removeEventListener('change',applyTheme);
         host.remove();
     }
+    let disposed = false;
+    function disposeUI() {
+        disposed = true;
+        chrome.storage.onChanged.removeListener(receiveSettings);
+        settingsListeners.clear();
+        for (const timer of [toastTimer,openTimer,hideTimer,settleTimer,tipTimer]) clearTimeout(timer);
+        detachUI();
+    }
     function syncVisibility(refresh = false) {
+        if (disposed) return;
         const here = new URL(location.href);
         const active = isManager || read('scope','matched') === 'all' || matchesPreset(here) || !!currentEngine(here);
         dock.hidden = isManager || !active;
@@ -140,13 +149,12 @@
     function onSidebarState(changes) {
         if (!changes['tablay.omni.sidebar'] || changes['tablay.omni.sidebar'].newValue === true) return;
         chrome.storage.local.onChanged.removeListener(onSidebarState);
-        chrome.storage.onChanged.removeListener(receiveSettings);
         window.navigation?.removeEventListener('currententrychange',routeChanged);
         window.removeEventListener('popstate',routeChanged);
         window.removeEventListener('hashchange',routeChanged);
         window.removeEventListener('pageshow',restorePage);
         if (dialog.hasAttribute('open')) dialog.close();
-        detachUI();
+        disposeUI();
         if (!isManager) {
             delete globalThis.omniGate;
             delete globalThis.omniSidebar;
@@ -155,7 +163,9 @@
     }
     if (!embedded) {
         chrome.storage.local.onChanged.addListener(onSidebarState);
-        if ((await chrome.storage.local.get('tablay.omni.sidebar'))['tablay.omni.sidebar'] !== true) {
+        const flags = await chrome.storage.local.get('tablay.omni.sidebar');
+        if (disposed) return false;
+        if (flags['tablay.omni.sidebar'] !== true) {
             onSidebarState({'tablay.omni.sidebar':{newValue:false}});
             return false;
         }

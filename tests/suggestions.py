@@ -13,6 +13,28 @@ def check(p, url, target):
     q = p.locator('#q')
     active = panel.locator('.tab[aria-pressed=true]')
     q.fill('ff')
+    row = p.locator('#engineRow')
+    p.click('#engine')
+    expect(row).to_be_visible()
+    expect(panel).to_be_hidden()
+    expect(p.locator('dialog[open]')).to_have_count(0)
+    expect(row.locator('button')).to_have_count(6)
+    assert row.bounding_box()['y'] > p.locator('form').bounding_box()['y']
+    row.locator('[data-engine=bing]').click()
+    expect(q).to_be_focused()
+    expect(q).to_have_value('ff')
+    expect(row).to_be_hidden()
+    expect(panel).to_be_hidden()
+    p.reload()
+    p.locator('#engine').press('ArrowDown')
+    expect(row.locator('[data-engine=bing]')).to_be_focused()
+    p.keyboard.press('ArrowLeft')
+    expect(row.locator('[data-engine=google]')).to_be_focused()
+    p.keyboard.press('Escape')
+    expect(row).to_be_hidden()
+    p.click('#engine')
+    row.locator('[data-engine=browser]').click()
+    q.fill('ff')
     expect(panel.locator('.tab')).to_have_count(1)
     expect(panel.locator('.result').first).to_have_text('FFmpeg')
     assert panel.bounding_box()['height'] == 372
@@ -60,6 +82,27 @@ def check(p, url, target):
     expect(panel).to_be_hidden()
     assert p.evaluate('state.engine') == 'browser'
 
+    # Hiding all OmniSearch tabs must not disable standalone suggestions.
+    plugin_list(p)
+    toggle(p, 'omni', False)
+    leave_studio(p)
+    p.reload()
+    q.fill('搜索联想')
+    expect(active).to_have_text('搜索联想')
+    panel.locator('.panelSettings').click()
+    p.uncheck('[data-toggle=basicSuggestions]')
+    leave_studio(p)
+    q.fill('关闭联想')
+    expect(panel).to_be_hidden()
+    plugin_list(p)
+    p.click('#studioNav [data-section=search]')
+    p.check('[data-toggle=basicSuggestions]')
+    plugin_list(p)
+    toggle(p, 'omni', True)
+    leave_studio(p)
+    q.fill('保持隐藏')
+    expect(panel).to_be_hidden()
+
     # Only simulate permission grants and network responses. Never send typed queries.
     p.evaluate("""() => {
         Platform.extension=true
@@ -104,6 +147,11 @@ def check(p, url, target):
     rect = panel.bounding_box()
     assert 0 <= rect['y'] <= 650 - rect['height']
     assert panel.evaluate('n=>n.scrollWidth<=n.clientWidth')
+    p.click('#engine')
+    expect(row).to_be_visible()
+    assert row.evaluate('n=>n.scrollWidth<=n.clientWidth')
+    p.mouse.click(5, 5)
+    expect(row).to_be_hidden()
     assert not errors, errors
     print(target, 'tabs, settings, height, IME, online permission and persistence OK')
 

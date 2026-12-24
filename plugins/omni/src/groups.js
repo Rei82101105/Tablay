@@ -141,13 +141,10 @@
             visibility.querySelector('input').setAttribute('aria-label', '在快搜中显示' + group.name);
             const tools = el('div', 'line g-tools');
             const menu = el('div', 'line g-menu');
-            menu.hidden = true;
-            const more = button('更多操作', 'more', () => {
-                menu.hidden = !menu.hidden;
-                more.setAttribute('aria-expanded', String(!menu.hidden));
-                if (!menu.hidden) menu.scrollIntoView({ block: 'nearest' });
-            });
-            more.setAttribute('aria-expanded', 'false');
+            const more = button('更多操作', 'more', null);
+            anchorActions(menu,more);
+            more.popoverTargetElement = menu;
+            menu.setAttribute('aria-label', group.name+'的操作');
             tools.append(button('编辑', null, () => edit(group), 'text'), more);
             async function move(to) {
                 const current = getGroups();

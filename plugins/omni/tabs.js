@@ -1,6 +1,7 @@
 async function openTabs(urls, active) {
     let failed = 0;
     for (const value of new Set(urls)) {
+        if (!localEnabled || disposed) return;
         try {
             const url = new URL(value);
             if (!/^https?:$/.test(url.protocol) || url.username || url.password) throw Error();

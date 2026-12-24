@@ -108,8 +108,7 @@ def pure_search(p):
     expect(p.locator('#q')).to_be_visible()
     for ident in ('#pages', '#clock', '#quickOpen', '#nowPlaying'):
         expect(p.locator(ident)).to_be_hidden()
-    expect(p.locator('#mini')).to_be_hidden()
-    expect(p.locator('#full')).to_be_visible()
+    expect(p.locator('#mini, #full')).to_have_count(0)
     desktop_menu(p)
     p.locator('#settings').press('Enter')
     expect(p.locator('#studio')).to_be_visible()
@@ -120,8 +119,7 @@ def pure_search(p):
     expect(p.locator('#studio')).to_be_hidden()
     p.keyboard.press('Alt+m')
     expect(p.locator('#pages')).to_be_visible()
-    expect(p.locator('#mini')).to_be_visible()
-    expect(p.locator('#full')).to_be_hidden()
+    expect(p.locator('#mini, #full')).to_have_count(0)
 
 
 def tile(p, name):
@@ -255,6 +253,14 @@ def manager_test(p):
         manager.locator(f'nav [data-page={section}]').click()
         expect(manager.locator(f'section[data-page={section}]')).to_be_visible()
         sidebar = p.locator('#studio #omniSidebar')
+        if section == 'keys':
+            reset = manager.get_by_role('button', name='恢复默认', exact=True)
+            reset.click()
+            confirm = manager.locator('.confirm')
+            expect(confirm).to_be_visible()
+            assert confirm.bounding_box()['width'] < 300
+            confirm.get_by_role('button', name='取消').click()
+            expect(confirm).to_be_hidden()
         if section == 'preferences':
             expect(sidebar).to_be_visible()
             expect(sidebar).not_to_be_checked()
@@ -264,6 +270,15 @@ def manager_test(p):
     shopping = manager.locator('[data-preset=shopping]')
     shopping.get_by_role('button', name='添加', exact=True).click()
     expect(shopping).to_contain_text('已添加')
+    manager.locator('nav [data-page=groups]').click()
+    group = manager.locator('.g-row').first
+    before = group.bounding_box()
+    group.locator('.g-tools .tool').click()
+    expect(group.locator('.g-menu')).to_be_visible()
+    assert group.bounding_box() == before
+    p.keyboard.press('Escape')
+    expect(group.locator('.g-menu')).to_be_hidden()
+    manager.locator('nav [data-page=presets]').click()
     # Disabled plugins remain configurable via the catalogue, without enabling them.
     plugin_nav(p, 'music', False)
     plugin_list(p)
@@ -285,12 +300,12 @@ def manager_test(p):
     workspace(p, 'data')
     leave_studio(p)
     expect(manager).to_be_hidden()
-    expect(p.locator('#quickOpen')).to_be_visible()
+    expect(p.locator('#quickOpen, #hint')).to_have_count(0)
     return ids
 
 
 def suggestions_test(p):
-    p.click('#mini')
+    p.keyboard.press('Alt+m')
     expect(p.locator('#pages')).to_be_hidden()
     p.fill('#q', TERM)
     suggestions = p.locator('#suggest')
@@ -321,13 +336,14 @@ def suggestions_test(p):
     p.once('dialog', lambda d: d.accept())
     leave_studio(p)
     expect(p.locator('#q')).to_have_value(TERM)
-    p.click('#full')
+    p.keyboard.press('Alt+m')
     expect(tile(p, 'GitHub')).to_be_visible()
 
 
 def quick_manager_test(p):
     p.fill('#q', TERM)
-    p.click('#quickOpen')
+    # The standalone quick panel is still part of the OmniSearch bridge.
+    p.evaluate('() => window.TablayOmni.quick(document.querySelector("#q").value)')
     quick = p.locator('#tablay-omnisearch #quick')
     expect(quick).to_be_visible()
     quick.get_by_role('button', name='管理中心', exact=True).click()
@@ -344,7 +360,8 @@ def quick_test(p, expected_ids):
     assert [e['id'] for e in data['engines']] == expected_ids
     group = next(g for g in data['groups'] if g['ids'] == ['taobao', 'jd', 'tmall'])
     p.fill('#q', TERM)
-    p.click('#quickOpen')
+    # The standalone quick panel is still part of the OmniSearch bridge.
+    p.evaluate('() => window.TablayOmni.quick(document.querySelector("#q").value)')
     quick = p.locator('#tablay-omnisearch #quick')
     expect(quick).to_be_visible()
     expect(quick.locator('#queryBox input')).to_have_value(TERM)
@@ -391,6 +408,25 @@ def bookmark_test(p):
 
 def folder_test(p):
     p.fill('#q', TERM)
+    expect(tile(p, 'GitHub')).to_have_attribute('href', 'https://github.com/')
+    p.keyboard.press('Escape')
+    tile(p, '编程开发').click()
+    expect(p.locator('#inside .launch')).to_have_count(3)
+    p.click('#folderClose')
+    desktop_menu(p)
+    p.click('#multi')
+    tile(p, 'GitHub').click()
+    p.click('#review')
+    expect(p.locator('#choices .choice')).to_have_count(1)
+    p.click('#close')
+    p.click('#doneEditing')
+    studio(p)
+    p.click('#studioNav [data-section=search]')
+    expect(p.locator('[data-toggle=desktopSearch]')).not_to_be_checked()
+    p.check('[data-toggle=desktopSearch]')
+    leave_studio(p)
+    p.reload()
+    p.fill('#q', TERM)
     expect(tile(p, 'GitHub')).to_have_attribute('href', re.compile(r'github\.com/search\?q=.*C%2B%2B'))
     if p.locator('#suggest').is_visible():
         p.keyboard.press('Escape')
@@ -425,7 +461,7 @@ def run(ctx, url, target):
     p.set_default_timeout(5000)
     p.on('pageerror', lambda error: errors.append(str(error)))
     p.goto(url)
-    expect(p.locator('#full')).to_be_visible()
+    expect(p.locator('#q')).to_be_visible()
     for action in ('settings', 'bookmarks', 'manage', 'add', 'newPage', 'multi'):
         expect(p.locator('#' + action)).to_be_hidden()
     expect(p.locator('#nowPlaying')).to_be_hidden()
@@ -439,7 +475,7 @@ def run(ctx, url, target):
     print(target, 'music lifecycle')
     ids = manager_test(p)
     p.reload()
-    expect(p.locator('#quickOpen')).to_be_visible()
+    expect(p.locator('#quickOpen, #hint')).to_have_count(0)
     desktop_actions(p)
     suggestions_test(p)
     quick_manager_test(p)

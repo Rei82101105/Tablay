@@ -7,11 +7,7 @@
 <link rel="stylesheet" href="suggestions.css">
 <body>
 <canvas id="land"></canvas><img id="photo" alt="" hidden><div id="shade"></div>
-<header>
- <button id="more" title="桌面菜单 · 也可右键或长按空白处" aria-label="桌面菜单" aria-controls="deskMenu" aria-expanded="false"></button>
- <button id="mini" title="切换到极简 · Alt + M" aria-label="切换到极简" hidden></button>
- <button id="full" title="显示网站 · Alt + M" aria-label="显示网站"></button>
-</header>
+<button id="cornerSettings" title="设置" aria-label="打开 Tablay 设置"></button>
 <nav id="deskMenu" aria-label="桌面操作" hidden>
  <button id="switchMode"></button>
  <button id="importToolbar" hidden>导入收藏夹栏</button>
@@ -32,16 +28,15 @@
 <main>
 <div id="pureName" hidden></div><div id="clock" class="miniClock"><time></time><div id="date"></div></div>
 <form class="miniSearch">
-<button type="button" id="engine" title="选择搜索目标"></button>
+<button type="button" id="engine" aria-controls="engineRow" aria-expanded="false" title="选择搜索目标"></button>
+<div id="engineRow" role="group" aria-label="默认搜索引擎" hidden></div>
 <input type="search" id="q" aria-controls="suggest" aria-expanded="false" role="combobox" aria-autocomplete="list" aria-haspopup="dialog" aria-label="搜索" autocomplete="off" maxlength="2048" placeholder="输入关键词搜索">
-<button type="button" hidden id="quickOpen" title="OmniSearch 快搜" aria-label="打开快搜"></button>
 <button id="go" aria-label="搜索"></button>
 <div id="suggest" role="dialog" aria-label="搜索建议" hidden></div>
-<div id="hint" hidden></div>
 </form>
 <div id="extras"><div id="directory" hidden></div>
 <div id="pages"></div><nav id="pager" aria-label="切换桌面"></nav>
-<div id="dock"><button id="doneEditing">完成</button></div>
+<div id="dock"><button id="review" hidden></button><button id="doneEditing">完成</button></div>
 <div id="folderLayer" hidden><section id="tray" role="dialog" aria-label="桌面文件夹"><div class="line"><button id="folderBack" title="返回上一级" aria-label="返回上一级" hidden></button><button id="folderTitle" title="编辑文件夹"></button><button id="folderAdd" title="添加网站"></button><button id="folderClose" title="关闭文件夹"></button></div><div class="trayScroll"><div id="inside"></div></div></section></div>
 </div></main>
 <dialog><div class="line"><h2></h2><i class="spacer"></i><button class="icon" id="close" aria-label="关闭"></button></div><section id="modal"></section></dialog><div id="msg" hidden></div>
@@ -51,7 +46,7 @@
   <label class="settingFilter"><input type="search" id="findSetting" placeholder="搜索设置" aria-label="搜索设置" autocomplete="off"></label>
   <nav id="studioNav" aria-label="设置分类"></nav>
   <p id="noSetting" role="status" hidden>未找到相关设置</p>
-  <div class="studioVersion">Tablay <span>0.2.8</span></div>
+  <div class="studioVersion">Tablay <span>0.3.0</span></div>
  </aside>
  <div class="studioBody">
   <div class="studioBar"><h2 id="studioTitle"></h2>
@@ -71,6 +66,7 @@
 <script src="site-icons.js"></script>
 <script src="library.js"></script>
 <script src="omni/bridge.js"></script>
+<script src="engines.js"></script>
 <script src="studio.js"></script>
 <script src="minimal.js"></script>
 <script src="menu.js"></script>

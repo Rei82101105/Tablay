@@ -11,11 +11,14 @@ const Suggestions=(()=>{
  const access=id=>({origins:[new URL(endpoints[id]).origin+'/*']})
  const source=()=>endpoints[state.suggestSource]&&localStorage.getItem(consent)!==state.suggestSource?'local':state.suggestSource
  const titles={words:'搜索联想',engines:'常用引擎',groups:'搜索组'}
- const available=()=>state.suggestTabs.filter(id=>!state.hiddenTabs.includes(id)&&(id==='words'||state.omni))
+ function available(){
+  if(!state.omni)return state.basicSuggestions?['words']:[]
+  return state.suggestTabs.filter(id=>!state.hiddenTabs.includes(id))
+ }
  function preferences(){
   return '<div class="sectionTitle">搜索面板</div><div class="surface">'+
-   '<div class="tabIntro"><b>标签顺序</b><p>拖动或点击箭头排序，排在最前面的可用标签会先打开。</p></div>'+
-   '<div id="suggestTabs"></div>'+
+   (state.omni?'<div class="tabIntro"><b>标签顺序</b><p>拖动或点击箭头排序，排在最前面的可用标签会先打开。</p></div>'+
+   '<div id="suggestTabs"></div>':flagRow('basicSuggestions','搜索联想','输入时显示联想词。此开关独立于 OmniSearch 的标签设置。'))+
    row('联想词来源','默认在本机生成，不记录搜索历史。选择在线来源后，输入中的关键词会发送给该服务。'+(!Platform.extension?' 在线来源需要安装扩展。':''),
     '<select id="suggestSource" aria-label="联想词来源">'+Object.entries(labels).map(([id,name])=>
      '<option value="'+id+'" '+(!Platform.extension&&endpoints[id]?'disabled':'')+'>'+name+(endpoints[id]?' · 在线':'')+'</option>').join('')+'</select>')+
@@ -41,8 +44,7 @@ const Suggestions=(()=>{
    const item=document.createElement('div')
    item.dataset.id=id
    item.draggable=true
-   const note=id!=='words'&&!state.omni?'<small>需启用 OmniSearch</small>':''
-   item.innerHTML=icon('grip')+'<span>'+titles[id]+note+'</span>'
+   item.innerHTML=icon('grip')+'<span>'+titles[id]+'</span>'
    const up=button(item,'up',icon('right'),()=>reorder(id,i-1,'up'),'上移'+titles[id])
    const down=button(item,'down',icon('right'),()=>reorder(id,i+1,'down'),'下移'+titles[id])
    up.disabled=i===0;down.disabled=i===state.suggestTabs.length-1
@@ -78,7 +80,7 @@ const Suggestions=(()=>{
   }
  }
  function bindPreferences(){
-  drawTabs()
+  if(state.omni)drawTabs()
   const field=$('#suggestSource'),rows=$('#suggestRows')
   field.value=source()
   rows.value=state.suggestRows
