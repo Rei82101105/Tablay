@@ -112,7 +112,11 @@ def pure_search(p):
     desktop_menu(p)
     p.locator('#settings').press('Enter')
     expect(p.locator('#studio')).to_be_visible()
-    for key in ('full', 'clock', 'music', 'omni', 'bookmarks'):
+    # Desktop availability and the currently selected layout are independent.
+    assert not p.evaluate('state.full')
+    for key in ('full', 'directory'):
+        plugin_nav(p, key, True)
+    for key in ('clock', 'music', 'omni', 'bookmarks'):
         plugin_nav(p, key, False)
     expect(p.locator('#studioNav [data-section=plugins]')).to_be_visible()
     p.keyboard.press('Escape')

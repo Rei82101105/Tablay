@@ -1,8 +1,7 @@
 const pages=$('#pages'),layer=$('#folderLayer'),inside=$('#inside')
-let opened=null,organizing=false,drag=null,frame,resizeTimer
+let frame,resizeTimer
 let openedPath=[]
 const folderOffsets=new WeakMap()
-const current=()=>state.pages[state.page]
 const foldersOn=p=>p.items.filter(x=>x.items)
 const slots=items=>items.map((x,i)=>({...x,slot:i}))
 // Free coordinates are never rounded in storage. Remember the projected cell
@@ -383,13 +382,6 @@ function syncPageWidgets(){
  position($('#clock'),state.clockEverywhere)
  position(q.form,state.searchEverywhere)
 }
-function focusSearch(){
- if(state.full&&state.layout==='tablet'&&!state.searchEverywhere){
-  const rect=q.form.getBoundingClientRect()
-  if(q.form.inert||!isHomeScreen()||rect.bottom<=0||rect.top>=innerHeight)goPage(homeSheet(),false)
- }
- q.focus({preventScroll:true})
-}
 function selectSheet(i){
  const sheet=pages.children[i]
  mountSheet(sheet)
@@ -418,35 +410,42 @@ function goPage(i,smooth=true){
  if(smooth&&!drag)save()
 }
 function renderDesk(){
+ unmountStyle()
  pageSwipe.stop()
  nearby.disconnect()
  Directory.cancelResize()
  Directory.dismiss()
  if(!LiveBar.available())LiveBar.leave()
- if(!state.full||state.layout==='directory'){
+ if(!state.full||state.layout!=='tablet'){
   widgetSheet=null
   syncPageWidgets()
  }
  if(!state.full||!document.body.classList.contains('full'))return
- const directory=state.layout==='directory'
  const keep=retainedFolder()
  const rail=$('#pager')
- const grid=!directory&&state.snapGrid?homeGrid():null
+ const m=Core.desktopFor(state.layout)
+ const phone=m.layout==='tablet'
+ $('#directory').hidden=m.layout!=='directory'
+ pages.hidden=rail.hidden=!phone
+ if(!phone){pages.replaceChildren();rail.replaceChildren()}
+ if(m.layout!=='directory')$('#directory').replaceChildren()
+ document.body.classList.remove('deskGrid')
+ moduleFor(m.id).render(rail)
+ if(keep)openFolder(keep)
+}
+function renderNavigation(){
+ closeFolder();renderDirectory();updateDock()
+}
+function renderPhone(rail){
+ const grid=state.snapGrid?homeGrid():null
  layoutKey=grid?gridKey(grid):''
  document.body.classList.toggle('deskGrid',!!grid?.capacity)
- $('#directory').hidden=!directory;pages.hidden=directory;rail.hidden=directory
- if(directory){
-  closeFolder();renderDirectory();updateDock()
-  if(keep)openFolder(keep)
-  return
- }
  const appendIcon=siteIcon.renderer(pages)
  pages.replaceChildren();rail.replaceChildren()
  pages.classList.toggle('horizontal',state.horizontal)
  rail.classList.toggle('horizontal',state.horizontal)
  rail.classList.toggle('atLeft',!state.horizontal&&state.dotsLeft)
  goPage(renderDeskPages(grid,appendIcon),false)
- if(keep)openFolder(keep)
 }
 function tidyDesktop(){
  const undo=snapshot()
@@ -498,14 +497,7 @@ function snapshot(before=state.page,folder=opened,part=parts.get(state.pages[bef
  if(folder)folderOffsets.set(saved.folder,folderOffsets.get(folder)||0)
  return ()=>{closeFolder();state.pages=saved.pages;state.page=before;parts.set(current(),part);opened=saved.folder}
 }
-function finish(text,undo){
- if(!draw())return false
- dlg.close()
- if(text)msg(text,undo)
- return true
-}
 icons.home='M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3Z'
-const homeIndex=()=>state.home?Math.max(0,state.pages.findIndex(p=>p.uid===state.home.uid)):0
 const pageName=p=>p.toolbar?'收藏夹栏副本':'第 '+state.pages.slice(0,state.pages.indexOf(p)+1).filter(x=>!x.toolbar).length+' 页'
 const pageLabel=p=>pageName(p)+(p===state.pages[homeIndex()]?' · 主屏':'')
 function homeSheet(){
@@ -897,30 +889,12 @@ function release(e){
   moveUndo={undo,model:state,pages:JSON.stringify(state.pages)}
  }
 }
-function organize(on){
- if(on&&choosing)toggleSelect()
- if(!on&&organizing){
-  Minimal.cancelGesture()
-  Directory.cancelResize()
- }
- organizing=on
- if(on){
-  hidePanel()
-  Directory.dismiss()
- }
- document.body.classList.toggle('managing',on)
- for(const el of [q,$('#go'),$('#engine'),$('#cornerSettings'),$('#nowPlaying'),$('#folderTitle'),$('#folderAdd')])el.inert=on
- syncMenuPlugins()
- const toggle=$('#editMode')
- toggle.setAttribute('aria-pressed',String(on))
- toggle.innerHTML=icon(on?'check':'edit')+(on?'退出编辑模式':'编辑模式')
-}
 function deskKeys(e){
  if(e.key==='Escape'&&pageSwipe.active()){e.preventDefault();pageSwipe.cancel();return true}
  if(e.key==='Escape'&&organizing&&!opened&&!drag){
   e.preventDefault();organize(false);return true
  }
- if(!state.full)return false
+ if(!state.full||Core.desktopFor(state.layout).community)return false
  if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'&&!e.shiftKey&&!e.altKey&&!drag&&
     !e.target.closest('input,textarea,select,[contenteditable]')&&moveUndo){
   const last=moveUndo;moveUndo=null
@@ -1110,7 +1084,7 @@ function syncDesktop(on){
   closeFolder()
   const clear=()=>{for(const el of [pages,$('#directory'),$('#pager'),inside])el.replaceChildren()}
   // Keep the inert tiles painted until the exit transition ends.
-  if(installed('full')&&motionEnabled()&&document.body.classList.contains('switching'))deskCleanup=setTimeout(clear,130)
+  if(hasDesktop()&&motionEnabled()&&document.body.classList.contains('switching'))deskCleanup=setTimeout(clear,130)
   else clear()
   moveUndo=null
   return
@@ -1123,7 +1097,7 @@ function syncDesktop(on){
   if(!pageSwipe.active())syncPageWidgets()
   if(drag||pageSwipe.active())return
   cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{
-   if(!state.full||drag||pageSwipe.active()||state.layout==='directory')return
+   if(!state.full||drag||pageSwipe.active()||state.layout!=='tablet')return
    const bounds=pages.getBoundingClientRect()
    const mid=state.horizontal?bounds.left+bounds.width/2:bounds.top+bounds.height/2
    const i=Array.from(pages.children).findIndex(el=>el.getBoundingClientRect()[state.horizontal?'right':'bottom']>mid)
@@ -1132,7 +1106,7 @@ function syncDesktop(on){
  },{signal})
  let wheelLock=0
  window.addEventListener('wheel',e=>{
-  if(e.defaultPrevented||state.layout==='directory'||!state.full||!sug.hidden||!engineRow.hidden||opened||dlg.open||$('#studio')?.open||
+  if(e.defaultPrevented||state.layout!=='tablet'||!state.full||!sug.hidden||!engineRow.hidden||opened||dlg.open||$('#studio')?.open||
    $('#deskMenu:not([hidden])')||window.TablayOmni?.active?.()||e.ctrlKey||e.target.closest('#pager'))return
   if(pageSwipe.active()){e.preventDefault();return}
   if(drag){

@@ -222,6 +222,7 @@ test('backups cannot register plugins or silently restore removed capabilities',
   assert.throws(()=>C.validate({...s,uninstalled},targets))
  }
  C.setInstalled(s,'full',false)
+ C.setInstalled(s,'directory',false)
  assert.throws(()=>C.importToolbar(s,{children:[{id:'1',children:[{id:'2',url:'https://example.com'}]}]},targets))
  const result=C.migrate({version:'4.0',groups:[{name:'学习',ids:['google']}],engines:[]},s,targets)
  assert.equal(result.added,1)

@@ -7,7 +7,7 @@ from integration import (ROOT, desktop_menu, isolated, leave_studio, plugin_list
                          plugin_nav, studio, toggle, workspace)
 
 
-PLUGINS = ('bookmarks', 'full', 'music', 'omni', 'clock')
+PLUGINS = ('full', 'directory', 'bookmarks', 'music', 'omni', 'clock')
 
 
 def check(p, url, target):
@@ -33,6 +33,16 @@ def check(p, url, target):
         assert p.evaluate('key => installed(key)', key)
         toggle(p, key, True)
 
+    # Activating plugins alone does not select a desktop style.
+    assert not p.evaluate('state.full')
+    for key, name in [('full', '手机桌面'), ('directory', '网页导航'), ('bookmarks', '书签管理')]:
+        expect(p.locator(f'#studioNav [data-section={key}]')).to_have_text(name)
+        navigate(key)
+        expect(p.locator('#studioTitle')).to_have_text(name)
+        expect(p.locator('#studioContent [data-style], #style')).to_have_count(0)
+    navigate('minimal')
+    p.click('[data-style=tablet]')
+    expect(p.locator('#pages .launch').first).to_be_visible()
     # Change real settings in independently stored modules as well as the dashboard.
     navigate('music')
     loop = p.locator('.bgm-modes button[data-mode=loop]')
@@ -80,7 +90,13 @@ def check(p, url, target):
         confirm.click()
         expect(panel.locator(f'[data-install="{key}"]')).to_be_visible()
         plugin_nav(p, key, False)
-        assert p.evaluate('key => !installed(key) && !state[key]', key)
+        assert p.evaluate('key => !installed(key) && !Core.active(state,key)', key)
+        if key == 'full':
+            assert p.evaluate("!state.full && Core.active(state,'directory')")
+        if key == 'directory':
+            assert p.evaluate("!hasDesktop() && Core.active(state,'bookmarks')")
+            plugin_nav(p, 'bookmarks', True)
+            expect(card('bookmarks').locator('.barCopy')).to_have_count(0)
         if key == 'bookmarks':
             expect(panel.locator('.barCopy')).to_be_hidden()
         if key == 'music':
@@ -132,6 +148,10 @@ def check(p, url, target):
     manager = workspace(p)
     manager.locator('nav [data-page=favorites]').click()
     expect(logos.first).to_have_attribute('data-id', moved)
+    assert not p.evaluate('state.full')
+    navigate('minimal')
+    p.click('[data-style=tablet]')
+    expect(p.locator('#pages .launch').first).to_be_visible()
     leave_studio(p)
     expect(p.locator('#clock')).to_be_visible()
     expect(p.locator('#nowPlaying')).to_be_visible()
@@ -164,12 +184,16 @@ def cross_tab(ctx, url):
         assert b.evaluate("id=>!installed(id)",key)
     expect(b.locator('dialog[open]')).to_have_count(0)
     expect(b.locator('#tablay-omnisearch')).to_have_count(0)
-    b.keyboard.press('Alt+m')
     assert not b.evaluate('state.full')
     assert not b.evaluate('TablayOmni.get()')
-    a.click('[data-section=home]')
-    a.click('[data-preset="2"]')
-    a.click('#showMissing')
+    b.keyboard.press('Alt+m')
+    expect(b.locator('#directory')).to_be_visible()
+    a.wait_for_function("state.full && state.layout==='directory'")
+    a.click('#studioNav [data-section=minimal]')
+    expect(a.locator('#studioContent [data-style=tablet]')).to_have_count(0)
+    expect(a.locator('#studioContent [data-style=directory]')).to_have_attribute('aria-pressed', 'true')
+    a.click('#studioNav [data-section=plugins]')
+    a.locator('#segments button').filter(has_text='未安装').click()
     expect(a.locator('.pluginGrid article:visible')).to_have_count(2)
     a.click('[data-section=data]')
     a.set_input_files('#backup',dict(name='old.json', mimeType='application/json',buffer=old.encode()))
@@ -189,7 +213,7 @@ def cross_tab(ctx, url):
                 Core.active(state,id)===on&&saved===localStorage.getItem(storeKey)""",arg=[key,present,enabled],timeout=6000)
             assert b.evaluate("state.pages") == a.evaluate("state.pages")
     assert not errors,errors
-    print('cross-tab uninstall, stale dialogs, presets and backup guards OK')
+    print('cross-tab uninstall, stale dialogs, available layouts and backup guards OK')
     a.close()
     b.close()
 

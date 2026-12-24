@@ -2,7 +2,7 @@
 const LiveBar=(()=>{
  let root=null,folderId,epoch=0,watchers=[],timer,busy=false,dirty=false
  const api=Platform.api
- const supported=()=>extensionMode&&installed('bookmarks')&&installed('full')
+ const supported=()=>extensionMode&&installed('bookmarks')&&enabled('directory')
  const available=()=>supported()&&state.full&&state.layout==='directory'&&state.bookmarks&&state.linkedBar
  const active=()=>!!root
  const all=(node=root)=>[node,...node.items.filter(x=>x.items).flatMap(all)]

@@ -1,5 +1,5 @@
 function syncMenuPlugins(){
- const clock=$('#clock'),desktop=installed('full')
+ const clock=$('#clock'),desktop=hasDesktop()
  clock.title=organizing?'':desktop?'切换极简与桌面 · Alt + M':''
  clock.style.cursor=desktop||organizing?'':'default'
  if(desktop&&!organizing){
@@ -11,8 +11,8 @@ function syncMenuPlugins(){
  }
  $('#switchMode').hidden=!desktop
  $('#deskModes').hidden=!desktop
- $('#deskTools').hidden=!desktop||!state.full||LiveBar.active()
- syncImportButton()
+ $('#deskTools').hidden=!desktop||!state.full||Core.desktopFor(state.layout).community||LiveBar.active()
+ if(!Core.lite)syncImportButton()
 }
 // Keep native copy/paste for text fields. The rest of the launcher owns right-click.
 function setupMenu(){
@@ -24,32 +24,39 @@ function setupMenu(){
  const blank=target=>!busy()&&!target.closest('form,button,a,input,select,textarea,dialog,#deskMenu,#modeMenu,#nowPlaying,#tray,#msg')
  let hold,returnTo,swallowUntil=0
  const clock=$('#clock')
- clock.onclick=()=>{if(!organizing&&installed('full')&&!busy()&&performance.now()>=swallowUntil)switchView()}
+ clock.onclick=()=>{if(!organizing&&hasDesktop()&&!busy()&&performance.now()>=swallowUntil)switchView()}
  clock.onkeydown=e=>{
   if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)clock.click()}
  }
- $('#switchMode').onclick=()=>switchView()
+ if(!Core.lite)$('#switchMode').onclick=()=>switchView()
  $('#editMode').onclick=()=>organize(!organizing)
- icons.newScreen='M13 4H4v16h16v-9M18 2v8m-4-4h8'
- $('#newPage').insertAdjacentHTML('afterbegin',icon('newScreen'))
- $('#newPage').onclick=createDesktop
- $('#deletePage').onclick=()=>deleteDesktop()
- $('#setHome').onclick=setCurrentHome
- $('#tidyDesktop').insertAdjacentHTML('afterbegin',icon('layout'))
- $('#tidyDesktop').onclick=tidyDesktop
- $('#gridMode').onclick=()=>{state.snapGrid=!state.snapGrid;draw()}
+ if(!Core.lite){
+  icons.newScreen='M13 4H4v16h16v-9M18 2v8m-4-4h8'
+  $('#newPage').insertAdjacentHTML('afterbegin',icon('newScreen'))
+  $('#newPage').onclick=createDesktop
+  $('#deletePage').onclick=()=>deleteDesktop()
+  $('#setHome').onclick=setCurrentHome
+  $('#tidyDesktop').insertAdjacentHTML('afterbegin',icon('layout'))
+  $('#tidyDesktop').onclick=tidyDesktop
+  $('#gridMode').onclick=()=>{state.snapGrid=!state.snapGrid;draw()}
+ }
  $('#doneEditing').onclick=()=>choosing?toggleSelect():organize(false)
  // A sibling surface keeps the flyout clear of the main menu's scroll clip.
- const currentMode=()=>state.full?state.layout:'minimal'
- const symbols={minimal:'minimal',tablet:'grid',directory:'layout'}
+ const currentMode=currentStyleId
  trigger.innerHTML=icon('group')+'桌面模式'+icon('right')
- for(const item of modes.children){
-  const mode=item.dataset.viewMode
-  item.innerHTML=icon(symbols[mode])+item.textContent+icon('check')
-  item.tabIndex=-1
-  item.onclick=()=>{
-   close(true)
-   if(mode!==currentMode()&&installed('full'))view(mode!=='minimal',mode)
+ function fillModes(){
+  modes.replaceChildren()
+  for(const {layout,name,symbol} of styles()){
+   const item=document.createElement('button')
+   item.dataset.viewMode=layout
+   item.setAttribute('role','menuitemradio')
+   item.innerHTML=icon(symbol)+esc(name)+icon('check')
+   item.tabIndex=-1
+   item.onclick=()=>{
+    close(true)
+    if(layout!==currentMode())view(layout!=='minimal',layout)
+   }
+   modes.append(item)
   }
  }
  let hoverTimer
@@ -61,6 +68,7 @@ function setupMenu(){
  function showModes(keyboard=false){
   clearTimeout(hoverTimer)
   if(menu.hidden||trigger.hidden)return
+  fillModes()
   for(const item of modes.children)item.setAttribute('aria-checked',String(item.dataset.viewMode===currentMode()))
   trigger.setAttribute('aria-expanded','true')
   modes.hidden=false
@@ -106,7 +114,7 @@ function setupMenu(){
   if(busy())return
   hideModes()
   hidePanel()
-  const widget=organizing&&installed('full')&&target?.closest('#clock,main form')
+  const widget=organizing&&hasDesktop()&&target?.closest('#clock,main form')
   syncSize.hidden=!widget
   if(widget){
    const isClock=widget===clock
@@ -114,19 +122,21 @@ function setupMenu(){
    syncSize.onclick=()=>Minimal.syncSize(isClock)
   }
   if(menu.hidden)returnTo=document.activeElement
-  $('#switchMode').innerHTML=icon(state.full?'minimal':'grid')+(state.full?'切回极简':state.layout==='tablet'?'显示桌面':'显示导航')+'<kbd>Alt + M</kbd>'
+  $('#switchMode').innerHTML=icon(state.full?'minimal':'grid')+(state.full?'切回极简':'显示'+Core.desktopFor(state.layout).name)+'<kbd>Alt + M</kbd>'
   syncMenuPlugins()
-  const remove=pageRemoval(current())
-  $('#deletePage').hidden=!remove
-  $('#deletePage').innerHTML=icon('trash')+remove
-  const active=isHomeScreen()
-  $('#setHome').innerHTML=icon('home')+'设为主屏'+(active?icon('check'):'')
-  $('#setHome').setAttribute('aria-checked',String(active))
-  $('#tidyDesktop').hidden=state.layout!=='tablet'||!state.snapGrid||!current().items.length
-  $('#gridMode').hidden=state.layout!=='tablet'
-  $('#gridMode').innerHTML=icon('grid')+'对齐网格'+(state.snapGrid?icon('check'):'')
-  $('#gridMode').setAttribute('aria-checked',String(state.snapGrid))
-  $('#multi').innerHTML=icon('group')+(choosing?'取消多选':'多选搜索')
+ if(!Core.lite){
+   const remove=pageRemoval(current())
+   $('#deletePage').hidden=!remove
+   $('#deletePage').innerHTML=icon('trash')+remove
+   const active=isHomeScreen()
+   $('#setHome').innerHTML=icon('home')+'设为主屏'+(active?icon('check'):'')
+   $('#setHome').setAttribute('aria-checked',String(active))
+   $('#tidyDesktop').hidden=state.layout!=='tablet'||!state.snapGrid||!current().items.length
+   $('#gridMode').hidden=state.layout!=='tablet'
+   $('#gridMode').innerHTML=icon('grid')+'对齐网格'+(state.snapGrid?icon('check'):'')
+   $('#gridMode').setAttribute('aria-checked',String(state.snapGrid))
+   $('#multi').innerHTML=icon('group')+(choosing?'取消多选':'多选搜索')
+ }
   menu.hidden=false
   menu.scrollTop=0
   menu.style.left=Math.max(8,Math.min(x,innerWidth-menu.offsetWidth-8))+'px'

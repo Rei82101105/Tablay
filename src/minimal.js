@@ -67,6 +67,7 @@ const Minimal=(()=>{
   root.style.setProperty('--clock-scale',scale)
   search.classList.toggle('above',sy>h*.5)
   search.classList.toggle('compactBar',barWidth<450)
+  if(!desktop)Brand.place(root,layout,root===$('main')&&drag?.widget===Brand.widget?drag.draft:null)
   if(root!==$('main'))return layout
   if(!desktop)return layout
   if(state.layout==='tablet'&&state.snapGrid&&desktopGrid(desktopWidgets(layout),state.pages[homeIndex()]).capacity){
@@ -106,7 +107,7 @@ const Minimal=(()=>{
   return {top:Math.max(0,best[0]),bottom:Math.max(0,h-best[1])}
  }
  function apply(){
-  const draft=drag?.draft
+  const draft=drag?.widget===Brand.widget?null:drag?.draft
   const currentStyle=styleFor(state.full)
   const style=draft&&!drag.moving?{...currentStyle,...draft}:currentStyle
   const coords=draft&&drag.moving?{...position(state.full),...draft}:position(state.full)
@@ -146,8 +147,10 @@ const Minimal=(()=>{
    taken.has(i)?'<i class="taken"></i>':'<i class="empty"></i>').join('')
   $('#miniCapacity').textContent=grid.cols+' 列 × '+grid.rows+' 行 · 主屏可放 '+active.capacity+' 个图标'
  }
+ const ranges={...Core.minimalRanges,...Brand.ranges}
+ const axisKey=(part,axis)=>part==='brand'?axis.toLowerCase():part+axis
  function slider(key,label){
-  const [min,max]=Core.minimalRanges[key]
+  const [min,max]=ranges[key]
   return '<label class="miniRange"><span>'+label+'</span><input type="range" min="'+min+'" max="'+max+
    '" id="mini-'+key+'" data-value="'+key+'"><output for="mini-'+key+'"></output></label>'
  }
@@ -194,15 +197,15 @@ const Minimal=(()=>{
   content.innerHTML=`
    <div class="miniLayout">
     <div class="miniLeft">
-     <div class="miniIntro">
-      <div class="miniTabs" role="group" aria-label="编辑布局">
-       <button id="miniMinimal">${icon('minimal')}极简模式</button>
-       <button id="miniDesktop">${icon('grid')}桌面</button>
+     <div class="miniIntro" ${hasDesktop()?'':'hidden'}>
+      <div class="miniTabs" id="layoutStyles" role="group" aria-label="桌面风格">
+       ${styles().map(({layout,name,symbol})=>'<button id="'+(layout==='minimal'?'miniMinimal':layout==='tablet'?'miniDesktop':'mini-'+layout)+'" data-style="'+layout+'" aria-pressed="'+(layout===currentStyleId())+'">'+icon(symbol)+esc(name)+'</button>').join('')}
       </div>
      </div>
      <div id="miniPreview">
       <div class="miniScene">
        ${state.snapGrid&&state.layout==='tablet'?'<div class="miniGrid" aria-hidden="true"></div>':''}
+       ${desktop?'':'<button class="miniBrand" data-part="brand" aria-label="移动搜索引擎标志" hidden><span></span></button>'}
        <button class="miniClock" data-part="clock" aria-label="移动时钟和日期"><span class="miniTime"></span><span class="miniDate"></span></button>
        <button class="miniSearch" data-part="search" aria-label="移动搜索框">
         <span class="miniEngine">${$('#engine').innerHTML}</span><span class="miniText">${esc(q.placeholder)}</span>
@@ -213,6 +216,7 @@ const Minimal=(()=>{
      ${state.snapGrid&&state.layout==='tablet'?'<p id="miniCapacity"></p>':''}
      <div class="miniPosition">
       <div class="miniCaption"><b id="miniLabel"></b><button id="miniCenter">${icon('layout')}水平居中</button><button id="miniReset">${icon('restore')}重置位置</button></div>
+      ${desktop?'':'<div data-for="brand">'+slider('x','水平')+slider('y','垂直')+'</div>'}
       ${['clock','search'].map(id=>'<div data-for="'+id+'">'+slider(id+'X','水平')+slider(id+'Y','垂直')+'</div>').join('')}
      </div>
     </div>
@@ -221,7 +225,11 @@ const Minimal=(()=>{
      <div class="miniTabs">
       <button id="mini-clock">${icon('time')}时钟与日期</button>
       <button id="mini-search">${icon('lens')}搜索框</button>
+      ${desktop?'':'<button id="mini-brand">'+icon('globe')+'标志</button>'}
      </div>
+     ${desktop?'':'<div data-for="brand"><div class="miniCard"><div class="miniFont"><label for="mini-brandMode">搜索引擎标志</label>'+
+      '<select id="mini-brandMode">'+Object.entries(Brand.choices).map(([mode,label])=>'<option value="'+mode+'">'+label+'</option>').join('')+'</select></div>'+
+      slider('size','大小')+'</div></div>'}
      <div data-for="clock">
       ${!state.clock||!state.date?'<p>部分内容已隐藏。<button data-plugin="clock">调整显示</button></p>':''}
       <div class="miniCard"><b>时间</b>${slider('timeSize','字号')}${fontRow('time','时间')}</div>
@@ -243,20 +251,24 @@ const Minimal=(()=>{
   scene.prepend(picture)
   const fields=[...content.querySelectorAll('[data-value]')]
   let selected=on?'clock':'search'
-  const values=key=>/[XY]$/.test(key)?position(desktop):styleFor(desktop)
+  const percent=key=>key==='x'||key==='y'||/[XY]$/.test(key)
+  const values=key=>Object.hasOwn(Brand.ranges,key)?state.brand:percent(key)?position(desktop):styleFor(desktop)
+  const coords=id=>id==='brand'?state.brand:position(desktop)
   function update(){
    for(const f of fields){
     const key=f.dataset.value,p=values(key)
     if(f.value!==String(p[key]))f.value=p[key]
-    if(f.type==='range')f.nextElementSibling.textContent=p[key]+(/[XY]$/.test(key)?'%':' px')
+    if(f.type==='range')f.nextElementSibling.textContent=p[key]+(percent(key)?'%':' px')
     if(f.tagName==='SELECT')f.nextElementSibling.hidden=f.value!=='custom'
    }
    apply()
    if(desktop||state.full)scheduleDeskLayout()
   }
   function select(part){
+   $('.miniPosition').hidden=part==='brand'&&!Brand.visible()
+   $('#miniStyleReset').hidden=part==='brand'&&!Brand.visible()
    selected=part
-   $('#miniLabel').textContent=part==='clock'?'时钟位置':'搜索框位置'
+   $('#miniLabel').textContent=part==='clock'?'时钟位置':part==='brand'?'标志位置':'搜索框位置'
    for(const b of preview.querySelectorAll('[data-part]')){
     const active=b.dataset.part===part
     b.setAttribute('aria-pressed',active)
@@ -265,28 +277,55 @@ const Minimal=(()=>{
    for(const card of content.querySelectorAll('[data-for]'))card.hidden=card.dataset.for!==part
   }
   $('#mini-clock').hidden=!installed('clock')
-  $('#miniDesktop').hidden=!installed('full')
   $('#mini-clock').onclick=()=>select('clock')
   $('#mini-search').onclick=()=>select('search')
+  if(!desktop){
+   const mode=$('#mini-brandMode')
+   mode.value=state.brand.mode
+   function syncLogo(){
+    Brand.render()
+    $('#mini-size').parentElement.hidden=!Brand.visible()
+   }
+   syncLogo()
+   $('#mini-brand').onclick=()=>select('brand')
+   mode.onchange=()=>{
+    state.brand.mode=mode.value
+    syncLogo()
+    select('brand')
+    update()
+    save()
+   }
+  }
   function switchPreview(full){
    desktop=full
    preview.dataset.view=full?'desktop':'minimal'
-   $('#miniMinimal').setAttribute('aria-pressed',String(!full))
-   $('#miniDesktop').setAttribute('aria-pressed',String(full))
-   $('#miniStyleLabel').textContent=full?'桌面样式':'极简样式'
+   $('#miniStyleLabel').textContent=full?Core.desktopFor(state.layout).name:'极简样式'
    for(const el of content.querySelectorAll('.miniGrid,#miniCapacity'))el.hidden=!full
    update()
   }
-  const choose=full=>{if(desktop!==full)transition(scene,()=>switchPreview(full))}
-  $('#miniMinimal').onclick=()=>choose(false)
-  $('#miniDesktop').onclick=()=>choose(true)
-  $('#miniCenter').onclick=()=>{position(desktop)[selected+'X']=50;transition(scene,update);save()}
+  for(const button of content.querySelectorAll('[data-style]'))button.onclick=async()=>{
+   const layout=button.dataset.style
+   if(layout===currentStyleId())return
+   const selectedPart=selected
+   if(!await view(layout!=='minimal',layout)||section!=='minimal'||!studio.open)return
+   renderStudio()
+   $('#mini-'+selectedPart)?.click()
+   document.getElementById(button.id)?.focus({preventScroll:true})
+  }
+  $('#miniCenter').onclick=()=>{coords(selected)[axisKey(selected,'X')]=50;transition(scene,update);save()}
   $('#miniReset').onclick=()=>{
    const defaults=desktop?Core.desktopDefaults():Core.minimalDefaults()
-   for(const axis of ['X','Y'])position(desktop)[selected+axis]=defaults[selected+axis]
+   for(const axis of ['X','Y']){
+    const k=axisKey(selected,axis)
+    coords(selected)[k]=selected==='brand'?Brand.ranges[k][2]:defaults[k]
+   }
    transition(scene,update);save()
   }
   $('#miniStyleReset').onclick=()=>{
+   if(selected==='brand'){
+    state.brand.size=Brand.ranges.size[2]
+    update();save();return
+   }
    const p=styleFor(desktop)
    const defaults=Core.minimalDefaults()
    for(const key of Object.keys(p))if(!/[XY]$/.test(key))p[key]=defaults[key]
@@ -304,21 +343,21 @@ const Minimal=(()=>{
    field.onchange=()=>{update();save()}
   }
   for(const tile of preview.querySelectorAll('[data-part]')){
-   const id=tile.dataset.part
+   const id=tile.dataset.part,xKey=axisKey(id,'X'),yKey=axisKey(id,'Y')
    let start
    const move=(x,y)=>{
-    const p=position(desktop)
-    p[id+'X']=clamp(Math.round(x),0,100)
-    p[id+'Y']=clamp(Math.round(y),0,100)
+    const p=coords(id)
+    p[xKey]=clamp(Math.round(x),0,100)
+    p[yKey]=clamp(Math.round(y),0,100)
     update()
    }
    tile.onclick=()=>select(id)
    tile.onkeydown=e=>{
     if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return
     e.preventDefault();select(id)
-    const p=position(desktop)
-    move(p[id+'X']+Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft'),
-         p[id+'Y']+Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp'))
+    const p=coords(id)
+    move(p[xKey]+Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft'),
+         p[yKey]+Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp'))
     save()
    }
    tile.onpointerdown=e=>{
@@ -355,14 +394,15 @@ const Minimal=(()=>{
   widget.classList.remove('sizing','movingWidget')
   $('main').classList.remove('snapCenter')
   if(handle.hasPointerCapture(id))handle.releasePointerCapture(id)
-  if(commit&&organizing&&initial===styleFor(state.full)&&draft){
-   Object.assign(moving?position(state.full):initial,draft)
+  const logo=widget===Brand.widget
+  if(commit&&organizing&&initial===(logo?state.brand:styleFor(state.full))&&draft){
+   Object.assign(!logo&&moving?position(state.full):initial,draft)
    draw()
   }else apply()
  }
  const sizeKeys=clock=>clock?['timeSize','dateSize']:['searchWidth','searchHeight']
  function syncSize(clock){
-  if(!organizing||drag||!installed('full'))return
+  if(!organizing||drag||!hasDesktop())return
   for(const key of sizeKeys(clock))state.desktopStyle[key]=state.minimal[key]
   draw()
  }
@@ -388,16 +428,18 @@ const Minimal=(()=>{
    if(!drag.draft&&Math.hypot(dx,dy)<3)return
    const draft={}
    function set(key,value,limit=Infinity){
-    const [min,max]=Core.minimalRanges[key]
+    const [min,max]=ranges[key]
     draft[key]=clamp(Math.round(value),min,Math.min(max,Math.floor(limit)))
    }
    if(moving){
-    const part=widget===clock?'clock':'search'
+    const part=widget===clock?'clock':widget===Brand.widget?'brand':'search'
     const cx=rect.left+rect.width/2+dx,cy=rect.top+rect.height/2+dy
     const snap=!e.altKey&&Math.abs(cx-innerWidth/2)<=Math.min(14,innerWidth*.025)
     $('main').classList.toggle('snapCenter',snap)
-    set(part+'X',snap?50:100*cx/innerWidth)
-    set(part+'Y',100*cy/innerHeight)
+    set(axisKey(part,'X'),snap?50:100*cx/innerWidth)
+    set(axisKey(part,'Y'),100*cy/innerHeight)
+   }else if(widget===Brand.widget){
+    set('size',rect.width+2*(dx+dy)/(Math.abs(x)+Math.abs(y)))
    }else if(widget===clock){
     // Project a corner drag onto the diagonal to preserve the type proportions.
     const w=x?rect.width:0,h=y?rect.height:0
@@ -411,7 +453,7 @@ const Minimal=(()=>{
    drag.draft=draft
    apply()
   }
-  for(const widget of [clock,search]){
+  for(const widget of [clock,search,Brand.widget]){
    for(const side of ['w','e','n','s','nw','ne','sw','se']){
     const edge=document.createElement('span')
     edge.className='sizeEdge '+side
@@ -421,7 +463,8 @@ const Minimal=(()=>{
     edge.ondblclick=e=>{
      e.stopPropagation()
      if(!organizing)return
-     for(const key of sizeKeys(widget===clock))styleFor(state.full)[key]=Core.minimalRanges[key][2]
+     if(widget===Brand.widget)state.brand.size=Brand.ranges.size[2]
+     else for(const key of sizeKeys(widget===clock))styleFor(state.full)[key]=Core.minimalRanges[key][2]
      draw()
     }
     widget.append(edge)
@@ -437,7 +480,7 @@ const Minimal=(()=>{
     drag={handle,widget,moving,id:e.pointerId,startX:e.clientX,startY:e.clientY,
      x:moving||side.includes('e')?1:side.includes('w')?-1:0,
      y:moving||side.includes('s')?1:side.includes('n')?-1:0,
-     rect:widget.getBoundingClientRect(),initial:styleFor(state.full),
+     rect:widget.getBoundingClientRect(),initial:widget===Brand.widget?state.brand:styleFor(state.full),
      scale:Number($('main').style.getPropertyValue('--clock-scale'))||1}
     widget.classList.add(moving?'movingWidget':'sizing')
    }

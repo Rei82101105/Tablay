@@ -298,3 +298,7 @@ dialog:not(#studio) h2{font-size:17px;letter-spacing:0}
 
 #studioContent .prefRow>.widgetScope{margin:0;display:flex;gap:10px 18px;flex-wrap:wrap;justify-content:flex-end}
 .widgetScope label{display:inline-flex;align-items:center;gap:7px;font-size:13px;cursor:pointer}
+
+#navWidth{max-width:min(42%,320px);min-width:64px}
+#navWidthValue{font-size:13px;white-space:nowrap}
+.dependency{color:var(--blue,#2067b0)}

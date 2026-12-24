@@ -1,0 +1,14 @@
+{
+  "id": "reading",
+  "apiVersion": 1,
+  "version": "1.0.0",
+  "name": "阅读清单",
+  "author": "Tablay",
+  "type": "界面",
+  "symbol": "book",
+  "tint": "blue",
+  "about": "按收藏顺序在简洁的列表中打开网站。",
+  "keywords": "阅读 列表 清单",
+  "removal": "退出阅读清单，保留网站与文件夹。",
+  "requires": []
+}

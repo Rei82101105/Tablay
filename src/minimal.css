@@ -144,7 +144,7 @@ body .compactBar #engine{padding-inline:0}
 .darkInk .miniGrid .taken{background:#17305144}
 
 /* The outline and hit targets sit outside the content and never change its metrics. */
-body.managing main :is(.miniClock,.miniSearch)::after{
+body.managing main :is(.miniClock,.miniSearch,.miniBrand)::after{
  content:"";position:absolute;inset:-6px;pointer-events:none;border-radius:inherit;
  border:1px dashed #307ecf;filter:drop-shadow(0 0 1px white);opacity:.7
 }
@@ -161,16 +161,32 @@ body.managing main :is(.miniClock,.miniSearch)::after{
  content:"";width:6px;height:6px;border-radius:50%;background:#327ad1;
  box-shadow:0 0 0 1.5px #fff,0 1px 4px #193a6366;opacity:0;z-index:1
 }
-body.managing main :is(.miniClock,.miniSearch):is(.sizing,:has(>.sizeEdge:hover))::after,
+body.managing main :is(.miniClock,.miniSearch,.miniBrand):is(.sizing,:has(>.sizeEdge:hover))::after,
 form>.sizeEdge:is(.w,.e,.n,.s)::before,
-#clock>.sizeEdge:is(.nw,.ne,.sw,.se)::before,
+:is(#clock,#brand)>.sizeEdge:is(.nw,.ne,.sw,.se)::before,
 .sizeEdge:hover::before{opacity:1}
 .sizeEdge:hover::before{transform:scale(1.35)}
 
-body.managing :is(#clock,main .miniSearch){cursor:grab;touch-action:none;user-select:none}
-body.managing :is(#clock,main .miniSearch) > :not(.sizeEdge){pointer-events:none}
-body.managing :is(#clock,main .miniSearch).movingWidget{cursor:grabbing}
+body.managing :is(#clock,#brand,main .miniSearch){cursor:grab;touch-action:none;user-select:none}
+body.managing :is(#clock,#brand,main .miniSearch) > :not(.sizeEdge){pointer-events:none}
+body.managing :is(#clock,#brand,main .miniSearch).movingWidget{cursor:grabbing}
 main.snapCenter::before{
  content:"";position:fixed;inset:0 auto 0 50%;width:1px;z-index:2;
  background:#68caff;box-shadow:0 0 2px #1a5caa88;pointer-events:none
 }
+
+#layoutStyles{flex-wrap:wrap}
+#layoutStyles button{flex:0 0 auto;white-space:nowrap}
+
+:is(main,.miniScene) .miniBrand{
+ position:fixed;left:var(--brand-x);top:var(--brand-y);transform:translate(-50%,-50%);
+ width:var(--brand-size);height:var(--brand-size);border-radius:12px;visibility:var(--brand-visible,hidden);
+ background:transparent;user-select:none;color:white
+}
+.darkInk .miniBrand{color:#173051}
+body:not(.managing) #brand{pointer-events:none}
+.miniBrand>span:first-child,.miniBrand>span:first-child :is(img.mini,svg){
+ display:block;margin:0;padding:0;width:100%;height:100%;object-fit:contain;border-radius:0
+}
+.miniControls>.miniTabs{flex-wrap:wrap}
+.miniControls>.miniTabs button{padding-inline:6px}

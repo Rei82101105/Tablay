@@ -225,7 +225,7 @@ const Directory=(()=>{
    !browser&&['从预设添加','group',groupPicker],
    browser&&['刷新收藏夹栏','restore',LiveBar.refresh],
    browser&&['断开同步','close',disconnect],
-   ['设置','settings',()=>settings('full')]
+   ['设置','settings',()=>settings('directory')]
   ]
  }
  function disconnect(){

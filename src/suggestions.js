@@ -18,7 +18,7 @@ const Suggestions=(()=>{
  function preferences(){
   return '<div class="sectionTitle">搜索面板</div><div class="surface">'+
    (state.omni?'<div class="tabIntro"><b>标签顺序</b><p>拖动或点击箭头排序，排在最前面的可用标签会先打开。</p></div>'+
-   '<div id="suggestTabs"></div>':flagRow('basicSuggestions','搜索联想','输入时显示联想词。此开关独立于 OmniSearch 的标签设置。'))+
+   '<div id="suggestTabs"></div>':flagRow('basicSuggestions','搜索联想','输入时显示联想词。'))+
    row('联想词来源','默认在本机生成，不记录搜索历史。选择在线来源后，输入中的关键词会发送给该服务。'+(!Platform.extension?' 在线来源需要安装扩展。':''),
     '<select id="suggestSource" aria-label="联想词来源">'+Object.entries(labels).map(([id,name])=>
      '<option value="'+id+'" '+(!Platform.extension&&endpoints[id]?'disabled':'')+'>'+name+(endpoints[id]?' · 在线':'')+'</option>').join('')+'</select>')+
@@ -225,7 +225,7 @@ const Suggestions=(()=>{
    const line=document.createElement('div')
    line.className='wordLine'
    button(line,'result',icon('lens')+'<span>'+highlight(text)+'</span>',()=>{
-    q.value=text;refreshActions();search()
+    q.value=text;if(state.full)refreshActions();search()
    }).title=text
    button(line,'complete',icon('complete'),()=>fill(text),'补全为 '+text).title='填入搜索框'
    col.append(line)

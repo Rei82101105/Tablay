@@ -61,7 +61,8 @@ def same_layout(actual, expected):
 def editor(p):
     studio(p)
     plugin_nav(p, 'clock', True)
-    plugin_nav(p, 'full', False)
+    plugin_nav(p, 'full', True)
+    assert not p.evaluate('state.full')
     p.click('#studioNav [data-section=minimal]')
     expect(p.locator('#miniPreview')).to_be_visible()
 
@@ -179,7 +180,7 @@ def run(ctx, url, target):
     changed = layout(p)
     inside_viewport(p, changed)
     verify_changes(original, changed, directions)
-    # Preview the other mode without actually switching the active tab.
+    # Edit the phone layout, then return to the original minimal view.
     editor(p)
     expect(p.locator('#miniMinimal')).to_have_attribute('aria-pressed', 'true')
     p.click('#miniDesktop')

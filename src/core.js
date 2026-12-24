@@ -91,52 +91,64 @@ const Core = (() => {
   }
   const suggestTabs=['words','engines','groups']
   const defaults=['browser','baidu','google','bing','bilibili','github']
-  // Only bundled plugins can be registered. Backups carry IDs, never executable code.
-  // Only these packaged modules can own persisted switches or settings.
-  const plugins=[
-    {id:'omni',name:'OmniSearch',symbol:'lens',tint:'blue',type:'功能',about:'常用引擎、搜索组、平台库和预设。输入一次，在多个网站搜索。',
-     defaults:{omni:false},keywords:'搜索组 多站 快搜 搜索引擎 预设 平台库 快捷键 侧栏',removal:'将关闭搜索组、快捷键和网页侧栏。保留引擎、分组和预设。'},
-    {id:'music',name:'背景音乐',symbol:'music',tint:'purple',type:'功能',about:'用本地音频创建歌单，在桌面角落控制播放。',
-     defaults:{music:false},keywords:'bgm 音量 歌单 音频 播放',removal:'将停止播放。保留本机歌单和播放偏好。'},
-    {id:'full',name:'网站快捷方式',symbol:'grid',tint:'indigo',type:'界面',about:'图标对齐、文件夹和网页导航。',
-     defaults:{full:false},keywords:'翻页 横向 左右 上下 圆点 图标 宽度 间距 留白 居中 紧凑 网址 网格 列数 行数 行列 容量 对齐 自由拖动 桌面 文件夹 网页导航 整理 隐藏',removal:'将切回极简模式。桌面、文件夹和排列会保留。'},
-    {id:'bookmarks',name:'浏览器书签',symbol:'book',tint:'amber',type:'功能',about:'一键把收藏夹栏搬到桌面，也能单独管理浏览器书签。',
-     defaults:{bookmarks:false},keywords:'收藏夹 网址 导入 HTML 书签栏 图标 低清 增强 实验性',removal:'将关闭书签管理和导入。浏览器收藏及桌面副本都会保留。'},
-    {id:'clock',name:'时钟与日期',symbol:'time',tint:'slate',type:'界面',about:'设置时间格式、秒钟和日期，也可以只保留搜索框。',
-     defaults:{clock:true,date:true},keywords:'时间 24 小时 秒数 日期',removal:'主页将隐藏时间和日期。保留格式、字体和位置。'}
-  ]
-  const pluginKeys=Object.create(null),pluginDefaults={}
-  for(const m of plugins){
-    const keys=Object.keys(m.defaults)
-    if(pluginKeys[m.id]||!keys.includes(m.id)||!m.removal||!m.keywords||!m.about||!m.name||
-       keys.some(k=>Object.hasOwn(pluginDefaults,k)||typeof m.defaults[k]!=='boolean'))throw Error('插件登记无效 '+m.id)
-    pluginKeys[m.id]=Object.freeze(keys)
-    Object.assign(pluginDefaults,m.defaults)
-    Object.freeze(m.defaults)
-    Object.freeze(m)
+  const {plugins}=typeof module==='undefined'?TablayPlugins:require('./plugins.js')
+  const lite=typeof document!=='undefined'&&document.documentElement.dataset.edition==='lite'
+  const byPlugin=new Map(plugins.map(m=>[m.id,m]))
+  const desktops=plugins.filter(m=>m.layout)
+  const desktopFor=layout=>desktops.find(m=>m.layout===layout)
+  const pluginKeys=Object.freeze(Object.fromEntries(plugins.map(m=>[m.id,Object.freeze(Object.keys(m.defaults))])))
+  const pluginDefaults=Object.assign({},...plugins.map(m=>m.defaults))
+  const installed=(s,id)=>!lite&&byPlugin.has(id)&&!s.uninstalled?.includes(id)
+  const active=(s,id)=>installed(s,id)&&pluginKeys[id].some(key=>s[key])&&byPlugin.get(id).requires.every(key=>active(s,key))
+  const layouts=s=>desktops.filter(m=>active(s,m.id))
+  const canView=(s,layout)=>active(s,desktopFor(layout)?.id)
+  function depends(id,on){
+    return byPlugin.get(id)?.requires.some(dep=>dep===on||depends(dep,on))
   }
-  Object.freeze(plugins)
-  Object.freeze(pluginKeys)
-  const installed=(s,id)=>Object.hasOwn(pluginKeys,id)&&!s.uninstalled?.includes(id)
-  const active=(s,id)=>installed(s,id)&&pluginKeys[id].some(key=>s[key])
-  function setEnabled(s,id,on){
-    if(!installed(s,id))return false
+  function affected(s,id){
+    return plugins.filter(m=>installed(s,m.id)&&depends(m.id,id))
+  }
+  function writeSwitch(s,id,on){
     if(id==='clock'){
-      if(!on&&active(s,id))s.clockDisplay=s.clock&&s.date?'both':s.clock?'clock':'date'
+      if(!on&&(s.clock||s.date))s.clockDisplay=s.clock&&s.date?'both':s.clock?'clock':'date'
       s.clock=on&&s.clockDisplay!=='date'
       s.date=on&&s.clockDisplay!=='clock'
-    }else s[id]=on
+    }else for(const key of pluginKeys[id])s[key]=on
+  }
+  function setEnabled(s,id,on){
+    if(!installed(s,id)||typeof on!=='boolean')return false
+    if(on){
+      if(!byPlugin.get(id).requires.every(key=>installed(s,key)))return false
+      for(const key of byPlugin.get(id).requires)if(!active(s,key))setEnabled(s,key,true)
+    }
+    writeSwitch(s,id,on)
+    enforcePlugins(s)
     return true
   }
   function setInstalled(s,id,on){
-    if(!Object.hasOwn(pluginKeys,id)||installed(s,id)===on)return false
-    if(on)s.uninstalled=s.uninstalled.filter(key=>key!==id)
-    setEnabled(s,id,false)
-    if(!on)s.uninstalled.push(id)
+    if(lite||!byPlugin.has(id)||typeof on!=='boolean'||installed(s,id)===on)return false
+    if(on){
+      for(const key of byPlugin.get(id).requires)setInstalled(s,key,true)
+      s.uninstalled=s.uninstalled.filter(key=>key!==id)
+      writeSwitch(s,id,false)
+    }else{
+      for(const m of [...affected(s,id).reverse(),byPlugin.get(id)]){
+        writeSwitch(s,m.id,false)
+        s.uninstalled.push(m.id)
+      }
+    }
+    enforcePlugins(s)
     return true
   }
   function enforcePlugins(s){
-    for(const id of s.uninstalled)for(const key of pluginKeys[id])s[key]=false
+    for(const m of plugins){
+      if(!lite&&installed(s,m.id)&&m.requires.some(key=>!installed(s,key)))s.uninstalled.push(m.id)
+      if(!installed(s,m.id)||m.requires.some(key=>!active(s,key)))for(const key of pluginKeys[m.id])s[key]=false
+    }
+    if(!canView(s,s.layout)){
+      s.full=false
+      s.layout=layouts(s)[0]?.layout||'tablet'
+    }
     return s
   }
   // ID, display name, base gradient, and three edge colours.
@@ -170,7 +182,7 @@ const Core = (() => {
   const palettes=new Map(Object.entries(wallpapers).flatMap(([group,rows])=>
     rows.map(([id,name,...colors])=>[id,{name,group,colors:colors.map(hex=>'#'+hex)}])))
   const legacyWalls=new Map([['linen','breeze'],['coast','mist'],['sky','ice'],['night','ink'],['dawn','coral']])
-  const initial=()=>({schemaVersion:1,...pluginDefaults,uninstalled:[],engineOptions:[...defaults],suggestTabs:[...suggestTabs],hiddenTabs:[],suggestSource:'local',suggestRows:6,minimal:minimalDefaults(),desktopPosition:desktopDefaults(),desktopStyle:styleOf(minimalDefaults()),motion:true,mode:'mist',snapGrid:true,limitWidth:true,iconSpacing:'balanced',gridColumns:0,gridRows:0,allowRepeats:true,linkedBar:false,onlineIcons:false,shade:12,use24:true,seconds:false,large:false,layout:'tablet',
+  const initial=()=>enforcePlugins({schemaVersion:1,brand:{mode:'default',x:50,y:20,size:72},full:false,...pluginDefaults,uninstalled:[],engineOptions:[...defaults],suggestTabs:[...suggestTabs],hiddenTabs:[],suggestSource:'local',suggestRows:6,minimal:minimalDefaults(),desktopPosition:desktopDefaults(),desktopStyle:styleOf(minimalDefaults()),motion:true,mode:'mist',snapGrid:true,limitWidth:true,iconSpacing:'balanced',gridColumns:0,gridRows:0,allowRepeats:true,linkedBar:false,onlineIcons:false,shade:12,use24:true,seconds:false,large:false,layout:'tablet',
     pinSettings:false,clockEverywhere:false,searchEverywhere:false,horizontal:false,dotsLeft:false,enhanceIcons:false,desktopSearch:false,basicSuggestions:true,engine:'browser',page:0,pages:[{uid:uid(),items:[]}],custom:[]})
   function entry(e,slot){return {uid:uid(),name:e.name,id:e.id,url:home(e.id),slot}}
   function folder(g,catalog,slot){
@@ -228,6 +240,12 @@ const Core = (() => {
       check(Number.isInteger(data[k])&&data[k]>=0&&data[k]<=70)
       out[k]=data[k]
     }
+    if(data.brand!==undefined){
+      const {mode,x,y,size}=data.brand||{}
+      check(['default','hidden','auto','google','bing'].includes(mode))
+      check([x,y,size].every(Number.isInteger)&&x>=0&&x<=100&&y>=0&&y<=100&&size>=24&&size<=200)
+      out.brand={mode,x,y,size}
+    }
     if(data.directoryWidth!==undefined){
       check(Number.isInteger(data.directoryWidth)&&data.directoryWidth>=320&&data.directoryWidth<=32768)
       out.directoryWidth=data.directoryWidth
@@ -259,8 +277,12 @@ const Core = (() => {
       check(typeof data[k]==='boolean')
       out[k]=data[k]
     }
+    for(const key of Object.keys(pluginDefaults)){
+      if(data[key]!==undefined){check(typeof data[key]==='boolean');out[key]=data[key]}
+    }
     out.mode=legacyWalls.get(data.mode)??data.mode
-    check(palettes.has(out.mode)&&['directory','tablet'].includes(data.layout))
+    if(typeof data.layout==='string'&&!desktopFor(data.layout))throw newerConfig()
+    check(palettes.has(out.mode)&&desktopFor(data.layout))
     out.layout=data.layout
     if(data.engineOptions!==undefined){
       const options=data.engineOptions,seen=new Set()
@@ -343,6 +365,8 @@ const Core = (() => {
       check(Array.isArray(ids)&&ids.every(id=>typeof id==='string')&&new Set(ids).size===ids.length)
       if(ids.some(id=>!Object.hasOwn(pluginKeys,id)))throw newerConfig()
       out.uninstalled=ids.slice()
+      // The former combined view could be removed before the split.
+      if(data.phoneEnabled===undefined&&ids.includes('full')&&!ids.includes('directory'))out.uninstalled.push('directory')
     }
     if(data.clockDisplay!==undefined){
       check(['clock','date','both'].includes(data.clockDisplay))
@@ -377,7 +401,7 @@ const Core = (() => {
   }
   function importToolbar(source,root,catalog,sourceId){
     if(sourceId!==undefined)check(idOK(sourceId))
-    check(installed(source,'bookmarks')&&installed(source,'full'))
+    check(installed(source,'bookmarks')&&canView(source,source.layout))
     const bar=toolbar(root)
     if(!bar?.children)throw Error('没有找到收藏夹栏。可以在书签管理中选择文件夹。')
     const stats={links:0,folders:0,existing:0,conflicts:0,skipped:0,preview:[]}
@@ -446,7 +470,7 @@ const Core = (() => {
     append(page,incoming)
     s.initialized=true
     s.page=s.pages.indexOf(page)
-    s.layout='tablet'
+    s.layout=layouts(s)[0].layout
     s.full=true
     try{validate(s,catalog)}catch{throw Error('书签超过桌面容量或文件夹层数限制。请分批添加。')}
     return {state:s,...stats}
@@ -474,9 +498,9 @@ const Core = (() => {
       const f=folder({name:g.name,ids},catalog,slot)
       folders.push(f);p.items.push(f);added++
     }
-    if(added&&installed(state,'full'))state.full=true
+    if(added&&canView(state,state.layout))state.full=true
     return {state:validate(state,builtin),added,skipped}
   }
-  return {wallpapers,palettes,backupLimit,canImport,backupText,plugins,pluginKeys,installed,active,setEnabled,setInstalled,enforcePlugins,toolbar,bookmarkItem,importToolbar,minimalRanges,minimalDefaults,positionOf,desktopDefaults,fontNames,validFamily,hosts,uid,home,identify,web,template,query,plan,execute,initial,entry,folder,seed,validate,migrate}
+  return {wallpapers,palettes,backupLimit,canImport,backupText,lite,plugins,pluginKeys,desktops,desktopFor,layouts,canView,affected,installed,active,setEnabled,setInstalled,enforcePlugins,toolbar,bookmarkItem,importToolbar,minimalRanges,minimalDefaults,positionOf,desktopDefaults,fontNames,validFamily,hosts,uid,home,identify,web,template,query,plan,execute,initial,entry,folder,seed,validate,migrate}
 })()
 if(typeof module!=='undefined')module.exports=Core

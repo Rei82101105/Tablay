@@ -17,10 +17,10 @@ def check(ctx, url):
 
     desktop_menu(p)
     trigger.click()
-    expect(checked).to_have_text('极简')
+    expect(checked).to_have_text('极简模式')
     assert modes.bounding_box()['x'] > menu.bounding_box()['x'] + menu.bounding_box()['width']
     directory.hover()
-    expect(checked).to_have_text('极简')
+    expect(checked).to_have_text('极简模式')
     directory.click()
     expect(menu).to_be_hidden()
     expect(modes).to_be_hidden()
@@ -74,8 +74,19 @@ def check(ctx, url):
     p.keyboard.press('Escape')
     p.evaluate("()=>{Core.setInstalled(state,'full',false);draw()}")
     desktop_menu(p)
+    trigger.click()
+    expect(tablet).to_have_count(0)
+    expect(minimal).to_have_attribute('aria-checked', 'true')
+    directory.click()
+    expect(p.locator('#directory')).to_be_visible()
+    p.evaluate("()=>{Core.setEnabled(state,'directory',false);draw()}")
+    desktop_menu(p)
     expect(trigger).to_be_hidden()
     expect(modes).to_be_hidden()
+    expect(p.locator('#switchMode')).to_be_hidden()
+    p.keyboard.press('Escape')
+    p.keyboard.press('Alt+m')
+    assert not p.evaluate('state.full')
     assert not errors, errors
 
 

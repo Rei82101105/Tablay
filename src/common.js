@@ -21,6 +21,9 @@ function centerDelta(from,to){
  return {x:from.left-to.left+(from.width-to.width)/2,y:from.top-to.top+(from.height-to.height)/2}
 }
 const installed=id=>Core.installed(state,id)
+const hasDesktop=()=>Core.layouts(state).length>0
+const styles=()=>[{layout:'minimal',name:'极简模式',symbol:'minimal'},...Core.layouts(state)]
+const currentStyleId=()=>state.full?state.layout:'minimal'
 function register(entries){
  for(const e of entries)builtin[e.id]=byId[e.id]=e
 }
@@ -66,29 +69,6 @@ function pop(title,content){
  box.scrollTop=0
 }
 function img(e){return e?.icon?'<img draggable="false" class="mini" alt="" loading="lazy" decoding="async" src="'+esc(e.icon)+'">':icon('globe')}
-function tick(){
- const t=new Date(),pad=n=>String(n).padStart(2,'0')
- const digits=[state.use24?t.getHours():t.getHours()%12||12,t.getMinutes()]
- if(state.seconds)digits.push(t.getSeconds())
- const clock=digits.map(pad).join(':')
- const time=$('time')
- const changed=time.dataset.value!==clock||time.dataset.mode!==String(state.use24)
- if(changed){
-  time.dataset.value=clock
-  time.dataset.mode=state.use24
-  time.textContent=clock
-  if(!state.use24){
-   const am=document.createElement('sup')
-   am.textContent=t.getHours()<12?'AM':'PM'
-   time.append(am)
-  }
- }
- const date=(t.getMonth()+1)+'月'+t.getDate()+'日'+'　星期'+'日一二三四五六'[t.getDay()]
- const newDay=$('#date').textContent!==date
- if(newDay)$('#date').textContent=date
- return changed||newDay
-}
-
 // Keep the trigger and the affected item in place, even inside a scrolled list.
 function actionButton(trigger,label,detail,apply){
  const action=document.createElement('button')
@@ -132,3 +112,38 @@ function closeLocalAction(){
 }
 window.addEventListener('resize',closeLocalAction)
 document.addEventListener('scroll',closeLocalAction,true)
+
+let opened=null,organizing=false,drag=null
+const current=()=>state.pages[state.page]
+function finish(text,undo){
+ if(!draw())return false
+ dlg.close()
+ if(text)msg(text,undo)
+ return true
+}
+const homeIndex=()=>state.home?Math.max(0,state.pages.findIndex(p=>p.uid===state.home.uid)):0
+function organize(on){
+ if(on&&choosing)toggleSelect()
+ if(!on&&organizing){
+  Minimal.cancelGesture()
+  if(!Core.lite)Directory.cancelResize()
+ }
+ organizing=on
+ if(on){
+  hidePanel()
+  if(!Core.lite)Directory.dismiss()
+ }
+ document.body.classList.toggle('managing',on)
+ for(const el of [q,$('#go'),$('#engine'),$('#cornerSettings'),$('#nowPlaying'),$('#folderTitle'),$('#folderAdd')])if(el)el.inert=on
+ syncMenuPlugins()
+ const toggle=$('#editMode')
+ toggle.setAttribute('aria-pressed',String(on))
+ toggle.innerHTML=icon(on?'check':'edit')+(on?'退出编辑模式':'编辑模式')
+}
+function focusSearch(){
+ if(state.full&&state.layout==='tablet'&&!state.searchEverywhere){
+  const rect=q.form.getBoundingClientRect()
+  if(q.form.inert||!isHomeScreen()||rect.bottom<=0||rect.top>=innerHeight)goPage(homeSheet(),false)
+ }
+ q.focus({preventScroll:true})
+}

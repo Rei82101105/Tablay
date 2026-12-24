@@ -6,13 +6,33 @@ const entries = require('./assets/targets.json')
 const groups = require('./assets/groups.json')
 const core = require('./src/core.js')
 // Fail packaging if a registered plugin has no matching, callable settings entry.
-const studioSource = fs.readFileSync('src/studio.js','utf8')
+const studioSource = fs.readdirSync('src').filter(name=>name.endsWith('.js')).map(name=>fs.readFileSync('src/'+name,'utf8')).join('\n')
 const bindings = studioSource.match(/const moduleHandlers=\{([\s\S]*?)\n\}/)?.[1] || ''
 const editors = [...bindings.matchAll(/(\w+)\s*:\s*\{\s*settings\s*:\s*(\w+)/g)]
 if (editors.length !== core.plugins.length) throw Error('Plugin settings count mismatch')
 for (const {id} of core.plugins) {
   const editor = editors.find(([,key]) => key === id)?.[2]
   if (!editor || !new RegExp('function\\s+' + editor + '\\s*\\(').test(studioSource)) throw Error('Missing plugin settings: '+id)
+}
+for (const plugin of core.desktops) {
+  const row=bindings.split('\n').find(line=>line.trim().startsWith(plugin.id+':'))
+  if (!row?.includes('render:')) throw Error('Missing desktop renderer: '+plugin.id)
+}
+const liteFiles = new Set(['index.html','core.js','land.js','style.css','studio.css','minimal.css','suggestions.css',
+  'platform.js','common.js','engines.js','studio.js','brand.js','minimal.js','menu.js','suggestions.js','app.js'])
+const edition = process.argv[2]
+const example=edition==='--example'
+const community=edition==='--lite'?null:require('./community-build.cjs')(example)
+if(edition && !['--lite','--full','--example'].includes(edition))throw Error('Unknown edition')
+const {Script}=require('node:vm')
+for(const name of fs.readdirSync('src')){
+  if(name.endsWith('.js'))new Script(fs.readFileSync('src/'+name,'utf8'),{filename:name})
+}
+function liteHtml(html){
+ return html.replace('<html lang="zh-CN">','<html lang="zh-CN" data-edition="lite">')
+  .replace('<title>Tablay','<title>Tablay Lite').replace('Tablay <span>','Tablay Lite <span>')
+  .replace(/<script src="([^"]+)"><\/script>|<link rel="stylesheet" href="([^"]+)">/g,
+   (tag,js,css)=>['basic.js','plugins.js'].includes(js)||liteFiles.has(js||css)?tag:'')
 }
 const catalog = Object.fromEntries(entries.map(e => [e.id, e]))
 if (Object.keys(catalog).length !== entries.length || entries.some(e => !core.template(e.url) || !e.icon.startsWith('data:image/'))) throw Error('Invalid target')
@@ -28,7 +48,9 @@ const compact = entries.map(entry=>{
 })
 const basic = entries.filter(e => ['google','bing','baidu','bilibili','github'].includes(e.id))
 for (const browser of ['edge','chrome','firefox']) {
-  const dir = path.join('dist',browser)
+ for(const lite of [false,true]){
+  if(edition && (edition==='--lite')!==lite)continue
+  const dir = path.join('dist',lite?'lite':example?'example':'',browser)
   fs.mkdirSync(dir,{recursive:true})
   const write = (file, data) => fs.writeFileSync(path.join(dir,file), data)
   const manifest = {
@@ -44,11 +66,35 @@ for (const browser of ['edge','chrome','firefox']) {
       data_collection_permissions:{required:['searchTerms'],optional:['bookmarksInfo']}
     }}
   }
-  require('./omni-build.cjs')(dir,manifest,browser)
+  if(lite){
+    manifest.name='Tablay Lite'
+    manifest.description='极简新标签页，支持自定义搜索、壁纸和搜索引擎标志。'
+    manifest.permissions=['search']
+    delete manifest.optional_permissions
+    manifest.optional_host_permissions=['https://api.bing.com/*','https://suggestqueries.google.com/*','https://suggestion.baidu.com/*']
+    if(browser==='firefox'){
+      manifest.browser_specific_settings.gecko.id='tablay-lite@rei82101105.github.io'
+      manifest.browser_specific_settings.gecko.data_collection_permissions.optional=[]
+    }
+    // IDs and defaults are needed to round-trip full backups, never load plugin code in Lite.
+    const compat=core.plugins.map(({id,layout,requires,defaults})=>({id,layout,requires,defaults}))
+    write('plugins.js','const TablayPlugins='+JSON.stringify({plugins:compat}))
+  }else{
+    require('./omni-build.cjs')(dir,manifest,browser)
+    write('plugin-catalog.json',JSON.stringify({apiVersion:1,version,plugins:community.plugins},null,2))
+  }
   write('manifest.json', JSON.stringify(manifest,null,2))
   for(const name of ['128.png','icon-license.txt']) write(name,fs.readFileSync('assets/'+name))
-  for(const name of fs.readdirSync('src')) write(name,fs.readFileSync('src/'+name))
+  for(const name of lite?liteFiles:fs.readdirSync('src')){
+    const data=fs.readFileSync('src/'+name)
+    write(name,lite&&name==='index.html'?liteHtml(String(data)):data)
+  }
+  if(!lite){
+    write('plugins.js','const CommunityManifests='+JSON.stringify(community.manifests)+'\n'+fs.readFileSync('src/plugins.js','utf8'))
+    write('community.js',community.code)
+  }
   write('basic.js','const BASIC = '+JSON.stringify(basic)+'\nconst TARGET_INDEX = '+JSON.stringify(targetIndex))
-  write('catalog.js','loadCatalog('+JSON.stringify(compact)+','+JSON.stringify(groups)+')')
-  console.log(browser,version,entries.length,'targets,',groups.length,'folder templates')
+  if(!lite)write('catalog.js','loadCatalog('+JSON.stringify(compact)+','+JSON.stringify(groups)+')')
+  console.log(browser,version,lite?'Lite':'Full')
+ }
 }

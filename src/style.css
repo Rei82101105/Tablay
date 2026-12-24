@@ -378,3 +378,7 @@ dialog:has(.catalogTools) #modal{margin-top:10px;overflow:hidden}
  dialog:has(.catalogTools){padding:14px 12px}
  .catalogTools{gap:6px}
 }
+
+.communityDesktop{overflow:auto;min-height:0;padding:12px 16px;overflow-wrap:anywhere}
+.communityDesktop button:hover{background:#4684bd18;border-radius:12px}
+.managing .communityDesktop{pointer-events:none}
