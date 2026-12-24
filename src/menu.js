@@ -10,11 +10,11 @@ function syncMenuPlugins(){
   clock.removeAttribute('role')
  }
  $('#switchMode').hidden=!desktop
- $('#deskTools').hidden=!desktop||!state.full
+ $('#deskTools').hidden=!desktop||!state.full||LiveBar.active()
  syncImportButton()
  $('#adjustLayout').innerHTML=icon('layout')+(installed('clock')?'调整时钟与搜索框':'调整搜索框')
 }
-// Leave native editing, site shortcuts and plugin menus alone.
+// Keep native copy/paste for text fields. The rest of the launcher owns right-click.
 function setupMenu(){
  const menu=$('#deskMenu')
  const controls=()=>Array.from(menu.querySelectorAll('button')).filter(b=>b.offsetWidth)
@@ -66,8 +66,10 @@ function setupMenu(){
  menu.addEventListener('click',e=>{if(e.target.closest('button'))close(true)},true)
  document.addEventListener('contextmenu',e=>{
   if(menu.contains(e.target)){e.preventDefault();return}
-  if(e.defaultPrevented||!blank(e.target))return
+  if(e.defaultPrevented||e.composedPath().some(el=>el.matches?.('input:not([type=checkbox]):not([type=radio]),textarea,[contenteditable=true]')))return
   e.preventDefault()
+  if(opened&&!studio.open&&!dlg.open)return Directory.context(e,opened)
+  if(busy())return
   clearTimeout(hold)
   show(e.clientX,e.clientY)
  })

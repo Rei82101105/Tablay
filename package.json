@@ -1,6 +1,6 @@
 {
   "name": "tablay",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "description": "可独立启停增强搜索的新标签页",
   "scripts": {

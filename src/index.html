@@ -10,10 +10,13 @@
 <button id="cornerSettings" title="设置" aria-label="打开 Tablay 设置"></button>
 <nav id="deskMenu" aria-label="桌面操作" hidden>
  <button id="switchMode"></button>
- <button id="importToolbar" hidden>导入收藏夹栏</button>
+ <button id="connectToolbar" hidden>导入收藏夹栏 · 双向同步</button>
+ <button id="importToolbar" hidden>导入副本</button>
  <button id="bookmarks" hidden>浏览器书签</button>
  <div id="deskTools">
-  <button id="add">添加到桌面</button>
+  <button id="quickSite">添加网址</button>
+  <button id="quickFolder">新建文件夹</button>
+  <button id="add">更多添加方式</button>
   <button id="manage"></button>
   <button id="tidyDesktop">自动整理当前桌面</button>
   <button id="newPage">新建桌面</button>
@@ -46,7 +49,7 @@
   <label class="settingFilter"><input type="search" id="findSetting" placeholder="搜索设置" aria-label="搜索设置" autocomplete="off"></label>
   <nav id="studioNav" aria-label="设置分类"></nav>
   <p id="noSetting" role="status" hidden>未找到相关设置</p>
-  <div class="studioVersion">Tablay <span>0.3.1</span></div>
+  <div class="studioVersion">Tablay <span>0.3.2</span></div>
  </aside>
  <div class="studioBody">
   <div class="studioBar"><h2 id="studioTitle"></h2>
@@ -69,6 +72,8 @@
 <script src="engines.js"></script>
 <script src="studio.js"></script>
 <script src="minimal.js"></script>
+<script src="live-bar.js"></script>
+<script src="directory.js"></script>
 <script src="menu.js"></script>
 <script src="suggestions.js"></script>
 <script src="app.js"></script>

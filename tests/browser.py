@@ -70,6 +70,7 @@ def interact(p, browser):
     drag_test(p)
     tile('编程开发').click()
     p.locator('#inside .launch').last.click(button='right')
+    p.locator('#dirMenu').get_by_text('编辑网址').click()
     p.select_option('#dest',index=0)
     p.click('#ok')
     p.fill('#q','C++ # &')

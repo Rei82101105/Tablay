@@ -19,7 +19,7 @@ from integration import ROOT, VIEW, desktop_menu, leave_studio, plugin_nav, stud
 
 
 @contextmanager
-def test_extension(pw, package):
+def test_extension(pw, package, channel='chromium'):
     with TemporaryDirectory(prefix='tablay-bookmarks-') as temp:
         folder = Path(temp)
         extension = folder / 'extension'
@@ -34,7 +34,7 @@ def test_extension(pw, package):
         manifest['permissions'].append('bookmarks')
         manifest_path.write_text(json.dumps(manifest, ensure_ascii=False), encoding='utf-8')
         ctx = pw.chromium.launch_persistent_context(
-            str(folder / 'profile'), channel='chromium', headless=True,
+            str(folder / 'profile'), channel=channel, headless=True,
             offline=True, viewport=VIEW, reduced_motion='reduce',
             args=[f'--disable-extensions-except={extension}', f'--load-extension={extension}'])
         try:

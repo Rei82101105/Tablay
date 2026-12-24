@@ -86,7 +86,7 @@ function configure(button,item){
  button.classList.toggle('chosen',selection.has(item))
 }
 function refreshActions(){
- for(const b of document.querySelectorAll('.launch,.siteLink'))if(b.member)configure(b,b.member)
+ for(const b of document.querySelectorAll('.launch,.siteLink'))if(b.member&&!b.nativeEntry)configure(b,b.member)
  $('#review').hidden=!choosing
  if(choosing)$('#review').textContent='预览所选网站 · '+selection.size
  $('body').classList.toggle('searching',!!enhanced())
@@ -114,36 +114,6 @@ function activate(e,b,item,container){
   e.preventDefault()
   if(enhanced()&&byId[item.id])location.assign(Core.query(byId[item.id].url,q.value))
   else msg('此入口没有主页，请编辑补充网址，或开启桌面图标搜索。')
- }
-}
-function link(x,p){
- const b=document.createElement(x.url?'a':'button')
- b.className='siteLink';configure(b,x)
- b.innerHTML=(x.items?icon('folder'):siteIcon(x))+'<span>'+esc(x.name)+'</span>'
- b.onclick=e=>activate(e,b,x,p)
- b.oncontextmenu=e=>{e.preventDefault();editItem(p,x)}
- return b
-}
-function renderDirectory(){
- const region=$('#directory');region.replaceChildren()
- const tabs=document.createElement('nav')
- state.pages.forEach((p,i)=>{
-  const b=document.createElement('button')
-  b.textContent=pageLabel(p);b.classList.toggle('active',i===state.page)
-  b.onclick=()=>goPage(i);tabs.append(b)
- })
- region.append(tabs)
- for(const p of [current(),...foldersOn(current())]){
-  if(p.hidden===state.layout)continue
-  const row=document.createElement('div');row.className='groupLine'
-  if(p===current())row.innerHTML='<strong>常用</strong>'
-  else row.append(link(p,current()))
-  const links=document.createElement('div')
-  for(const x of p.items){
-   if(x.hidden!==state.layout&&(!x.items||p!==current()))links.append(link(x,p))
-  }
-  if(!links.children.length)links.textContent='暂无网站'
-  row.append(links);region.append(row)
  }
 }
 function preview(name,items,targets=byId){
@@ -303,7 +273,18 @@ function editItem(parent,item,isFolder=!!item?.items){
  '<label>站内搜索<select id="target" class="field"><option value="">仅导航</option>'+Object.values(byId).map(t=>'<option value="'+esc(t.id)+'" '+(item?.id===t.id?'selected':'')+'>'+esc(t.name)+'</option>').join('')+'</select></label>'+
  '<label class="option"><input id="include" type="checkbox" '+(item?.include===false?'':'checked')+'>参与文件夹搜索</label>')+
  '<label>位置<select id="dest" class="field">'+targets.map((t,i)=>'<option value="'+i+'" '+(t===parent?'selected':'')+'>'+esc(state.pages.includes(t)?pageLabel(t):'　↳ '+t.name)+'</option>').join('')+'</select></label><small id="error"></small><div class="line">'+(item?'<button class="btn warn" id="delete">删除</button><button class="btn" id="hide">此布局隐藏</button>':'')+'<button class="btn primary" id="ok">保存</button></div>')
- $('#title').focus()
+ if(state.layout==='directory'&&!isFolder){
+  const details=document.createElement('details')
+  details.innerHTML='<summary>站内搜索</summary>'
+  const label=$('#target').parentElement
+  label.before(details)
+  details.append(label,$('#include').parentElement)
+  if(!item){
+   $('#title').placeholder='可选，留空使用域名'
+   $('#title').parentElement.before($('#url').parentElement)
+  }
+ }
+ $(item||isFolder?'#title':'#url').focus()
  if(!isFolder){
   $('#url').oninput=()=>{try{$('#target').value=site('',$('#url').value.trim()).id||''}catch{$('#target').value=''}}
   $('#target').onchange=()=>{
@@ -356,6 +337,7 @@ function editItem(parent,item,isFolder=!!item?.items){
    const addr=$('#url').value.trim(),id=$('#target').value
    try{
     const l=addr?site(name,addr):{name:name||byId[id].name,url:''}
+    if(repeatBlocked(dest.items,l.url,item)){$('#error').textContent='此位置已有该网址';return}
     Object.assign(x,{name:l.name,url:l.url,id:id||undefined,include:$('#include').checked})
    }catch{$('#error').textContent='请输入有效网址或选择搜索入口';return}
   }
@@ -365,6 +347,7 @@ function editItem(parent,item,isFolder=!!item?.items){
   state.page=state.pages.indexOf(p)
   if(opened!==dest&&opened!==item)closeFolder()
   finish('已保存',undo)
+  if(state.layout==='directory')Directory.reveal(x.uid)
  })
  if(item){
   actionButton($('#delete'),item.items?'删除文件夹及内容':'删除快捷方式','删除「'+item.name+'」在所有布局中的副本，浏览器书签不受影响。',()=>resolve((parent,item)=>{

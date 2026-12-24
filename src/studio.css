@@ -3,12 +3,6 @@ body{--blue:#087cc1;--ink:#192b45;--muted:#607089;--ease:cubic-bezier(.25,.85,.3
 body.full #shade,body #shade{background:linear-gradient(180deg,#04133019,transparent 40%,#04133016 65%,#020c232e),rgba(4,16,39,var(--veil,.12))!important;pointer-events:none}
 #studio input[role=switch]{flex:none}
 #studioContent :focus-visible{outline:2px solid #367ee3;outline-offset:2px}
-#directory{background:#eff0f7;display:flex;flex-direction:column;gap:9px;max-height:100%;flex:0 1 auto;padding:18px 20px;width:min(1020px,91vw);border-radius:24px;box-shadow:0 14px 56px #05183c27}
-#directory nav{padding:0 0 6px;gap:5px}
-#directory nav .active{color:#255ebf;background:#fff;box-shadow:0 2px 6px #304f810e}
-.groupLine{margin-bottom:0;padding:10px 14px;background:#fff;border-radius:14px}
-.groupLine>strong{padding-left:12px;font-size:14px}
-.groupLine>.siteLink{color:#295eaf;background:#edf4ff;justify-content:start}
 body.large{--unit:115px;--tile:122px;--glyph:79px}
 body.large.full .stack .mini{max-height:22px;max-width:22px}
 body:has(dialog[open]){overflow:hidden}
@@ -265,9 +259,6 @@ dialog:not(#studio) h2{font-size:17px;letter-spacing:0}
  #studioContent .engineList{grid-template-columns:1fr}
  #suggest{grid-template-columns:1fr;gap:0}
  body.large{--tile:88px;--unit:94px;--glyph:60px}
- #directory{padding:10px}
- .groupLine{grid-template-columns:1fr;gap:3px;padding:9px}
- .groupLine>div{grid-template-columns:repeat(2,minmax(0,1fr))}
  body.full #extras{padding-bottom:14px}
  .app .caption{font-size:12px}
 }

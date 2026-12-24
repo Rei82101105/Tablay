@@ -139,7 +139,7 @@ const Core = (() => {
     for(const id of s.uninstalled)for(const key of pluginKeys[id])s[key]=false
     return s
   }
-  const initial=()=>({schemaVersion:1,...pluginDefaults,uninstalled:[],engineOptions:[...defaults],suggestTabs:[...suggestTabs],hiddenTabs:[],suggestSource:'local',suggestRows:6,minimal:minimalDefaults(),desktopPosition:desktopDefaults(),motion:true,mode:'coast',snapGrid:true,limitWidth:true,iconSpacing:'balanced',gridColumns:0,gridRows:0,onlineIcons:false,shade:12,use24:true,seconds:false,large:false,layout:'tablet',
+  const initial=()=>({schemaVersion:1,...pluginDefaults,uninstalled:[],engineOptions:[...defaults],suggestTabs:[...suggestTabs],hiddenTabs:[],suggestSource:'local',suggestRows:6,minimal:minimalDefaults(),desktopPosition:desktopDefaults(),motion:true,mode:'coast',snapGrid:true,limitWidth:true,iconSpacing:'balanced',gridColumns:0,gridRows:0,allowRepeats:true,linkedBar:false,onlineIcons:false,shade:12,use24:true,seconds:false,large:false,layout:'tablet',
     pinSettings:false,horizontal:false,dotsLeft:false,enhanceIcons:false,desktopSearch:false,basicSuggestions:true,engine:'browser',page:0,pages:[{uid:uid(),items:[]}],custom:[]})
   function entry(e,slot){return {uid:uid(),name:e.name,id:e.id,url:home(e.id),slot}}
   function folder(g,catalog,slot){
@@ -180,7 +180,7 @@ const Core = (() => {
     if(Number.isInteger(data?.schemaVersion)&&data.schemaVersion>1)throw newerConfig()
     check(data?.schemaVersion===1)
     const out=initial(), ids=new Set(), all=new Set(Object.keys(catalog))
-    for(const k of ['pinSettings','horizontal','dotsLeft','enhanceIcons','desktopSearch','basicSuggestions','motion','music','onlineIcons','snapGrid','limitWidth','use24','seconds','large']){
+    for(const k of ['allowRepeats','linkedBar','pinSettings','horizontal','dotsLeft','enhanceIcons','desktopSearch','basicSuggestions','motion','music','onlineIcons','snapGrid','limitWidth','use24','seconds','large']){
       if(data[k]!==undefined){check(typeof data[k]==='boolean');out[k]=data[k]}
     }
     for(const [key,min,max] of [['gridColumns',4,16],['gridRows',3,10]]){
@@ -369,6 +369,7 @@ const Core = (() => {
     s.pages.forEach(index)
     function append(parent,items,matchLegacy=true){
       const used=new Set(parent.items.map(x=>x.slot))
+      const urls=new Set(parent.items.filter(x=>x.url).map(x=>new URL(x.url).href))
       let slot=0
       for(const item of items){
         const copies=known.get(item.bookmarkId)||[]
@@ -384,6 +385,9 @@ const Core = (() => {
           if(old.items)append(old,item.items)
           continue
         }
+        // Deduplicate only incoming copies in this folder. Keep manual repeats.
+        if(item.url&&urls.has(item.url)){stats.existing++;continue}
+        if(item.url)urls.add(item.url)
         if(copies.length){
           stats.conflicts++
           if(stats.preview.length<5)stats.preview.push({previous:copies[0],incoming:item})

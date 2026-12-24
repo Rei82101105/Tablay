@@ -29,6 +29,10 @@ function ensureCatalog(){
  })
  return loading
 }
+// Changing a title or reordering an existing entry never creates a repeat.
+function repeatBlocked(items,url,item){
+ return !state.allowRepeats&&!!url&&!(items.includes(item)&&item.url===url)&&items.some(x=>x.url===url)
+}
 function site(name,addr){
  const u=new URL(addr.includes('://')?addr:'https://'+addr)
  if(!Core.web(u.href))throw Error()

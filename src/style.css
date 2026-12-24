@@ -161,17 +161,82 @@ h2{font-size:20px}h3{font-size:13px;color:#526682;margin:18px 0 9px}
 #engine svg:first-child{color:var(--blue);width:23px;height:23px}
 #engine{gap:5px}
 #pureName{color:white;font:500 48px/1.3 "Segoe UI","Microsoft YaHei",sans-serif;margin:72px 0 30px;text-shadow:0 1px 14px #18386230}
-#directory{width:min(990px,91vw);margin:0 auto;overflow:auto;flex:1;text-align:left;color:#213957;background:#f8fbff;border-radius:26px;box-shadow:0 10px 40px #193c6525;padding:16px;scrollbar-width:thin}
-#directory nav{display:flex;gap:6px;flex-wrap:wrap;padding:2px 0 12px}
-#directory nav button{height:35px;padding:0 16px;color:#57718d}
-#directory nav .active{color:#0864df;background:#e0eeff;font-weight:600}
-.groupLine{display:grid;grid-template-columns:150px 1fr;align-items:start;gap:8px;margin-bottom:8px;padding:10px;background:white;border-radius:17px}
-.groupLine>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px}
-.groupLine>strong{line-height:42px;padding-left:17px}
-.siteLink{justify-content:start;min-height:42px;gap:10px;padding:0 10px;border-radius:11px;overflow:hidden}
+#directory{
+ width:min(1050px,92vw);margin:0 auto;flex:0 1 auto;min-height:0;max-height:100%;display:flex;flex-direction:column;
+ overflow:hidden;text-align:left;color:#253248;background:#f1f4f9;border-radius:21px;
+ box-shadow:0 12px 38px #0e1f3b21;padding:0 6px 10px 12px;font-size:13px
+}
+.dirBar,.dirBar nav,.dirTools,.dirLabel,.dirLabel strong,.dirCell,.dirPath{display:flex;align-items:center;min-width:0}
+.dirBar{flex:none;gap:5px;padding:11px 8px 11px 2px;color:#526178}
+.dirBar nav{overflow:auto;scrollbar-width:none;position:relative;gap:3px}
+.dirBar button,.dirPath button{font-weight:500;flex:none;border-radius:9px;height:33px;min-width:32px;gap:6px}
+.dirBar button svg,.dirPath svg,#dirMenu svg{width:16px;height:16px}
+.dirBar nav button{padding:0 12px}
+.dirTools :is(#dirAddFolder,#dirAddSite){width:33px;padding:0}
+.dirTools #dirAddSite svg{width:19px;height:19px}
+.dirBar nav .active{background:white;box-shadow:0 1px 3px #1c427d14;color:#095fc0;font-weight:600}
+.dirTools{margin-left:auto;gap:6px;flex:none}
+.dirTools #dirAddSite{background:#106cd8;color:white}
+.dirTools #dirAddSite:hover{background:#055abb}
+.dirTools #dirAddFolder{background:white;color:#2d405a}
+#directory button:focus-visible,#directory a:focus-visible{outline:2px solid #58adff;outline-offset:-2px}
+.dirList{min-height:0;flex:1;overscroll-behavior:contain;overflow:auto;scrollbar-width:thin;scrollbar-color:#aab7ca transparent;padding-right:6px}
+.dirPath{justify-content:space-between;gap:10px;padding:0 14px 9px 10px;color:#346286}
+.dirPath button{min-width:0;flex:0 1 auto;overflow:hidden;justify-content:start}
+.dirPath span{margin-left:auto;color:#1b735b;font-size:12px;white-space:nowrap}
+.groupLine{display:grid;grid-template-columns:minmax(124px,16%) minmax(0,1fr);align-items:start;gap:12px;padding:10px;border-radius:13px;background:white;position:relative}
+.groupLine+.groupLine{margin-top:7px}
+.dirLinks{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:3px 6px;min-width:0}
+.dirCell,.dirLabel{position:relative;border-radius:8px}
+.siteLink,.dirLabel strong,.dirInlineAdd{min-height:36px;min-width:0;gap:8px;justify-content:start;padding:0 9px;border-radius:8px}
+.siteLink{width:100%;position:relative}
+.dirLabel{color:#1a548e;background:#f0f6ff}
+.dirLabel .siteLink{font-weight:600}
+.dirLabel strong{font-weight:600}
+.dirLabel svg,.siteLink svg,.dirInlineAdd svg{width:16px;height:16px;color:#3780c6}
+.dirCell .mini{width:18px;height:18px;object-fit:contain;flex:none}
+.dirCell:is(:hover,:focus-within){background:#f2f6fc}
+.dirCell>button:last-child,.dirLabel>button:nth-child(2){opacity:0;pointer-events:none;position:absolute;right:3px;width:26px;height:26px;color:#586d86}
+:is(.dirCell,.dirLabel):is(:hover,:focus-within)>button:nth-child(2){opacity:1;pointer-events:auto}
+:is(.dirCell,.dirLabel):is(:hover,:focus-within) .siteLink{padding-right:30px}
+.dirInlineAdd{width:max-content;color:#3974b7}
+.dirInlineAdd:not(:first-child){color:#879db7}
+.dirInlineAdd:hover{background:#edf5ff}
+.dirInlineAdd svg{color:inherit}
 .siteLink span,.action span,.choice span,.query span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.siteLink:hover,.siteLink:focus-visible{background:#edf5ff}
-.groupLine>.siteLink{color:#1262cc;font-weight:600}
+.siteLink.moving{opacity:.35}
+[data-drop=inside],.dirBar nav button[data-drop=inside]{background:#dceeff;color:#095fc0}
+[data-drop]:not([data-drop=inside])::after{content:"";position:absolute;border-radius:4px;background:#1573ed;pointer-events:none;z-index:1}
+[data-drop=before]::after,[data-drop=after]::after{top:4px;bottom:4px;width:3px}
+[data-drop=before]::after{left:-2px}
+[data-drop=after]::after{right:-2px}
+[data-drop=top]::after,[data-drop=bottom]::after{left:4px;right:4px;height:3px}
+[data-drop=top]::after{top:0}
+[data-drop=bottom]::after{bottom:0}
+#dirMenu{position:fixed;z-index:45;background:white;color:#263249;padding:5px;width:min(186px,calc(100vw - 16px));box-shadow:0 6px 24px #14284233,0 1px 4px #14284214;border-radius:12px;max-height:calc(100dvh - 16px);overflow:auto;scrollbar-width:thin;font-size:13px}
+#dirMenu button{width:100%;height:34px;padding:0 10px;gap:10px;justify-content:start;border-radius:7px}
+#dirMenu button:is(:hover,:focus-visible){background:#ebf4ff;color:#065ec2;outline:none}
+#dirMenu button.danger{color:#bc2f40}
+#copyFolders label{display:flex;align-items:center;gap:8px;min-height:38px;padding:6px;border-radius:7px;cursor:pointer}
+#copyFolders label:hover,#copyFolders label:has(:checked){background:#edf5ff}
+#copyFolders span{overflow-wrap:anywhere}
+#copyFolders small{margin:0 0 0 auto;white-space:nowrap}
+#modal details{margin:6px 0 16px}
+#modal summary{color:#4d6590;font-size:13px;cursor:pointer}
+@media(max-width:730px){
+ #directory{width:95vw;border-radius:16px;padding-left:7px}
+ .groupLine{grid-template-columns:1fr;gap:4px;padding:6px}
+ .dirLinks{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dirBar{padding:7px 0;gap:2px;flex-wrap:wrap}
+ .dirBar nav{max-width:calc(100% - 36px)}
+ .dirTools{gap:3px}
+ .dirList{padding-right:3px}
+ .dirLabel>button:nth-child(2){opacity:1;pointer-events:auto}
+}
+@media(pointer:coarse){
+ .dirCell>button:last-child,.dirLabel>button:nth-child(2){opacity:1;pointer-events:auto}
+ .siteLink{padding-right:30px;min-height:41px}
+}
 .searching .launch .glyph{position:relative}
 .searching .launch .glyph:after{content:'↗';display:grid;place-items:center;position:absolute;right:-4px;bottom:-3px;width:20px;height:20px;background:#0865dc;color:white;border-radius:50%;font-size:13px}
 .searching .launch[data-hint="仅可打开"] .glyph:after{content:'↗';background:#5d718b}
@@ -219,11 +284,6 @@ input:focus-visible:not(#q){outline:2px solid #69b2fb}
 .choice:has(input:not(:checked)){color:#758199}
 .launch:hover .glyph{outline-offset:4px}
 .searching .launch[data-hint="仅可打开"] .caption::after{content:" · 打开";font-size:11px}
-@media(max-width:690px){
- .groupLine{grid-template-columns:1fr}
- .groupLine>div{grid-template-columns:repeat(2,minmax(0,1fr))}
- #directory{padding:9px}
-}
 @media(prefers-reduced-motion:no-preference){
  @keyframes revealSurface{from{opacity:0;translate:0 var(--rise,4px)}}
  @keyframes openTray{from{opacity:0;scale:.975}}

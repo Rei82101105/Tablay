@@ -4,6 +4,8 @@ let importingBar=false
 const canCopyBookmarks=()=>installed('bookmarks')&&installed('full')
 function syncImportButton(){
  const button=$('#importToolbar'),mode=$('#bookmarkIconMode')
+ $('#connectToolbar').hidden=!extensionMode||!canCopyBookmarks()
+ $('#connectToolbar').innerHTML=icon('book')+(state.linkedBar?'打开收藏夹栏':'导入收藏夹栏 · 双向同步')
  button.hidden=!extensionMode||!canCopyBookmarks()
  if(!mode)return
  mode.hidden=button.hidden
@@ -13,6 +15,8 @@ function syncImportButton(){
  mode.setAttribute('aria-label',mode.title)
 }
 function setupBookmarks(){
+ $('#connectToolbar').onclick=LiveBar.enter
+ $('#connectToolbar').title='在网页导航管理浏览器原件，修改会双向同步'
  const button=$('#importToolbar')
  button.insertAdjacentHTML('afterbegin',icon('downfile'))
  button.title='复制到独立桌面，保留原有文件夹。不会改动浏览器收藏。'
@@ -144,7 +148,7 @@ async function openLibrary(importOnly=false,panel=null){
   if(await Platform.api.permissions.contains({permissions:['bookmarks']})){await loadLibrary();return}
   if(!active())return
   show('浏览器书签','<button id="grant" class="btn primary">浏览和整理原书签</button><small>'+
-   (installed('full')?'只想把收藏夹栏放到桌面？直接使用「导入收藏夹栏」。':'授权后可以在这里浏览和编辑浏览器书签。')+'</small>')
+   (installed('full')?'只想复制到桌面？选择「导入副本」。':'授权后可以在这里浏览和编辑浏览器书签。')+'</small>')
   $('#grant').onclick=async()=>{
    if(!active())return
    try{if(await Platform.api.permissions.request({permissions:['bookmarks']})){await loadLibrary();return}}catch{}
@@ -166,6 +170,7 @@ async function openLibrary(importOnly=false,panel=null){
   if(!x||x.items?.length===0){$('#note').textContent='没有可固定的网页书签';return}
   if(!state.full)await view(true)
   if(!active()||!installed('full')||!state.full)return
+  if(repeatBlocked(current().items,x.url)){$('#note').textContent='此位置已有该网址';return}
   const undo=snapshot()
   if(!canPlaceIn(current(),x)){$('#note').textContent='文件夹层级过深';return}
   insert(current(),x)
@@ -234,7 +239,7 @@ async function openLibrary(importOnly=false,panel=null){
   const dirs=[],blocked=new Set(n?flatten(n):[])
   function walk(f,prefix){
    if(!f.children||f.unmodifiable||blocked.has(f))return
-   dirs.push({id:f.id,path:prefix+f.title})
+   dirs.push({id:f.id,children:f.children,path:prefix+f.title})
    for(const child of f.children)walk(child,prefix+f.title+' / ')
   }
   library.children.forEach(f=>walk(f,''))
@@ -253,6 +258,9 @@ async function openLibrary(importOnly=false,panel=null){
    if(!title||!parentId)return
    const fields={title}
    if(!folder)try{fields.url=site(title,$('#url').value.trim()).url}catch{$('#note').textContent='请输入有效网页地址';return}
+   if(repeatBlocked(dirs.find(f=>f.id===parentId)?.children||[],fields.url,n)){
+    $('#note').textContent='此位置已有该网址';return
+   }
    change(async()=>{
     if(!n)return Platform.api.bookmarks.create({...fields,parentId})
     if(parentId!==n.parentId)await Platform.api.bookmarks.move(n.id,{parentId})

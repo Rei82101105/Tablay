@@ -80,3 +80,16 @@ test('icons default to local and preserve saved choices',()=>{
  assert.equal(restore({...C.initial(),onlineIcons:undefined}).onlineIcons,false)
  assert.equal(C.initial().enhanceIcons,false)
 })
+
+test('toolbar imports deduplicate within folders but keep intentional repeats',()=>{
+ const source=tree(link('10','a'),link('11','a'),folder('12','F',link('13','a'),link('14','a')))
+ const first=C.importToolbar(C.initial(),source,{},'profile')
+ assert.equal(first.links,2)
+ assert.equal(first.existing,2)
+ const [linkA,dir]=items(first)
+ assert.equal(dir.items.length,1)
+ items(first).push({uid:C.uid(),name:'再收藏',url:linkA.url,slot:2})
+ const next=C.importToolbar(restore(first.state),source,{},'profile')
+ assert.equal(next.links,0)
+ assert.deepEqual(items(next),items(first))
+})

@@ -168,7 +168,7 @@ function layout(el,container,grid=null){
   b.draggable=false;b.className='launch'
   b.innerHTML=iconFor(x)+'<span class="caption">'+esc(x.name)+'</span>'
   b.onpointerdown=e=>{if(!choosing)beginDrag(e,tile,el)}
-  b.oncontextmenu=e=>{e.preventDefault();if(!drag?.moved){cancelDrag();editItem(container,x)}}
+  b.oncontextmenu=e=>{e.preventDefault();if(!drag?.moved){cancelDrag();Directory.context(e,container,x)}}
   b.onclick=e=>{
    if(e.detail&&performance.now()<skipClick&&tile===lastDragged){e.preventDefault();return}
    activate(e,b,x,container)
@@ -272,7 +272,7 @@ function selectSheet(i){
 function goPage(i,smooth=true){
  if(state.layout==='directory'){
   if(!state.pages[i])return
-  closeFolder();state.page=i;renderDirectory();updateDock();save();return
+  LiveBar.leave();closeFolder();state.page=i;renderDirectory();updateDock();save();return
  }
  const sheet=pages.children[i]
  if(!sheet)return
@@ -285,6 +285,8 @@ function goPage(i,smooth=true){
  if(smooth&&!drag)save()
 }
 function renderDesk(){
+ Directory.dismiss()
+ if(!LiveBar.available())LiveBar.leave()
  if(!state.full||!document.body.classList.contains('full'))return
  const directory=state.layout==='directory'
  const keep=retainedFolder()
@@ -516,11 +518,11 @@ function updateDrop(d,dot=document.elementFromPoint(d.pointer.x,d.pointer.y)?.cl
   const hit=document.elementFromPoint(d.pointer.x,d.pointer.y)
   const back=opened&&hit?.closest('#folderBack:not([hidden])')
   if(back||!opened){
-   const tab=hit?.closest('#directory nav button')
+   const tab=hit?.closest('#directory nav button[data-page]')
    const page=tab?Array.from(tab.parentElement.children).indexOf(tab):-1
    const link=hit?.closest('#directory .siteLink')
    const row=hit?.closest('#directory .groupLine')
-   const label=link?.member?.items?link:row?.firstElementChild
+   const label=link?.member?.items?link:row?.querySelector('.dirHeading')
    const target=back?openedPath.at(-2):state.pages[page]||
     (label?.member?.items?label.member:current())
    const invalid=!canPlaceIn(target,d.item)
@@ -572,6 +574,9 @@ function release(e){
  if(page<0&&reserved){cancelDrag();msg('此处有小组件，请换个空位');return}
  if(page<0&&((target===d.src&&(append||slot===d.el.metrics.cells?.get(item)))||other===d.src)){cancelDrag();return}
  if(invalid&&!append&&page<0){cancelDrag();msg('这里有图标，换个空位或拖到网站正中合并');return}
+ if(repeatBlocked(other&&!other.items?[other]:dest.items,item.url,item)){
+  cancelDrag();msg('此位置已有该网址');return
+ }
  const child=other&&!other.items?{items:[other,item]}:item
  if(!create&&!canPlaceIn(dest,child)){
   cancelDrag();msg('不能移入自身或子文件夹，请检查文件夹层级');return
@@ -658,6 +663,10 @@ function deskKeys(e){
 function setupDesk(){
  $('#bookmarks').insertAdjacentHTML('afterbegin',icon('book'))
  $('#bookmarks').onclick=openLibrary
+ $('#quickSite').innerHTML=icon('plus')+'添加网址'
+ $('#quickSite').onclick=()=>editItem(current())
+ $('#quickFolder').innerHTML=icon('folder')+'新建文件夹'
+ $('#quickFolder').onclick=()=>editItem(current(),null,true)
  $('#add').onclick=addMenu
  $('#manage').onclick=()=>{if(choosing)toggleSelect();organize(!organizing)};organize(false)
  $('#folderClose').onclick=closeFolder;layer.onclick=e=>{if(e.target===layer)closeFolder()}

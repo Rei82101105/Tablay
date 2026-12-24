@@ -82,8 +82,8 @@ const controlPaths={
  minimal:[['搜索框宽度','#mini-searchWidth'],['搜索框高度','#mini-searchHeight'],['搜索框位置','#mini-searchX'],['时钟位置','#mini-clockX'],['时间字号','#mini-timeSize'],['日期字号','#mini-dateSize'],['时间字体','#mini-timeFont'],['日期字体','#mini-dateFont']],
  search:[['管理备选引擎','#engineSettings button, #engineSettings input','添加 自定义 回车 搜索引擎'],['联想词来源','#suggestSource','搜索建议 关联词'],['面板高度','#suggestRows'],['标签顺序','#suggestTabs input'],['网页侧栏','#omniSidebar'],['用桌面图标搜索','[data-toggle=desktopSearch]','站内搜索']],
  data:[['导出配置','#export','备份'],['导入配置','#import','恢复 迁移']],
- full:[['图标间距','#iconSpacing','紧凑 适中 宽松'],['网格列数','#gridColumns','行列'],['网格行数','#gridRows'],['对齐网格','#snapGrid','自由拖动 容量'],['限制图标区域宽度','[data-toggle=limitWidth]','留白 居中'],['左右翻页','[data-toggle=horizontal]','上下 横向'],['分页圆点靠左','[data-toggle=dotsLeft]'],['放大桌面图标','[data-toggle=large]'],['恢复隐藏项','#unhide'],['网站布局','#style','网页导航']],
- bookmarks:[['自动补全网站图标','[data-toggle=onlineIcons]'],['低清图标增强','[data-toggle=enhanceIcons]'],['导入书签 HTML','#htmlCopy'],['导入收藏夹栏','.barCopy']],
+ full:[['允许重复收藏','[data-toggle=allowRepeats]'],['图标间距','#iconSpacing','紧凑 适中 宽松'],['网格列数','#gridColumns','行列'],['网格行数','#gridRows'],['对齐网格','#snapGrid','自由拖动 容量'],['限制图标区域宽度','[data-toggle=limitWidth]','留白 居中'],['左右翻页','[data-toggle=horizontal]','上下 横向'],['分页圆点靠左','[data-toggle=dotsLeft]'],['放大桌面图标','[data-toggle=large]'],['恢复隐藏项','#unhide'],['网站布局','#style','网页导航']],
+ bookmarks:[['允许重复收藏','[data-toggle=allowRepeats]'],['自动补全网站图标','[data-toggle=onlineIcons]'],['低清图标增强','[data-toggle=enhanceIcons]'],['导入书签 HTML','#htmlCopy'],['导入收藏夹栏','.barCopy']],
  clock:[['24 小时制','[data-toggle=use24]'],['显示秒数','[data-toggle=seconds]'],['显示日期','[data-toggle=date]']],
  music:[['播放音量','.bgm-level input'],['本地歌单','[data-bgm=add]','音频'],['播放模式','[data-bgm=mode]']]
 }
@@ -266,7 +266,8 @@ function layoutChoice(){
 }
 function bindSettings(){
  if($('#gridLink'))$('#gridLink').onclick=()=>locateSetting('full','#iconSpacing')
- for(const b of content.querySelectorAll('.barCopy'))b.onclick=importBookmarks
+ for(const b of content.querySelectorAll('.barCopy'))b.onclick=LiveBar.enter
+ for(const b of content.querySelectorAll('.copyOnly'))b.onclick=importBookmarks
  for(const link of content.querySelectorAll('[data-layout-part]')){
   link.onclick=()=>{settings('minimal');$('#mini-'+link.dataset.layoutPart).click()}
  }
@@ -344,7 +345,7 @@ function pluginRow(m){
  const info=label+badge(m)+'<span><b>'+name+'</b><small>'+m.about+'</small></span>'+
   (present?icon('right')+'</button>':'</div>')
  const actions=present?
-  (id==='bookmarks'&&installed('full')&&extensionMode?'<button class="barCopy">'+icon('downfile')+'导入收藏夹栏 · '+bookmarkIconModeLabel()+'</button>':'')+
+  (id==='bookmarks'&&installed('full')&&extensionMode?'<button class="barCopy">'+icon('downfile')+(state.linkedBar?'打开收藏夹栏':'同步收藏夹栏')+' · '+bookmarkIconModeLabel()+'</button>':'')+
   toggle(id,name)+'<button class="removePlugin" data-uninstall="'+id+'" aria-label="'+name+'更多操作" title="更多操作">'+icon('more')+'</button>':
   '<button class="soft" data-install="'+id+'" aria-label="重新安装'+name+'">'+icon('plus')+'重新安装</button>'
  return '<article data-module="'+id+'">'+info+actions+'</article>'
@@ -476,6 +477,7 @@ function dataPage(){
    Core.enforcePlugins(next)
    // An imported backup cannot opt this profile into network requests.
    next.onlineIcons=next.onlineIcons&&state.onlineIcons
+   next.linkedBar=state.linkedBar&&next.linkedBar
    if(state.bg)next.bg=state.bg
    const summary=legacy?'合并 '+change.added+' 个文件夹，跳过 '+change.skipped.length+' 项。仅迁移自定义入口和搜索组，原侧栏设置不变。'+change.skipped.join('、'):'用备份中的 '+next.pages.length+' 页网站和设置替换当前配置。'
    pop('导入预览','<p>'+esc(summary)+'</p><small>保留本机已卸载状态，不会自动开启图标联网或申请书签权限。导入后可以撤销。</small><button id="apply" class="btn primary wide">确认导入</button>')
@@ -656,6 +658,7 @@ function hiddenManager(){
  }
  refresh()
 }
+const repeatOption=()=>flagRow('allowRepeats','允许重复收藏','手动添加时，同一文件夹可以多次收藏同一网址。')
 function shortcutPage(el){
  el.innerHTML='<div class="sectionTitle">布局</div><div class="surface">'+row('网站布局','切换布局后保留网站和文件夹。',layoutChoice())+
  (state.layout==='tablet'?flagRow('horizontal','左右翻页','开启后分页圆点居中显示在底部，关闭后上下翻页。')+
@@ -663,15 +666,15 @@ function shortcutPage(el){
  gridSetting()+flagRow('large','放大桌面图标')+row('恢复隐藏项','','<button id="unhide" class="soft" aria-expanded="false" aria-controls="hiddenPanel"></button>')+
  '<div id="hiddenPanel" hidden><div class="line"><input id="hiddenFilter" type="search" aria-label="查找隐藏项" placeholder="搜索名称或文件夹">'+
  '<button id="undoRestore" class="soft" hidden>撤销恢复</button><button id="restoreAll" class="soft">全部恢复</button></div><div id="hiddenItems"></div></div></div>'+
- '<div class="sectionTitle">操作</div><div class="surface">'+row('切换视图','点击时钟，或按 Alt + M。','')+row('桌面菜单','右键或长按空白处，可新建桌面或设为主屏。按 Home 返回主屏。','')+row('整理图标','拖到图标中央建文件夹，靠近屏幕边缘翻页，拖到末屏右侧或下方新建桌面。Ctrl + Z 撤销移动。','')+'</div>'
+ '<div class="sectionTitle">操作</div><div class="surface">'+repeatOption()+row('切换视图','点击时钟，或按 Alt + M。','')+row('桌面菜单','右键或长按空白处，可新建桌面或设为主屏。按 Home 返回主屏。','')+row('整理图标','拖到图标中央建文件夹，靠近屏幕边缘翻页，拖到末屏右侧或下方新建桌面。Ctrl + Z 撤销移动。','')+'</div>'
  hiddenManager()
 }
 function bookmarkPage(el){
  el.innerHTML=(installed('full')?((extensionMode?'<div class="barWelcome">'+icon('book')+
-  '<div><b>把收藏夹栏放到桌面</b><p>按原有顺序保留文件夹，重复导入只补新增项。不会改动浏览器收藏。</p></div>'+
-  '<button class="barCopy">'+icon('downfile')+'导入收藏夹栏 · '+bookmarkIconModeLabel()+'</button></div>':'<p>在扩展版中可以直接导入浏览器收藏夹栏。</p>')+
+  '<div><b>收藏夹栏</b><p>同步会修改浏览器原件。副本只保存在 Tablay。</p></div><button class="soft copyOnly">导入副本</button>'+
+  '<button class="barCopy">'+icon('downfile')+(state.linkedBar?'打开收藏夹栏':'同步收藏夹栏')+' · '+bookmarkIconModeLabel()+'</button></div>':'<p>在扩展版中可以直接导入浏览器收藏夹栏。</p>')+
   '<div class="surface">'+(extensionMode?row('自动补全网站图标','关闭时仅用本地图标。开启后，书签插件运行时会从缺少清晰图标的网站通过 HTTPS 请求图标，不发送书签名称或完整路径。停用插件后暂停。',toggle('onlineIcons','自动补全网站图标',state.onlineIcons&&Platform.icons.allowed)):'')+
-  flagRow('enhanceIcons','低清图标增强 · 实验性','仅在本机放大并锐化低分辨率图标，可能改变细节。')+
+  repeatOption()+flagRow('enhanceIcons','低清图标增强 · 实验性','仅在本机放大并锐化低分辨率图标，可能改变细节。')+
   row('导入书签 HTML','从其他浏览器导出的书签中挑选网站或文件夹。','<button class="soft" id="htmlCopy">选择文件</button>')+'</div>'):'<p>安装「网站快捷方式」后，可以将书签复制到桌面。</p>')
  async function library(copy){
   const panel=document.createElement('div')
