@@ -67,18 +67,28 @@ def studio(p):
 def plugin_list(p):
     if not p.locator('#studio').is_visible():
         studio(p)
-    p.click('#studio [data-section="plugins"]')
+    p.click('#studioNav [data-section="plugins"]')
     expect(p.locator('#studioContent [data-toggle="omni"]')).to_have_count(1)
 
 
-def toggle(p, key, enabled):
-    switch = p.locator(f'#studioContent [data-toggle="{key}"]')
+def plugin_nav(p, key, enabled):
+    link = p.locator(f'#studioNav [data-section="{key}"]')
+    if enabled:
+        expect(link).to_be_visible()
+    else:
+        expect(link).to_have_count(0)
+
+
+def toggle(p, key, enabled, container='#studioContent'):
+    switch = p.locator(f'{container} [data-toggle="{key}"]')
+    plugin_nav(p, key, switch.is_checked())
     if switch.is_checked() != enabled:
         switch.click()
     if enabled:
         expect(switch).to_be_checked()
     else:
         expect(switch).not_to_be_checked()
+    plugin_nav(p, key, enabled)
 
 
 def leave_studio(p):
@@ -103,6 +113,9 @@ def pure_search(p):
     desktop_menu(p)
     p.locator('#settings').press('Enter')
     expect(p.locator('#studio')).to_be_visible()
+    for key in ('full', 'clock', 'music', 'omni', 'bookmarks'):
+        plugin_nav(p, key, False)
+    expect(p.locator('#studioNav [data-section=plugins]')).to_be_visible()
     p.keyboard.press('Escape')
     expect(p.locator('#studio')).to_be_hidden()
     p.keyboard.press('Alt+m')
@@ -117,7 +130,8 @@ def tile(p, name):
 
 def free_positioning(p):
     studio(p)
-    p.click('#studio [data-section=full]')
+    plugin_nav(p, 'full', True)
+    p.click('#studioNav [data-section=full]')
     grid = p.locator('#snapGrid')
     expect(grid).to_be_visible()
     if grid.is_checked():
@@ -166,8 +180,10 @@ def music_test(p):
     assert p.evaluate("typeof window.TablayMusic") == "undefined"
     plugin_list(p)
     expect(p.locator('#studioContent [data-toggle=music]')).not_to_be_checked()
-    toggle(p, 'music', True)
+    plugin_nav(p, 'music', False)
     p.click('#studioContent [data-plugin=music]')
+    expect(p.locator('#studioPower [data-toggle=music]')).not_to_be_checked()
+    toggle(p, 'music', True, '#studioPower')
     expect(p.locator('#studioContent input[type=file]').first).to_be_attached()
     mode = p.locator('.bgm-modes button[data-mode=loop]')
     mode.click()
@@ -229,11 +245,14 @@ def manager_test(p):
     shopping = manager.locator('[data-preset=shopping]')
     shopping.get_by_role('button', name='添加', exact=True).click()
     expect(shopping).to_contain_text('已添加')
-    # Switch plugins without closing the settings dialog or duplicating the host.
-    p.click('#studio [data-section=music]')
-    expect(p.locator('#studioPower [data-toggle=music]')).to_be_visible()
+    # Disabled plugins remain configurable via the catalogue, without enabling them.
+    plugin_nav(p, 'music', False)
+    plugin_list(p)
+    p.click('#studioContent [data-plugin=music]')
+    expect(p.locator('#studioPower [data-toggle=music]')).not_to_be_checked()
+    plugin_nav(p, 'music', False)
     expect(manager).to_be_hidden()
-    p.click('#studio [data-section=omni]')
+    p.click('#studioNav [data-section=omni]')
     manager = workspace(p, 'presets')
     manager.locator('nav [data-page=favorites]').click()
     expect(logos.first).to_have_attribute('data-id', ids[0])
@@ -271,7 +290,7 @@ def suggestions_test(p):
     draft = manager.locator('input.g-name')
     draft.fill('未提交的修改')
     p.once('dialog', lambda d: d.dismiss())
-    p.click('#studioNav [data-section=music]')
+    p.click('#studioNav [data-section=plugins]')
     expect(draft).to_have_value('未提交的修改')
     p.once('dialog', lambda d: d.dismiss())
     p.keyboard.press('Escape')
@@ -326,9 +345,13 @@ def bookmark_test(p):
     manager = workspace(p)
     manager.locator('nav [data-page=presets]').click()
     workspace(p, 'presets')
-    expect(p.locator('#studioNav [data-section=music]')).to_be_visible()
+    plugin_nav(p, 'omni', True)
+    plugin_nav(p, 'music', False)
+    plugin_nav(p, 'bookmarks', False)
     p.set_viewport_size(VIEW)
-    p.click('#studioNav [data-section=bookmarks]')
+    plugin_list(p)
+    p.click('#studioContent [data-plugin=bookmarks]')
+    plugin_nav(p, 'bookmarks', False)
     with p.expect_file_chooser() as chooser:
         p.click('#htmlCopy')
     chooser.value.set_files(dict(name='test.html', mimeType='text/html',

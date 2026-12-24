@@ -12,7 +12,6 @@ body.full #shade,body #shade{background:linear-gradient(180deg,#04133019,transpa
 #suggest .emptyGroups{margin:8px 12px 9px;font-size:13px;line-height:1.65;color:#61738f;text-align:left}
 #suggest .emptyGroups+button{color:#185ac0;font-weight:550}
 #studio input[role=switch]{flex:none}
-.pluginGrid article>div>div{min-width:0;overflow-wrap:anywhere}
 #studioContent :focus-visible{outline:2px solid #367ee3;outline-offset:2px}
 #hint{font-size:13px;font-weight:400;color:white;text-shadow:0 1px 5px #041430cc}
 #hint button{background:#085f98}
@@ -52,7 +51,6 @@ dialog:not(#studio) h2{font-size:17px;letter-spacing:0}
 #studioNav svg{width:16px;height:16px;color:#626c80}
 #studioNav button[aria-current=page]{background:#def2fe;color:#006fa9;font-weight:600}
 #studioNav button[aria-current=page] svg{color:#006fa9}
-#studioNav i{width:5px;height:5px;border-radius:50%;background:#34a8dc;margin-left:auto}
 #studioNav strong{display:block;margin:23px 14px 9px;color:#718198;font-size:12px;letter-spacing:.06em;font-weight:500}
 .studioVersion{padding:22px 17px;margin-top:auto;color:#7a8aa3;font-size:12px}
 .studioVersion span{margin-left:4px}
@@ -87,7 +85,7 @@ dialog:not(#studio) h2{font-size:17px;letter-spacing:0}
 #shadeValue{font-size:13px;min-width:36px;color:#5e7493}
 .presetGrid,.wallGrid{display:grid;gap:15px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .presetTile{display:block;min-width:0;background:#fff;text-align:left;padding:6px;border-radius:12px}
-.presetTile:hover,.pluginGrid article:hover{background:#fff;box-shadow:0 7px 18px #23446910}
+.presetTile:hover{background:#fff;box-shadow:0 7px 18px #23446910}
 .presetTile[aria-pressed=true]{box-shadow:0 0 0 2px var(--accent)}
 .presetTile>div+div{padding:12px 9px 7px;white-space:normal}
 .presetTile small{font-size:12px;line-height:1.5;margin:3px 0 0;color:#64768f}
@@ -108,7 +106,7 @@ dialog:not(#studio) h2{font-size:17px;letter-spacing:0}
 #photoPick{display:flex;flex-direction:column;gap:6px;color:#536d94;background-color:#e5ecf8;font-size:13px}
 #photoPick:hover{background-color:#dbe7f8}
 #photoPick[style]{color:white;text-shadow:0 1px 4px black}
-.filters,.filters label,.pluginGrid article>div,.pluginGrid article footer{display:flex;align-items:center;gap:13px}
+.filters,.filters label{display:flex;align-items:center;gap:13px}
 .filters{justify-content:space-between;margin-bottom:22px;flex-wrap:wrap}
 #segments{background:#e6edf8;border-radius:13px;padding:4px;display:flex}
 #segments button{font-size:13px;padding:9px 15px;color:#536683}
@@ -117,8 +115,16 @@ dialog:not(#studio) h2{font-size:17px;letter-spacing:0}
 .filters input{width:180px;color:#243956;min-width:0}
 .filters label:focus-within{box-shadow:0 0 0 2px #478bed}
 #studio .filters input:focus-visible{outline:none}
-.pluginGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.pluginGrid article{background:white;padding:16px 18px;border-radius:12px}
+.pluginGrid{display:grid;gap:8px}
+.pluginGrid article{display:flex;align-items:center;gap:12px;background:white;padding:0 18px 0 0;border-radius:12px}
+.pluginGrid [data-plugin]{flex:1;min-width:0;padding:16px;justify-content:start;gap:13px;text-align:left;white-space:normal}
+.pluginGrid [data-plugin]>span:nth-child(2){min-width:0;overflow-wrap:anywhere}
+.pluginGrid [data-plugin]>svg{margin-left:auto;color:#75859d;width:15px}
+.pluginGrid [data-plugin]:hover{background:#f8fbff}
+.pluginGrid .barCopy{color:#066ca3;padding:8px 12px;background:#e6f4ff;border-radius:8px}
+.pluginGrid .barCopy:hover{background:#d4ecff}
+.pluginGrid article small{display:block;color:#606c81;line-height:1.55;margin:4px 0 0}
+#originalList{margin-top:14px}
 .moduleIcon{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;flex:none}
 .moduleIcon svg{width:20px;height:20px}
 .moduleIcon.blue{background:#e1efff;color:#056be2}
@@ -126,12 +132,6 @@ dialog:not(#studio) h2{font-size:17px;letter-spacing:0}
 .moduleIcon.amber{background:#fff2da;color:#ac660d}
 .moduleIcon.slate{background:#e2eef6;color:#426787}
 .moduleIcon.indigo{background:#e7eaff;color:#505dca}
-.pluginGrid article small{margin:2px 0 0;line-height:1.4}
-.pluginGrid article>div>div{margin-right:auto}
-#studioContent .pluginGrid article p{margin:12px 0 8px;min-height:36px}
-.pluginGrid footer{justify-content:space-between;color:#7888a2;font-size:12px}
-.pluginGrid footer button{gap:4px;font-size:13px;color:#1162d8;padding:7px 0 7px 9px}
-.pluginGrid footer svg{width:15px}
 #studioPower label{display:flex;align-items:center;gap:11px;cursor:pointer;color:#536784;font-size:13px;white-space:nowrap}
 #studioPower{margin-right:8px}
 #studioContent.view-omni{overflow:hidden;padding-bottom:30px}
@@ -143,7 +143,18 @@ dialog:not(#studio) h2{font-size:17px;letter-spacing:0}
 .engineList button[aria-pressed=true]{background:#def2fe;color:var(--blue)}
 .engineList button>svg:last-child{margin-left:auto}
 .engineList button[aria-pressed=false]>svg:last-child{display:none}
-#studioContent #bookmarkPanel{padding:20px}
+#studioContent #bookmarkPanel{padding:16px}
+.barWelcome{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:white;border-radius:12px;padding:20px 16px}
+.barWelcome>div{flex:1;min-width:min(245px,100%)}
+.barWelcome>svg{width:36px;height:36px;padding:8px;border-radius:10px;color:#087cc1;background:#e4f5ff}
+.barWelcome .barCopy{background:#087cc1;color:white;border-radius:8px;padding:9px 14px}
+.barWelcome .barCopy:hover{background:#086da6}
+
+#studioContent .barCopy svg{width:15px;height:15px}
+#bookmarkPanel #lookup{background:#f1f3f8;border-radius:8px;padding:10px 12px}
+#bookmarkPanel #grant{padding:8px 12px}
+#bookmarkPanel .bookmark .icon{width:32px;height:32px}
+#bookmarkPanel .bookmark .icon:hover{background:#e5f4ff}
 #studioContent.view-bookmarks .surface:first-child{margin-top:0}
 #bookmarkPanel #lookup:focus{box-shadow:none}
 #bookmarkPanel .shelf{max-height:43vh;overflow:auto;scrollbar-width:thin}
@@ -159,8 +170,8 @@ dialog:not(#studio) h2{font-size:17px;letter-spacing:0}
  .studioBrand{height:72px;font-size:18px;padding:0 10px}
  #studioTitle{font-size:18px}
  .filters input{width:126px}
- .pluginGrid,.presetGrid{gap:10px}
- .pluginGrid article{padding:16px}
+.presetGrid{gap:10px}
+
  #studioContent .engineList{grid-template-columns:repeat(2,minmax(0,1fr))}
  .presetTile small{display:none}
  .presetTile>div+div{padding:8px 3px 4px;text-align:center}
@@ -183,13 +194,18 @@ dialog:not(#studio) h2{font-size:17px;letter-spacing:0}
  .studioBar{height:65px}
  #studioContent{padding:0 10px 24px}
  #studio .studioBar #savedLabel:not(.error){display:none}
- #studioContent .pluginGrid article>div{gap:8px}
+
  #segments button{padding:9px 8px}
  #studioContent .surface .prefRow>div:first-child{min-width:0;overflow-wrap:anywhere}
  #studioContent .surface .prefRow>button{flex:none}
  #studioContent #bookmarkPanel{padding:12px}
- .pluginGrid{grid-template-columns:1fr}
- #studioContent .pluginGrid article p{min-height:0;margin:10px 0}
+ .pluginGrid article{display:grid;grid-template-columns:1fr auto;gap:0 5px;padding-right:12px}
+ .pluginGrid [data-plugin]{padding:12px;gap:9px}
+ .pluginGrid .barCopy{grid-row:2;grid-column:1/-1;margin:0 0 12px 12px}
+ .pluginGrid input{grid-row:1;grid-column:2}
+ .pluginGrid .moduleIcon{width:31px;height:31px}
+ .pluginGrid .moduleIcon svg{width:17px;height:17px}
+ .pluginGrid [data-plugin]>svg{display:none}
  .filters label{width:100%}.filters input{flex:1}
  .wallGrid{gap:7px}.wallGrid button{height:68px}
  .wallGrid span{padding:16px 7px 7px;font-size:11px}

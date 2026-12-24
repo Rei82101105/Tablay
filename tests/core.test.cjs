@@ -88,3 +88,44 @@ test('minimal layout defaults, round trip and validation',()=>{
   assert.throws(()=>C.validate({...s,minimal:bad},targets))
  }
 })
+test('toolbar import preserves nesting, order, edits and unrelated pages',()=>{
+ const bar={folderType:'bookmarks-bar',id:'42',children:[
+  {id:'21',url:'https://www.bilibili.com/',title:'B站'},
+  {id:'22',title:'科研',children:[{id:'24',title:'数据',children:[{id:'25',title:'论文',url:'https://arxiv.org/list'}]}]},
+  {id:'26',title:'空文件夹',children:[]},
+  {id:'27',url:'javascript:void(0)',title:'非网页'}
+ ]}
+ const root={children:[{id:'2',folderType:'other',children:[]},bar]}
+ const old=seed()
+ const first=C.importToolbar(old,root,targets)
+ assert.equal(first.links,2)
+ assert.equal(first.folders,3)
+ assert.equal(first.skipped,1)
+ const page=first.state.pages[first.state.page]
+ assert.deepEqual(page.items.map(x=>x.name),['B站','科研','空文件夹'])
+ assert.equal(page.items[0].id,'bilibili')
+ assert.equal(page.items[1].items[0].items[0].url,'https://arxiv.org/list')
+ assert.deepEqual(old.pages,first.state.pages.slice(0,-1))
+ page.items[1].name='已修改'
+ page.items[1].slot=12
+ bar.children[1].children.push({id:'30',title:'补充',url:'https://example.org'})
+ const next=C.importToolbar(C.validate(first.state,targets),root,targets)
+ assert.equal(next.links,1)
+ assert.equal(next.folders,0)
+ const copy=next.state.pages[next.state.page]
+ assert.equal(copy.items[1].slot,12)
+ assert.equal(copy.items[1].name,'已修改')
+ assert.equal(copy.items[1].items[1].name,'补充')
+ assert.equal(C.importToolbar(next.state,root,targets).links,0)
+})
+test('native toolbar roots and empty browser profiles',()=>{
+ for(const id of ['1','toolbar_____']){
+  const tree={children:[{id:'2',children:[]},{id,children:[{id:'3',title:'',url:'https://example.com/'}]}]}
+  const fresh=C.importToolbar(C.initial(),tree,targets).state
+  assert.equal(fresh.pages.length,1)
+  assert.equal(fresh.pages[0].items[0].name,'example.com')
+  assert.equal(fresh.bookmarks,false)
+ }
+ assert.throws(()=>C.importToolbar(C.initial(),{children:[{id:'2'}]},targets))
+ assert.throws(()=>C.importToolbar(C.initial(),{children:[{id:'1',children:[]}]},targets))
+})

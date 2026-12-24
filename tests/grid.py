@@ -9,7 +9,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-from integration import ROOT, desktop_menu, isolated, tile
+from integration import ROOT, desktop_menu, isolated, plugin_nav, tile
 
 
 PLANE = '#pages .sheet:first-child .plane'
@@ -60,9 +60,13 @@ def menu_test(p):
         p.keyboard.press('Escape')
     desktop_menu(p)
     p.click('#settings')
+    plugin_nav(p, 'full', True)
+    plugin_nav(p, 'omni', False)
+    plugin_nav(p, 'music', False)
     p.fill('#findSetting','网格')
     p.press('#findSetting','Enter')
     expect(p.locator('#snapGrid')).to_be_checked()
+    plugin_nav(p, 'full', True)
     p.click('#studioClose')
 
     # Observe the real input event after document handlers; a hidden menu alone

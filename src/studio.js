@@ -25,7 +25,7 @@ const modules=[
  {id:'omni',name:'OmniSearch',symbol:'lens',tint:'blue',type:'功能',about:'常用引擎、搜索组、平台库和预设。输入一次，在多个网站搜索。',settings:omniPage},
  {id:'music',name:'背景音乐',symbol:'music',tint:'purple',type:'功能',about:'用本地音频创建歌单，在桌面角落控制播放。',settings:musicPage},
  {id:'full',name:'网站快捷方式',symbol:'grid',tint:'indigo',type:'界面',about:'图标对齐、文件夹和网页导航。',settings:shortcutPage},
- {id:'bookmarks',name:'浏览器书签',symbol:'book',tint:'amber',type:'功能',about:'浏览、查找和整理原生书签，固定常用网站到桌面。',settings:bookmarkPage},
+ {id:'bookmarks',name:'浏览器书签',symbol:'book',tint:'amber',type:'功能',about:'一键把收藏夹栏搬到桌面，也能单独管理浏览器书签。',settings:bookmarkPage},
  {id:'clock',name:'时钟与日期',symbol:'time',tint:'slate',type:'界面',about:'设置时间格式、秒钟和日期，也可以只保留搜索框。',settings:clockPage}
 ]
 const enabled=id=>id==='clock'?state.clock||state.date:state[id]
@@ -60,7 +60,7 @@ const settingsKeywords={
  omni:'搜索组 多站 快搜 搜索引擎 预设 平台库 快捷键 侧栏',
  music:'bgm 音量 歌单 音频 播放',
  full:'图标 大小 网址 网格 对齐 自由拖动 桌面 文件夹 网页导航 整理 隐藏',
- bookmarks:'收藏夹 网址 导入 HTML',
+ bookmarks:'收藏夹 网址 导入 HTML 书签栏',
  clock:'时间 24 小时 秒数 日期'
 }
 const findSetting=$('#findSetting')
@@ -69,9 +69,10 @@ function filterSettings(){
  const word=findSetting.value.trim().toLowerCase()
  const nav=$('#studioNav')
  for(const b of nav.querySelectorAll('button')){
-  b.hidden=!(b.title+' '+settingsKeywords[b.dataset.section]).toLowerCase().includes(word)
+  const matchDisabled=b.dataset.section==='plugins'&&modules.some(m=>!enabled(m.id)&&(m.name+' '+settingsKeywords[m.id]).toLowerCase().includes(word))
+  b.hidden=!matchDisabled&&!(b.title+' '+settingsKeywords[b.dataset.section]).toLowerCase().includes(word)
  }
- nav.querySelector('strong').hidden=!!word
+ nav.querySelector('strong').hidden=!!word||!modules.some(m=>enabled(m.id))
  $('#noSetting').hidden=!!nav.querySelector('button:not([hidden])')
 }
 findSetting.oninput=filterSettings
@@ -87,13 +88,19 @@ findSetting.onkeydown=e=>{
 function studioNav(){
  const s=$('#studioNav')
  s.innerHTML=navPages.map(([id,label,symbol])=>'<button data-section="'+id+'">'+icon(symbol)+label+'</button>').join('')+
-  '<strong>插件设置</strong>'+modules.map(m=>'<button data-section="'+m.id+'">'+icon(m.symbol)+m.name+(enabled(m.id)?'<i></i>':'')+'</button>').join('')
+  '<strong>已启用插件</strong>'+modules.filter(m=>enabled(m.id)).map(m=>'<button data-section="'+m.id+'">'+icon(m.symbol)+m.name+'</button>').join('')
  s.querySelectorAll('button').forEach(b=>{
   b.title=b.textContent
   b.setAttribute('aria-label',b.title)
   b.setAttribute('aria-current',b.dataset.section===section?'page':'false')
   b.onclick=()=>{
+   const term=findSetting.value.trim()
    findSetting.value='';filterSettings()
+   if(term&&b.dataset.section==='plugins'){
+    studio.dataset.filter=/插件|启用|停用|模块/.test(term)?'':term
+    studio.dataset.tab='全部'
+    if(section==='plugins'){renderStudio();return}
+   }
    settings(b.dataset.section)
   }
  })
@@ -174,6 +181,7 @@ function layoutChoice(){
  return '<select id="style" aria-label="网站布局"><option value="tablet">手机桌面</option><option value="directory">网页导航</option></select>'
 }
 function bindSettings(){
+ for(const b of content.querySelectorAll('.barCopy'))b.onclick=importBookmarks
  for(const link of content.querySelectorAll('[data-layout-part]')){
   link.onclick=()=>{settings('minimal');$('#mini-'+link.dataset.layoutPart).click()}
  }
@@ -202,7 +210,10 @@ function bindSettings(){
 }
 function pluginsPage(){
  content.innerHTML='<div class="filters"><div id="segments">'+['全部','已启用','功能','界面'].map((s,i)=>'<button aria-pressed="'+(i===0)+'">'+s+'</button>').join('')+'</div><label>'+icon('lens')+'<input id="findPlugin" placeholder="查找插件" type="search" aria-label="查找插件"></label></div>'+
- '<div class="pluginGrid">'+modules.map(m=>'<article data-module="'+m.id+'"><div>'+badge(m)+'<div><b>'+m.name+'</b><small>'+m.type+'插件</small></div>'+toggle(m.id,m.name)+'</div><p>'+m.about+'</p><footer><span>'+(enabled(m.id)?'已启用':'已停用')+'</span><button data-plugin="'+m.id+'">插件设置 '+icon('right')+'</button></footer></article>').join('')+'</div><p id="noModule" hidden>没有匹配的插件</p>'
+ '<div class="pluginGrid">'+modules.map(m=>'<article data-module="'+m.id+'">'+
+  '<button data-plugin="'+m.id+'" aria-label="'+m.name+' 设置">'+badge(m)+'<span><b>'+m.name+'</b><small>'+m.about+'</small></span>'+icon('right')+'</button>'+
+  (m.id==='bookmarks'&&extensionMode?'<button class="barCopy">'+icon('downfile')+'导入收藏夹栏</button>':'')+
+  toggle(m.id,m.name)+'</article>').join('')+'</div><p id="noModule" hidden>没有匹配的插件</p>'
  const filter=$('#findPlugin')
  filter.value=studio.dataset.filter||''
  const buttons=Array.from($('#segments').children)
@@ -213,7 +224,7 @@ function pluginsPage(){
   for(const card of content.querySelectorAll('article')){
    const m=moduleFor(card.dataset.module)
    card.hidden=!(tab==='全部'||tab===m.type||(tab==='已启用'&&enabled(m.id)))||
-     !(m.name+m.about).toLowerCase().includes(filter.value.trim().toLowerCase())
+     !(m.name+m.about+settingsKeywords[m.id]).toLowerCase().includes(filter.value.trim().toLowerCase())
    if(!card.hidden)count++
   }
   $('#noModule').hidden=!!count
@@ -327,18 +338,32 @@ function shortcutPage(el){
  $('#unhide').onclick=()=>{for(const p of folders())for(const x of p.items)delete x.hidden;draw();statusText('已恢复隐藏项')}
 }
 function bookmarkPage(el){
- el.innerHTML='<div class="surface">'+
- row('书签管理','打开时才申请权限。从这里修改原生书签，会同步改变浏览器里的收藏。','<button class="soft" id="manageOriginal" '+(state.bookmarks?'':'disabled')+'>打开书签</button>')+
- row('导入书签 HTML','先预览，再选择要固定到桌面的网址。','<button class="soft" id="htmlCopy">选择文件</button>')+'</div>'
+ el.innerHTML=(extensionMode?'<div class="barWelcome">'+icon('book')+
+  '<div><b>把收藏夹栏放到桌面</b><p>按原有顺序保留文件夹，重复导入只补新增项。不会改动浏览器收藏。</p></div>'+
+  '<button class="barCopy">'+icon('downfile')+'导入收藏夹栏</button></div>':'<p>在扩展版中可以直接导入浏览器收藏夹栏。</p>')+
+  '<div class="surface">'+(extensionMode?flagRow('onlineIcons','自动补全网站图标','本地没有图标时，尝试从收藏网站本身获取。只请求图标，不发送收藏路径。'):'')+
+  row('导入书签 HTML','从其他浏览器导出的书签中挑选网站或文件夹。','<button class="soft" id="htmlCopy">选择文件</button>')+'</div>'
  async function library(copy){
   const panel=document.createElement('div')
   panel.id='bookmarkPanel';panel.className='surface'
   el.querySelector('#bookmarkPanel')?.remove()
+  el.querySelector('#originalList')?.remove()
   el.append(panel)
   await openLibrary(copy,panel)
-  if(copy)panel.querySelector('#import')?.click()
+  if(copy&&panel.isConnected){
+   if(extensionMode&&state.bookmarks){
+    const back=document.createElement('button')
+    back.className='soft'
+    back.textContent='返回浏览器书签'
+    back.onclick=()=>library(false)
+    panel.before(back)
+    back.id='originalList'
+   }
+   panel.querySelector('#import')?.click()
+  }
  }
- $('#manageOriginal').onclick=()=>library(false)
+ if(extensionMode&&state.bookmarks)library(false)
+ else if(extensionMode)el.insertAdjacentHTML('beforeend','<p>开启右上方的插件开关，还可以在这里查找和编辑原书签。</p>')
  $('#htmlCopy').onclick=()=>library(true)
 }
 let playerReady

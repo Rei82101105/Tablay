@@ -1,7 +1,7 @@
 """Run after node build.cjs. Uses clean profiles and local test data."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from integration import desktop_menu, drag_test
+from integration import desktop_menu, drag_test, plugin_list, plugin_nav, toggle
 import sys
 root=Path(__file__).resolve().parents[1]
 dist=root/'dist'
@@ -29,6 +29,8 @@ def interact(p, browser):
     assert not p.locator('#pages').is_visible()
     shot('minimal')
     open_settings(p)
+    plugin_nav(p, 'clock', True)
+    plugin_nav(p, 'omni', False)
     shot('settings')
     p.click('[data-preset="2"]')
     p.click('#apply')
@@ -50,6 +52,8 @@ def interact(p, browser):
     assert len(p.evaluate('testTabs'))==2
     p.click('#close')
     open_settings(p)
+    plugin_nav(p, 'omni', True)
+    plugin_nav(p, 'full', True)
     p.select_option('#style','tablet')
     p.click('#studioClose')
     p.wait_for_timeout(250)
@@ -67,9 +71,8 @@ def interact(p, browser):
     tile('编程开发').click()
     assert '2' in p.inner_text('#run')
     p.click('#close')
-    open_settings(p)
-    p.click('[data-section=plugins]')
-    p.click('[data-key="omni"]')
+    plugin_list(p)
+    toggle(p, 'omni', False)
     p.click('#studioClose')
     assert tile('GitHub').get_attribute('href')=='https://github.com/'
     tile('编程开发').click()
@@ -88,7 +91,11 @@ def interact(p, browser):
     p.click('#studioClose')
     p.click('#mini')
     open_settings(p)
-    p.click('[data-key=clock]');p.click('[data-key=date]')
+    plugin_nav(p, 'full', False)
+    p.click('[data-key=clock]')
+    plugin_nav(p, 'clock', True)  # Date is still visible.
+    p.click('[data-key=date]')
+    plugin_nav(p, 'clock', False)
     p.click('#studioClose')
     assert p.locator('#pureName').is_visible()
     assert not errors,errors
@@ -109,8 +116,8 @@ def verify_extension(pw,channel,package):
         p.click('#full',timeout=3000)
         p.wait_for_selector('.launch',timeout=3000)
         open_settings(p)
-        p.click('[data-section=plugins]')
-        p.click('[data-key=omni]')
+        plugin_list(p)
+        toggle(p, 'omni', True)
         p.click('#studioClose')
         p.fill('#q','C++ # &')
         p.locator('.launch').filter(has_text='编程开发').first.click()

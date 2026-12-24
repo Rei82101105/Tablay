@@ -3,14 +3,14 @@ const folders=()=>state.pages.flatMap(function walk(p){return [p,...foldersOn(p)
 const parentOf=x=>folders().find(p=>p.items.includes(x))
 const enhanced=()=>state.omni&&q.value.trim()
 function save(){
- if(!ready)return
+ if(!ready)return false
  try{
   const next=JSON.stringify(state)
-  if(next===saved)return
+  if(next===saved)return true
   const old=localStorage.getItem(storeKey)
   if(old!==saved&&old!==null){statusText('其他页面已修改配置，请刷新后重试',true);return}
   if(old)localStorage.setItem(storeKey+'.previous',old)
-  localStorage.setItem(storeKey,next);saved=next;statusText('已保存')
+  localStorage.setItem(storeKey,next);saved=next;statusText('已保存');return true
  }catch{statusText('保存失败，请导出备份',true)}
 }
 function draw(){
@@ -87,7 +87,7 @@ function activate(e,b,item,container){
 function link(x,p){
  const b=document.createElement(x.url?'a':'button')
  b.className='siteLink';configure(b,x)
- b.innerHTML=(x.items?icon('folder'):img(byId[x.id]))+'<span>'+esc(x.name)+'</span>'
+ b.innerHTML=(x.items?icon('folder'):siteIcon(x))+'<span>'+esc(x.name)+'</span>'
  b.onclick=e=>activate(e,b,x,p)
  b.oncontextmenu=e=>{e.preventDefault();editItem(p,x)}
  return b
@@ -215,6 +215,7 @@ function editItem(parent,item,isFolder=!!item?.items){
  }
  $('#ok').onclick=()=>{
   const name=$('#title').value.trim(),dest=targets[Number($('#dest').value)]
+  if(!canPlaceIn(dest,item)){$('#error').textContent='文件夹层级过深，请选择上一级位置';return}
   const undo=snapshot(),x=item||{uid:Core.uid()}
   if(isFolder){if(!name)return $('#title').focus();x.name=name;x.items??=[]}
   else{
@@ -228,7 +229,7 @@ function editItem(parent,item,isFolder=!!item?.items){
   let p=dest
   while(!state.pages.includes(p))p=parentOf(p)
   state.page=state.pages.indexOf(p)
-  if(opened!==dest)closeFolder()
+  if(opened!==dest&&opened!==item)closeFolder()
   finish('已保存',undo)
  }
  if(item){
@@ -254,7 +255,7 @@ async function restore(raw){
  saved=raw
 }
 async function boot(){
- for(const [id,key] of Object.entries({mini:'minimal',add:'plus',settings:'settings',quickOpen:'group',go:'lens',folderAdd:'plus',folderClose:'close',close:'close'})){
+ for(const [id,key] of Object.entries({mini:'minimal',add:'plus',settings:'settings',quickOpen:'group',go:'lens',folderBack:'left',folderAdd:'plus',folderClose:'close',close:'close'})){
   $('#'+id).insertAdjacentHTML('afterbegin',icon(key))
  }
  $('#settings').onclick=()=>settings()
@@ -297,6 +298,7 @@ async function boot(){
  }catch{issue='本地配置读取失败，未覆盖原数据。请先导出或检查存储空间。'}
  setupDesk()
  setupMenu()
+ setupBookmarks()
  draw()
  setInterval(()=>{
   if((state.clock||state.date)&&tick())Minimal.apply()

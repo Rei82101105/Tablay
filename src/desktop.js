@@ -1,5 +1,7 @@
 const pages=$('#pages'),layer=$('#folderLayer'),inside=$('#inside')
 let opened=null,organizing=false,drag=null,frame,resizeTimer
+let openedPath=[]
+const folderOffsets=new WeakMap()
 const current=()=>state.pages[state.page]
 const foldersOn=p=>p.items.filter(x=>x.items)
 const slots=items=>items.map((x,i)=>({...x,slot:i}))
@@ -125,7 +127,7 @@ function place(el,p){el.style.left=p.x+'px';el.style.top=p.y+'px'}
 // These bundled marks already include the app tile background.
 const edgeIcons=new Set(['zhihu','xiaohongshu','douban','mdn','npm'])
 function iconFor(item){
- const unit=x=>byId[x.id]?.icon?img(byId[x.id]):esc(Array.from(x.name)[0]||'?')
+ const unit=x=>siteIcon(x)
  return item.items?'<b class="glyph stack">'+(item.items.slice(0,4).map(x=>'<i>'+unit(x)+'</i>').join('')||icon('folder'))+'</b>':'<b class="glyph'+(edgeIcons.has(item.id)?' edgeIcon':'')+'">'+unit(item)+'</b>'
 }
 function layout(el,container){
@@ -152,14 +154,70 @@ function layout(el,container){
   tile.append(b,edit);place(tile,point(x,m));el.append(tile)
  }
 }
+// Resolve from the model rather than a click history. The directory view can
+// open a nested folder directly and the editor can change its parent.
+function deskPathTo(target){
+ const path=[]
+ function walk(parent){
+  path.push(parent)
+  if(parent===target)return true
+  for(const child of parent.items)if(child.items&&walk(child))return true
+  path.pop()
+  return false
+ }
+ return target&&state.pages.some(walk)?path:[]
+}
+function canPlaceIn(container,item){
+ const path=deskPathTo(container)
+ if(!path.length||path.includes(item))return false
+ // Core.validate counts the page at depth zero. Check the deepest child
+ // before detaching anything so an invalid move cannot lose a subtree.
+ const fits=(node,depth)=>depth<12&&(!node?.items||node.items.every(x=>fits(x,depth+1)))
+ return fits(item,path.length)
+}
+function rememberFolder(){
+ if(opened&&!layer.hidden&&inside.model===opened)folderOffsets.set(opened,inside.parentElement.scrollTop)
+}
 function openFolder(x){
+ const path=deskPathTo(x)
+ if(path.length<2||path[0]!==current()||path.slice(1).some(p=>p.hidden===state.layout))return
+ rememberFolder()
  hidePanel()
- opened=x;layer.hidden=false;pages.inert=true;$('#dock').inert=true;$('#pager').inert=true
+ openedPath=path.slice(1)
+ opened=x;layer.hidden=false;pages.inert=true;$('#directory').inert=true;$('#dock').inert=true;$('#pager').inert=true
+ const parent=openedPath.at(-2),back=$('#folderBack')
+ back.hidden=!parent
+ back.title=parent?'返回「'+parent.name+'」':'返回上级'
+ back.setAttribute('aria-label',back.title)
  $('#folderTitle').innerHTML=esc(x.name)+icon('edit')
- layout(inside,x);inside.parentElement.scrollTop=0;$('#folderClose').focus({preventScroll:true})
+ $('#folderTitle').title='编辑文件夹 · '+openedPath.map(f=>f.name).join(' / ')
+ layout(inside,x);inside.parentElement.scrollTop=folderOffsets.get(x)||0
+ ;(parent?back:$('#folderClose')).focus({preventScroll:true})
+}
+function folderBack(){
+ const previous=opened,parent=openedPath.at(-2)
+ if(parent)openFolder(parent)
+ else closeFolder()
+ const region=parent?inside:state.layout==='directory'?$('#directory'):pages
+ const trigger=Array.from(region.querySelectorAll('.launch,.siteLink')).find(b=>b.member===previous)
+ trigger?.focus({preventScroll:true})
 }
 function closeFolder(){
- opened=null;layer.hidden=true;pages.inert=false;$('#dock').inert=false;$('#pager').inert=false
+ rememberFolder()
+ opened=null;openedPath=[];layer.hidden=true;pages.inert=false;$('#directory').inert=false;$('#dock').inert=false;$('#pager').inert=false
+ $('#folderBack').hidden=true
+}
+function retainedFolder(){
+ if(!opened)return null
+ // If a folder was deleted or hidden, return to its nearest visible parent.
+ const path=deskPathTo(opened)
+ const candidates=path[0]===current()?path.slice(1):openedPath
+ let parent=current()
+ for(const child of candidates){
+  if(!parent.items.includes(child)||child.hidden===state.layout)break
+  parent=child
+ }
+ return parent===current()?null:parent
 }
 function updateDock(){
  $('#pageTitle').innerHTML=icon('layout')+'管理桌面<small>'+esc(current().name)+'</small>'
@@ -180,8 +238,13 @@ function goPage(i,smooth=true){
 function renderDesk(){
  if(!state.full||!document.body.classList.contains('full'))return
  const directory=state.layout==='directory'
+ const keep=retainedFolder()
  $('#directory').hidden=!directory;pages.hidden=directory;$('#pager').hidden=directory
- if(directory){renderDirectory();updateDock();return}
+ if(directory){
+  closeFolder();renderDirectory();updateDock()
+  if(keep)openFolder(keep)
+  return
+ }
  pages.replaceChildren();$('#pager').replaceChildren()
  for(const [i,p] of state.pages.entries()){
   const sheet=document.createElement('section'),plane=document.createElement('div'),nav=document.createElement('button')
@@ -190,9 +253,8 @@ function renderDesk(){
   nav.innerHTML='<b></b>';nav.title=p.name;nav.setAttribute('aria-label',p.name);nav.onclick=()=>goPage(i)
   $('#pager').append(nav)
  }
- const keep=opened
  goPage(state.page,false)
- if(keep&&current().items.includes(keep))openFolder(keep)
+ if(keep)openFolder(keep)
 }
 function nextSlot(container){
  const used=new Set(container.items.map(x=>x.slot))
@@ -218,9 +280,12 @@ function removeFrom(container,x){
  const n=container.items.indexOf(x)
  if(n>=0)container.items.splice(n,1)
 }
-function snapshot(before=state.page){
- const pagesBefore=structuredClone(state.pages)
- return ()=>{closeFolder();state.pages=pagesBefore;state.page=before}
+function snapshot(before=state.page,folder=opened){
+ rememberFolder()
+ // Clone the open folder together with the tree to retain object identity.
+ const saved=structuredClone({pages:state.pages,folder})
+ if(folder)folderOffsets.set(saved.folder,folderOffsets.get(folder)||0)
+ return ()=>{closeFolder();state.pages=saved.pages;state.page=before;opened=saved.folder}
 }
 function finish(text,undo){dlg.close();draw();if(text)msg(text,undo)}
 function pageEditor(create){
@@ -286,7 +351,7 @@ function track(e){
  }
  const dot=document.elementFromPoint(x,y)?.closest('#pager button')
  let next=dot?[...$('#pager').children].indexOf(dot):y>innerHeight-38?state.page+1:y<48?state.page-1:-1
- if(opened||!state.pages[next]||next===state.page)next=-1
+ if(opened||state.layout==='directory'||!state.pages[next]||next===state.page)next=-1
  if(d.next!==next){
   clearTimeout(d.edge);d.next=next
   if(next!==-1)d.edge=setTimeout(()=>{
@@ -298,6 +363,27 @@ function track(e){
  updateDrop(d,dot)
 }
 function updateDrop(d,dot=document.elementFromPoint(d.pointer.x,d.pointer.y)?.closest('#pager button')){
+ // The directory does not have a plane or grid metrics. Its row labels and
+ // tabs are explicit destinations when a bookmark is dragged out of the tray.
+ if(opened||state.layout==='directory'){
+  const hit=document.elementFromPoint(d.pointer.x,d.pointer.y)
+  const back=opened&&hit?.closest('#folderBack:not([hidden])')
+  if(back||!opened){
+   const tab=hit?.closest('#directory nav button')
+   const page=tab?Array.from(tab.parentElement.children).indexOf(tab):-1
+   const link=hit?.closest('#directory .siteLink')
+   const row=hit?.closest('#directory .groupLine')
+   const label=link?.member?.items?link:row?.firstElementChild
+   const target=back?openedPath.at(-2):state.pages[page]||
+    (label?.member?.items?label.member:current())
+   const invalid=!canPlaceIn(target,d.item)
+   if(!invalid)(back||tab||label)?.classList.add('merge')
+   d.preview?.remove()
+   d.ghost.classList.toggle('blocked',invalid)
+   d.drop={target,invalid,page,append:true,back:!!back}
+   return
+  }
+ }
  dot?.classList.add('over')
  const el=opened?inside:pages.children[state.page].firstElementChild
  const r=el.getBoundingClientRect(),m=el.metrics
@@ -307,7 +393,8 @@ function updateDrop(d,dot=document.elementFromPoint(d.pointer.x,d.pointer.y)?.cl
  const near=m.cells?[m.tiles.get(slot)].filter(t=>t&&t.item!==d.item):
   Array.from(el.children).filter(t=>t.item!==d.item&&intersects(point(t.item,m),pos,m))
  const other=near[0],pt=other&&point(other.item,m)
- const merge=!dot&&near.length===1&&!opened&&!d.item.items&&Math.hypot(left-r.left-pt.x,top-r.top-pt.y)<m.h*.35
+ const merge=!dot&&near.length===1&&(other.item.items||!d.item.items)&&
+  Math.hypot(left-r.left-pt.x,top-r.top-pt.y)<m.h*.35
  if(merge)other.classList.add('merge')
  const invalid=near.length&&!merge
  if(m.cells&&!near.length&&!dot){
@@ -330,14 +417,22 @@ function release(e){
   return
  }
  track(e)
- const {other,invalid,target,coords,page,slot}=d.drop
- if(invalid&&page<0){cancelDrag();msg('这里有图标，换个空位或拖到网站正中合并');return}
- if(page<0&&((target===d.src&&slot===d.el.metrics.cells?.get(d.item))||other===d.src)){cancelDrag();return}
- const undo=snapshot(d.start),item=d.item
+ const {other,invalid,target,coords,page,slot,append,back}=d.drop
+ const item=d.item,dest=state.pages[page]||(other?.items?other:target)
+ if(page<0&&((target===d.src&&(append||slot===d.el.metrics.cells?.get(item)))||other===d.src)){cancelDrag();return}
+ if(invalid&&!append&&page<0){cancelDrag();msg('这里有图标，换个空位或拖到网站正中合并');return}
+ const child=other&&!other.items?{items:[other,item]}:item
+ if(!canPlaceIn(dest,child)){
+  cancelDrag();msg('不能移入自身或子文件夹，请检查文件夹层级');return
+ }
+ const undo=snapshot(d.start,d.folder)
  cancelDrag(false)
  removeFrom(d.src,item)
  if(page>=0){
   state.page=page;insert(current(),item)
+ }else if(append){
+  insert(target,item)
+  if(back)opened=target
  }else if(other){
   if(other.items)insert(other,item)
   else{
@@ -366,7 +461,7 @@ function deskKeys(e){
  if(!state.full)return false
  if(e.key==='Escape'){
   if(drag){cancelDrag();return true}
-  if(opened){closeFolder();return true}
+  if(opened){e.preventDefault();folderBack();return true}
   if(organizing){organize(false);return true}
  }
  if(e.altKey&&e.code==='KeyM')cancelDrag()
@@ -380,6 +475,7 @@ function setupDesk(){
  $('#add').onclick=addMenu;$('#pageTitle').onclick=()=>pageEditor(false)
  $('#manage').onclick=()=>{if(choosing)toggleSelect();organize(!organizing)};organize(false)
  $('#folderClose').onclick=closeFolder;layer.onclick=e=>{if(e.target===layer)closeFolder()}
+ $('#folderBack').onclick=folderBack
  $('#folderTitle').onclick=()=>editItem(parentOf(opened),opened)
  $('#folderAdd').onclick=()=>editItem(opened)
  pages.onscroll=()=>{

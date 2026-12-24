@@ -87,7 +87,7 @@ const Core = (() => {
     }
     return out
   }
-  const initial=()=>({schemaVersion:1,minimal:minimalDefaults(),mode:'coast',music:false,snapGrid:true,shade:12,use24:true,seconds:false,large:false,clock:true,date:true,full:false,layout:'tablet',
+  const initial=()=>({schemaVersion:1,minimal:minimalDefaults(),mode:'coast',music:false,snapGrid:true,onlineIcons:true,shade:12,use24:true,seconds:false,large:false,clock:true,date:true,full:false,layout:'tablet',
     omni:false,bookmarks:false,engine:'browser',page:0,pages:[{uid:uid(),name:'主屏幕',items:[]}],custom:[]})
   function entry(e,slot){return {uid:uid(),name:e.name,id:e.id,url:home(e.id),slot}}
   function folder(g,catalog,slot){
@@ -113,7 +113,7 @@ const Core = (() => {
   function validate(data,catalog){
     check(data?.schemaVersion===1)
     const out=initial(), ids=new Set(), all=new Set(Object.keys(catalog))
-    for(const k of ['music','snapGrid','use24','seconds','large']){
+    for(const k of ['music','onlineIcons','snapGrid','use24','seconds','large']){
       if(data[k]!==undefined){check(typeof data[k]==='boolean');out[k]=data[k]}
     }
     if(data.shade!==undefined){
@@ -138,6 +138,11 @@ const Core = (() => {
       check(depth<12&&x&&idOK(x.uid)&&!ids.has(x.uid)&&ids.size<10000&&nameOK(x.name))
       ids.add(x.uid)
       const y={uid:x.uid,name:x.name}
+      if(depth===0&&x.toolbar===true)y.toolbar=true
+      if(depth>0&&x.bookmarkId!==undefined){
+        check(typeof x.bookmarkId==='string'&&/^[\w-]{1,128}$/.test(x.bookmarkId))
+        y.bookmarkId=x.bookmarkId
+      }
       if(x.items){
         check(Array.isArray(x.items))
         y.items=x.items.map(t=>member(t,depth+1))
@@ -162,6 +167,85 @@ const Core = (() => {
     check(Number.isInteger(data.page)&&out.pages[data.page])
     out.page=data.page
     return out
+  }
+  // Only the top-level browser toolbar belongs here, never "other" or mobile.
+  function toolbar(root){
+    const children=root?.children||[]
+    return children.find(n=>n.folderType==='bookmarks-bar'&&n.syncing)
+      ||children.find(n=>n.folderType==='bookmarks-bar')
+      ||children.find(n=>!n.folderType&&(n.id==='toolbar_____'||n.id==='1'))
+  }
+  function bookmarkItem(node,depth=1,stats={skipped:0}){
+    if(depth>=12||(!node.children&&!web(node.url))){stats.skipped++;return null}
+    const name=(node.title?.trim()|| (node.children?'未命名文件夹':new URL(node.url).hostname)).slice(0,256)
+    const item={uid:uid(),name}
+    if(typeof node.id==='string'&&/^[\w-]{1,128}$/.test(node.id))item.bookmarkId=node.id
+    if(node.children){
+      item.items=[]
+      for(const child of node.children){
+        const x=bookmarkItem(child,depth+1,stats)
+        if(x)item.items.push({...x,slot:item.items.length})
+      }
+    }else{
+      item.url=new URL(node.url).href
+      const target=identify(item.url)
+      if(target)item.id=target
+    }
+    return item
+  }
+  function importToolbar(source,root,catalog){
+    const bar=toolbar(root)
+    if(!bar?.children)throw Error('没有找到收藏夹栏。可以在书签管理中选择文件夹。')
+    const stats={links:0,folders:0,skipped:0}
+    const incoming=bar.children.map(n=>bookmarkItem(n,1,stats)).filter(Boolean)
+    if(!incoming.length)throw Error('收藏夹栏里没有可导入的网站或文件夹。')
+    const s=structuredClone(source)
+    let page=s.pages.find(p=>p.toolbar)
+    if(!page){
+      if(!s.initialized&&s.pages.length===1&&!s.pages[0].items.length)page=s.pages[0]
+      else{
+        if(s.pages.length>=250)throw Error('桌面数量已达上限，请先腾出一个空位。')
+        page={uid:uid(),items:[]}
+        s.pages.push(page)
+      }
+      page.name='收藏夹栏'
+      page.toolbar=true
+    }
+    // Respect customized names, positions and contents. Import only missing nodes.
+    const known=new Map()
+    function index(p){
+      for(const x of p.items){
+        if(x.bookmarkId)known.set(x.bookmarkId,x)
+        if(x.items)index(x)
+      }
+    }
+    if(source.pages.some(p=>p.toolbar))s.pages.forEach(index)
+    function append(parent,items){
+      const used=new Set(parent.items.map(x=>x.slot))
+      let slot=0
+      for(const item of items){
+        const old=known.get(item.bookmarkId)
+        if(old&&!!old.items===!!item.items){
+          if(old.items)append(old,item.items)
+          continue
+        }
+        while(used.has(slot))slot++
+        const x={...item,slot:slot++}
+        parent.items.push(x)
+        if(item.items){
+          stats.folders++
+          x.items=[]
+          append(x,item.items)
+        }else stats.links++
+      }
+    }
+    append(page,incoming)
+    s.initialized=true
+    s.page=s.pages.indexOf(page)
+    s.layout='tablet'
+    s.full=true
+    try{validate(s,catalog)}catch{throw Error('书签超过桌面容量或文件夹层数限制。请分批添加。')}
+    return {state:s,...stats}
   }
   function migrate(input,source,builtin){
     check(/^4(\.\d+)*$/.test(input?.version)&&['groups','config'].includes(input.type??'config'))
@@ -189,6 +273,6 @@ const Core = (() => {
     if(added)state.full=true
     return {state:validate(state,builtin),added,skipped}
   }
-  return {minimalRanges,minimalDefaults,fontNames,validFamily,hosts,uid,home,identify,web,template,query,plan,execute,initial,entry,folder,seed,validate,migrate}
+  return {toolbar,bookmarkItem,importToolbar,minimalRanges,minimalDefaults,fontNames,validFamily,hosts,uid,home,identify,web,template,query,plan,execute,initial,entry,folder,seed,validate,migrate}
 })()
 if(typeof module!=='undefined')module.exports=Core

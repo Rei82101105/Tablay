@@ -62,7 +62,8 @@ dialog .primary{background:var(--blue);color:white}.warn{color:#ba243d!important
 .glyph.stack{background:#d8e6f8;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;padding:8%;gap:7%}
 .stack i{width:100%;height:100%;background:white;display:grid;place-items:center;border-radius:28%;font-size:12px;min-width:0;min-height:0;font-style:normal}
 .stack .mini{width:74%;height:74%;max-width:18px;max-height:18px}
-.stack svg{grid-column:span 2;grid-row:span 2;width:60%;height:60%;color:#24619e}
+.stack i svg{width:72%;height:72%;color:#216abb}
+.stack>svg{grid-column:span 2;grid-row:span 2;width:60%;height:60%;color:#24619e}
 @media(hover:hover){.launch:hover .glyph{box-shadow:0 0 0 2px #9edaff,0 2px 7px #0a183239}}
 .app .edit{position:absolute;right:3%;top:-4%;width:25px;height:25px;background:#f6faff;color:#0d4674;box-shadow:0 2px 6px #07132b29;border-radius:50%;display:none}
 .edit svg{width:14px}
@@ -76,7 +77,15 @@ dialog .primary{background:var(--blue);color:white}.warn{color:#ba243d!important
 #pager button:hover,#pager button.over{background:#ffffff42}
 #folderLayer{position:fixed;inset:0;z-index:7;display:grid;place-items:center;background:#06172a4d}
 #tray{width:min(610px,92%);background:#eff2f8;color:#27384c;border-radius:18px;padding:18px;box-shadow:0 10px 40px #00143538}
-#tray .line{justify-content:center;margin-bottom:20px}
+#tray .line{justify-content:center;margin-bottom:16px}
+#tray #folderBack.merge,#directory .merge{background:#cfe9ff;outline:2px solid var(--blue)}
+#tray .line button:not(#folderTitle){flex:none}
+#tray #folderTitle{min-width:0;max-height:72px;overflow:auto}
+.siteLetter{display:inline-grid;place-items:center;color:#36628a;font-size:inherit;font-weight:600;line-height:1}
+.bookmark .name img,.bookmark .name .siteLetter{width:18px;height:18px;border-radius:4px}
+#msg{overflow-wrap:anywhere}
+#msg button{min-height:24px}
+
 #tray .line button:is(:hover,:focus-visible){background:#deebf9}
 #tray .line button{background:white;width:36px;height:36px;border-radius:50%}
 #tray #folderTitle{background:none;font-size:16px;width:auto;height:auto;border-radius:10px;padding:5px;overflow-wrap:anywhere;white-space:normal}

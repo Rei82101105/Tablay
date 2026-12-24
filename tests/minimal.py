@@ -9,7 +9,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-from integration import ROOT, VIEW, isolated, leave_studio, studio
+from integration import ROOT, VIEW, isolated, leave_studio, plugin_list, plugin_nav, studio, toggle
 
 
 def layout(p):
@@ -60,7 +60,9 @@ def same_layout(actual, expected):
 
 def editor(p):
     studio(p)
-    p.click('#studio [data-section=minimal]')
+    plugin_nav(p, 'clock', True)
+    plugin_nav(p, 'full', False)
+    p.click('#studioNav [data-section=minimal]')
     expect(p.locator('#miniPreview')).to_be_visible()
 
 
@@ -204,8 +206,9 @@ def run(ctx, url, target):
     p.fill('[data-value=timeFamily]', 'Arial')
     p.click('#mini-search')
     p.fill('#mini-searchY', '96')
-    p.click('[data-section=plugins]')
-    p.click('[data-toggle=omni]')
+    plugin_list(p)
+    plugin_nav(p, 'omni', False)
+    toggle(p, 'omni', True)
     leave_studio(p)
     p.reload()
     assert 'Arial' in layout(p)['time']['font']

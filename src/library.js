@@ -1,6 +1,54 @@
 const extensionMode=Platform.extension
+let importingBar=false
+function setupBookmarks(){
+ const button=$('#importToolbar')
+ button.hidden=!extensionMode
+ button.insertAdjacentHTML('afterbegin',icon('downfile'))
+ button.title='复制到独立桌面，保留原有文件夹。缺失的图标会向网站请求。'
+ button.onclick=importBookmarks
+}
+// Request access directly from the click so the browser can show its permission sheet.
+async function importBookmarks(){
+ if(importingBar)return
+ importingBar=true
+ const report=text=>studio.open?statusText(text,true):msg(text)
+ try{
+  if(!await Platform.api.permissions.request({permissions:['bookmarks']})){
+   report('未授权读取书签，桌面没有变化');return
+  }
+  const [tree]=await Platform.api.bookmarks.getTree()
+  await ensureCatalog()
+  let result
+  try{result=Core.importToolbar(state,tree,builtin)}catch(e){report(e.message);return}
+  const previous=state
+  state=result.state
+  if(!save()){
+   state=previous
+   report('没有保存成功，请检查存储空间或刷新后重试');return
+  }
+  if(studio.open)studio.close()
+  if(dlg.open)dlg.close()
+  closeFolder();organize(false)
+  if(choosing)toggleSelect()
+  draw()
+  const {links,folders,skipped}=result
+  const summary=links||folders?'已添加 '+links+' 个网站、'+folders+' 个文件夹':'收藏夹栏没有新增内容'
+  const imported=state
+  msg(summary+(skipped?'，跳过 '+skipped+' 项':''),links||folders?()=>{
+   if(state!==imported)return
+   closeFolder()
+   state.pages=previous.pages
+   state.page=previous.page
+   state.full=previous.full
+   state.layout=previous.layout
+   state.initialized=previous.initialized
+  }:null)
+ }catch{
+  report('无法导入收藏夹栏，请检查书签权限。')
+ }finally{importingBar=false}
+}
 async function openLibrary(importOnly=false,panel=null){
- await ensureCatalog()
+ if(!groups.length)await ensureCatalog()
  if(panel&&!panel.isConnected)return
  let library=null,live=false
  const box=panel||document.querySelector('#modal')
@@ -40,8 +88,8 @@ async function openLibrary(importOnly=false,panel=null){
    }
    return
   }
-  if(await Platform.api.permissions.contains({permissions:['bookmarks']})){loadLibrary();return}
-  show('浏览器书签','<p>授权后可以浏览、查找和整理浏览器书签。添加到桌面会创建独立副本，移动或移除副本不影响原件。</p><button id="grant" class="btn primary">允许访问浏览器书签</button><small>未授权也可以使用桌面和搜索。</small>')
+  if(await Platform.api.permissions.contains({permissions:['bookmarks']})){await loadLibrary();return}
+  show('浏览器书签','<button id="grant" class="btn primary">浏览和整理原书签</button><small>只想把收藏夹栏放到桌面？直接使用「导入收藏夹栏」。</small>')
   $('#grant').onclick=async()=>{
    try{if(await Platform.api.permissions.request({permissions:['bookmarks']})){await loadLibrary();return}}catch{}
    box.querySelector('small').textContent='尚未授权。可以稍后再试。'
@@ -51,15 +99,15 @@ async function openLibrary(importOnly=false,panel=null){
  async function loadLibrary(id){
   try{
    library=(await Platform.api.bookmarks.getTree())[0];live=true
-   browse(flatten(library).find(n=>n.id===id)||library)
+   browse(id?flatten(library).find(n=>n.id===id)||library:Core.toolbar(library)||library)
   }catch{show('浏览器书签','无法读取书签，请检查授权后重试。')}
  }
  async function pin(n){
-  const convert=b=>{try{return /^https?:\/\//i.test(b.url)?site(b.title,b.url):null}catch{return null}}
-  const x=n.children?{uid:Core.uid(),name:n.title||'书签',items:slots(flatten(n).map(convert).filter(Boolean))}:convert(n)
+  const x=Core.bookmarkItem(n)
   if(!x||x.items?.length===0){$('#note').textContent='没有可固定的网页书签';return}
   if(!state.full)await view(true)
   const undo=snapshot()
+  if(!canPlaceIn(current(),x)){$('#note').textContent='文件夹层级过深';return}
   insert(current(),x)
   const text='已添加到「'+current().name+'」'
   if(!panel){finish(text,undo);return}
@@ -74,7 +122,7 @@ async function openLibrary(importOnly=false,panel=null){
  }
  function browse(node){
   const all=flatten(library),root=node===library
-  show('浏览器书签','<input class="field" id="lookup" placeholder="查找名称或网址"><div class="crumb"><button id="back">‹ 返回</button><span></span></div><div class="shelf"></div><small id="note">＋ 固定副本到桌面。文件夹包含子目录中的所有网页。</small>'+(live&&!root&&!node.unmodifiable?'<div class="line"><button class="btn" id="makeFolder">新建文件夹</button><button class="btn primary" id="makeMark">新建书签</button></div>':''))
+  show('浏览器书签','<input class="field" id="lookup" placeholder="查找名称或网址"><div class="crumb"><button id="back">‹ 返回</button><span></span></div><div class="shelf"></div><small id="note">＋ 固定副本到桌面。保留文件夹及其子目录。</small>'+(live&&!root&&!node.unmodifiable?'<div class="line"><button class="btn" id="makeFolder">新建文件夹</button><button class="btn primary" id="makeMark">新建书签</button></div>':''))
   $('#back').hidden=root
   $('#back').onclick=()=>browse(all.find(n=>n.children?.includes(node))||library)
   $('.crumb span').textContent=root?(live?'全部书签':'本地预览'):node.title
@@ -95,7 +143,7 @@ async function openLibrary(importOnly=false,panel=null){
      const name=document.createElement(safe?'a':'button')
      if(safe){name.href=n.url;name.rel='noreferrer';if(panel)name.target='_blank'}
      name.className='name';name.title=n.url||n.title
-     name.innerHTML=icon(n.children?'folder':'star')+'<span>'+esc(n.title||n.url||'未命名')+'</span>'
+     name.innerHTML=(n.children?icon('folder'):siteIcon({name:n.title,url:n.url,bookmarkId:live?n.id:undefined}))+'<span>'+esc(n.title||n.url||'未命名')+'</span>'
      if(n.children)name.onclick=()=>browse(n)
      row.append(name)
      function action(k,title,fn){
@@ -112,7 +160,7 @@ async function openLibrary(importOnly=false,panel=null){
    }
    more();if(!results.length)shelf.textContent='暂无书签'
   }
-  $('#lookup').oninput=filter;filter();$('#lookup').focus()
+  $('#lookup').oninput=filter;filter();if(!panel)$('#lookup').focus()
  }
  function editOriginal(node,n,folder){
   const dirs=[],blocked=new Set(n?flatten(n):[])

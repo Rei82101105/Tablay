@@ -17,7 +17,7 @@ for (const browser of ['edge','chrome','firefox']) {
   const manifest = {
     manifest_version:3, name:'Tablay', version,
     description:'自定义新标签页。用图标打开网站，用文件夹搜索多个站点。',
-    permissions:['search'], optional_permissions:['bookmarks'],
+    permissions:browser==='firefox'?['search']:['search','favicon'], optional_permissions:['bookmarks'],
     chrome_url_overrides:{newtab:'index.html'}, icons:{128:'128.png'}
   }
   if (browser === 'firefox') manifest.browser_specific_settings={gecko:{id:'tablay@rei82101105.github.io',strict_min_version:'140.0'}}
