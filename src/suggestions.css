@@ -1,0 +1,69 @@
+/* Keep tabs and footer reachable on short screens. */
+#suggest{
+ position:absolute;left:0;top:calc(100% + 9px);width:100%;background:#fff;
+ color:#23344c;box-shadow:0 12px 34px #07183333,0 1px 5px #16345012;
+ padding:10px;border-radius:20px;display:grid;grid-template-rows:minmax(0,1fr);
+ grid-template-columns:minmax(0,1fr);text-align:left;gap:10px;overflow:hidden
+}
+#suggest.up{top:auto;bottom:calc(100% + 9px)}
+#suggest:not([hidden])+#hint{display:none}
+#suggest>div{display:grid;grid-template-rows:40px minmax(0,1fr) 36px;min-width:0;min-height:0}
+#suggest .resultList{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#c5d3e4 transparent}
+#suggest :is(.panelHead,.panelFoot,.wordLine,.groupHit i){display:flex;align-items:center;gap:2px;min-width:0}
+#suggest :is(.panelHead,.panelFoot){padding:0 4px}
+#suggest button{height:30px;gap:4px;font-size:12px;padding:0 7px;color:#586c86;border-radius:8px}
+#suggest button:focus-visible{outline-offset:-2px}
+#suggest .tab{font-size:13px;font-weight:500}
+#suggest .tab[aria-pressed=true]{color:#0765bc;background:#e7f3ff;font-weight:600}
+#suggest .dismiss{margin-left:auto}
+#suggest .panelFoot button:hover{color:#0069c2}
+#suggest kbd{font:11px system-ui;border-radius:4px;background:#edf1f7;padding:2px 4px}
+#suggest .wordLine{padding-right:4px;height:46px;border-radius:10px}
+#suggest .result{display:flex;width:100%;height:46px;padding:0 10px;text-align:left;justify-content:start;gap:10px;min-width:0;font-size:14px;color:#20324d}
+#suggest .wordLine .result{flex:1;background:none}
+#suggest .complete{height:33px;width:33px;color:#7088a6;flex:none}
+#suggest :is(.wordLine,.resultList>.result):is(:hover,:focus-within){background:#ecf5ff}
+#suggest button:hover{background:#dcecff;color:#005caa}
+#suggest .result span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#suggest .result b{color:#056cc6;font-weight:550}
+#suggest .result :is(.mini,svg){width:18px;height:18px;color:#6c85a3}
+#suggest .panelHead svg,#suggest .panelFoot svg{width:14px;height:14px}
+#suggest .groupHit{height:46px;font-size:14px;gap:10px}
+#suggest .groupHit i{margin-left:auto;gap:4px;flex:none}
+#suggest .groupHit i :is(.mini,svg){width:19px;height:19px;border-radius:3px}
+#suggest p{font-size:13px;color:#5a6c84;margin:15px 10px}
+#suggest .groupHit small{border-radius:5px;background:#edf3fa;padding:2px 6px;color:#657894;font-size:11px;flex:none}
+#suggest .panelSettings{margin-left:auto;width:28px;padding:0}
+#suggest .panelSettings svg{width:17px;height:17px}
+#studioContent .tabIntro{padding:13px 0 9px}
+#suggestTabs{margin-bottom:8px}
+#suggestTabs>div{cursor:grab;display:flex;align-items:center;gap:4px;min-height:42px;border-radius:9px;padding:4px 0 4px 6px;color:#263952;font-size:13px}
+#suggestTabs>div:hover{background:#f5f8fc}
+#suggestTabs>div.sorting{opacity:.45}
+#suggestTabs>div.over{background:#e0f0ff}
+#suggestTabs>div>svg{width:16px;height:16px;stroke-width:3.2;color:#8394a9}
+#suggestTabs span{flex:1}
+#suggestTabs small{margin-left:10px;color:#67778a;font-size:12px}
+#suggestTabs button{width:28px;height:28px;border-radius:7px}
+#suggestTabs button svg{width:15px;height:15px}
+#suggestTabs .up svg{transform:rotate(-90deg)}
+#suggestTabs .down svg{transform:rotate(90deg)}
+#suggestTabs button:disabled{opacity:.22;cursor:default}
+#suggestTabs input{margin-left:12px}
+@media(max-width:560px){
+ #suggestTabs small{display:block;margin:0;font-size:10px}
+ #suggestTabs input{margin-left:3px}
+}
+.compactBar #suggest :is(.panelHead,.panelFoot){padding:0}
+.compactBar #suggest .tab{font-size:12px;padding:0 5px}
+.compactBar #suggest .groupHit{gap:6px}
+.compactBar #suggest .groupHit i :is(.mini,svg){width:14px;height:14px}
+@media(max-height:420px){
+ #suggest{padding:5px}
+ #suggest>div{grid-template-rows:32px minmax(0,1fr) 30px}
+ #suggest :is(.wordLine,.result,.groupHit){height:36px}
+}
+@media(max-height:290px){
+ #suggest .panelFoot{display:none}
+ #suggest>div{grid-template-rows:32px minmax(0,1fr)}
+}

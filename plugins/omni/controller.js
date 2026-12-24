@@ -77,6 +77,7 @@ return {
         const byId = new Map(all.map(e=>[e.id,e]));
         return {
             engines:visibleEngines().map(e=>byId.get(e.id)),
+            starterGroups:getGroups().length ? [] : groupPresets,
             groups:getGroups().filter(g=>g.visible || g.onRail),
             allEngines:all,
             modifier:read('modifier','alt'),

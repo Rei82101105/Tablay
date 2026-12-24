@@ -37,6 +37,7 @@ def interact(p, browser):
     p.wait_for_selector('#directory .siteLink')
     p.fill('#q','ResizeObserver')
     p.evaluate("document.querySelector('#msg').hidden=true")
+    p.keyboard.press('Escape')
     shot('directory')
     p.click('#directory .siteLink:has-text("编程开发")')
     assert p.locator('.choice').count()==3
@@ -68,6 +69,7 @@ def interact(p, browser):
     p.select_option('#dest',index=0)
     p.click('#ok')
     p.fill('#q','C++ # &')
+    p.keyboard.press('Escape')
     tile('编程开发').click()
     assert '2' in p.inner_text('#run')
     p.click('#close')
@@ -120,6 +122,7 @@ def verify_extension(pw,channel,package):
         toggle(p, 'omni', True)
         p.click('#studioClose')
         p.fill('#q','C++ # &')
+        p.keyboard.press('Escape')
         p.locator('.launch').filter(has_text='编程开发').first.click()
         p.locator('.choice').last.click()
         # Observe options at the API boundary. Create real tabs with local blank

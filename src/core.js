@@ -89,7 +89,8 @@ const Core = (() => {
     }
     return out
   }
-  const initial=()=>({schemaVersion:1,minimal:minimalDefaults(),desktopPosition:desktopDefaults(),motion:true,mode:'coast',music:false,snapGrid:true,limitWidth:true,iconSpacing:'balanced',gridColumns:0,gridRows:0,onlineIcons:true,shade:12,use24:true,seconds:false,large:false,clock:true,date:true,full:false,layout:'tablet',
+  const suggestTabs=['words','engines','groups']
+  const initial=()=>({schemaVersion:1,suggestTabs:[...suggestTabs],hiddenTabs:[],suggestSource:'local',suggestRows:6,minimal:minimalDefaults(),desktopPosition:desktopDefaults(),motion:true,mode:'coast',music:false,snapGrid:true,limitWidth:true,iconSpacing:'balanced',gridColumns:0,gridRows:0,onlineIcons:true,shade:12,use24:true,seconds:false,large:false,clock:true,date:true,full:false,layout:'tablet',
     omni:false,bookmarks:false,engine:'browser',page:0,pages:[{uid:uid(),items:[]}],custom:[]})
   function entry(e,slot){return {uid:uid(),name:e.name,id:e.id,url:home(e.id),slot}}
   function folder(g,catalog,slot){
@@ -130,6 +131,21 @@ const Core = (() => {
     if(data.shade!==undefined){
       check(Number.isInteger(data.shade)&&data.shade>=0&&data.shade<=70)
       out.shade=data.shade
+    }
+    for(const key of ['suggestTabs','hiddenTabs']){
+      const ids=data[key]
+      if(ids===undefined)continue
+      check(Array.isArray(ids)&&ids.length===new Set(ids).size&&ids.every(id=>suggestTabs.includes(id)))
+      if(key==='suggestTabs')check(ids.length===suggestTabs.length)
+      out[key]=ids.slice()
+    }
+    if(data.suggestSource!==undefined){
+      check(['local','bing','google','baidu'].includes(data.suggestSource))
+      out.suggestSource=data.suggestSource
+    }
+    if(data.suggestRows!==undefined){
+      check([4,6,8].includes(data.suggestRows))
+      out.suggestRows=data.suggestRows
     }
     if(data.minimal!==undefined)out.minimal=validateMinimal(data.minimal)
     // Preserve both views of an existing single-layout configuration.

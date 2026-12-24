@@ -277,9 +277,10 @@ def run(ctx, url, target):
     box = p.locator('#suggest').bounding_box()
     assert box['y'] >= 0 and box['y'] + box['height'] <= p.locator('form').bounding_box()['y']
     p.keyboard.press('ArrowDown')
-    expect(p.locator('#suggest > div').first.locator('button').first).to_be_focused()
+    expect(p.locator('#suggest > div').first.locator('.result').first).to_be_focused()
     p.keyboard.press('ArrowRight')
-    expect(p.locator('#suggest > div').last.locator('button').first).to_be_focused()
+    expect(p.locator('#suggest [data-tab=engines]')).to_have_attribute('aria-pressed', 'true')
+    expect(p.locator('#suggest .result').first).to_be_focused()
     p.keyboard.press('Escape')
     expect(p.locator('#q')).to_be_focused()
     expect(p.locator('#suggest')).to_be_hidden()

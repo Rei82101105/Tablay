@@ -42,7 +42,7 @@ function draw(){
  Minimal.apply()
  hidePanel();renderDesk();refreshActions();save()
 }
-function hidePanel(){sug.hidden=true;sug.replaceChildren()}
+function hidePanel(){Suggestions.close()}
 function configure(button,item){
  button.member=item
  const url=enhanced()&&!item.items&&Core.query(byId[item.id]?.url,q.value)
@@ -146,8 +146,8 @@ function preview(name,items,targets=byId){
 }
 function suggest(){
  refreshActions()
- if(!enhanced()||choosing||state.full)return hidePanel()
- renderSuggestions()
+ if(choosing||dlg.open||studio.open||opened||!q.value.trim())return hidePanel()
+ Suggestions.show()
 }
 async function search(id=state.engine){
  const word=q.value.trim();if(!word)return q.focus()
@@ -278,7 +278,10 @@ async function boot(){
  $('#engine').onclick=picker
  $('#close').onclick=()=>dlg.close()
  $('form').onsubmit=e=>{e.preventDefault();search()}
- q.oninput=suggest;q.onfocus=suggest
+ q.oncompositionstart=()=>{Suggestions.composing=true;Suggestions.close({keepTab:true})}
+ q.oncompositionend=()=>{Suggestions.composing=false;if(document.activeElement===q)suggest()}
+ q.oninput=e=>{if(!e.isComposing&&!Suggestions.composing)suggest()}
+ q.onfocus=()=>{if(sug.hidden)suggest()}
  q.onclick=()=>{if(sug.hidden)suggest()}
  document.addEventListener('pointerdown',e=>{if(!e.target.closest('form'))hidePanel()})
  document.addEventListener('focusin',e=>{if(!e.target.closest('form'))hidePanel()})
@@ -293,21 +296,8 @@ async function boot(){
   if(deskKeys(e))return
   if(e.altKey&&e.code==='KeyM'){e.preventDefault();if(!e.repeat)switchView();return}
   if(e.key==='/'&&e.target!==q&&!e.ctrlKey){e.preventDefault();q.focus()}
-  if(!sug.hidden&&e.target.closest('#suggest button')&&['ArrowLeft','ArrowRight'].includes(e.key)&&!sug.closest('.compactBar')){
-   const column=e.target.parentElement
-   const other=e.key==='ArrowLeft'?column.previousElementSibling:column.nextElementSibling
-   if(other){
-    const index=Array.from(column.querySelectorAll('button')).indexOf(e.target)
-    const list=other.querySelectorAll('button')
-    e.preventDefault()
-    list[Math.min(index,list.length-1)]?.focus()
-   }
-   return
-  }
-  if(!sug.hidden&&['ArrowDown','ArrowUp'].includes(e.key)){
-   const rows=[q,...sug.querySelectorAll('button')]
-   e.preventDefault();rows[(rows.indexOf(e.target)+(e.key==='ArrowDown'?1:-1)+rows.length)%rows.length].focus()
-  }
+  if(!sug.hidden)Suggestions.keydown(e)
+  else if(e.key==='ArrowDown'&&e.target===q&&q.value.trim()){suggest();if(!sug.hidden)Suggestions.keydown(e)}
  })
  let issue=''
  try{

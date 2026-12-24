@@ -149,9 +149,6 @@ h2{font-size:20px}h3{font-size:13px;color:#526682;margin:18px 0 9px}
 #engine svg:first-child{color:var(--blue);width:23px;height:23px}
 #engine{gap:5px}
 #pureName{color:white;font:500 48px/1.3 "Segoe UI","Microsoft YaHei",sans-serif;margin:72px 0 30px;text-shadow:0 1px 14px #18386230}
-#suggest{position:absolute;top:calc(100% + 9px);left:0;width:100%;background:white;box-shadow:0 12px 30px #18305533;padding:10px;border-radius:22px;display:grid;grid-template-columns:1fr 1fr;gap:4px}
-#suggest button{height:44px;justify-content:start;padding:0 12px}
-#suggest button:is(:hover,:focus-visible){background:#e7f2ff}
 #hint{position:absolute;align-self:center;font-size:13px;color:white;text-shadow:0 1px 5px #11274690;z-index:3}
 #hint button{padding:6px 18px;background:#1258bc;border-radius:24px}
 #directory{width:min(990px,91vw);margin:0 auto;overflow:auto;flex:1;text-align:left;color:#213957;background:#f8fbff;border-radius:26px;box-shadow:0 10px 40px #193c6525;padding:16px;scrollbar-width:thin}
@@ -237,7 +234,7 @@ input:focus-visible:not(#q){outline:2px solid #69b2fb}
  .motion #pager .homeMark{transition:fill 120ms}
  .motion #deskMenu{--rise:2px}
  .motion #suggest{--rise:-3px}
- .motion .above #suggest{--rise:3px}
+ .motion #suggest.up{--rise:3px}
  .motion :is(#studioNav button,.miniTabs button):active{background:#d7e8fa}
 }
 body:not(.motion) *{transition:none!important}

@@ -45,10 +45,7 @@ body #go,body #quickOpen,.miniScene .miniSearch>svg{
 body #go:hover,body #quickOpen:hover{color:#0b59cc;background:#4277ad16}
 body #go svg{width:1.38em;height:1.38em}
 .miniScene .miniSearch>svg{padding:7px}
-body .miniSearch #suggest{font-size:14px;overscroll-behavior:contain;scrollbar-width:thin;max-height:min(40dvh,calc(50dvh - var(--bar-height)/2 - 16px))}
 body .miniSearch.hintAbove #hint{top:auto;bottom:calc(100% + 9px)}
-body .miniSearch.above #suggest{top:auto;bottom:calc(100% + 9px)}
-body .compactBar #suggest{grid-template-columns:minmax(0,1fr);gap:0}
 body .compactBar #q{font-size:14px}
 body .compactBar #engine{padding-inline:0}
 /* Layout editor */

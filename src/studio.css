@@ -1,16 +1,6 @@
 /* Home and workspace use separate surfaces so a busy photograph stays legible. */
 body{--blue:#087cc1;--ink:#192b45;--muted:#607089;--ease:cubic-bezier(.25,.85,.33,1);font-family:"Segoe UI",system-ui,"Microsoft YaHei UI",sans-serif}
 body.full #shade,body #shade{background:linear-gradient(180deg,#04133019,transparent 40%,#04133016 65%,#020c232e),rgba(4,16,39,var(--veil,.12))!important;pointer-events:none}
-#suggest{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);max-height:40vh;overflow:auto;padding:12px;gap:12px}
-#suggest>div{padding:5px;min-width:0}
-#suggest>div:last-child{background:#f2f6fc;border-radius:15px}
-#suggest strong{display:block;text-align:left;font-size:12px;color:#5a7194;margin:6px 12px}
-#suggest button{width:100%;height:41px;gap:10px;color:#273a56}
-#suggest button svg{color:#5e7dad}
-#suggest button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#suggest button small{margin-left:auto}
-#suggest .emptyGroups{margin:8px 12px 9px;font-size:13px;line-height:1.65;color:#61738f;text-align:left}
-#suggest .emptyGroups+button{color:#185ac0;font-weight:550}
 #studio input[role=switch]{flex:none}
 #studioContent :focus-visible{outline:2px solid #367ee3;outline-offset:2px}
 #hint{font-size:13px;font-weight:400;color:white;text-shadow:0 1px 5px #041430cc}

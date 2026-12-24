@@ -21,6 +21,7 @@ for (const browser of ['edge','chrome','firefox']) {
     chrome_url_overrides:{newtab:'index.html'}, icons:{128:'128.png'}
   }
   if (browser === 'firefox') {
+    manifest.optional_host_permissions=['https://api.bing.com/*','https://suggestqueries.google.com/*','https://suggestion.baidu.com/*']
     manifest.browser_specific_settings={gecko:{
       id:'tablay@rei82101105.github.io', strict_min_version:'140.0',
       data_collection_permissions:{required:['searchTerms'],optional:['bookmarksInfo']}

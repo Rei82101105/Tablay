@@ -1,0 +1,115 @@
+"""Search tabs, keyboard and privacy checks in temporary offline profiles."""
+import sys
+from playwright.sync_api import expect, sync_playwright
+from integration import ROOT, isolated, plugin_list, toggle, leave_studio
+
+
+def check(p, url, target):
+    errors = []
+    p.on('pageerror', lambda error: errors.append(str(error)))
+    p.set_default_timeout(4500)
+    p.goto(url)
+    panel = p.locator('#suggest')
+    q = p.locator('#q')
+    active = panel.locator('.tab[aria-pressed=true]')
+    q.fill('ff')
+    expect(panel.locator('.tab')).to_have_count(1)
+    expect(panel.locator('.result').first).to_have_text('FFmpeg')
+    assert panel.bounding_box()['height'] == 372
+    panel.locator('.complete').first.click()
+    expect(q).to_have_value('FFmpeg')
+    p.evaluate('() => { window.submissions=[]; Platform.search=text=>window.submissions.push(text) }')
+    panel.locator('.result').first.click()
+    assert p.evaluate('window.submissions') == ['FFmpeg 官方文档']
+    expect(panel).to_be_hidden()
+
+    plugin_list(p)
+    toggle(p, 'omni', True)
+    p.click('#studioNav [data-section=search]')
+    if target == 'extension':
+        expect(p.locator('#omniSidebar')).to_be_enabled()
+        expect(p.locator('#omniSidebar')).not_to_be_checked()
+    p.click('[aria-label=上移搜索组]')
+    p.click('[aria-label=上移搜索组]')
+    p.click('[aria-label=显示常用引擎]')
+    p.select_option('#suggestRows', '8')
+    leave_studio(p)
+    p.reload()
+    q.fill('论文')
+    expect(active).to_have_text('搜索组')
+    expect(panel.locator('.tab')).to_have_text(['搜索组', '搜索联想'])
+    expect(panel.locator('.groupHit').first).to_be_visible()
+    assert panel.bounding_box()['height'] == 464
+    panel.locator('[data-tab=words]').click()
+    q.fill('城市热岛')
+    expect(active).to_have_text('搜索联想')
+    expect(panel.locator('.groupHit')).to_have_count(0)
+    panel.locator('[data-tab=groups]').click()
+    q.evaluate("""q => {
+        q.dispatchEvent(new CompositionEvent('compositionstart'))
+        q.value+='效应'
+        q.dispatchEvent(new CompositionEvent('compositionend'))
+    }""")
+    expect(active).to_have_text('搜索组')
+    panel.locator('.panelSettings').click()
+    expect(p.locator('#suggestTabs')).to_be_visible()
+    p.click('[aria-label=显示搜索联想]')
+    p.click('[aria-label=显示搜索组]')
+    leave_studio(p)
+    q.fill('FFmpeg')
+    expect(panel).to_be_hidden()
+    assert p.evaluate('state.engine') == 'browser'
+
+    # Only simulate permission grants and network responses. Never send typed queries.
+    p.evaluate("""() => {
+        Platform.extension=true
+        window.origins=[]
+        window.queries=[]
+        Platform.api={permissions:{
+            request: async ({origins})=>{window.origins.push(...origins);return true},
+            contains: async ()=>true
+        }}
+        window.fetch=async url=>{
+            window.queries.push(url)
+            return {ok:true,json: async ()=>['example',['example online']]}
+        }
+    }""")
+    plugin_list(p)
+    p.click('#studioNav [data-section=search]')
+    p.click('[aria-label=显示搜索组]')
+    p.click('[aria-label=显示搜索联想]')
+    p.select_option('#suggestSource', 'bing')
+    p.select_option('#suggestRows', '4')
+    leave_studio(p)
+    assert p.evaluate('window.origins') == ['https://api.bing.com/*']
+    q.fill('example')
+    expect(active).to_have_text('搜索组')
+    p.wait_for_timeout(320)
+    assert not p.evaluate('window.queries')
+    panel.locator('[data-tab=words]').click()
+    expect(panel.locator('.result').first).to_have_text('example online')
+    q.fill('https://example.org/')
+    p.wait_for_timeout(320)
+    assert len(p.evaluate('window.queries')) == 1
+    assert panel.bounding_box()['height'] == 280
+    panel.locator('.panelSettings').click()
+    tabs = p.locator('#suggestTabs > div')
+    tabs.nth(1).drag_to(tabs.first)
+    expect(tabs.first).to_contain_text('搜索联想')
+    leave_studio(p)
+    p.reload()
+    p.set_viewport_size({'width': 390, 'height': 650})
+    q.fill('中文')
+    expect(active).to_have_text('搜索联想')
+    rect = panel.bounding_box()
+    assert 0 <= rect['y'] <= 650 - rect['height']
+    assert panel.evaluate('n=>n.scrollWidth<=n.clientWidth')
+    assert not errors, errors
+    print(target, 'tabs, settings, height, IME, online permission and persistence OK')
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        for target in sys.argv[1:] or ['edge', 'chrome', 'firefox', 'extension']:
+            with isolated(pw, target, ROOT / 'dist') as (ctx, url):
+                check(ctx.pages[0] if ctx.pages else ctx.new_page(), url, target)

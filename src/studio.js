@@ -61,7 +61,7 @@ TablayOmni.connect((target,keyword)=>settings('omni',target,keyword))
 const settingsKeywords={
  home:'背景 壁纸 预设 图片 遮罩 极简 日常 效率 切换 动画 动效 过渡',
  minimal:'极简 桌面 位置 字体 字号 大小 宽度 高度 时钟 时间 日期 搜索框',
- search:'默认搜索 搜索引擎 回车 百度 必应 bing google',
+ search:'默认搜索 搜索引擎 回车 百度 必应 bing google 联想词 关联词 搜索建议 面板 标签 顺序 搜索组 高度 其他网站 侧栏',
  plugins:'启用 停用 模块',
  data:'导出 导入 恢复 迁移 配置 备份',
  omni:'搜索组 多站 快搜 搜索引擎 预设 平台库 快捷键 侧栏',
@@ -348,10 +348,15 @@ function clockPage(el){
 function searchPage(){
  content.innerHTML='<div class="sectionTitle">回车搜索</div><div class="surface engineList">'+
  ['browser',...BASIC.map(e=>e.id)].map(id=>'<button data-id="'+id+'" aria-pressed="'+(state.engine===id)+'">'+img(byId[id])+(byId[id]?.name||'浏览器默认搜索')+icon('check')+'</button>').join('')+
- '</div><div class="sectionTitle">搜索框</div><div class="surface">'+
+ '</div>'+Suggestions.preferences()+'<div class="sectionTitle">搜索框</div><div class="surface">'+
  row('主页布局','调整搜索框位置、宽度和高度。','<button class="soft" data-layout-part="search">调整布局'+icon('right')+'</button>')+
  row('OmniSearch','管理常用引擎、快搜与快捷键。','<button data-plugin="omni" class="soft">插件设置'+icon('right')+'</button>')+'</div>'
- content.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{state.engine=b.dataset.id;draw();renderStudio()})
+ Suggestions.bindPreferences()
+ if(state.omni&&TablayOmni.canSidebar){
+  content.lastElementChild.insertAdjacentHTML('beforeend',sidebarSetting())
+  updateSidebar()
+ }
+ content.querySelectorAll('.engineList [data-id]').forEach(b=>b.onclick=()=>{state.engine=b.dataset.id;draw();renderStudio()})
 }
 function gridSetting(){
  if(state.layout!=='tablet')return ''
@@ -448,14 +453,16 @@ async function openOmni(key){
  try{await TablayOmni.open(key,q.value)}
  catch{statusText('OmniSearch 加载失败，请刷新重试',true)}
 }
+function sidebarSetting(){
+ return '<div class="prefRow"><div><b>在其他网站显示 OmniSearch 侧栏</b><p id="sidebarNote"></p></div>'+
+  '<input type="checkbox" role="switch" aria-label="网页侧栏" id="omniSidebar" disabled></div>'
+}
 async function omniPage(el,target,keyword){
  try{
   await TablayOmni.mount(el,target,keyword)
   const host=el.querySelector('#tablay-omnisearch')
   if(!host||host.querySelector('#omniSidebar'))return
-  host.innerHTML='<div class="prefRow">'+
-   '<div><b>在网页中使用 OmniSearch</b><p id="sidebarNote"></p></div>'+
-   '<input type="checkbox" role="switch" aria-label="网页侧栏" id="omniSidebar" disabled></div>'
+  host.innerHTML=sidebarSetting()
   updateSidebar()
  }catch{
   el.textContent='OmniSearch 加载失败，请刷新重试。'
@@ -467,7 +474,7 @@ function updateSidebar(){
  control.disabled=true
  control.checked=false
  $('#sidebarNote').textContent=!TablayOmni.canSidebar?'本地预览和 Firefox 仅支持新标签页内的搜索功能。':
-  state.omni?'开启需授权访问网站。已安装独立版时建议只启用一个侧栏。':'请先启用 OmniSearch。'
+  state.omni?'默认仅在新标签页使用。开启需授权访问网站，显示范围可在 OmniSearch 的外观与交互中调整。':'请先启用 OmniSearch。'
  if(TablayOmni.canSidebar&&state.omni){
   TablayOmni.sidebar().then(on=>{if(state.omni){control.checked=on;control.disabled=false}}).catch(()=>statusText('读取侧栏状态失败',true))
   control.onchange=async()=>{
@@ -488,7 +495,7 @@ async function refreshOmni(){
   const data=await TablayOmni.get()
   if(!state.omni)return
   omniData=data
-  if(!sug.hidden)renderSuggestions()
+  if(!sug.hidden)Suggestions.refreshOmni()
  }catch{statusText('无法读取增强搜索设置',true)}
 }
 window.addEventListener('tablay-omni-change',refreshOmni)
@@ -509,55 +516,4 @@ async function launchQuick(){
  hidePanel()
  try{await TablayOmni.quick(q.value)}
  catch{msg('快搜未能打开，请刷新重试')}
-}
-function renderSuggestions(){
- const word=q.value.trim()
- sug.replaceChildren()
- if(!word||!state.omni||state.full)return
- const engines=omniData?.engines||BASIC
- const buttons=[{name:'浏览器默认搜索',id:'browser'},...engines]
- const all=new Map((omniData?.allEngines||[]).map(e=>[e.id,e]))
- function column(label){
-  const part=document.createElement('div')
-  const title=document.createElement('strong');title.textContent=label
-  part.append(title);sug.append(part);return part
- }
- const targets=column('常用引擎')
- const sets=column('搜索组')
- if(omniData?.quickOrder==='groups')sug.prepend(sets)
- for(const e of buttons.slice(0,6)){
-  const b=document.createElement('button');b.type='button'
-  b.innerHTML=img(e)+'<span>'+esc(e.name)+'</span>'
-  b.onclick=async()=>{
-   if(e.id==='browser')return search('browser')
-   const url=Core.query(e.url,word)
-   if(!url)return msg('该入口的搜索模板不可用')
-   if(omniData?.newTab)await Platform.open(url).catch(()=>msg('未能打开标签页'))
-   else location.assign(url)
-   hidePanel()
-  }
-  targets.append(b)
- }
- for(const g of (omniData?.groups||[]).slice(0,5)){
-  const b=document.createElement('button');b.type='button'
-  b.innerHTML=icon('group')+'<span>'+esc(g.name)+'</span><small>'+g.ids.length+'</small>'
-  b.onclick=()=>preview(g.name,g.ids.map(id=>all.get(id)||{name:id,id}),Object.fromEntries(all))
-  sets.append(b)
- }
- if(omniData&&!omniData.groups.length){
-  const intro=document.createElement('p')
-  intro.className='emptyGroups'
-  intro.textContent='把常用网站放进一组，一次搜索多个平台。'
-  const browse=document.createElement('button');browse.type='button'
-  browse.innerHTML=icon('library')+'浏览 200 个组预设'
-  browse.onclick=()=>{hidePanel();openOmni('presets')}
-  sets.append(intro,browse)
- }
- const manage=document.createElement('button');manage.type='button'
- manage.innerHTML=icon('plus')+'管理搜索组'
- manage.onclick=()=>{hidePanel();openOmni('groups')}
- sets.append(manage)
- const more=document.createElement('button');more.type='button';more.innerHTML=icon('more')+'打开快搜'
- more.onclick=launchQuick;sets.append(more)
- sug.hidden=false
 }

@@ -144,3 +144,16 @@ test('native toolbar roots and empty browser profiles',()=>{
  assert.throws(()=>C.importToolbar(C.initial(),{children:[{id:'2'}]},targets))
  assert.throws(()=>C.importToolbar(C.initial(),{children:[{id:'1',children:[]}]},targets))
 })
+test('search panel defaults, reordering and invalid settings',()=>{
+ const legacy=seed()
+ for(const k of ['suggestTabs','hiddenTabs','suggestRows','suggestSource'])delete legacy[k]
+ const config=C.validate(legacy,targets)
+ assert.deepEqual(config.suggestTabs,['words','engines','groups'])
+ assert.equal(config.suggestSource,'local')
+ const custom={...config,suggestTabs:['groups','words','engines'],hiddenTabs:['engines'],suggestRows:8}
+ assert.deepEqual(C.validate(custom,targets).suggestTabs,custom.suggestTabs)
+ assert.deepEqual(C.validate(custom,targets).hiddenTabs,['engines'])
+ for(const bad of [{suggestTabs:['words']},{suggestTabs:['words','words','groups']},{hiddenTabs:['groups','groups']},{hiddenTabs:['bad']},{suggestRows:5},{suggestSource:'other'}]){
+  assert.throws(()=>C.validate({...custom,...bad},targets))
+ }
+})
