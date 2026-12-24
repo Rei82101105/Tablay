@@ -1,3 +1,20 @@
+// This script runs in the head, before the browser can paint the body.
+// Use palette colours only. Never put a stored URL or CSS string into styles.
+let startupPaper
+try{
+ const raw=localStorage.getItem('tablay.config.v1')
+ const data=JSON.parse(raw)
+ const palette=Core.palettes.get(data?.mode)
+ if(palette){
+  const {colors,group}=palette
+  const shade=data.mode==='breeze'?data.breezeShade??0:data.shade
+  const alpha=group==='无壁纸'||!Number.isFinite(shade)?0:Math.min(1,Math.max(0,shade/100))
+  const rgb=(colors[1]||colors[0]).slice(1).match(/../g)
+   .map((v,i)=>Math.round(parseInt(v,16)*(1-alpha)+[4,16,39][i]*alpha))
+  document.documentElement.style.setProperty('--startup-paper','rgb('+rgb.join(',')+')')
+  startupPaper={raw,data}
+ }
+}catch{} // Normal validation and recovery still run at boot.
 function landscape(mode,canvas=document.querySelector('#land'),preview=false){
  const {colors}=Core.palettes.get(mode)
  const flat=colors.length===1

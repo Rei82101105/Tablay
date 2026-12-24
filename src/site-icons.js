@@ -10,18 +10,23 @@ const iconStore=(()=>{
    req.onsuccess=()=>resolve(req.result)
   })
  }
- async function lookup(url){
+ // One read transaction per batch, even on desktops with many previews.
+ async function lookupMany(urls){
   try{
    const db=await open()
-   if(!db)return {}
-   const key=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(url))
-   const entry=await new Promise(resolve=>{
-    const req=db.transaction('icons').objectStore('icons').get(key)
-    req.onsuccess=()=>resolve(req.result)
-    req.onerror=()=>resolve(null)
-   })
-   return {key,entry}
-  }catch{return {}}
+   if(!db)return []
+   const encoder=new TextEncoder()
+   const keys=await Promise.all(urls.map(url=>crypto.subtle.digest('SHA-256',encoder.encode(url))))
+   const store=db.transaction('icons').objectStore('icons')
+   return await Promise.all(keys.map(key=>new Promise(resolve=>{
+    const req=store.get(key)
+    req.onsuccess=()=>resolve({key,entry:req.result})
+    req.onerror=()=>resolve({key})
+   })))
+  }catch{return []}
+ }
+ async function lookup(url){
+  return (await lookupMany([url]))[0]||{}
  }
  async function put(key,src,n,ttl,online){
   if(!key)return
@@ -43,7 +48,7 @@ const iconStore=(()=>{
    }
   }catch{} // Private browsing and quota limits must not break the desktop.
  }
- return {lookup,put}
+ return {lookup,lookupMany,put}
 })()
 const siteIcon=(()=>{
  const bundled=new Map(),remoteCache=new Map(),misses=new Map()
@@ -275,6 +280,34 @@ const siteIcon=(()=>{
  }
  document.addEventListener('error',resolve,true)
  document.addEventListener('load',resolve,true)
+ // Warm only a bounded set of local bitmaps while the catalog loads. Do
+ // not wait for the load event, an offline host or a blocked database.
+ const warm=new Map()
+ markup.prime=async data=>{
+  if(!Platform.extension||!Array.isArray(data.pages))return
+  const page=data.pages.find(p=>p?.uid===data.home?.uid)||data.pages[0]
+  if(!Array.isArray(page?.items))return
+  const keys=new Set()
+  for(const item of page.items.slice(0,96)){
+   if(item?.hidden===data.layout)continue
+   for(const x of Array.isArray(item?.items)?item.items.slice(0,4):[item]){
+    if(keys.size>=96)break
+    if(!x?.bookmarkId||!Core.web(x.url))continue
+    const url=chromium?cached(x.url):origin(x.url)
+    if(url)keys.add(url)
+   }
+  }
+  if(!keys.size)return
+  const urls=[...keys]
+  const read=iconStore.lookupMany(urls).then(rows=>rows.forEach(({entry},i)=>{
+   if(entry?.expires>Date.now()&&typeof entry.src==='string'&&entry.src.startsWith('data:image/png;base64,')){
+    warm.set(urls[i],entry)
+   }
+  }))
+  let timer
+  await Promise.race([read,new Promise(done=>{timer=setTimeout(done,45)})])
+  clearTimeout(timer)
+ }
  const placeholderPixel='data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='
  function markup(item,defer=false){
   if(item.items)return icon('folder')
@@ -294,6 +327,11 @@ const siteIcon=(()=>{
   const site=item.bookmarkId&&Platform.extension?origin(item.url):''
   const host=site&&online()?site:''
   const cache=chromium?cached(item.url):''
+  const hit=warm.get(cache||site)
+  if(hit&&hit.expires>Date.now()&&hit.n>=8&&
+   (hit.n>=64||(!host||hit.online)&&!state.enhanceIcons)){
+   return '<img class="mini" draggable="false" alt="" data-letter="'+esc(letter)+'" src="'+esc(hit.src)+'">'
+  }
   if(!known?.icon&&!host&&misses.get(cache)>performance.now())return text
   // Even without a browser cache, start locally. Lazy-loaded images can
   // become visible after access has been revoked or the plugin disabled.

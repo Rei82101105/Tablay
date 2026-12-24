@@ -14,6 +14,12 @@ Object.assign(icons,{
 const storeKey='tablay.config.v1'
 const byId=Object.create(null),builtin=Object.create(null)
 let state=Core.initial(),groups=[],loading,notice,ready=false
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+const motionEnabled=()=>state.motion&&!reducedMotion.matches
+const motionEase='cubic-bezier(.22,.76,.24,1)'
+function centerDelta(from,to){
+ return {x:from.left-to.left+(from.width-to.width)/2,y:from.top-to.top+(from.height-to.height)/2}
+}
 const installed=id=>Core.installed(state,id)
 function register(entries){
  for(const e of entries)builtin[e.id]=byId[e.id]=e

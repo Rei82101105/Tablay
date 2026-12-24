@@ -222,9 +222,49 @@ function canPlaceIn(container,item){
 function rememberFolder(){
  if(opened&&!layer.hidden&&inside.model===opened)folderOffsets.set(opened,inside.parentElement.scrollTop)
 }
-function openFolder(x){
+const tray=$('#tray')
+let trayMotion,shadeMotion,folderOrigin
+function stopTray(){
+ if(trayMotion)trayMotion.onfinish=null
+ trayMotion?.cancel();shadeMotion?.cancel()
+ trayMotion=shadeMotion=null
+ layer.inert=false
+ layer.style.pointerEvents=''
+}
+function folderButton(region,item){
+ return [...region.querySelectorAll('.launch,.siteLink')].find(b=>b.member===item)
+}
+function folderSource(button){
+ const r=(button?.querySelector('.glyph')||button)?.getBoundingClientRect()
+ return r?.width&&r.height?r:null
+}
+// Express both endpoints relative to the final, untransformed tray. Reversing
+// mid-flight uses the visible rect, even if the source tile has moved.
+function moveTray(from,to,opacity,closing){
+ const base=tray.getBoundingClientRect()
+ const frame=r=>{
+  if(!r)return {transform:'translate(0px,0px) scale(1,1)'}
+  const {x,y}=centerDelta(r,base)
+  return {transform:'translate('+x+'px,'+y+'px) scale('+r.width/base.width+','+r.height/base.height+')'}
+ }
+ const options={duration:closing?155:205,easing:motionEase,fill:closing?'forwards':'none'}
+ trayMotion=tray.animate([frame(from),frame(to)],options)
+ shadeMotion=layer.animate([{opacity},{opacity:closing?0:1}],options)
+ if(closing){
+  layer.inert=true
+  layer.style.pointerEvents='none'
+  trayMotion.onfinish=()=>{layer.hidden=true;stopTray()}
+ }
+}
+function openFolder(x,trigger=null){
  const path=deskPathTo(x)
  if(path.length<2||path[0]!==current()||path.slice(1).some(p=>p.hidden===state.layout))return
+ const animate=trigger&&motionEnabled()
+ const visible=!layer.hidden
+ const from=animate&&(visible?tray.getBoundingClientRect():folderSource(trigger))
+ const opacity=animate&&visible?getComputedStyle(layer).opacity:0
+ if(trigger&&!layer.contains(trigger))folderOrigin=trigger
+ stopTray()
  rememberFolder()
  hidePanel()
  openedPath=path.slice(1)
@@ -240,19 +280,28 @@ function openFolder(x){
  $('#tray').style.setProperty('--folder-width',Math.ceil(columns*Math.max(115,tileSize().w)+36)+'px')
  layout(inside,x);inside.parentElement.scrollTop=folderOffsets.get(x)||0
  ;(parent?back:$('#folderClose')).focus({preventScroll:true})
+ if(from)moveTray(from,null,opacity,false)
 }
 function folderBack(){
  const previous=opened,parent=openedPath.at(-2)
- if(parent)openFolder(parent)
- else closeFolder()
- const region=parent?inside:state.layout==='directory'?$('#directory'):pages
- const trigger=Array.from(region.querySelectorAll('.launch,.siteLink')).find(b=>b.member===previous)
- trigger?.focus({preventScroll:true})
+ if(parent){
+  openFolder(parent,$('#folderBack'))
+  folderButton(inside,previous)?.focus({preventScroll:true})
+ }else closeFolder(true)
 }
-function closeFolder(){
+function closeFolder(dismiss=false){
+ const region=state.layout==='directory'?$('#directory'):pages
+ const button=dismiss&&opened?(folderOrigin?.isConnected?folderOrigin:folderButton(region,openedPath[0])):null
+ const to=button&&motionEnabled()&&folderSource(button)
+ const from=to&&tray.getBoundingClientRect()
+ const opacity=to&&getComputedStyle(layer).opacity
+ stopTray()
  rememberFolder()
- opened=null;openedPath=[];layer.hidden=true;pages.inert=false;$('#directory').inert=false;$('#dock').inert=false;$('#pager').inert=false
- $('#folderBack').hidden=true
+ opened=null;openedPath=[];folderOrigin=null
+ pages.inert=false;$('#directory').inert=false;$('#dock').inert=false;$('#pager').inert=false
+ if(to)moveTray(from,to,opacity,true)
+ else layer.hidden=true
+ button?.focus({preventScroll:true})
 }
 function retainedFolder(){
  if(!opened)return null
@@ -539,6 +588,23 @@ function beginDrag(e,tile,el){
 function clearMark(){
  document.querySelectorAll('.merge,#pager .over').forEach(t=>t.classList.remove('merge','over'))
 }
+// The pointer ghost leaves in the same frame that the real glyph takes
+// over. A folder preview has its own destination for each visible member.
+function settleDrop(d,folder){
+ if(!d.lastRect||!motionEnabled())return
+ const region=opened?inside:pages.children[sheetIndex]
+ if(!region)return
+ const button=folderButton(region,folder||d.item)
+ if(!button)return
+ const target=folder?[...button.querySelectorAll('.stack i')].find(i=>i.previewItem?.uid===d.item.uid):button.querySelector('.glyph')
+ if(!target)return
+ const dest=target.getBoundingClientRect()
+ if(!dest.width||dest.right<=0||dest.left>=innerWidth||dest.bottom<=0||dest.top>=innerHeight)return
+ const {x,y}=centerDelta(d.lastRect,dest)
+ const duration=Math.min(195,110+Math.hypot(x,y)*.24)
+ target.animate([{translate:x+'px '+y+'px',scale:d.lastRect.width/dest.width},
+  {translate:'0px 0px',scale:1}],{duration,easing:motionEase})
+}
 function cancelDrag(revert=true){
  const d=drag;if(!d)return
  if(deferredSync)queueMicrotask(resumeSync)
@@ -546,9 +612,11 @@ function cancelDrag(revert=true){
  if(d.moved){
   lastDragged=d.tile;skipClick=performance.now()+240
   document.body.classList.remove('dragging')
+  if(motionEnabled())d.lastRect=d.ghost.querySelector('.glyph').getBoundingClientRect()
   d.ghost.remove();d.preview?.remove();d.tile.classList.remove('source')
   if(revert){if(d.startSheet!==sheetIndex)goPage(d.startSheet,false);if(d.folder&&opened!==d.folder)openFolder(d.folder)}
   if(d.draft){pages.lastElementChild.remove();$('#pager').lastElementChild.remove()}
+  if(revert)settleDrop(d)
  }
 }
 // A drag can visit one new screen. It has no place in storage until a valid
@@ -746,6 +814,7 @@ function release(e){
    if(m?.size)pinToCell(f,m,slot)
    for(const x of f.items){delete x.pos;delete x.anchor}
    target.items[target.items.indexOf(other)]=f
+   d.createdFolder=f
   }
  }else if(slot!==null){
   // A free position belongs to its original surface, never the destination.
@@ -758,6 +827,7 @@ function release(e){
  }
  const inFolder=d.el===inside&&opened===d.src&&target===opened&&page<0&&!append
  if(!commitView(inFolder?()=>refreshFolderDrop(other):paint))return
+ settleDrop(d,d.createdFolder||other)
  if(other)msg(other.items?'已移入「'+other.name+'」':'已创建文件夹，点击名称可改名',undo)
  else{
   clearTimeout(notice);$('#msg').hidden=true
@@ -822,14 +892,16 @@ function setupDesk(){
  $('#quickFolder').onclick=()=>editItem(current(),null,true)
  $('#add').onclick=addMenu
  organize(false)
- $('#folderClose').onclick=closeFolder;layer.onclick=e=>{if(e.target===layer)closeFolder()}
+ $('#folderClose').onclick=()=>closeFolder(true);layer.onclick=e=>{if(e.target===layer)closeFolder(true)}
  $('#folderBack').onclick=folderBack
  $('#folderTitle').onclick=()=>editItem(parentOf(opened),opened)
  $('#folderAdd').onclick=()=>editItem(opened)
 }
 // Scope drag, swipe, scrolling and resize handlers to the running desktop.
 let deskEvents
+let deskCleanup
 function syncDesktop(on){
+ clearTimeout(deskCleanup)
  if(!on){
   nearby.disconnect()
   deskEvents?.abort()
@@ -839,7 +911,10 @@ function syncDesktop(on){
   if(drag)cancelDrag()
   if(organizing)organize(false)
   closeFolder()
-  for(const el of [pages,$('#directory'),$('#pager'),inside])el.replaceChildren()
+  const clear=()=>{for(const el of [pages,$('#directory'),$('#pager'),inside])el.replaceChildren()}
+  // Keep the inert tiles painted until the exit transition ends.
+  if(installed('full')&&motionEnabled()&&document.body.classList.contains('switching'))deskCleanup=setTimeout(clear,130)
+  else clear()
   moveUndo=null
   return
  }

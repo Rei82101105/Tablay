@@ -1,4 +1,4 @@
-*{box-sizing:border-box}body{margin:0;color:#182639;font:14px "Segoe UI","Microsoft YaHei",sans-serif;background:#506c97;--blue:#065fd5;--ease:cubic-bezier(.25,.85,.33,1);overflow-x:hidden}
+*{box-sizing:border-box}body{margin:0;color:#182639;font:14px "Segoe UI","Microsoft YaHei",sans-serif;background:var(--startup-paper,#476685);--blue:#065fd5;--ease:cubic-bezier(.25,.85,.33,1);overflow-x:hidden}
 #land,#photo,#shade{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-3}
 body.breezePaper #land{object-fit:fill}
 #photo{z-index:-2}#shade{z-index:-1}
@@ -7,6 +7,7 @@ svg{width:19px;height:19px;flex:none}img{object-fit:contain}button{border-radius
 [hidden]{display:none!important}
 .spacer{flex:1}.line{display:flex;gap:8px;align-items:center}
 /* Keep the launcher clear until an action is requested. */
+body:not(.painted) :is(main,#shade,#cornerSettings){visibility:hidden}
 body{height:100dvh;overflow:hidden;-webkit-touch-callout:none}
 input,textarea{-webkit-touch-callout:default}
 main{position:fixed;inset:0;text-align:center}
@@ -197,7 +198,6 @@ body:not(.managing) :is(.sizeEdge,.dirResize){display:none}
 .dirList{min-height:0;flex:1;overscroll-behavior:contain;overflow:auto;scrollbar-width:thin;scrollbar-color:#aab7ca transparent;padding-right:6px}
 .dirPath{justify-content:space-between;gap:10px;padding:0 14px 9px 10px;color:#346286}
 .dirPath button{min-width:0;flex:0 1 auto;overflow:hidden;justify-content:start}
-.dirPath span{margin-left:auto;color:#1b735b;font-size:12px;white-space:nowrap}
 .groupLine{display:grid;grid-template-columns:minmax(124px,16%) minmax(0,1fr);align-items:start;gap:12px;padding:10px;border-radius:13px;background:white;position:relative}
 .groupLine+.groupLine{margin-top:7px}
 .dirLinks{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:3px 6px;min-width:0}
@@ -295,18 +295,16 @@ input:focus-visible:not(#q){outline:2px solid #69b2fb}
 .searching .launch[data-hint="仅可打开"] .caption::after{content:" · 打开";font-size:11px}
 @media(prefers-reduced-motion:no-preference){
  @keyframes revealSurface{from{opacity:0;translate:0 var(--rise,4px)}}
- @keyframes openTray{from{opacity:0;scale:.975}}
  .motion #extras{transition:opacity 95ms ease-out,display 95ms allow-discrete}
  .motion.full #extras{transition:opacity 155ms var(--ease)}
- @starting-style{.motion.full #extras{opacity:0}}
+ @starting-style{.motion.full.switching #extras{opacity:0}}
  .motion :is(#cornerSettings,.miniSearch){transition:opacity 120ms,box-shadow 130ms}
  .motion :is(#deskMenu,#suggest,dialog[open],#dock){animation:revealSurface 125ms var(--ease)}
  .motion #studio[open]{animation-duration:155ms}
- .motion #tray{animation:openTray 145ms var(--ease)}
  .motion .glyph{transition:transform 115ms var(--ease),box-shadow 120ms}
  .motion:not(.dragging) .launch:active .glyph{transform:scale(.95)}
  .motion #pager b{transition:background-color 120ms}
- .motion :is(#folderLayer,#msg):not([hidden]){animation:surfaceFade 115ms ease-out}
+ .motion #msg:not([hidden]){animation:surfaceFade 115ms ease-out}
  @keyframes surfaceFade{from{opacity:0}}
  .motion #deskMenu{--rise:2px}
  .motion #suggest{--rise:-3px}

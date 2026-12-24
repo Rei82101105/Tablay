@@ -293,7 +293,18 @@ const Directory=(()=>{
   const reorder=()=>{
    const nodes=new Map([...links.children].map(el=>[el.member,el]))
    const next=p.items.slice(p.items.indexOf(x)+1).find(item=>nodes.has(item))
+   const moving=[]
+   if(motionEnabled()){
+    const bounds=links.closest('.dirList').getBoundingClientRect()
+    for(const el of nodes.values()){
+     const rect=el.getBoundingClientRect()
+     if(rect.bottom>bounds.top&&rect.top<bounds.bottom)moving.push({el,rect})
+    }
+   }
    links.insertBefore(src.el,nodes.get(next)||null)
+   const shifts=moving.map(({el,rect})=>({el,...centerDelta(rect,el.getBoundingClientRect())}))
+   for(const {el,x,y} of shifts)if(x||y)el.animate([{translate:x+'px '+y+'px'},{translate:'0px 0px'}],
+    {duration:160,easing:motionEase})
   }
   if(commitView(links?reorder:paint)){
    moveUndo={undo,model:state,pages:JSON.stringify(state.pages)}
@@ -443,13 +454,10 @@ const Directory=(()=>{
   if(sources.childElementCount)header.append(sources)
   header.append(tabs)
   region.append(header)
-  if(browser){
+  if(browser&&!LiveBar.isRoot(top)){
    const path=document.createElement('div')
    path.className='dirPath'
-   if(!LiveBar.isRoot(top))path.append(button('返回上一级','left',()=>LiveBar.browse(LiveBar.parent(top)),top.name))
-   const status=document.createElement('span')
-   status.textContent='浏览器原件 · 双向同步'
-   path.append(status)
+   path.append(button('返回上一级','left',()=>LiveBar.browse(LiveBar.parent(top)),top.name))
    region.append(path)
   }
   const body=document.createElement('div')

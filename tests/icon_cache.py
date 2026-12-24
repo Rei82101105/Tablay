@@ -40,9 +40,26 @@ def check(pw,target):
             assert p.evaluate('document.readyState')=='complete'
         resolved()
         assert requests==['https://icon.invalid/apple-touch-icon.png'],requests
+        # Observe the first desktop frame. Checking the final image alone
+        # also passes on builds that briefly display placeholder initials.
         p=ctx.new_page()
+        p.add_init_script("""(()=>{
+            const sample=()=>{
+                const el=document.getElementById('extras')
+                if(!el?.querySelector('.app'))return requestAnimationFrame(sample)
+                window.firstDesktop=[getComputedStyle(el).opacity,
+                    el.querySelectorAll('.pendingIcon').length,
+                    el.querySelectorAll('.glyph > img[src^="data:image/png"]').length]
+            }
+            requestAnimationFrame(sample)
+        })()""")
         p.goto(url)
         resolved()
+        first=p.evaluate("""async()=>{
+            await new Promise(resolve=>requestAnimationFrame(resolve))
+            return window.firstDesktop
+        }""")
+        assert first==['1',0,2],first
         assert p.locator('#pages .glyph > img').first.evaluate("el=>el.src.startsWith('data:image/png')")
         assert len(requests)==1,requests
         assert not p.evaluate("saved.includes('data:image')")

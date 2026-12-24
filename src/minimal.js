@@ -69,7 +69,8 @@ const Minimal=(()=>{
   search.classList.toggle('compactBar',barWidth<450)
   if(root!==$('main'))return layout
   // Only continuous layouts need a single unobstructed scrolling area.
-  if(!desktop||(state.snapGrid&&state.layout==='tablet'&&desktopGrid(desktopWidgets(layout)).capacity)){
+  if(!desktop)return layout
+  if(state.snapGrid&&state.layout==='tablet'&&desktopGrid(desktopWidgets(layout)).capacity){
    root.style.removeProperty('--desk-top')
    root.style.removeProperty('--desk-bottom')
    return
@@ -136,28 +137,34 @@ const Minimal=(()=>{
     '<option value="'+k+'">'+name+'</option>').join('')+'</select>'+
    '<input type="text" class="field" maxlength="80" placeholder="输入已安装的字体名" aria-label="'+label+'本机字体名称" data-value="'+id+'Family"></div>'
  }
- const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const motions=new WeakMap()
  function transition(root,render){
-  const animate=state.motion&&!reduced.matches&&(!studio.open||root!==$('main'))
+  const animate=motionEnabled()&&(!studio.open||root!==$('main'))
   const nodes=[...root.querySelectorAll('.miniClock,.miniSearch,#pureName')].filter(el=>!el.hidden)
-  const before=animate?nodes.map(el=>el.getBoundingClientRect()):[]
+  // Measure the visible frame before cancelling, including a half-finished reversal.
+  const before=animate?nodes.map(el=>({rect:el.getBoundingClientRect(),font:getComputedStyle(el).fontSize})):[]
   for(const el of nodes)motions.get(el)?.cancel()
   render()
   if(!animate)return
-  // Never fly across the screen. Near moves start at the last painted point,
-  // even when another switch interrupts the previous transition.
-  const scale=root.getBoundingClientRect().width/innerWidth||1
+  const zoom=root.getBoundingClientRect().width/innerWidth||1
   const after=nodes.map(el=>el.getBoundingClientRect())
   nodes.forEach((el,i)=>{
-   const dx=(before[i].left-after[i].left)/scale,dy=(before[i].top-after[i].top)/scale
-   const distance=Math.hypot(dx,dy)
-   if(distance<1||!after[i].width)return
-   const far=distance>Math.min(210,innerHeight*.24)
-   const start=far?{opacity:.15,translate:'0 5px'}:{opacity:1,translate:dx+'px '+dy+'px'}
-   motions.set(el,el.animate([start,{opacity:1,translate:'0 0'}],{
-    duration:far?140:180,easing:'cubic-bezier(.2,.75,.2,1)'
-   }))
+   const a=before[i].rect,b=after[i]
+   if(!a.width||!b.width||!a.height||!b.height)return
+   const {x,y}=centerDelta(a,b)
+   const distance=Math.hypot(x,y,a.width-b.width,a.height-b.height)/zoom
+   if(distance<.5)return
+   const start={translate:x/zoom+'px '+y/zoom+'px'},end={translate:'0px 0px'}
+   if(el.classList.contains('miniSearch')){
+    // Keep round caps and the engine logo undistorted as the field grows.
+    Object.assign(start,{width:a.width/zoom+'px',height:a.height/zoom+'px',fontSize:before[i].font})
+    Object.assign(end,{width:b.width/zoom+'px',height:b.height/zoom+'px',fontSize:getComputedStyle(el).fontSize})
+   }else if(el.classList.contains('miniClock')){
+    const scale=Number(root.style.getPropertyValue('--clock-scale'))||1
+    start.transform='translate(-50%,-50%) scale('+scale*a.width/b.width+','+scale*a.height/b.height+')'
+    end.transform='translate(-50%,-50%) scale('+scale+','+scale+')'
+   }
+   motions.set(el,el.animate([start,end],{duration:clamp(145+distance*.15,145,220),easing:motionEase}))
   })
  }
  function editor(){

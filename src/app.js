@@ -76,6 +76,7 @@ function paint(){
  if(painted!==state.mode){landscape(state.mode);painted=state.mode}
  Minimal.apply()
  hidePanel();renderDesk();refreshSelection()
+ document.body.classList.add('painted')
 }
 function hidePanel(){closeEngines();Suggestions.close()}
 function configure(button,item){
@@ -114,7 +115,7 @@ function activate(e,b,item,container){
  if(item.items){
   e.preventDefault()
   if(enhanced())preview(item.name,item.items)
-  else openFolder(item)
+  else openFolder(item,b)
  }else if(!item.url){
   e.preventDefault()
   if(enhanced()&&byId[item.id])location.assign(Core.query(byId[item.id].url,q.value))
@@ -240,6 +241,7 @@ async function view(full,layout){
  state.full=full
  if(full&&!state.initialized){Core.seed(state,byId,groups);state.initialized=true}
  let committed=false
+ document.body.classList.add('switching')
  Minimal.transition($('main'),()=>{
   committed=draw()
   if(committed&&LiveBar.available()&&state.barOnly&&!LiveBar.active())LiveBar.resume()
@@ -425,8 +427,13 @@ function updateTargets(){
 }
 async function restore(raw){
  if(raw){
-  const data=JSON.parse(raw)
-  if(data.full||data.engineOptions?.some(e=>e?.logoId&&!builtin[e.logoId]))await ensureCatalog()
+  const data=startupPaper?.raw===raw?startupPaper.data:JSON.parse(raw)
+  startupPaper=null
+  if(data.full||data.engineOptions?.some(e=>e?.logoId&&!builtin[e.logoId])){
+   const catalog=ensureCatalog()
+   if(!ready&&data.full)await Promise.all([catalog,siteIcon.prime(data)])
+   else await catalog
+  }
   if(ready&&localStorage.getItem(storeKey)!==raw)return
   // Validation only needs the built-in IDs, including sites on hidden desktops.
   state=Core.validate(data,TARGET_INDEX)
