@@ -32,13 +32,14 @@ function draw(){
  const service=byId[state.engine]?.name||'浏览器默认搜索'
  $('#engine').title='切换搜索目标 · '+service
  $('#engine').setAttribute('aria-label',$('#engine').title)
- q.placeholder=service
+ q.placeholder=!state.full&&state.engine==='browser'?'输入搜索内容':service
  $('#bookmarks').hidden=!state.bookmarks
  $('#multi').hidden=!state.omni
  $('#extras').inert=!state.full
  $('#photo').hidden=!state.bg
  if(state.bg)$('#photo').src=state.bg
  if(painted!==state.mode){landscape(state.mode);painted=state.mode}
+ Minimal.apply()
  hidePanel();renderDesk();refreshActions();save()
 }
 function hidePanel(){sug.hidden=true;sug.replaceChildren()}
@@ -296,7 +297,11 @@ async function boot(){
   }
   ready=true
  }catch{issue='本地配置读取失败，未覆盖原数据。请先导出或检查存储空间。'}
- setupDesk();tick();setInterval(()=>{if(state.clock||state.date)tick()},1000);draw()
+ setupDesk()
+ draw()
+ setInterval(()=>{
+  if((state.clock||state.date)&&tick()&&(!state.full||studio.open))Minimal.apply()
+ },1000)
  if(issue)msg(issue)
  window.addEventListener('storage',async e=>{
   if(e.key!==storeKey||!e.newValue||drag||dlg.open)return

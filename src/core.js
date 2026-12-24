@@ -55,7 +55,39 @@ const Core = (() => {
     }
     return failures
   }
-  const initial=()=>({schemaVersion:1,mode:'coast',music:false,glass:true,shade:12,use24:true,seconds:false,large:false,clock:true,date:true,full:false,layout:'tablet',
+  // Both positions are the centre of a widget as a percentage of the viewport.
+  const minimalRanges={
+    clockX:[0,100,50],clockY:[0,100,22],searchX:[0,100,50],searchY:[0,100,32],
+    timeSize:[32,152,72],dateSize:[10,36,14],searchWidth:[280,1100,600],searchHeight:[38,80,46]
+  }
+  const fontNames={system:'系统默认',light:'轻盈',sans:'无衬线',serif:'衬线',mono:'等宽',kai:'楷体',custom:'本机字体'}
+  function minimalDefaults(){
+    const values=Object.fromEntries(Object.entries(minimalRanges).map(([key,r])=>[key,r[2]]))
+    return {...values,timeFont:'system',dateFont:'system',timeFamily:'',dateFamily:''}
+  }
+  const validFamily=name=>typeof name==='string'&&/^[\p{L}\p{N}\p{M} _.-]{0,80}$/u.test(name)
+  function validateMinimal(data){
+    check(data&&typeof data==='object'&&!Array.isArray(data))
+    const out=minimalDefaults()
+    for(const [key,[min,max]] of Object.entries(minimalRanges)){
+      if(data[key]===undefined)continue
+      check(Number.isInteger(data[key])&&data[key]>=min&&data[key]<=max)
+      out[key]=data[key]
+    }
+    for(const part of ['time','date']){
+      const font=part+'Font',family=part+'Family'
+      if(data[font]!==undefined){
+        check(typeof data[font]==='string'&&Object.hasOwn(fontNames,data[font]))
+        out[font]=data[font]
+      }
+      if(data[family]!==undefined){
+        check(validFamily(data[family]))
+        out[family]=data[family]
+      }
+    }
+    return out
+  }
+  const initial=()=>({schemaVersion:1,minimal:minimalDefaults(),mode:'coast',music:false,glass:true,shade:12,use24:true,seconds:false,large:false,clock:true,date:true,full:false,layout:'tablet',
     omni:false,bookmarks:false,engine:'browser',page:0,pages:[{uid:uid(),name:'主屏幕',items:[]}],custom:[]})
   function entry(e,slot){return {uid:uid(),name:e.name,id:e.id,url:home(e.id),slot}}
   function folder(g,catalog,slot){
@@ -88,6 +120,7 @@ const Core = (() => {
       check(Number.isInteger(data.shade)&&data.shade>=0&&data.shade<=70)
       out.shade=data.shade
     }
+    if(data.minimal!==undefined)out.minimal=validateMinimal(data.minimal)
     if(data.initialized===true)out.initialized=true
     for(const k of ['clock','date','full','omni','bookmarks']){
       check(typeof data[k]==='boolean')
@@ -156,6 +189,6 @@ const Core = (() => {
     if(added)state.full=true
     return {state:validate(state,builtin),added,skipped}
   }
-  return {hosts,uid,home,identify,web,template,query,plan,execute,initial,entry,folder,seed,validate,migrate}
+  return {minimalRanges,minimalDefaults,fontNames,validFamily,hosts,uid,home,identify,web,template,query,plan,execute,initial,entry,folder,seed,validate,migrate}
 })()
 if(typeof module!=='undefined')module.exports=Core

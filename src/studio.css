@@ -5,7 +5,6 @@ header{padding:24px 32px;gap:10px}
 .brand{font-size:19px;letter-spacing:-.65px;font-weight:550}
 .brand img{width:29px}
 body:not(.full) .brand{display:none}
-body:not(.full) main{padding-top:max(28px,calc(40vh - 185px))}
 #clock{text-shadow:0 3px 28px #15254940;margin-bottom:34px}
 time{font-weight:300;letter-spacing:-.045em;font-size:clamp(84px,12vh,132px)}
 time sup{font:500 17px 'Segoe UI';letter-spacing:.04em;margin-left:9px}
@@ -209,7 +208,7 @@ dialog:not(#studio) h2{font-size:19px;letter-spacing:-.02em}
  #studio[open]{grid-template-columns:53px minmax(0,1fr);border-radius:18px;width:97vw;height:95dvh}
  #studio .studioSide{padding:10px 5px}
  #studioNav button{height:42px;justify-content:center;padding:0;gap:0;font-size:0}
- #studioNav button:nth-of-type(5){margin-top:18px}
+ #studioNav button:nth-of-type(6){margin-top:18px}
  #studioContent.view-omni{padding:0 10px 10px}
  #studioPower{margin-right:0}
  #studioPower label{gap:4px;font-size:12px}

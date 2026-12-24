@@ -76,3 +76,13 @@ test('old desktops get safe plugin defaults and new preferences round-trip',()=>
   assert.throws(()=>C.validate({...current,...bad},targets))
  }
 })
+test('minimal layout defaults, round trip and validation',()=>{
+ const s=seed()
+ delete s.minimal
+ assert.deepEqual(C.validate(s,targets).minimal,C.minimalDefaults())
+ s.minimal={...C.minimalDefaults(),clockX:13,searchY:76,timeSize:66,dateFont:'custom',dateFamily:'思源宋体 CN'}
+ assert.deepEqual(C.validate(JSON.parse(JSON.stringify(s)),targets).minimal,s.minimal)
+ for(const bad of [{clockX:-1},{searchY:101},{dateFont:'bad'},{timeSize:0},{timeSize:'72'},{searchWidth:9999},{timeFamily:'url("x")'}]){
+  assert.throws(()=>C.validate({...s,minimal:bad},targets))
+ }
+})

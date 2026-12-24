@@ -18,7 +18,7 @@ Object.assign(icons,{
 const studio=$('#studio'), content=$('#studioContent')
 let section='home',statusTimer,omniData=null,omniEnabled,playerEnabled
 const navPages=[
- ['home','主页外观','paint'],['search','基础搜索','lens'],
+ ['home','主页外观','paint'],['minimal','极简布局','layout'],['search','基础搜索','lens'],
  ['plugins','插件管理','plugin'],['data','数据与备份','archive']
 ]
 const modules=[
@@ -83,7 +83,7 @@ function renderStudio(target,keyword){
   bindSettings()
   return shown
  }
- const views={home:homePage,plugins:pluginsPage,search:searchPage,data:dataPage}
+ const views={home:homePage,minimal:Minimal.editor,plugins:pluginsPage,search:searchPage,data:dataPage}
  views[section]()
  bindSettings()
 }
@@ -137,6 +137,9 @@ function layoutChoice(){
  return '<select id="style" aria-label="网站布局"><option value="tablet">手机桌面</option><option value="directory">网页导航</option></select>'
 }
 function bindSettings(){
+ for(const link of content.querySelectorAll('[data-layout-part]')){
+  link.onclick=()=>{settings('minimal');$('#mini-'+link.dataset.layoutPart).click()}
+ }
  const style=content.querySelector('#style')
  if(style){
   style.value=state.layout
@@ -266,12 +269,13 @@ function dataPage(){
 function clockPage(el){
  el.innerHTML='<div class="sectionTitle">时间显示</div><div class="surface">'+
  flagRow('clock','显示时钟').replace('data-toggle','data-only data-toggle')+
- flagRow('date','显示日期')+flagRow('use24','24 小时制')+flagRow('seconds','显示秒数')+'</div>'
+ flagRow('date','显示日期')+flagRow('use24','24 小时制')+flagRow('seconds','显示秒数')+row('极简布局','调整时钟位置、字号和字体。','<button class="soft" data-layout-part="clock">调整布局'+icon('right')+'</button>')+'</div>'
 }
 function searchPage(){
  content.innerHTML='<div class="sectionTitle">回车搜索</div><div class="surface engineList">'+
  ['browser',...BASIC.map(e=>e.id)].map(id=>'<button data-id="'+id+'" aria-pressed="'+(state.engine===id)+'">'+img(byId[id])+(byId[id]?.name||'浏览器默认搜索')+icon('check')+'</button>').join('')+
  '</div><div class="sectionTitle">搜索框</div><div class="surface">'+flagRow('glass','半透明搜索框')+
+ row('极简布局','调整搜索框位置、宽度和高度。','<button class="soft" data-layout-part="search">调整布局'+icon('right')+'</button>')+
  row('OmniSearch','管理常用引擎、快搜与快捷键。','<button data-plugin="omni" class="soft">插件设置'+icon('right')+'</button>')+'</div>'
  content.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{state.engine=b.dataset.id;draw();renderStudio()})
 }
