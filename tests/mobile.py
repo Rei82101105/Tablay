@@ -98,13 +98,7 @@ def check(pw, target):
         p.locator('.addSheet button').last.tap()
         assert p.evaluate('[state.page,state.pages.length,current().items.length,homeIndex()]')==[2,3,0,1]
         # Remove just the stored empty page, stay in edit mode and allow undo.
-        remove=p.locator('#layoutActions [data-remove=emptyPage]')
-        if horizontal:
-            remove=p.locator('#phoneDelete')
-        else:
-            event('Start',(100,180))
-            p.wait_for_timeout(600)
-            event('End')
+        remove=p.locator('#phoneDelete')
         remove.tap()
         assert p.evaluate('organizing && state.pages.length===2 && current().uid')==home
         p.locator('#msg button').tap()

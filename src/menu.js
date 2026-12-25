@@ -215,6 +215,9 @@ function setupMenu(){
      !(e.detail&&performance.now()<skipClick&&tile===lastDragged))DeskBatch.toggle(tile)
  },true)
  document.addEventListener('contextmenu',e=>{
+  if(!Core.lite&&pageSwipe.holding()&&e.pointerType!=='mouse'){
+   e.preventDefault();e.stopPropagation();return
+  }
   if(!organizing||busy()||inside(e.target))return
   e.preventDefault()
   e.stopPropagation()
@@ -260,7 +263,7 @@ function setupMenu(){
   clearTimeout(hold)
   if(!inside(e.target)&&!picker.contains(e.target))close()
   if(e.isPrimary&&e.pointerType!=='mouse')swallowUntil=0
-  if(!e.isPrimary||e.pointerType==='mouse')return
+  if(!e.isPrimary||e.pointerType==='mouse'||!Core.lite&&pageSwipe.holding())return
   const folder=opened&&!drag&&!organizing&&e.target.closest('#tray')&&!e.target.closest('button,a,input,.app')?opened:null
   if(!folder&&(!blank(e.target)||e.target.closest('#directory')))return
   start={x:e.clientX,y:e.clientY}

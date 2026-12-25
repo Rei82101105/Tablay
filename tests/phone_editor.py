@@ -20,19 +20,25 @@ def check(pw, target):
         organize(true)
     }""")
     cdp = ctx.new_cdp_session(p)
-    def drag(selector,dx,dy):
+    def drag(selector,dx,dy,hold=False):
         r=p.locator(selector).first.bounding_box()
         x,y=r['x']+r['width']/2,r['y']+r['height']/2
+        if hold:x,y=142,536
         for i in range(8):
+            if i==1 and hold:p.wait_for_timeout(540)
             cdp.send('Input.dispatchTouchEvent',dict(
                 type='touchStart' if not i else 'touchEnd' if i==7 else 'touchMove',
                 touchPoints=[] if i==7 else [dict(x=x+i*dx/6,y=y+i*dy/6,id=0)]))
         p.wait_for_timeout(80)
 
     expect(p.locator('#phoneTools')).to_be_visible()
-    drag('#pageGrip',108,0)
+    expect(p.locator('#pageGrip')).to_have_count(0)
+    card=p.locator('.editingCurrent').bounding_box()
+    badge=p.locator('#phoneHome svg').bounding_box()
+    assert card['y']+5<badge['y']<p.locator('#clock').bounding_box()['y']-badge['height']
+    drag('.editingCurrent',108,0,True)
     assert p.evaluate('[state.page,current().uid,homeIndex()]')==[1,'a',1]
-    p.locator('#phoneBefore').tap()
+    p.touchscreen.tap(14,425)
     p.wait_for_timeout(100)
     p.locator('#phoneHome').tap()
     assert p.evaluate('state.home.uid')=='b'

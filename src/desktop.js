@@ -444,8 +444,8 @@ function retainedFolder(){
 const parts=new WeakMap()
 let sheetIndex=0
 const currentPart=()=>parts.get(current())||0
-function updateDock(active=sheetIndex){
- if(organizing)PhoneEdit.sync(active)
+function updateDock(active=sheetIndex,preview=false){
+ if(organizing&&!preview)PhoneEdit.sync(active)
  const rail=$('#pager'),button=rail.children[active]
  const previous=rail.querySelector('.current')
  if(previous!==button){
@@ -478,6 +478,7 @@ const nearby=new IntersectionObserver(entries=>{
 // home sheet preserves the query, focus handling and editor bindings.
 let widgetSheet
 function syncPageWidgets(movement){
+ if(!movement&&PhoneEdit.landing(widgetSheet)&&organizing)return
  const follows=state.full&&state.layout==='tablet'&&widgetSheet?.isConnected
  const horizontal=state.horizontal
  let x=0,y=0,away=false
@@ -491,11 +492,12 @@ function syncPageWidgets(movement){
    const rect=PhoneEdit.rect(widgetSheet)
    x=rect.left
    y=rect.top-PhoneEdit.rect(pages.parentElement).top
-   away=horizontal?rect.right<=.5||x>=pages.clientWidth-.5:y+rect.height<=.5||y>=pages.clientHeight-.5
+   away=horizontal?rect.right<=.5||x>=innerWidth-.5:y+rect.height<=.5||y>=PhoneEdit.height()-.5
   }
  }
  function position(el,pinned){
-  const hide=away&&!pinned
+  const carried=PhoneEdit.sorting()&&el.classList.contains('carried')
+  const hide=away&&!pinned&&!carried
   if(hide!==el.inert){
    if(hide&&el===q.form){
     hidePanel()
@@ -503,6 +505,7 @@ function syncPageWidgets(movement){
    }
    el.inert=hide
   }
+  if(carried)return
   const shift=(x||y)&&!pinned&&!hide?x+'px'+(y?' '+y+'px':''):''
   if(el.style.translate!==shift)el.style.translate=shift
  }
@@ -966,7 +969,7 @@ function track(e){
    e.preventDefault()
    clearTimeout(d.timer)
    lastDragged=d.tile;skipClick=performance.now()+500
-   if(opened||state.horizontal&&Math.abs(y-d.y)>Math.abs(x-d.x)&&pages.children[sheetIndex].offsetHeight>pages.clientHeight+1){
+   if(opened||state.horizontal&&Math.abs(y-d.y)>Math.abs(x-d.x)&&pages.children[sheetIndex].offsetHeight>PhoneEdit.height()+1){
     d.scroll=opened?inside.parentElement:pages
     d.scrollTop=d.scroll.scrollTop
    }else{
@@ -1351,6 +1354,8 @@ const pageSwipe=(()=>{
   if(!gesture)return
   const g=gesture
   gesture=null
+  clearTimeout(g.hold)
+  if(g.sorting)PhoneEdit.finish(false)
   cancelAnimationFrame(animation)
   if(g.id!=null&&pages.hasPointerCapture(g.id))pages.releasePointerCapture(g.id)
   pages.style.translate=''
@@ -1362,7 +1367,8 @@ const pageSwipe=(()=>{
   if(!e.isPrimary||gesture?.id!=null||state.layout!=='tablet'||!state.full||opened||pages.childElementCount<2)return false
   const horizontal=state.horizontal
   const axis=horizontal?'scrollLeft':'scrollTop'
-  const size=horizontal?pages.clientWidth:pages.clientHeight
+  const viewport=horizontal?innerWidth:PhoneEdit.height()
+  const size=PhoneEdit.stride(viewport)
   if(!size)return false
   const start=pages[axis]
   const position=gesture?.position??start
@@ -1382,7 +1388,7 @@ const pageSwipe=(()=>{
   const first=Math.round(PhoneEdit.rect(sheet)[edge]-PhoneEdit.rect(pages)[edge]+start)
   // A free-layout sheet can be taller than the viewport. Allow scrolling
   // within that sheet before crossing either boundary to its neighbour.
-  const last=first+(horizontal?0:Math.max(0,sheet.offsetHeight-size))
+  const last=first+(horizontal?0:Math.max(0,sheet.offsetHeight-viewport))
   const low=index?first-size:first
   const high=index+1<pages.childElementCount?last+size:last
   // Measure once per swipe. Scroll and rubber-band displacement are known
@@ -1395,13 +1401,34 @@ const pageSwipe=(()=>{
   const coord=horizontal?'clientX':'clientY'
   gesture={horizontal,axis,size,index,first,last,low,high,position,coord,visible:index,home,pull,
    id:e.pointerId,anchor:origin[coord],cross:horizontal?origin.clientY:origin.clientX,start:position,samples:[{t:origin.timeStamp,p:position}]}
+  const g=gesture
+  if(PhoneEdit.scale()!==1&&origin===e){
+   const target=e.target.closest('.sheet')
+   if(target&&target!==sheet)g.neighbour=[...pages.children].indexOf(target)
+   else if(target===sheet&&target.page!=null&&state.pages.length>1&&!DeskBatch.active()){
+    g.hold=setTimeout(()=>{
+     if(g===gesture&&g.id!=null&&Math.abs(g.start-g.first)<2&&PhoneEdit.lift(sheet)){
+      g.sorting=true
+      cancelAnimationFrame(animation)
+     }
+    },390)
+   }
+  }
   if(e.buttons&1)pages.setPointerCapture(e.pointerId)
   return true
  }
  function move(e){
   const g=gesture
   if(!g||g.id!==e.pointerId)return
-  const p=g.start+(g.anchor-e[g.coord])/PhoneEdit.scale()
+  const delta=e[g.coord]-g.anchor
+  if(g.sorting){PhoneEdit.slide(delta);return}
+  if(g.hold||g.neighbour!=null){
+   if(Math.hypot(delta,(g.horizontal?e.clientY:e.clientX)-g.cross)<9)return
+   clearTimeout(g.hold)
+   g.hold=null
+   delete g.neighbour
+  }
+  const p=g.start-delta/PhoneEdit.scale()
   if(p===g.position)return
   if(p<g.first)mountSheet(pages.children[g.index-1])
   if(p>g.last)mountSheet(pages.children[g.index+1])
@@ -1449,6 +1476,14 @@ const pageSwipe=(()=>{
   const g=gesture
   if(!g||e.pointerId!==g.id)return
   move(e)
+  clearTimeout(g.hold)
+  if(g.sorting){
+   g.sorting=false
+   stop()
+   PhoneEdit.finish(true)
+   return
+  }
+  if(g.neighbour!=null){goPage(g.neighbour);return}
   const sample=g.samples[0],elapsed=e.timeStamp-sample.t
   const velocity=e.timeStamp-g.samples.at(-1).t>85?0:(g.position-sample.p)/Math.max(12,elapsed)
   const rest=clamp(g.position,g.first,g.last)
@@ -1465,6 +1500,8 @@ const pageSwipe=(()=>{
  function cancel(){
   const g=gesture
   if(!g)return
+  clearTimeout(g.hold)
+  if(g.sorting){stop();return}
   if(g.id!=null&&pages.hasPointerCapture(g.id))pages.releasePointerCapture(g.id)
   settle(g,g.index,clamp(g.start,g.first,g.last),0)
  }
@@ -1491,7 +1528,7 @@ const pageSwipe=(()=>{
   window.addEventListener('blur',()=>{if(gesture?.id!=null)cancel()},{signal})
   window.addEventListener('resize',stop,{signal})
  }
- return {start,move,cancel,stop,bind,active:()=>!!gesture}
+ return {start,move,cancel,stop,bind,active:()=>!!gesture,holding:()=>!!gesture?.hold||!!gesture?.sorting}
 })()
 // A second finger can turn a page while the first keeps its grip.
 // Until a tile is lifted, a second contact cancels the pending press.
@@ -1588,7 +1625,7 @@ function syncDesktop(on){
    if(!state.full||drag||pageSwipe.active()||state.layout!=='tablet')return
    const bounds=PhoneEdit.rect(pages)
    const mid=state.horizontal?bounds.left+bounds.width/2:bounds.top+bounds.height/2
-   const i=layoutKey?Math.round(state.horizontal?pages.scrollLeft/bounds.width:pages.scrollTop/bounds.height):
+   const i=layoutKey?Math.round((state.horizontal?pages.scrollLeft:pages.scrollTop)/PhoneEdit.stride(state.horizontal?bounds.width:bounds.height)):
     Array.from(pages.children).findIndex(el=>PhoneEdit.rect(el)[state.horizontal?'right':'bottom']>mid)
    if(pages.children[i]&&sheetIndex!==i)selectSheet(i)
   })
@@ -1610,7 +1647,7 @@ function syncDesktop(on){
   if(state.horizontal){
    if(Math.abs(e.deltaX)>Math.abs(e.deltaY)&&pages.contains(e.target))return
    const sheet=pages.children[sheetIndex]
-   if(pages.contains(e.target)&&sheet?.offsetHeight>pages.clientHeight+1)return
+   if(pages.contains(e.target)&&sheet?.offsetHeight>PhoneEdit.height()+1)return
    e.preventDefault()
    const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY
    if(Math.abs(delta)>2&&performance.now()>wheelLock){

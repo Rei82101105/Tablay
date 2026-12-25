@@ -1,16 +1,50 @@
-/* Scale the working page, not a screenshot. Controls stay at touch size. */
+/* Each sheet is a real card. Extra scrollport padding exposes its neighbours
+   while preserving the same content box, hit coordinates and snap anchors. */
 .phoneEditing{
- --card-edge:calc((1 - var(--phone-scale)) * 50dvh);
- --tool-ink:#fff;--tool-bg:#172238ad
+ --tool-ink:#fff;--tool-bg:#172238ad;
+}
+.phoneEditing.deskGrid #extras{padding:0}
+.phoneEditing.deskGrid #pages{--above:0px;--below:0px}
+.phoneEditing:not(.deskGrid) #pages{
+ --above:var(--desk-top,0px);--below:calc(var(--desk-bottom,0px) + var(--foot,12px))
 }
 .phoneEditing.darkInk{--tool-ink:#162f4b;--tool-bg:#ffffffeb}
-.phoneEditing main{
- transform:translateY(-14px) scale(var(--phone-scale));
- background:#ffffff1c;border-radius:32px;
+.phoneEditing main{transform:translateY(-14px) scale(var(--phone-scale))}
+.phoneEditing #pages{
+ --pt:calc(64px + var(--above));--pb:calc(64px + var(--below));
+ margin:calc(-1 * var(--pt)) calc(-1 * var(--peek)) calc(-1 * var(--pb));
+ padding:var(--pt) var(--peek) var(--pb);
+ scroll-padding:var(--pt) var(--peek) var(--pb);
+ overflow-anchor:none;touch-action:none;min-height:0
+}
+.phoneEditing #pages.horizontal{gap:18px}
+.phoneEditing #pages:not(.horizontal){
+ mask-image:linear-gradient(to bottom,transparent,#000 26px,#000 calc(100% - 26px),transparent)
+}
+.phoneEditing #pages:not(.horizontal):not(.panning) .sheet:not(.editingCurrent) .pageTools{visibility:hidden}
+.phoneEditing #pages:not(.horizontal) .sheet+.sheet{margin-top:calc(46px + var(--above) + var(--below))}
+.phoneEditing #pages .sheet{
+ position:relative;overflow:visible;isolation:isolate
+}
+.phoneEditing #pages .sheet::before{
+ content:"";position:absolute;inset:calc(-1 * var(--above)) 0 calc(-1 * var(--below));
+ border-radius:32px;background:#ffffff1c;z-index:-1;
  box-shadow:0 0 0 1px #ffffff78,0 10px 42px #0e24421a
 }
-.phoneEditing.darkInk main{background:#f9fcff75;box-shadow:0 0 0 1px #6885b32b,0 8px 38px #11254218}
-.phoneEditing #extras #pages{border-radius:32px}
+.phoneEditing.darkInk #pages .sheet::before{background:#f9fcff75;box-shadow:0 0 0 1px #6885b32b,0 8px 38px #11254218}
+.phoneEditing #pages .sheet:not(.editingCurrent)>*{pointer-events:none}
+.phoneEditing #pages .sheet:not(.editingCurrent){cursor:pointer}
+.phoneEditing #pages .heldPage{z-index:5;cursor:grabbing}
+.phoneEditing #pages .heldPage::before{
+ outline:3px solid #57acff;box-shadow:0 16px 48px #051d4952;background:#344f7b
+}
+.phoneEditing.darkInk #pages .heldPage::before{background:#f7fbffed}
+.phoneEditing #pages .heldPage>*{pointer-events:none}
+.phoneEditing.movingPage main :is(.miniClock,.miniSearch,#brand):not(.carried){z-index:1}
+.phoneEditing.movingPage #pages{mask-image:none}
+.phoneEditing.movingPage main :is(#clock,#brand,.miniSearch).carried{z-index:6}
+.phoneEditing.movingPage .pageTools{opacity:0}
+.phoneEditing.movingPage #pager .current b{background:#2983ff;transform:scale(1.4)}
 .phoneEditing #dock{inset:7px 10px auto auto;gap:5px}
 .phoneEditing #dock button{height:40px}
 .phoneEditing #dock #doneEditing{padding:0;width:40px;background:#2472e9;color:white}
@@ -22,8 +56,10 @@
 .phoneEditing #extras #pager.atLeft{right:auto;left:-40px}
 .phoneEditing #dragItem{transform-origin:top left;transform:scale(var(--phone-scale))}
 .phoneEditing #msg{bottom:calc(94px + env(safe-area-inset-bottom));width:max-content;max-width:96vw;padding:9px 16px}
-#phoneEditor{color:var(--tool-ink)}
-#phoneTools,#pageTools{position:fixed;left:50%;transform:translateX(-50%);display:flex;align-items:center;z-index:7}
+#phoneEditor,.pageTools{color:var(--tool-ink)}
+.phoneEditing #pages .sheet:not(.editingCurrent) .pageTools{pointer-events:none}
+.phoneEditing #pages .sheet:not(.editingCurrent) .pageTools button{pointer-events:none}
+#phoneTools,.pageTools{position:fixed;left:50%;transform:translateX(-50%);display:flex;align-items:center;z-index:7}
 #phoneTools{
  bottom:max(10px,env(safe-area-inset-bottom));justify-content:space-evenly;
  width:min(92vw,390px)
@@ -32,21 +68,34 @@
  display:flex;flex-direction:column;align-items:center;gap:6px;height:auto;width:24%;padding:0;
  font-size:13px;font-weight:500;line-height:19px;background:none;color:inherit;box-shadow:none
 }
-#phoneTools svg,#pageTools button{
+#phoneTools svg{
  background:var(--tool-bg);border-radius:50%;box-shadow:0 2px 12px #12274718;
  width:46px;height:46px;padding:11px
 }
 #phoneEditor button:active{opacity:.7}
-#pageTools{top:calc(var(--card-edge) - 32px);gap:6px}
-#pageTools button{width:38px;height:38px;padding:0;display:grid;place-items:center;touch-action:none}
-#pageTools #phoneHome[aria-pressed=true]{background:#2876ed;color:white}
-#pageTools #pageGrip{cursor:grab;border-radius:22px;width:62px}
-#pageGrip i{width:25px;height:7px;border-block:2px solid currentColor;opacity:.74}
-#pageGrip.moving[data-target] i{display:none}
-#pageGrip.moving::before{content:attr(data-target);font-size:12px}
-#phoneDelete{color:#ee5862}
-.phoneEditing.batchPicking #phoneTools,.phoneEditing.batchPicking #pageTools,
-.phoneEditing.dragging #pageTools{display:none}
+.pageTools{
+ position:absolute;top:calc(8px - var(--above));gap:2px;transform-origin:top center;
+ transform:translateX(-50%) scale(calc(1 / var(--phone-scale)))
+}
+.pageTools button{width:40px;height:40px;padding:0;border-radius:50%;touch-action:none;background:none}
+.pageTools svg{
+ width:30px;height:30px;padding:7px;border-radius:50%;
+ color:white;background:#17223857;box-shadow:0 1px 4px #14273e10
+}
+.darkInk .pageTools svg{color:#415b76;background:#fff9}
+.pageTools button[aria-pressed=true] svg{background:#2876ed;color:white}
+.pageTools button:last-child svg{color:#c63b48;background:#fff9}
+.pageTools button:is(:hover,:focus-visible) svg{box-shadow:0 0 0 2px #549cff88}
+@media(max-height:720px){
+ .pageTools{top:calc(3px - var(--above))}
+ .pageTools svg{width:26px;height:26px;padding:6px}
+}
+@media(max-height:530px){
+ .pageTools{top:calc(4px - var(--above));left:auto;right:10px;transform-origin:top right;transform:scale(calc(1 / var(--phone-scale)))}
+ .pageTools button{width:32px;height:32px}
+}
+.phoneEditing.batchPicking #phoneTools,.phoneEditing.batchPicking .pageTools,
+.phoneEditing.dragging .pageTools{display:none}
 .phoneEditing.batchPicking #deskBatch{bottom:max(19px,env(safe-area-inset-bottom))}
 @media(max-height:680px){
  #phoneTools svg{width:44px;height:44px;padding:11px}
@@ -54,16 +103,12 @@
  .phoneEditing #extras #pager.horizontal{bottom:-33px}
 }
 
-.phonePeek{
- position:fixed;top:calc(var(--card-edge) - 14px);bottom:calc(var(--card-edge) + 14px);
- width:calc(50vw * (1 - var(--phone-scale)) - 14px);max-width:42px;
- background:#ffffff22;box-shadow:0 0 0 1px #ffffff42;touch-action:manipulation
-}
-.darkInk .phonePeek{background:#ffffff7a;box-shadow:0 0 0 1px #577ba33b}
-#phoneBefore{left:0;border-radius:0 24px 24px 0}
-#phoneAfter{right:0;border-radius:24px 0 0 24px}
-.phoneEditing.dragging .phonePeek{pointer-events:none}
 .phoneEditing #extras #pager.horizontal button{height:30px}
+@media(max-height:479px){
+ #phoneTools{bottom:5px;width:min(68vw,340px)}
+ #phoneTools svg{height:38px;width:38px;padding:9px}
+ .phoneEditing #extras #pager.horizontal{bottom:-42px}
+}
 .phoneEditing .app .caption{font-size:13px}
 .phoneEditing .addSheet button{background:transparent;border:none;box-shadow:none}
 .phoneEditing .addSheet button svg{width:54px;height:54px}

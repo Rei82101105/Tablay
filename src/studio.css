@@ -296,7 +296,7 @@ dialog:has(#quickEngines) h2{font-size:17px}
  #savedLabel{min-width:0;overflow-wrap:anywhere}
  #suggest{grid-template-columns:1fr;gap:0}
  body.large{--tile:88px;--unit:94px;--glyph:60px}
- body.full #extras{padding-bottom:14px}
+ body.full #extras{--foot:14px;padding-bottom:var(--foot)}
  .app .caption{font-size:12px}
 }
 

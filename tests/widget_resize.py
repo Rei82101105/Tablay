@@ -80,11 +80,13 @@ def check_move(p):
     assert p.evaluate('state.minimal') == minimal
     p.evaluate("async()=>{state.motion=false;await view(true,'tablet')}")
     start_edit(p)
-    move(p, '#clock', 465, 167)
+    move(p, '#clock', 465, 202)
     move(p, 'form', 800, 380)
     assert p.evaluate('state.minimal') == minimal
     desktop = p.evaluate('state.desktopPosition')
-    assert desktop['clockX'] == 32 and desktop['searchY'] == 42
+    scale=p.evaluate('PhoneEdit.scale()')
+    assert desktop['clockX']==round(50+(465-720)/scale/14.4)
+    assert desktop['searchY']==round(50+(380+14-450)/scale/9)
     expect(p.locator('.app .edit')).to_have_count(0)
     pages = p.evaluate('state.pages')
     for selector in ['#pages a.launch','#pages button.launch']:

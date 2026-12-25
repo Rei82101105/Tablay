@@ -15,12 +15,19 @@ def check(ctx,url):
         p.click('#editWidgets')
         p.click(f'#layoutActions [data-widget="{kind}"]')
     def mark(kind):
-        add('brand')
-        p.click(f'#layoutActions [data-mark="{kind}"]')
+        if p.locator('#phoneWidgets').is_visible():
+            p.click('#phoneWidgets')
+            p.click(f'#widgetPicker [data-mark="{kind}"]')
+        else:
+            add('brand')
+            p.click(f'#layoutActions [data-mark="{kind}"]')
         expect(p.locator('#brand')).to_be_visible()
         assert p.locator('#brand img').get_attribute('src')=='wordmark-'+kind+'.svg'
     def restore(uid):
-        p.click('#editWidgets')
+        if p.locator('#phoneWidgets').is_visible():
+            p.mouse.click(220,610,button='right')
+        else:
+            p.click('#editWidgets')
         p.locator('#layoutActions button').filter(has_text='恢复图标').click()
         p.locator('#layoutActions [data-restore="'+uid+'"]').click()
     def switch(style):

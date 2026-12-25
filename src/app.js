@@ -243,6 +243,7 @@ async function boot(){
   if(e.key==='Escape'&&!engineRow.hidden){e.preventDefault();closeEngines();engineButton.focus();return}
   if(e.key==='Escape'&&!sug.hidden){e.preventDefault();q.focus();hidePanel();return}
   if(e.key==='Escape'&&choosing){e.preventDefault();toggleSelect();return}
+  if(organizing&&!Core.lite&&e.key==='Escape'&&pageSwipe.active()){e.preventDefault();pageSwipe.cancel();return}
   if(LayoutHistory.keys(e))return
   if(organizing&&!Core.lite&&e.key==='Escape'&&DeskBatch.active()){e.preventDefault();DeskBatch.clear();return}
   if(organizing&&e.key==='Escape'){e.preventDefault();organize(false);return}

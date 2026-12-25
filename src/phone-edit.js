@@ -1,8 +1,7 @@
-// Edit the actual desktop in place. Convert pointer coordinates back to
-// layout pixels, leaving screen-space hit testing and the drag ghost alone.
+// Edit live sheets. Exclude the scrollport's preview gutters when converting
+// between screen pixels and the launcher's unscaled coordinate system.
 const PhoneEdit=(()=>{
- const narrow=matchMedia('(max-width:740px) and (min-height:480px)')
- const body=document.body,main=$('main')
+ const body=document.body
  const done=$('#doneEditing'),doneLabel=done.textContent
  done.setAttribute('aria-label',doneLabel)
  done.title=doneLabel
@@ -10,27 +9,49 @@ const PhoneEdit=(()=>{
  controls.id='phoneEditor'
  controls.hidden=true
  controls.innerHTML=
-  '<button class="phonePeek" id="phoneBefore" aria-label="上一屏"></button>'+
-  '<button class="phonePeek" id="phoneAfter" aria-label="下一屏"></button>'+
   '<div id="phoneTools">'+
   '<button id="phoneWidgets" aria-label="小组件" title="小组件">'+icon('plugin')+'</button>'+
   '<button id="phoneWallpaper" aria-label="壁纸" title="壁纸">'+icon('paint')+'</button>'+
   '<button id="phoneSettings" aria-label="桌面设置" title="桌面设置">'+icon('settings')+'</button></div>'+
-  '<div id="pageTools"><button id="pageGrip" title="拖动调整桌面顺序" aria-label="拖动调整桌面顺序"><i></i></button>'+
-  '<button id="phoneHome" aria-label="设为主屏">'+icon('home')+'</button>'+
-  '<button id="phoneDelete" aria-label="删除空白桌面">'+icon('trash')+'</button></div>'
+  '<div class="pageTools" id="pageTools"><button id="phoneHome" aria-label="设为主屏" title="设为主屏">'+icon('home')+'</button>'+
+  '<button id="phoneDelete" aria-label="删除空白桌面" title="删除空白桌面">'+icon('trash')+'</button></div>'
  body.append(controls)
- const overview=$('#deskOverview'),grip=$('#pageGrip'),home=$('#phoneHome')
- let scale=1,move
+ const overview=$('#deskOverview'),tools=$('#pageTools'),home=$('#phoneHome'),remove=$('#phoneDelete')
+ let scale=1,activeSheet,move,landing
+ // A scroll event queued by the redraw must not copy the release animation
+ // into the permanent widget positions. The sheet and widgets land together.
+ function settle(){
+  if(!landing)return
+  const current=landing
+  landing=null
+  for(const a of current.animations)a.cancel()
+  syncPageWidgets()
+ }
+ window.addEventListener('pointerdown',settle,true)
+ window.addEventListener('wheel',settle,{capture:true,passive:true})
+ const previews=new Map()
+ function clearPreviews(){
+  for(const bar of previews.values())bar.remove()
+  previews.clear()
+ }
  function rect(el){
   const r=el.getBoundingClientRect()
   if(scale===1)return r
-  const x=(innerWidth*(1-scale)/2),y=innerHeight*(1-scale)/2-14
-  return {left:(r.left-x)/scale,right:(r.right-x)/scale,top:(r.top-y)/scale,bottom:(r.bottom-y)/scale,
-   width:r.width/scale,height:r.height/scale}
+  const x=innerWidth*(1-scale)/2,y=innerHeight*(1-scale)/2-14
+  const css=el===pages?getComputedStyle(el):null
+  const left=(r.left-x)/scale+(css?parseFloat(css.paddingLeft):0)
+  const right=(r.right-x)/scale-(css?parseFloat(css.paddingRight):0)
+  const top=(r.top-y)/scale+(css?parseFloat(css.paddingTop):0)
+  const bottom=(r.bottom-y)/scale-(css?parseFloat(css.paddingBottom):0)
+  return {left,right,top,bottom,width:right-left,height:bottom-top}
+ }
+ const height=()=>scale===1?pages.clientHeight:Math.round(rect(pages).height)
+ function stride(size){
+  if(scale===1)return size
+  return state.horizontal?size+18:innerHeight+46
  }
  function sync(index=sheetIndex){
-  const active=narrow.matches&&organizing&&currentStyleId()==='tablet'
+  const active=organizing&&currentStyleId()==='tablet'
   if(active===controls.hidden){
    controls.hidden=!active
    body.classList.toggle('phoneEditing',active)
@@ -41,22 +62,46 @@ const PhoneEdit=(()=>{
    overview.innerHTML=active?icon('grid'):'总览'
    done.innerHTML=active?icon('check'):doneLabel
   }
-  if(!active){finish(false);scale=1;return}
-  const zoom=Math.min(.78,1-184/innerHeight)
-  if(scale!==zoom){
-   scale=zoom
-   body.style.setProperty('--phone-scale',scale)
+  if(!active){
+   activeSheet?.classList.remove('editingCurrent')
+   activeSheet=null
+   clearPreviews()
+   if(tools.parentElement!==controls)controls.append(tools)
+   scale=1
+   return
   }
+  scale=Math.max(.46,Math.min(innerWidth>740 ? .84 : .78,1-184/innerHeight))
+  body.style.setProperty('--phone-scale',scale)
+  body.style.setProperty('--peek',Math.ceil(innerWidth*(1/scale-1)/2+4)+'px')
   const sheet=pages.children[index]
-  $('#pageTools').hidden=!sheet||sheet.page==null
-  home.setAttribute('aria-pressed',String(index===homeSheet()))
-  grip.hidden=state.pages.length<2
-  $('#phoneBefore').hidden=!state.horizontal||!index
-  $('#phoneAfter').hidden=!state.horizontal||index>=pages.childElementCount-1
-  $('#phoneDelete').hidden=!editableEmptyPage()||index!==sheetIndex
+  if(activeSheet!==sheet){
+   activeSheet?.classList.remove('editingCurrent')
+   clearPreviews()
+   activeSheet=sheet
+   sheet?.classList.add('editingCurrent')
+  }
+  tools.hidden=!sheet||sheet.page==null
+  const host=tools.hidden?controls:sheet
+  if(tools.parentElement!==host)host.append(tools)
+  const primary=pages.children[homeSheet()]
+  home.setAttribute('aria-pressed',String(sheet===primary))
+  remove.hidden=!editableEmptyPage()||index!==sheetIndex
+  // Keep the neighbouring home badges attached during a swipe, including
+  // the frame in which input ownership passes to the incoming sheet.
+  for(const card of [sheet?.previousElementSibling,sheet?.nextElementSibling]){
+   if(card?.page==null||previews.has(card))continue
+   const bar=tools.cloneNode(true)
+   bar.hidden=false
+   bar.inert=true
+   bar.removeAttribute('id')
+   for(const button of bar.children)button.removeAttribute('id')
+   bar.firstElementChild.setAttribute('aria-pressed',String(card===primary))
+   const model=state.pages[card.page]
+   bar.lastElementChild.hidden=!model||model.toolbar||model.items.length>0||state.pages.length<2
+   previews.set(card,bar)
+   card.append(bar)
+  }
  }
- $('#phoneBefore').onclick=()=>goPage(sheetIndex-1)
- $('#phoneAfter').onclick=()=>goPage(sheetIndex+1)
  $('#phoneWidgets').onclick=()=>{
   if(!isHomeScreen())goPage(homeSheet(),false)
   WidgetPicker.open()
@@ -64,43 +109,95 @@ const PhoneEdit=(()=>{
  $('#phoneWallpaper').onclick=()=>PhoneWallpaper.open()
  $('#phoneSettings').onclick=()=>settings('full')
  home.onclick=()=>{if(!drag&&pages.children[sheetIndex]?.page!=null)setCurrentHome()}
- $('#phoneDelete').onclick=()=>{const p=editableEmptyPage();if(p)deleteDesktop(p)}
+ remove.onclick=()=>{const p=editableEmptyPage();if(p)deleteDesktop(p)}
+ // The swipe owns pointer capture throughout. A stationary hold transfers
+ // just its motion to page ordering, so a short swipe never changes data.
+ function lift(sheet){
+  if(scale===1||sheet!==activeSheet||sheet?.page==null||state.pages.length<2||
+     drag||opened||DeskBatch.active()||dlg.open||studio.open||!$('#deskMenu').hidden)return false
+  const cards=[...pages.children]
+  const from=sheet.page
+  const step=(state.horizontal?innerWidth:innerHeight)*.3
+  move={sheet,cards,from,page:current(),owner:state,to:from,step,offset:0,motion:[]}
+  sheet.classList.add('heldPage')
+  const primary=isHomeScreen()
+  for(const [el,pinned] of [[$('#clock'),state.clockEverywhere],[q.form,state.searchEverywhere],[Brand.widget,state.brandEverywhere]]){
+   if(primary||pinned)el.classList.add('carried')
+  }
+  move.carried=[...document.querySelectorAll('main .carried')]
+  body.classList.add('movingPage')
+  return true
+ }
+ const translation=n=>state.horizontal?n+'px 0':'0 '+n+'px'
+ function slide(delta){
+  const m=move
+  if(!m)return
+  const dir=Math.sign(delta)
+  const distance=Math.abs(delta)
+  const steps=Math.floor(distance/m.step+.42)
+  const to=Math.min(state.pages.length-1,Math.max(0,m.from+dir*steps))
+  const blocked=dir<0?m.from===0:m.from===state.pages.length-1
+  const offset=(blocked?Math.tanh(delta/90)*32:delta)/scale
+  m.offset=offset
+  const shift=translation(offset)
+  m.sheet.style.translate=shift
+  for(const widget of m.carried)widget.style.translate=shift
+  if(to!==m.to){
+   for(const animation of m.motion.splice(0))animation.cancel()
+   if(m.preview)m.preview.style.translate=''
+   m.to=to
+   m.preview=to===m.from?null:m.cards.find(s=>s.page===to)
+   if(m.preview){
+    mountSheet(m.preview)
+    const axis=state.horizontal?'left':'top'
+    m.displacement=rect(m.sheet)[axis]-offset-rect(m.preview)[axis]
+    m.preview.style.translate=translation(m.displacement)
+   }
+   updateDock(m.preview?m.cards.indexOf(m.preview):sheetIndex,true)
+   syncPageWidgets()
+   if(m.preview&&motionEnabled()){
+    const dest=m.preview.style.translate
+    m.motion.push(m.preview.animate([{translate:'0 0'},{translate:dest}],{duration:180,easing:motionEase}))
+    if(m.preview===widgetSheet){
+     for(const el of [$('#clock'),q.form,Brand.widget]){
+      if(!el.inert&&!el.hidden&&!m.carried.includes(el)){
+       m.motion.push(el.animate([{translate:translation(-m.displacement)},{translate:'0 0'}],{duration:180,easing:motionEase}))
+      }
+     }
+    }
+   }
+  }
+ }
  function finish(commit){
   if(!move)return
-  const {page,to}=move
+  const {sheet,preview,offset,page,owner,from,to,carried,motion}=move
+  for(const animation of motion)animation.cancel()
   move=null
-  main.style.translate=''
-  grip.classList.remove('moving')
-  const from=state.pages.indexOf(page)
-  if(!commit||from<0||from===to||!state.pages[to])return
-  LayoutHistory.commit('已调整桌面顺序',()=>{
-   state.home??={uid:state.pages[0].uid,part:0}
-   state.pages.splice(from,1)
-   state.pages.splice(to,0,page)
-   state.page=to
-  })
+  body.classList.remove('movingPage')
+  sheet.classList.remove('heldPage')
+  for(const el of carried)el.classList.remove('carried')
+  sheet.style.translate=''
+  if(preview)preview.style.translate=''
+  if(commit&&from!==to&&state===owner&&state.pages[from]===page&&state.pages[to]){
+   LayoutHistory.commit('',()=>{
+    state.home??={uid:state.pages[0].uid,part:0}
+    state.pages.splice(from,1)
+    state.pages.splice(to,0,page)
+    state.page=to
+   })
+  }
+  updateDock()
+  syncPageWidgets()
+  if(offset&&motionEnabled()&&activeSheet?.isConnected&&organizing){
+   const options={duration:190,easing:motionEase}
+   const animations=[activeSheet,...carried].filter(el=>el&&!el.inert&&!el.hidden)
+    .map(el=>el.animate([{translate:translation(offset)},{translate:'0 0'}],options))
+   if(animations.length){
+    const current=landing={sheet:activeSheet,animations}
+    animations[0].finished.then(()=>{if(landing===current)settle()},()=>{})
+   }
+  }
  }
- grip.addEventListener('touchmove',e=>{if(move&&e.cancelable)e.preventDefault()},{passive:false})
- grip.onpointerdown=e=>{
-  if(!e.isPrimary||e.button||drag||move)return
-  delete grip.dataset.target
-  grip.setPointerCapture(e.pointerId)
-  move={id:e.pointerId,page:current(),x:e.clientX,y:e.clientY,to:state.page}
-  grip.classList.add('moving')
- }
- grip.onpointermove=e=>{
-  if(move?.id!==e.pointerId)return
-  const horizontal=state.horizontal
-  const delta=horizontal?e.clientX-move.x:e.clientY-move.y
-  const step=Math.round(delta/Math.min(126,(horizontal?innerWidth:innerHeight)*.28))
-  move.to=Math.min(state.pages.length-1,Math.max(0,state.page+step))
-  const offset=delta*(move.to===state.page ? .35 : .68)+'px'
-  main.style.translate=horizontal?offset:'0 '+offset
-  grip.dataset.target='第 '+(move.to+1)+' 页'
- }
- grip.onpointerup=e=>{if(move?.id===e.pointerId)finish(true)}
- grip.onpointercancel=grip.onlostpointercapture=()=>finish(false)
- window.addEventListener('resize',()=>{finish(false);sync()})
- window.addEventListener('blur',()=>finish(false))
- return {sync,rect,scale:()=>scale}
+ window.addEventListener('resize',()=>sync())
+ return {sync,rect,height,stride,lift,slide,finish,landing:sheet=>!!landing&&landing.sheet===sheet,sorting:()=>!!move,scale:()=>scale}
 })()

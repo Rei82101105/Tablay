@@ -103,7 +103,7 @@ body.dragging #pages,body.managing #pages.horizontal:has(>.sheet){touch-action:n
 .addSheet button:is(:hover,:focus-visible){background:#ffffff60;box-shadow:0 5px 22px #1235581a}
 #pager .addDot svg{width:15px;height:15px}
 #pager .addDot.current{background:#ffffff70;color:#086bb6}
-main:has(#pages.addingPage:not([hidden])) :is(#clock,#brand,form.miniSearch){visibility:hidden}
+main:has(#pages.addingPage:not([hidden],.panning)) :is(#clock,#brand,form.miniSearch){visibility:hidden}
 
 .sheet{height:100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;justify-content:center}
 .plane{width:calc(100% - max(108px,7vw));position:relative;height:100%;flex:none}

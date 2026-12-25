@@ -254,7 +254,8 @@ const LayoutHistory=(()=>{
   apply()
   DeskBatch.clear()
   if(!draw())return false
-  msg(label,undo)
+  if(label)msg(label,undo)
+  else record(undo)
   return true
  }
  return {capture,record,commit,changed,sync,keys,step}

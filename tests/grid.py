@@ -107,15 +107,16 @@ def geometry(p):
     return p.evaluate("""() => {
         const g = desktopGrid()
         const plane = document.querySelector('#pages .plane').getBoundingClientRect()
+        const scale = plane.width/g.width
         const cells = Array.from({length:g.cols*g.rows}, (_,slot) => {
             const pt = point({slot}, g)
-            return [plane.x + pt.x + g.w/2, plane.y + pt.y + g.h/2]
+            return [plane.x + (pt.x + g.w/2)*scale, plane.y + (pt.y + g.h/2)*scale]
         })
         const rect = selector => {
             const r = document.querySelector(selector).getBoundingClientRect()
             return [r.left,r.top,r.right,r.bottom]
         }
-        return {cols:g.cols, rows:g.rows, cells, blocked:[...g.blocked], w:g.w, h:g.h,
+        return {cols:g.cols, rows:g.rows, cells, blocked:[...g.blocked], w:g.w*scale, h:g.h*scale,
                 clock:rect('#clock'), search:rect('main form')}
     }""")
 
