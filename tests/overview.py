@@ -27,9 +27,15 @@ def check(ctx, url):
     expect(p.locator('.overviewDelete')).to_have_count(1)
     assert p.evaluate("box.scrollWidth===box.clientWidth")
     handles = p.locator('.overviewOrder')
+    p.evaluate("""()=>{
+      goPage(2,false)
+      window.originalParts=[...pages.children].filter(s=>s.page===0)
+    }""")
     handles.first.press('ArrowRight')
     assert p.evaluate("current().uid==='alpha'&&state.page===1&&homeIndex()===1")
     assert p.evaluate("current().items.length===80")
+    assert p.evaluate("""()=>originalParts.length>1&&pages.children[sheetIndex]===originalParts[1]&&
+      originalParts.every((s,i)=>s===pages.children[i+2]&&s.page===1&&s.screenPart===i)""")
     handles.nth(1).drag_to(cards.first.locator('.overviewJump'))
     assert p.evaluate("current().uid==='alpha'&&state.page===0&&homeIndex()===0")
     cards.last.locator('.overviewHome').click()

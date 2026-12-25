@@ -74,7 +74,7 @@ const PhoneEdit=(()=>{
   body.style.setProperty('--phone-scale',scale)
   body.style.setProperty('--peek',Math.ceil(innerWidth*(1/scale-1)/2+4)+'px')
   const sheet=pages.children[index]
-  if(activeSheet!==sheet){
+  if(activeSheet!==sheet||[...previews.keys()].some(card=>card!==sheet?.previousElementSibling&&card!==sheet?.nextElementSibling)){
    activeSheet?.classList.remove('editingCurrent')
    clearPreviews()
    activeSheet=sheet
@@ -118,7 +118,7 @@ const PhoneEdit=(()=>{
   const cards=[...pages.children]
   const from=sheet.page
   const step=(state.horizontal?innerWidth:innerHeight)*.3
-  move={sheet,cards,from,page:current(),owner:state,to:from,step,offset:0,motion:[]}
+  move={sheet,cards,from,page:current(),owner:state,to:from,step,steps:0,extra:0,offset:0,motion:[]}
   sheet.classList.add('heldPage')
   const primary=isHomeScreen()
   for(const [el,pinned] of [[$('#clock'),state.clockEverywhere],[q.form,state.searchEverywhere],[Brand.widget,state.brandEverywhere]]){
@@ -129,13 +129,31 @@ const PhoneEdit=(()=>{
   return true
  }
  const translation=n=>state.horizontal?n+'px 0':'0 '+n+'px'
- function slide(delta){
+ function slide(delta,position){
   const m=move
   if(!m)return
   const dir=Math.sign(delta)
   const distance=Math.abs(delta)
+  // A few pixels of finger drift should not toggle the target back and forth.
   const steps=Math.floor(distance/m.step+.42)
-  const to=Math.min(state.pages.length-1,Math.max(0,m.from+dir*steps))
+  if(steps>=m.steps||distance<(m.steps-.42)*m.step-9)m.steps=steps
+  if(!m.steps||dir!==m.dir)m.extra=0
+  m.dir=dir
+  const to=Math.min(state.pages.length-1,Math.max(0,m.from+dir*(m.steps+m.extra)))
+  const edge=dir<0?position<24:position>(state.horizontal?innerWidth:innerHeight)-24
+  if(!edge||!m.steps||!state.pages[to+dir]){
+   clearTimeout(m.timer)
+   m.timer=null
+  }else if(!m.timer){
+   m.timer=setTimeout(()=>{
+    if(move!==m)return
+    m.timer=null
+    m.extra++
+    slide(m.delta,m.position)
+   },520)
+  }
+  m.delta=delta
+  m.position=position
   const blocked=dir<0?m.from===0:m.from===state.pages.length-1
   const offset=(blocked?Math.tanh(delta/90)*32:delta)/scale
   m.offset=offset
@@ -157,11 +175,12 @@ const PhoneEdit=(()=>{
    syncPageWidgets()
    if(m.preview&&motionEnabled()){
     const dest=m.preview.style.translate
-    m.motion.push(m.preview.animate([{translate:'0 0'},{translate:dest}],{duration:180,easing:motionEase}))
+    const travel=-Math.sign(m.displacement)*Math.min(Math.abs(m.displacement),stride(innerWidth))
+    m.motion.push(m.preview.animate([{translate:translation(m.displacement+travel)},{translate:dest}],{duration:180,easing:motionEase}))
     if(m.preview===widgetSheet){
      for(const el of [$('#clock'),q.form,Brand.widget]){
       if(!el.inert&&!el.hidden&&!m.carried.includes(el)){
-       m.motion.push(el.animate([{translate:translation(-m.displacement)},{translate:'0 0'}],{duration:180,easing:motionEase}))
+       m.motion.push(el.animate([{translate:translation(travel)},{translate:'0 0'}],{duration:180,easing:motionEase}))
       }
      }
     }
@@ -170,6 +189,7 @@ const PhoneEdit=(()=>{
  }
  function finish(commit){
   if(!move)return
+  clearTimeout(move.timer)
   const {sheet,preview,offset,page,owner,from,to,carried,motion}=move
   for(const animation of motion)animation.cancel()
   move=null
@@ -179,12 +199,7 @@ const PhoneEdit=(()=>{
   sheet.style.translate=''
   if(preview)preview.style.translate=''
   if(commit&&from!==to&&state===owner&&state.pages[from]===page&&state.pages[to]){
-   LayoutHistory.commit('',()=>{
-    state.home??={uid:state.pages[0].uid,part:0}
-    state.pages.splice(from,1)
-    state.pages.splice(to,0,page)
-    state.page=to
-   })
+   reorderDesktop(from,to)
   }
   updateDock()
   syncPageWidgets()

@@ -245,9 +245,11 @@ async function boot(){
   if(e.key==='Escape'&&choosing){e.preventDefault();toggleSelect();return}
   if(organizing&&!Core.lite&&e.key==='Escape'&&pageSwipe.active()){e.preventDefault();pageSwipe.cancel();return}
   if(LayoutHistory.keys(e))return
+  if(organizing&&!Core.lite&&e.key==='Escape'&&drag){e.preventDefault();cancelDrag();return}
   if(organizing&&!Core.lite&&e.key==='Escape'&&DeskBatch.active()){e.preventDefault();DeskBatch.clear();return}
   if(organizing&&e.key==='Escape'){e.preventDefault();organize(false);return}
-  if(organizing||!Core.lite&&deskKeys(e))return
+  if(!Core.lite&&(!organizing||drag)&&deskKeys(e))return
+  if(organizing)return
   if(hasDesktop()&&e.altKey&&e.code==='KeyM'){e.preventDefault();if(!e.repeat)switchView();return}
   if(e.key==='/'&&e.target!==q&&!e.ctrlKey){e.preventDefault();focusSearch()}
   if(!sug.hidden)Suggestions.keydown(e)

@@ -565,11 +565,13 @@ function goPage(i,smooth=true){
  selectSheet(i)
  scrollSheet(sheet,smooth)
 }
-function scrollSheet(sheet,smooth){
+function sheetPosition(sheet){
  const panel=PhoneEdit.rect(sheet),viewport=PhoneEdit.rect(pages)
- const pos=state.horizontal?{left:Math.round(panel.left-viewport.left+pages.scrollLeft),top:0}:
+ return state.horizontal?{left:Math.round(panel.left-viewport.left+pages.scrollLeft),top:0}:
   {top:Math.round(panel.top-viewport.top+pages.scrollTop)}
- pages.scrollTo({...pos,behavior:smooth&&state.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'})
+}
+function scrollSheet(sheet,smooth){
+ pages.scrollTo({...sheetPosition(sheet),behavior:smooth&&state.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'})
  syncPageWidgets()
 }
 // The two end caps belong only to the editor. They never enter state.pages
@@ -813,10 +815,45 @@ function deleteDesktop(p=current()){
  $('#confirmPage').onclick=apply
  $('#cancelPage').focus()
 }
+function screenLabel(p,part,number){
+ return p.toolbar?'收藏夹栏副本'+(part?' · '+(part+1):''):'第 '+number+' 屏'
+}
+// A desktop and all its continuation screens move as one. Keep mounted
+// tiles, pending grids, the home sheet and the current screen by identity.
+function reorderDesktop(from,to,label=''){
+ if(from===to||!state.pages[from]||!state.pages[to])return false
+ const currentPage=current(),cards=[...pages.children],selected=cards[sheetIndex]
+ const rail=$('#pager'),dots=[...rail.children]
+ const anchor=from<to?cards.findLastIndex(s=>s.page===to)+1:cards.findIndex(s=>s.page===to)
+ return LayoutHistory.commit(label,()=>{
+  state.home??={uid:state.pages[0].uid,part:0}
+  const [page]=state.pages.splice(from,1)
+  state.pages.splice(to,0,page)
+  state.page=state.pages.indexOf(currentPage)
+ },()=>{
+  for(const [i,sheet] of cards.entries()){
+   if(sheet.page!==from)continue
+   pages.insertBefore(sheet,cards[anchor]??null)
+   rail.insertBefore(dots[i],dots[anchor]??null)
+  }
+  const indices=new Map(state.pages.map((p,i)=>[p,i]))
+  let number=0
+  for(const [i,sheet] of [...pages.children].entries()){
+   if(sheet.page==null)continue
+   const model=sheet.firstElementChild.model
+   sheet.page=indices.get(model)
+   const name=screenLabel(model,sheet.screenPart,++number)
+   sheet.setAttribute('aria-label',name)
+   rail.children[i].setAttribute('aria-label',name+(sheet===widgetSheet?'，主屏':''))
+  }
+  selectSheet([...pages.children].indexOf(selected))
+  scrollSheet(selected,false)
+ })
+}
 function appendSheet(p,page,m,draft=false,appendIcon,defer=false){
  const sheet=document.createElement('section'),plane=document.createElement('div'),nav=document.createElement('button')
  const index=pages.childElementCount
- const label=draft?'新桌面':p.toolbar?'收藏夹栏副本'+(m?.part?' · '+(m.part+1):''):'第 '+(index+1)+' 屏'
+ const label=draft?'新桌面':screenLabel(p,m?.part,index+1)
  sheet.page=page;sheet.screenPart=m?.part||0
  sheet.className='sheet';sheet.setAttribute('aria-label',label);plane.className='plane'
  if(m)plane.style.width=m.width+'px'
@@ -909,13 +946,17 @@ function cancelDrag(revert=true){
  if(deferredSync)queueMicrotask(resumeSync)
  resetShift(d)
  cancelAnimationFrame(d.frame)
+ if(d.turn){
+  cancelAnimationFrame(d.turn.frame)
+  pages.classList.remove('panning')
+ }
  drag=null;clearTimeout(d.timer);clearTimeout(d.edge);markDrop(d);d.tile.classList.remove('lifted')
  if(d.moved){
   lastDragged=d.tile;skipClick=performance.now()+240
   document.body.classList.remove('dragging')
   if(motionEnabled())d.lastRect=d.ghost.querySelector('.glyph').getBoundingClientRect()
   d.ghost.remove();d.preview?.remove();d.tile.classList.remove('source')
-  if(revert){if(d.startSheet!==sheetIndex)goPage(d.startSheet,false);if(d.folder&&opened!==d.folder)openFolder(d.folder)}
+  if(revert){if(d.turn||d.startSheet!==sheetIndex)goPage(d.startSheet,false);if(d.folder&&opened!==d.folder)openFolder(d.folder)}
   if(d.draft){pages.lastElementChild.remove();$('#pager').lastElementChild.remove()}
   if(revert){settleDrop(d);syncAddSheets()}
  }
@@ -923,34 +964,71 @@ function cancelDrag(revert=true){
 // A drag can visit one new screen. It has no place in storage until a valid
 // drop, so Escape, pointer cancellation and returning to another page are safe.
 function flipWhileDragging(d,next){
- if(d!==drag||opened||state.layout!=='tablet'||next<0)return
+ if(d!==drag||d.released||opened||state.layout!=='tablet'||next<0||next===d.turn?.next)return
  if(next===pages.childElementCount&&!d.draft&&state.pages.length<250){
   d.draft={uid:Core.uid(),items:[]}
   const grid=state.snapGrid&&homeGrid().capacity?desktopGrid(undefined,d.draft):null
   appendSheet(d.draft,state.pages.length,grid?.capacity?DeskGrid.partition(grid,[])[0]:null,true)
  }
- if(!pages.children[next])return
- goPage(next,false)
- updateDrop(d)
+ const sheet=pages.children[next]
+ if(!sheet)return
+ // Scroll the live track underneath the pointer ghost. While the track
+ // moves, cells passing under the pointer must not merge or shift.
+ if(d.turn)cancelAnimationFrame(d.turn.frame)
+ pageSwipe.stop()
+ resetShift(d)
+ markDrop(d)
+ d.preview?.remove()
+ d.ghost.classList.remove('blocked')
+ mountSheet(sheet)
+ const horizontal=state.horizontal,axis=horizontal?'scrollLeft':'scrollTop'
+ pages.classList.add('panning')
+ const start=pages[axis],end=sheetPosition(sheet)[horizontal?'left':'top']
+ const turn=d.turn={next,home:widgetOrigin(horizontal,start),horizontal,size:horizontal?innerWidth:PhoneEdit.height()}
+ const started=performance.now()
+ function tick(now){
+  if(d!==drag||turn!==d.turn)return
+  const t=Math.max(0,(now-started)/250)
+  if(t<1){
+   const offset=start+(end-start)*t*t*(3-2*t)
+   pages[axis]=offset
+   turn.shift=-offset
+   syncPageWidgets(turn)
+   turn.frame=requestAnimationFrame(tick)
+   return
+  }
+  d.turn=null
+  pages[axis]=end
+  pages.classList.remove('panning')
+  selectSheet(next)
+  if(horizontal)pages.scrollTop=0
+  syncPageWidgets()
+  updateDrop(d,d.releaseDot)
+  if(d.released)dropTile(d)
+ }
+ if(!motionEnabled()||Math.abs(end-start)<1)tick(started+250)
+ else turn.frame=requestAnimationFrame(tick)
 }
 function hoverEdge(d,dot){
  const {x,y}=d.pointer
- const edge=(1-PhoneEdit.scale())/2
- const step=y>innerHeight*(1-edge)-36||x>innerWidth*(1-edge)-24?1:y<Math.max(36,innerHeight*edge-8)||x<innerWidth*edge+24?-1:0
+ const step=state.horizontal?
+  (x>d.bounds.right-24?1:x<d.bounds.left+24?-1:0):
+  (y>d.bounds.bottom-24?1:y<d.bounds.top+24?-1:0)
  const zone=opened||state.layout!=='tablet'?null:dot||step
  // Only turn once until the user leaves this edge. Holding a pointer still
  // should not carry an icon through every page or create extra desktops.
  if(d.zone===zone)return
  clearTimeout(d.edge);d.zone=zone
  if(!zone||d.extra)return
- const next=dot?[...$('#pager').children].indexOf(dot):sheetIndex+step
- if(next!==sheetIndex)d.edge=setTimeout(()=>flipWhileDragging(d,next),380)
+ const next=dot?[...$('#pager').children].indexOf(dot):(d.turn?.next??sheetIndex)+step
+ if(next!==(d.turn?.next??sheetIndex))d.edge=setTimeout(()=>flipWhileDragging(d,next),380)
 }
 function liftTile(d){
  DeskBatch.clear()
  clearTimeout(d.timer)
  syncAddSheets(false)
  d.startSheet=sheetIndex
+ d.bounds=document.querySelector('main').getBoundingClientRect()
  d.moved=true
  d.tile.classList.remove('lifted')
  d.ghost=d.tile.cloneNode(true);d.ghost.id='dragItem'
@@ -960,7 +1038,7 @@ function liftTile(d){
  document.body.setPointerCapture(d.id)
 }
 function track(e){
- const d=drag;if(!d||e.pointerId!==d.id)return
+ const d=drag;if(!d||d.released||e.pointerId!==d.id)return
  const x=e.clientX,y=e.clientY
  if(!d.moved&&!d.scroll){
   if(Math.hypot(x-d.x,y-d.y)<(d.touch?10:6))return
@@ -1000,7 +1078,7 @@ function moveTile(d,x,y){
  const hit=document.elementFromPoint(x,y)
  d.pointer={x,y}
  hoverEdge(d,hit?.closest('#pager button'))
- updateDrop(d,hit)
+ if(!d.turn)updateDrop(d,hit)
  d.ghost.style.translate=(x-d.dx)+'px '+(y-d.dy)+'px'
 }
 // Predict the insertion on this sheet without mutating slots or moving DOM nodes.
@@ -1186,7 +1264,24 @@ function release(e){
   if(d.lifted){lastDragged=d.tile;skipClick=performance.now()+500;organize(true)}
   return
  }
+ if(d.released)return
+ cancelAnimationFrame(d.frame)
  track(e)
+ // Dropping directly on a dot can beat the edge timer. Remember that
+ // exact button even if the pager recentres during the transition.
+ if(d.zone instanceof Element){
+  d.releaseDot=d.zone
+  const next=[...$('#pager').children].indexOf(d.releaseDot)
+  if(next!==(d.turn?.next??sheetIndex))flipWhileDragging(d,next)
+ }
+ if(d.turn){
+  clearTimeout(d.edge)
+  d.released=true
+  return
+ }
+ dropTile(d)
+}
+function dropTile(d){
  const {other,invalid,reserved,target,coords,page,slot,append,back,m,sheet,shift}=d.drop
  const item=d.item,dest=page>=0?(state.pages[page]||d.draft):(other?.items?other:target)
  const create=!!d.draft&&dest===d.draft
@@ -1218,6 +1313,15 @@ function release(e){
  cancelDrag(false)
  if(create)state.page=state.pages.push(d.draft)-1
  removeFrom(d.src,item);delete item.anchor
+ // Without a remaining anchor, partition() compacts the source as if
+ // it were a fresh import. Keep its vacant slot on this grid shape.
+ const source=d.el.metrics
+ if(source?.size&&dest!==d.src&&!shift?.moves.some(move=>move.swap)){
+  const peer=d.src.items.find(x=>source.cells.has(x)&&!x.anchor)
+  if(peer&&!d.src.items.some(x=>x.anchor?.[0]===source.cols&&x.anchor[1]===source.rows)){
+   pinToCell(peer,source,source.cells.get(peer))
+  }
+ }
  for(const move of shift?.moves||[]){
   const peer=move.tile.item
   if(move.swap){
@@ -1297,6 +1401,11 @@ function deskKeys(e){
  if(['PageUp','PageDown'].includes(e.key)){
   e.preventDefault()
   const delta=e.key==='PageDown'?1:-1
+  if(drag?.moved&&state.layout==='tablet'){
+   clearTimeout(drag.edge)
+   if(!e.repeat)flipWhileDragging(drag,(drag.turn?.next??sheetIndex)+delta)
+   return true
+  }
   if(state.layout==='directory')Directory.stepPage(delta)
   else goPage(sheetIndex+delta)
   return true
@@ -1329,6 +1438,12 @@ function setupDesk(){
    finishRename(e.key==='Enter',true)
   }
  }
+}
+function widgetOrigin(horizontal,offset){
+ const rect=widgetSheet&&PhoneEdit.rect(widgetSheet)
+ return rect&&{width:rect.width,height:rect.height,
+  x:rect.left+(horizontal?offset:0),
+  y:rect.top-PhoneEdit.rect(pages.parentElement).top+(horizontal?0:offset)}
 }
 // Pointer and release share one scroll position. While the pointer owns the
 // track, turn native snapping off so even a one-pixel reversal is visible.
@@ -1394,10 +1509,7 @@ const pageSwipe=(()=>{
   // Measure once per swipe. Scroll and rubber-band displacement are known
   // during a frame, so following widgets need no layout reads after writes.
   const pull=gesture?.pull||0
-  const rect=widgetSheet&&PhoneEdit.rect(widgetSheet)
-  const home=rect&&{width:rect.width,height:rect.height,
-   x:rect.left+(horizontal?start-pull:0),
-   y:rect.top-PhoneEdit.rect(pages.parentElement).top+(horizontal?0:start-pull)}
+  const home=widgetOrigin(horizontal,start-pull)
   const coord=horizontal?'clientX':'clientY'
   gesture={horizontal,axis,size,index,first,last,low,high,position,coord,visible:index,home,pull,
    id:e.pointerId,anchor:origin[coord],cross:horizontal?origin.clientY:origin.clientX,start:position,samples:[{t:origin.timeStamp,p:position}]}
@@ -1421,7 +1533,7 @@ const pageSwipe=(()=>{
   const g=gesture
   if(!g||g.id!==e.pointerId)return
   const delta=e[g.coord]-g.anchor
-  if(g.sorting){PhoneEdit.slide(delta);return}
+  if(g.sorting){PhoneEdit.slide(delta,e[g.coord]);return}
   if(g.hold||g.neighbour!=null){
    if(Math.hypot(delta,(g.horizontal?e.clientY:e.clientX)-g.cross)<9)return
    clearTimeout(g.hold)
@@ -1535,7 +1647,7 @@ const pageSwipe=(()=>{
 function bindExtraTouch(signal){
  document.addEventListener('pointerdown',e=>{
   const d=drag
-  if(e.pointerType!=='touch'||e.isPrimary||!d?.touch)return
+  if(e.pointerType!=='touch'||e.isPrimary||!d?.touch||d.released)return
   e.preventDefault()
   e.stopPropagation()
   if(!d.moved&&!d.lifted){
@@ -1561,7 +1673,7 @@ function bindExtraTouch(signal){
   if(Math.abs(delta)<48||Math.abs(delta)<Math.abs(state.horizontal?dy:dx))return
   t.turned=true
   clearTimeout(d.edge)
-  flipWhileDragging(d,sheetIndex+Math.sign(delta))
+  flipWhileDragging(d,(d.turn?.next??sheetIndex)+Math.sign(delta))
  },{signal})
  for(const event of ['pointerup','pointercancel'])document.addEventListener(event,e=>{
   if(drag?.extra?.id===e.pointerId)delete drag.extra
@@ -1619,7 +1731,7 @@ function syncDesktop(on){
  pageSwipe.bind(signal)
  bindExtraTouch(signal)
  pages.addEventListener('scroll',()=>{
-  if(!pageSwipe.active())syncPageWidgets()
+  if(!pageSwipe.active()&&!drag?.turn)syncPageWidgets()
   if(drag||pageSwipe.active())return
   cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{
    if(!state.full||drag||pageSwipe.active()||state.layout!=='tablet')return
@@ -1640,7 +1752,7 @@ function syncDesktop(on){
    if(drag.moved&&Math.abs(e.deltaY)>4&&performance.now()>(drag.wheelLock||0)){
     clearTimeout(drag.edge)
     drag.wheelLock=performance.now()+450
-    flipWhileDragging(drag,sheetIndex+Math.sign(e.deltaY))
+    flipWhileDragging(drag,(drag.turn?.next??sheetIndex)+Math.sign(e.deltaY))
    }
    return
   }

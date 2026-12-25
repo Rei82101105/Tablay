@@ -247,13 +247,13 @@ const LayoutHistory=(()=>{
   e.preventDefault()
   return true
  }
- function commit(label,apply){
+ function commit(label,apply,render=paint){
   if(!organizing||drag||currentStyleId()!=='tablet')return false
   if(localStorage.getItem(storeKey)!==saved)return reportSaveError('其他页面已修改桌面，请重试。')
   const undo=snapshot()
   apply()
   DeskBatch.clear()
-  if(!draw())return false
+  if(!commitView(render))return false
   if(label)msg(label,undo)
   else record(undo)
   return true

@@ -248,7 +248,10 @@ def desktop_flow(p):
         glyph = sheets.nth(1).locator('.glyph').first.bounding_box()
         p.mouse.move(glyph['x'] + 25, glyph['y'] + 25)
         p.mouse.down()
-        p.mouse.move(480, p.viewport_size['height'] - 10, steps=10)
+        if p.evaluate('state.horizontal'):
+            p.mouse.move(p.viewport_size['width'] - 10, 340, steps=10)
+        else:
+            p.mouse.move(480, p.viewport_size['height'] - 10, steps=10)
         expect(p.locator('#pager .draft')).to_have_count(1)
         expect(sheets.nth(2)).to_be_in_viewport(ratio=.99)
         assert len(config()['pages']) == 2

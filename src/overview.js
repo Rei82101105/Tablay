@@ -44,15 +44,9 @@ const DeskOverview=(()=>{
    else dlg.close()
   }
   function reorder(from,to){
-   if(to===from||!state.pages[to])return
-   change('已调整桌面顺序',()=>{
-    const currentPage=current()
-    // The implicit home is the first page. Pin its identity before sorting.
-    if(!state.home)state.home={uid:state.pages[0].uid,part:0}
-    const [page]=state.pages.splice(from,1)
-    state.pages.splice(to,0,page)
-    state.page=state.pages.indexOf(currentPage)
-   },[to,'.overviewOrder'])
+   if(!valid()||!reorderDesktop(from,to,'已调整桌面顺序'))return
+   version=saved
+   render([to,'.overviewOrder'])
   }
   function start(e,card,index){
    if(!e.isPrimary||e.button!==0||activeDrag)return
