@@ -52,7 +52,7 @@ function metrics(el,container){
  const width=el.clientWidth,inner=el===inside
  const padding=inner?0:el.parentElement.inset||0
  const span=Math.min(1036,width),cols=Math.max(1,Math.min(inner?5:7,Math.floor(span/w)))
- if(state.snapGrid!==false){
+ if(state.snapGrid!==false||state.layout==='directory'){
   const items=container.items.filter(x=>!Core.tileHidden(x,state.layout))
   const count=Math.max(1,items.length,...items.map(x=>(x.slot??-1)+1))
   const visibleRows=inner?1:Math.max(1,Math.floor((pages.clientHeight-padding-12)/(h+8)))
@@ -414,7 +414,7 @@ function openFolder(x,trigger=null){
  back.setAttribute('aria-label',back.title)
  showFolderName()
  // Small folders fit their visible rows. Keep manual gaps and free coordinates intact.
- const columns=state.snapGrid?Math.min(5,Math.max(3,x.items.length,...x.items.map(item=>(item.slot??0)+1))):5
+ const columns=state.snapGrid||state.layout==='directory'?Math.min(5,Math.max(3,x.items.length,...x.items.map(item=>(item.slot??0)+1))):5
  $('#tray').style.setProperty('--folder-width',Math.ceil(columns*Math.max(115,tileSize().w)+36)+'px')
  layout(inside,x);inside.parentElement.scrollTop=folderOffsets.get(x)||0
  if(folderRename.hidden)(parent?back:$('#folderClose')).focus({preventScroll:true})

@@ -466,6 +466,7 @@ render.settings=(host,{data,active,change,select})=>{
   prompt.setAttribute('aria-live','polite')
   function cancel(){prompt.replaceChildren();start.disabled=false}
   const start=button(row,'将文件夹转为分组',()=>{
+   prompt.replaceChildren()
    const plan=planFolderGroups()
    const note=make('p','',prompt)
    start.disabled=true
@@ -606,10 +607,12 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
   if(widgets[key].seed&&model[key]!=='off'&&!placed.has(key))addCard(key,model[key])
  }
  // Freeze the initial pins before another desktop can reorder its shortcuts.
- const previousLayout=JSON.stringify([model.groups,model.folders])
+ const folders=pinnedFolders(groups)
+ const changed=model.groups===null?groups.length>0:
+  JSON.stringify(model.groups)!==JSON.stringify(groups)||JSON.stringify(model.folders)!==JSON.stringify(folders)
  model.groups=groups
- model.folders=pinnedFolders(groups)
- if((groups.length||previousLayout!=='[null,[]]')&&previousLayout!==JSON.stringify([groups,model.folders]))change(JSON.stringify(model))
+ model.folders=folders
+ if(changed)change(JSON.stringify(model))
  planFolderGroups=()=>{
   const pinned=new Map(),moved=new Set(),named=[]
   for(const group of groups)for(const p of group.pins)if(p.uid)pinned.set(p.uid,p)

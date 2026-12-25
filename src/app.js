@@ -60,9 +60,10 @@ function commitView(render){
  return ready
 }
 function applyIconStyle(){
- document.body.dataset.iconStyle=state.iconStyle
+ const phone=state.layout==='tablet'
+ document.body.dataset.iconStyle=phone?state.iconStyle:'soft'
  if(!Core.lite)PhoneEdit.syncIconStyle()
- document.body.classList.toggle('hideLabels',!state.showLabels)
+ document.body.classList.toggle('hideLabels',phone&&!state.showLabels)
 }
 function paint(){
  applyIconStyle()
@@ -70,7 +71,7 @@ function paint(){
  syncMenuPlugins()
  document.body.classList.toggle('motion',state.motion)
  document.body.classList.toggle('full',state.full)
- document.body.classList.toggle('large',state.large)
+ document.body.classList.toggle('large',state.layout==='tablet'&&state.large)
  applyWallpaperTone()
  if(!Core.lite)siteIcon.syncEnhancement()
  syncModules()

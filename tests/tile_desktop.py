@@ -607,6 +607,8 @@ def independent_folders(p):
       state.placements=[]
       state.desktopData.tiles=JSON.stringify({timeCard:'off',searchCard:'off',
         groups:[{name:'保留',pins:[{uid:folder.uid},{uid:d.uid},{uid:b.uid,size:'w'}]}]})
+      state.showLabels=false
+      state.iconStyle='glass'
       Core.setTileHidden(a,'tablet',true)
       Core.setTileHidden(folder,'tablet',true)
       await view(true,'tiles')
@@ -621,6 +623,12 @@ def independent_folders(p):
       await view(true,'directory')
     }""")
     assert p.evaluate("current().items[0].items.map(x=>x.name)")==['Alpha','Bravo','子组']
+    assert p.evaluate("!document.body.classList.contains('hideLabels') && document.body.dataset.iconStyle==='soft'")
+    p.evaluate("settings('full')")
+    p.click('#unhide')
+    p.get_by_role('button',name='恢复常用资料').click()
+    p.click('#undoRestore')
+    p.click('#studioClose')
     p.evaluate("""async()=>{
       current().items.reverse()
       current().items[1].name='导航专用'
@@ -657,6 +665,7 @@ def independent_folders(p):
     p.evaluate("()=>view(true,'tablet')")
     assert p.evaluate("current().items[0].items.map(x=>x.name)")==['子组','Bravo']
     assert p.evaluate("current().items[0].hidden")=='tablet'
+    assert p.evaluate("document.body.classList.contains('hideLabels') && document.body.dataset.iconStyle==='glass'")
 
 
 def check(ctx, url, touch):

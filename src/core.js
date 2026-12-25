@@ -208,9 +208,9 @@ const Core = (() => {
             if(child.items){
               if(containers.has(child.uid))continue
               const group=incoming(child)
-              if(group.items.length)items.push(group)
+              if(group.items.length)items.push({...group,slot:items.length})
             }else if(sites.has(child.uid)){
-              items.push(sites.get(child.uid))
+              items.push({...sites.get(child.uid),slot:items.length})
               sites.delete(child.uid)
             }
           }
@@ -220,8 +220,15 @@ const Core = (() => {
         if(added.items.length)pages.push(added)
       }
       const home=Math.max(0,pages.findIndex(p=>p.uid===next.home?.uid))
+      const slots=new Map()
       for(const [id,site] of sites){
         const items=containers.get(parents.get(id))||pages[home].items
+        if(to==='tablet'){
+          if(!slots.has(items))slots.set(items,{used:new Set(items.map(x=>x.slot)),next:0})
+          const cursor=slots.get(items)
+          while(cursor.used.has(cursor.next))cursor.next++
+          site.slot=cursor.next++
+        }
         items.push(site)
       }
       s.pages=pages
