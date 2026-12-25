@@ -33,9 +33,7 @@ function save(){
 function draw(){return commitView(paint)}
 function commitView(render){
  Core.enforcePlugins(state)
- for(const [id,target] of Object.entries(state.widgetPages||{})){
-  if(state[id+'Everywhere']||!state.pages.some(p=>p.uid===target.uid))Widgets.resetPage(id)
- }
+ if(!Core.lite)DesktopWidgets.prepare()
  if(state.barOnly&&(!state.linkedBar||!state.bookmarks||state.pages.length!==1||current().toolbar||current().items.length))delete state.barOnly
  if(ready&&!save()){
   const page=current()?.uid
@@ -69,6 +67,7 @@ function paint(){
  $('time').hidden=!state.clock;$('#date').hidden=!state.date
  $('#cornerSettings').classList.toggle('pinned',state.pinSettings)
  renderEngine()
+ if(!Core.lite)DesktopWidgets.sync()
  $('#bookmarks').hidden=!state.bookmarks
  $('#multi').hidden=!state.omni
  $('#extras').inert=!state.full
@@ -102,6 +101,7 @@ function renderEngine(){
  engineButton.title='切换默认搜索引擎 · '+(engine?.name||'浏览器默认搜索')
  engineButton.setAttribute('aria-label',engineButton.title)
  q.placeholder=engine?.name||'输入搜索内容'
+ if(!Core.lite)DesktopWidgets.engines()
 }
 function closeEngines(){
  if(engineRow.hidden)return

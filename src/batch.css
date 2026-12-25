@@ -52,3 +52,5 @@ body:not(.phoneEditing) #deskBatch button:not(:first-child) svg{display:none}
 
 #deskMarquee{position:fixed;pointer-events:none;z-index:8;border:1px solid #2876ed;border-radius:5px;background:#2876ed1c}
 .managing #pages .inMarquee .glyph{outline:2px solid #2876ed;outline-offset:2px}
+
+#phoneTools:has(#phoneWidgets:disabled) #phonePaste{display:none}

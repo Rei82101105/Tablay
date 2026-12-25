@@ -17,16 +17,10 @@ function desktopGrid(widgets=Minimal.desktopWidgets(),page=current()){
  const local=widgets.filter(r=>r.target?.uid===page.uid)
  if(!local.length||!regular.capacity)return regular
  const groups=new Map()
- // A wider viewport may fold a continuation into a previous screen.
- // Project to an existing part without changing the saved placement.
- let available
- if(local.some(r=>r.target.part)){
-  const items=page.items.filter(x=>!Core.tileHidden(x,'tablet'))
-  available=DeskGrid.partition(regular,items)
- }
+ // Every placement occupies its own part, even if all icons alone would
+ // fit on fewer screens. Partition keeps parts with widgets alive.
  for(const region of local){
-  const requested=region.target.part
-  const part=requested?(available.findLast(s=>s.part<=requested)||available[0]).part:0
+  const part=region.target.part
   if(!groups.has(part))groups.set(part,shared.slice())
   groups.get(part).push(region)
  }
@@ -486,19 +480,22 @@ function mountSheet(sheet,appendIcon,limit=Infinity){
 const nearby=new IntersectionObserver(entries=>{
  for(const entry of entries)if(state.full&&entry.target.isConnected&&entry.intersectionRatio>0)mountSheet(entry.target)
 },{root:pages,threshold:.01})
-// Keep one real search field and clock. Moving the same nodes with the
-// home sheet preserves the query, focus handling and editor bindings.
+// Home only selects the start screen. Every placement travels with its own sheet.
 let widgetSheet
 const assignedSheets=new Map()
-function widgetScreen(id){return assignedSheets.get(id)||widgetSheet}
+function widgetScreen(id){return assignedSheets.get(id)}
 function resolveWidgetScreens(){
  assignedSheets.clear()
- for(const [id,target] of Object.entries(state.widgetPages||{})){
-  const index=state.pages.findIndex(p=>p.uid===target.uid)
-  if(index<0)continue
-  for(const sheet of pages.children){
-   if(sheet.page===index&&(!assignedSheets.has(id)||sheet.screenPart<=target.part))assignedSheets.set(id,sheet)
-  }
+ const byPage=new Map()
+ for(const sheet of pages.children){
+  if(sheet.page==null)continue
+  const key=state.pages[sheet.page].uid
+  if(!byPage.has(key))byPage.set(key,[])
+  byPage.get(key).push(sheet)
+ }
+ for(const row of state.placements||[]){
+  const list=byPage.get(row.page)
+  if(list)assignedSheets.set(row.uid,list.findLast(s=>s.screenPart<=row.part)||list[0])
  }
 }
 function syncPageWidgets(movement){
@@ -507,9 +504,10 @@ function syncPageWidgets(movement){
  const origins=follows?(movement?.home||widgetOrigin(horizontal,0)):null
  const size=movement?.size||(horizontal?innerWidth:PhoneEdit.height())
  for(const [id,el] of pageWidgets){
+  if(el.classList.contains('movingWidget'))continue
   const sheet=widgetScreen(id)
   if(!movement&&organizing&&PhoneEdit.landing(sheet))continue
-  const home=!state[id+'Everywhere']&&origins?.get(sheet)
+  const home=origins?.get(sheet)
   const x=home?home.x+(horizontal?movement?.shift||0:0):0
   const y=home?home.y+(horizontal?0:movement?.shift||0):0
   const carried=PhoneEdit.sorting()&&el.classList.contains('carried')
@@ -779,12 +777,12 @@ function editableEmptyPage(){
  if(!organizing||currentStyleId()!=='tablet'||state.pages.length<2||drag||opened)return
  const sheet=pages.children[sheetIndex],p=current()
  // Editor end caps and continuation screens aren't separate stored desktops.
- if(sheet?.page===state.page&&!p.toolbar&&!p.items.length)return p
+ if(sheet?.page===state.page&&!p.toolbar&&!p.items.length&&!DesktopWidgets.count(p))return p
 }
 function pageRemoval(p){
  if(p.toolbar)return '移除副本'
  if(state.pages.length>1||LiveBar.available())return '删除页面'
- return p.items.length?'清空页面':''
+ return p.items.length||DesktopWidgets.count(p)?'清空页面':''
 }
 // Only references from state.pages are accepted here. A live folder can never
 // enter this flow, even if a browser bookmark has the same id as a local page.
@@ -813,7 +811,8 @@ function deleteDesktop(p=current()){
   if(!finish((label==='清空页面'?'已清空':'已移除')+name,undo))return
   if(state.barOnly&&!LiveBar.active())LiveBar.resume()
  }
- if(!p.items.length)return apply()
+ const widgets=DesktopWidgets.count(p)
+ if(!p.items.length&&!widgets)return apply()
  let urls=0,dirs=0
  function count(folder){
   for(const x of folder.items){
@@ -822,7 +821,7 @@ function deleteDesktop(p=current()){
   }
  }
  count(p)
- const detail=[urls&&urls+' 个网址',dirs&&dirs+' 个文件夹'].filter(Boolean).join('、')
+ const detail=[urls&&urls+' 个网址',dirs&&dirs+' 个文件夹',widgets&&widgets+' 个组件'].filter(Boolean).join('、')
  const title=p.toolbar?'移除收藏夹栏副本？':(label==='清空页面'?'清空':'删除')+name+'？'
  pop(title,'<p id="pageSummary">'+detail+' 将从本地移除。<br>浏览器书签不受影响。</p>'+
   '<div class="line"><button class="btn" id="cancelPage">取消</button><button class="btn warn" id="confirmPage">'+label+'</button></div>')
@@ -877,9 +876,7 @@ function appendSheet(p,page,m,draft=false,appendIcon,defer=false){
   if(!state.snapGrid){
    plane.style.width='calc(100% - '+(state.horizontal?20:42)+'px)'
   }
-  const inset=Minimal.sheetInset(page===homeIndex())
-  sheet.inset=inset.top+inset.bottom
-  sheet.style.paddingBlock=inset.top+'px '+inset.bottom+'px'
+  sheet.inset=0
  }
  sheet.append(plane);pages.append(sheet)
  if(defer){
@@ -897,7 +894,7 @@ function appendSheet(p,page,m,draft=false,appendIcon,defer=false){
 function renderDeskPages(grid,appendIcon){
  const defer=grid?.capacity&&state.pages.reduce((n,p)=>n+p.items.length,0)>4*grid.capacity
  const homePage=homeIndex()
- const assigned=new Set(Object.values(state.widgetPages||{}).map(target=>target.uid))
+ const assigned=new Set((state.placements||[]).map(row=>row.page))
  const widgets=grid&&assigned.size?Minimal.desktopWidgets():null
  let active=0
  for(const [i,p] of state.pages.entries()){
@@ -1466,7 +1463,7 @@ function widgetOrigin(horizontal,offset){
  const top=PhoneEdit.rect(pages.parentElement).top
  for(const [id] of pageWidgets){
   const sheet=widgetScreen(id)
-  if(!sheet||origins.has(sheet)||state[id+'Everywhere'])continue
+  if(!sheet||origins.has(sheet))continue
   const rect=PhoneEdit.rect(sheet)
   origins.set(sheet,{width:rect.width,height:rect.height,
    x:rect.left+(horizontal?offset:0),y:rect.top-top+(horizontal?0:offset)})
@@ -1484,7 +1481,7 @@ const pageSwipe=(()=>{
   if(g.offset!==offset){g.offset=offset;pages[g.axis]=offset}
   const visible=g.index+(offset<g.first-g.size/2?-1:offset>g.last+g.size/2?1:0)
   if(visible!==g.visible){g.visible=visible;updateDock(visible)}
-  // Home widgets follow edge resistance too. Pinned widgets stay put.
+  // The whole page follows edge resistance, including every placement.
   const pull=motionEnabled()?42*Math.tanh((offset-position)/145):0
   if(pull!==g.pull){
    g.pull=pull
@@ -1651,7 +1648,7 @@ const pageSwipe=(()=>{
    if(e.pointerType==='touch'&&!e.isPrimary&&gesture?.id!=null)cancel()
   },{capture:true,signal})
   $('main').addEventListener('pointerdown',e=>{
-   if(e.button!==0||drag||!e.isPrimary||e.target.closest('button,a,form,#clock,#brand,#pager,#dock,#directory,#folderLayer'))return
+   if(e.button!==0||drag||!e.isPrimary||e.target.closest('button,a,form,#clock,#brand,[data-placement],#pager,#dock,#directory,#folderLayer'))return
    start(e)
   },{signal})
   // Suppress native fling only while the launcher owns a swipe. Otherwise

@@ -25,45 +25,63 @@ def check(pw, target):
 
     show()
     expect(sheet.locator('[data-widget=music]')).to_have_count(0)
-    expect(sheet.locator('[data-widget=clock]')).to_have_attribute('aria-pressed','true')
+    # Picking the same widget creates another placement on this screen.
+    expect(sheet.locator('[aria-pressed]')).to_have_count(0)
+    original = p.evaluate("state.placements.find(w=>w.type==='clock')")
     sheet.locator('[data-widget=clock]').tap()
     expect(sheet).to_be_hidden()
-    assert p.evaluate("organizing && !Widgets.visible('clock') && !state.hiddenWidgets.includes('minimal.clock')")
-    show()
-    expect(sheet.locator('[data-widget=clock]')).to_have_attribute('aria-pressed','false')
-    sheet.locator('[data-widget=clock]').tap()
-    assert p.evaluate("Widgets.visible('clock')")
+    clocks = p.locator('[data-type=clock][data-placement]')
+    expect(clocks).to_have_count(2)
+    assert p.evaluate("organizing && Widgets.visible('clock') && !state.hiddenWidgets.includes('minimal.clock')")
+    assert p.evaluate("state.placements.filter(w=>w.type==='clock'&&w.page===current().uid).length===2")
+    assert p.evaluate("state.placements.find(w=>w.type==='clock')")==original
+    assert clocks.evaluate_all("els=>new Set(els.map(e=>e.dataset.placement)).size===2")
+    assert clocks.first.bounding_box()!=clocks.last.bounding_box()
+    # Removing a copy leaves the first clock alone, and restores only this
+    # copy when undoing. Tapping is the touch equivalent of right-click.
+    clocks.last.tap()
+    p.locator('#layoutActions [data-remove=clock]').tap()
+    expect(clocks).to_have_count(1)
+    assert p.evaluate("state.placements.find(w=>w.type==='clock')")==original
+    p.locator('#layoutUndo').tap()
+    expect(clocks).to_have_count(2)
+    p.locator('#layoutUndo').tap()
+    expect(clocks).to_have_count(1)
     show()
     engine = p.evaluate('state.engine')
     marks = sheet.locator('[data-mark]')
     assert marks.count() == p.evaluate("Object.keys(Brand.choices).length-1")
-    sheet.locator('[data-mark=google]').tap()
-    assert p.evaluate("Brand.visible() && state.tabletBrand.mode==='google'")
-    assert p.evaluate('state.engine') == engine
-    show()
-    expect(sheet.locator('[data-mark=google]')).to_have_attribute('aria-pressed','true')
-    sheet.locator('[data-mark=bing]').tap()
-    assert p.evaluate("Brand.visible() && state.tabletBrand.mode==='bing'")
-    show()
-    sheet.locator('[data-mark=bing]').tap()
-    assert p.evaluate('!Brand.visible()')
+    for i,mark in enumerate(('google','bing','bing')):
+        if i:
+            show()
+        sheet.locator('[data-mark='+mark+']').tap()
+    modes = "state.placements.filter(w=>w.type==='brand').map(w=>w.mode)"
+    assert p.evaluate(modes)==['google','bing','bing']
+    assert p.evaluate('state.engine')==engine
     p.locator('#layoutUndo').tap()
-    assert p.evaluate("Brand.visible() && state.tabletBrand.mode==='bing'")
+    assert p.evaluate(modes)==['google','bing']
 
     p.locator('#deskOverview').tap()
-    expect(p.locator('.overviewWidgets .preview-brand img')).to_have_attribute('src','wordmark-bing.svg')
+    for name in ('google','bing'):
+        expect(p.locator('.overviewWidgets .preview-brand img[src="wordmark-'+name+'.svg"]')).to_have_count(1)
     expect(p.locator('.overviewWidgets .preview-clock')).to_be_visible()
     p.keyboard.press('Escape')
-    # A widget moves to this screen without switching home. Undo and
-    # redo the complete session, including a desktop reorder.
-    p.evaluate("()=>{organize(false);organize(true);goPage(2,false)}")
+    # A new search field belongs to its own desktop. Restore the session
+    # after reordering pages, then undo that restore and verify persistence.
+    p.evaluate("""()=>{
+        organize(false)
+        organize(true)
+        goPage([...pages.children].findIndex(s=>s.page===1),false)
+    }""")
     owner=p.evaluate("current().uid")
     show()
-    expect(sheet.locator('[data-widget=search]')).to_have_attribute('aria-pressed','false')
     sheet.locator('[data-widget=search]').tap()
-    assert p.evaluate("state.widgetPages.search.uid===current().uid&&!q.form.inert&&$('#clock').inert")
+    inputs=p.locator('[data-type=search][data-placement]')
+    expect(inputs).to_have_count(2)
+    expect(p.locator('[data-type=search][data-placement]:visible')).to_have_count(1)
+    assert p.evaluate("state.placements.filter(w=>w.type==='search'&&w.page===current().uid).length===1")
     p.evaluate("reorderDesktop(1,0)")
-    assert p.evaluate("state.page===0&&homeIndex()===1&&!q.form.inert")
+    assert p.evaluate("state.page===0&&homeIndex()===1")
     p.mouse.click(200,600,button='right')
     expect(p.locator('#layoutActions button').filter(has_text='恢复编辑前的布局')).to_be_visible()
     p.keyboard.press('Escape')
@@ -74,16 +92,39 @@ def check(pw, target):
     p.wait_for_timeout(600)
     touch.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
     p.locator('#layoutActions button').filter(has_text='恢复编辑前的布局').tap()
-    assert p.evaluate("!state.widgetPages&&homeIndex()===0&&!q.form.inert&&!$('#clock').inert")
+    assert p.evaluate("homeIndex()===0&&!q.form.inert&&!$('#clock').inert")
+    expect(inputs).to_have_count(1)
     p.locator('#layoutUndo').tap()
-    assert p.evaluate("state.page===0&&homeIndex()===1&&state.widgetPages.search.uid===current().uid")
+    assert p.evaluate("state.page===0&&homeIndex()===1&&state.placements.some(w=>w.type==='search'&&w.page===current().uid)")
+    expect(inputs).to_have_count(2)
     p.locator('#doneEditing').tap()
     p.reload()
     p.wait_for_function('ready')
-    assert p.evaluate("q.form.inert&&!$('#clock').inert")
+    expect(inputs).to_have_count(2)
+    assert p.evaluate(modes)==['google','bing']
+    assert p.evaluate("current().uid")!=owner
     p.keyboard.press('/')
-    assert p.evaluate("current().uid") == owner
     expect(p.locator('#q')).to_be_focused()
+    assert p.evaluate("current().uid")!=owner
+    search=p.locator('#q')
+    search.fill('主页草稿')
+    p.keyboard.press('Escape')
+    p.evaluate("()=>{q.blur();goPage(0,false)}")
+    p.keyboard.press('/')
+    expect(p.locator('#q')).to_be_focused()
+    assert p.evaluate("current().uid")==owner
+    expect(search).to_have_value('')
+    search.fill('第二份草稿')
+    p.keyboard.press('Escape')
+    p.evaluate("()=>{q.blur();goPage(homeSheet(),false)}")
+    p.locator('[data-type=search]:visible input').tap()
+    expect(search).to_be_focused()
+    expect(search).to_have_value('主页草稿')
+    p.keyboard.press('Escape')
+    p.evaluate("()=>{q.blur();goPage(0,false)}")
+    p.keyboard.press('/')
+    expect(search).to_have_value('第二份草稿')
+    p.keyboard.press('Escape')
     p.evaluate("()=>{q.blur();organize(true)}")
     # Registered widgets are discovered on demand without a second hard-coded list.
     p.evaluate("""()=>{
@@ -96,8 +137,12 @@ def check(pw, target):
     expect(sheet.locator('[data-widget=clock]')).to_have_count(0)
     expect(sheet.locator('[data-widget=sample-item]')).to_have_count(1)
     assert p.eval_on_selector('#modal','e=>e.scrollHeight>e.clientHeight')
+    for count in (1,2):
+        sheet.locator('[data-widget=music]').tap()
+        expect(p.locator('[data-type=music][data-placement]')).to_have_count(count)
+        show()
     marks.last.tap()
-    assert p.evaluate("Brand.visible() && state.tabletBrand.mode===Object.keys(Brand.choices).at(-1)")
+    assert p.evaluate("state.placements.some(w=>w.type==='brand'&&w.page===current().uid&&w.mode===Object.keys(Brand.choices).at(-1))")
     show()
     p.touchscreen.tap(10,8)
     expect(sheet).to_be_hidden()

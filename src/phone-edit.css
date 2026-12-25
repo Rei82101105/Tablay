@@ -40,9 +40,9 @@
 }
 .phoneEditing.darkInk #pages .heldPage::before{background:#f7fbffed}
 .phoneEditing #pages .heldPage>*{pointer-events:none}
-.phoneEditing.movingPage main :is(.miniClock,.miniSearch,#brand):not(.carried){z-index:1}
+.phoneEditing.movingPage main :is(.miniClock,.miniSearch,:is(#brand,.miniBrand)):not(.carried){z-index:1}
 .phoneEditing.movingPage #pages{mask-image:none}
-.phoneEditing.movingPage main :is(#clock,#brand,.miniSearch).carried{z-index:6}
+.phoneEditing.movingPage main :is(:is(#clock,.miniClock),:is(#brand,.miniBrand),.miniSearch).carried{z-index:6}
 .phoneEditing.movingPage .pageTools{opacity:0}
 .phoneEditing.movingPage #pager .current b{background:#2983ff;transform:scale(1.4)}
 .phoneEditing #dock{inset:7px 10px auto auto;gap:5px}

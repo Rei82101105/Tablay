@@ -183,6 +183,56 @@ const Core = (() => {
     rows.map(([id,name,...colors])=>[id,{name,group,colors:colors.map(hex=>'#'+hex)}])))
   const legacyWalls=new Map([['linen','breeze'],['coast','mist'],['sky','ice'],['night','ink'],['dawn','coral']])
   const newBrand=(mode='hidden')=>({mode,x:50,y:20,size:72})
+  const marks=['google','bing','baidu','so360','sogou','duckduckgo','yahoo']
+  // Only a legacy layout derives its initial widget locations from Home.
+  // An empty list is intentional, including after removing the last widget.
+  function placements(s){
+    if(s.placements!==undefined)return s.placements
+    const rows=[],home=s.home||{uid:s.pages[0].uid,part:0}
+    function add(type,fields){
+      if(s.hiddenWidgets.includes('tablet.'+type))return
+      const target=s.widgetPages?.[type]||home
+      if(s[type+'Everywhere']||type==='music'){
+        for(const page of s.pages){
+          rows.push({uid:uid(),type,page:page.uid,part:page.uid===home.uid?home.part:0,...fields})
+        }
+      }else rows.push({uid:uid(),type,page:target.uid,part:target.part,...fields})
+    }
+    const {clockX,clockY,searchX,searchY}=s.desktopPosition
+    add('clock',{x:clockX,y:clockY})
+    add('search',{x:searchX,y:searchY})
+    if(s.tabletBrand.mode!=='hidden')add('brand',s.tabletBrand)
+    if(active(s,'music'))add('music',{x:15,y:94})
+    s.placements=rows
+    return rows
+  }
+  const placementSizes={clock:['timeSize','dateSize'],search:['searchWidth','searchHeight'],brand:['size'],music:[]}
+  function validatePlacements(rows,pages,ids){
+    check(Array.isArray(rows)&&rows.length<=10000)
+    const known=new Set(pages.map(p=>p.uid)),result=[]
+    for(const row of rows){
+      check(row&&idOK(row.uid)&&!ids.has(row.uid)&&idOK(row.page))
+      const {uid,type,page,part,x,y}=row
+      ids.add(uid)
+      check(Number.isInteger(part)&&part>=0&&part<=20000)
+      check([x,y].every(n=>Number.isFinite(n)&&n>=0&&n<=100))
+      check(typeof type==='string'&&Object.hasOwn(placementSizes,type))
+      const item={uid,type,page,part,x,y}
+      if(type==='brand'){
+        check(marks.includes(row.mode))
+        item.mode=row.mode
+      }
+      for(const key of placementSizes[type]){
+        if(row[key]===undefined)continue
+        const [min,max]=key==='size'?[24,200]:minimalRanges[key]
+        check(Number.isInteger(row[key])&&row[key]>=min&&row[key]<=max)
+        item[key]=row[key]
+      }
+      // Never re-home a widget whose desktop was deleted.
+      if(known.has(page))result.push(item)
+    }
+    return result
+  }
   const tileHidden=(item,layout)=>item?.hidden==='both'||item?.hidden===layout
   function setTileHidden(item,layout,hide){
     const other=layout==='tablet'?'directory':'tablet'
@@ -266,7 +316,6 @@ const Core = (() => {
       check(Array.isArray(keys)&&keys.length<=512&&keys.every(k=>typeof k==='string'&&/^[a-z][a-z0-9-]{0,47}\.[a-z][a-z0-9-]{0,47}$/.test(k)))
       out.hiddenWidgets=[...new Set(keys)]
     }
-    const marks=['google','bing','baidu','so360','sogou','duckduckgo','yahoo']
     for(const key of ['brand','tabletBrand','directoryBrand']){
       if(data[key]===undefined)continue
       const {mode,x,y,size}=data[key]||{}
@@ -394,6 +443,7 @@ const Core = (() => {
       check(Number.isInteger(part)&&part>=0&&part<=20000)
       out.home={uid:data.home.uid,part}
     }
+    if(data.placements!==undefined)out.placements=validatePlacements(data.placements,out.pages,ids)
     if(data.widgetPages!==undefined){
       check(data.widgetPages&&typeof data.widgetPages==='object'&&!Array.isArray(data.widgetPages))
       for(const id of ['clock','search','brand']){
@@ -544,6 +594,6 @@ const Core = (() => {
     if(added&&canView(state,state.layout))state.full=true
     return {state:validate(state,builtin),added,skipped}
   }
-  return {menuItems,defaultMenu,tileHidden,setTileHidden,wallpapers,palettes,backupLimit,canImport,backupText,lite,plugins,pluginKeys,desktops,desktopFor,layouts,canView,affected,installed,active,setEnabled,setInstalled,enforcePlugins,toolbar,bookmarkItem,importToolbar,minimalRanges,minimalDefaults,positionOf,desktopDefaults,fontNames,validFamily,hosts,uid,home,identify,web,template,query,plan,execute,initial,entry,folder,seed,validate,migrate}
+  return {placements,menuItems,defaultMenu,tileHidden,setTileHidden,wallpapers,palettes,backupLimit,canImport,backupText,lite,plugins,pluginKeys,desktops,desktopFor,layouts,canView,affected,installed,active,setEnabled,setInstalled,enforcePlugins,toolbar,bookmarkItem,importToolbar,minimalRanges,minimalDefaults,positionOf,desktopDefaults,fontNames,validFamily,hosts,uid,home,identify,web,template,query,plan,execute,initial,entry,folder,seed,validate,migrate}
 })()
 if(typeof module!=='undefined')module.exports=Core

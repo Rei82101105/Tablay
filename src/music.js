@@ -294,6 +294,7 @@
       }
     }
     progress()
+    if(typeof DesktopWidgets!=='undefined')DesktopWidgets.players()
   }
 
   const fileInput = '<input type="file" multiple hidden accept="audio/*,.mp3,.m4a,.aac,.flac,.wav,.ogg,.opus" aria-label="选择本地音频">'

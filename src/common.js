@@ -144,6 +144,7 @@ function organize(on){
  document.body.classList.toggle('managing',on)
  for(const el of [q,$('#go'),$('#engine'),$('#cornerSettings'),$('#folderTitle'),$('#folderRename')])if(el)el.inert=on
  for(const child of $('#nowPlaying').children)child.inert=on
+ for(const child of document.querySelectorAll('main .miniSearch:not(form)>:not(.sizeEdge),main .miniPlayer>button'))child.inert=on
  syncMenuPlugins()
  const toggle=$('#editMode')
  toggle.setAttribute('aria-pressed',String(on))
@@ -151,9 +152,10 @@ function organize(on){
 }
 function focusSearch(){
  if(q.form.hidden)return
- if(state.full&&state.layout==='tablet'&&!state.searchEverywhere){
+ if(!Core.lite&&DesktopWidgets.active()){
+  const sheet=DesktopWidgets.focusLocal()
   const rect=q.form.getBoundingClientRect()
-  if(q.form.inert||!Widgets.here('search')||rect.bottom<=0||rect.top>=innerHeight)goPage([...pages.children].indexOf(widgetScreen('search')),false)
+  if(sheet&&(pages.children[sheetIndex]!==sheet||rect.bottom<=0||rect.top>=innerHeight))goPage([...pages.children].indexOf(sheet),false)
  }
  q.focus({preventScroll:true})
 }
@@ -169,8 +171,8 @@ const LayoutHistory=(()=>{
  next.onclick=()=>step(true)
  overview.onclick=()=>{DeskBatch.clear();DeskOverview.open()}
  let revision=0,latest=0,session
- const pageKeys=['pages','home','barOnly','widgetPages']
- const widgetKeys=['minimal','desktopPosition','desktopStyle','brand','tabletBrand','directoryBrand','hiddenWidgets','widgetPages','clockEverywhere','searchEverywhere','brandEverywhere']
+ const pageKeys=['pages','home','barOnly','placements']
+ const widgetKeys=['minimal','desktopPosition','desktopStyle','brand','tabletBrand','directoryBrand','hiddenWidgets','placements']
  // Keep a reference to the last saved version. Opening the editor must
  // not clone or serialize thousands of icons, even for an empty edit.
  function editSession(on){

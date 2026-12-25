@@ -56,10 +56,10 @@ dialog .primary{background:var(--blue);color:white}.warn{color:#ba243d!important
 body.full #extras{display:flex;opacity:1}
 body:not(.full) #extras.parked{display:flex;visibility:hidden;pointer-events:none}
 body.deskGrid #extras{inset:0;padding:0}
-main :is(#clock,#brand,.miniSearch)[inert]{visibility:hidden}
+main :is(:is(#clock,.miniClock),:is(#brand,.miniBrand),.miniSearch)[inert]{visibility:hidden}
 .deskGrid #pages{min-height:0;overflow-anchor:none}
 .deskGrid .sheet{overflow:clip}
-.deskGrid :is(#clock,#brand){z-index:2}
+.deskGrid :is(:is(#clock,.miniClock),:is(#brand,.miniBrand)){z-index:2}
 .deskGrid #pager{z-index:3;right:4px}
 #pager.atLeft{left:4px;right:auto}
 #pages.horizontal{display:flex;scroll-snap-type:x mandatory;min-width:0;align-items:flex-start}
@@ -103,7 +103,7 @@ body.dragging #pages,body.managing #pages.horizontal:has(>.sheet){touch-action:n
 .addSheet button:is(:hover,:focus-visible){background:#ffffff60;box-shadow:0 5px 22px #1235581a}
 #pager .addDot svg{width:15px;height:15px}
 #pager .addDot.current{background:#ffffff70;color:#086bb6}
-main:has(#pages.addingPage:not([hidden],.panning)) :is(#clock,#brand,form.miniSearch){visibility:hidden}
+main:has(#pages.addingPage:not([hidden],.panning)) :is(:is(#clock,.miniClock),:is(#brand,.miniBrand),form.miniSearch){visibility:hidden}
 
 .sheet{height:100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;justify-content:center}
 .plane{width:calc(100% - max(108px,7vw));position:relative;height:100%;flex:none}
@@ -139,7 +139,7 @@ main:has(#pages.addingPage:not([hidden],.panning)) :is(#clock,#brand,form.miniSe
 #layoutActions button[data-remove]{color:#b22c42}
 #layoutActions button[data-remove]:hover{background:#fff0f2}
 #layoutActions:not(:empty){border-bottom:1px solid #e3eaf3;margin-bottom:4px;padding-bottom:4px}
-body.managing #brand{z-index:4}
+body.managing :is(#brand,.miniBrand){z-index:4}
 body.managing #nowPlaying>*{pointer-events:none}
 .managing:not(:has(.source)) .glyph{outline:2px solid #ffffff94;outline-offset:3px}
 #pager{position:absolute;right:1.7vw;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;border-radius:40px;padding:5px 0;max-height:80%;overflow:auto;scrollbar-width:none}
@@ -429,4 +429,4 @@ dialog:has(.catalogTools) #modal{margin-top:10px;overflow:hidden}
  .managing #dock :is(#deskOverview,#doneEditing){padding:0 9px;width:auto}
 }
 
-.full:not(.deskGrid) main :is(#clock,#brand){z-index:2}
+.full:not(.deskGrid) main :is(:is(#clock,.miniClock),:is(#brand,.miniBrand)){z-index:2}

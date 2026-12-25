@@ -1,6 +1,6 @@
 function syncMenuPlugins(){
  const desktop=hasDesktop()
- for(const widget of [$('#clock'),Brand.widget]){
+ for(const widget of document.querySelectorAll('main .miniClock,main .miniBrand')){
   widget.title=desktop&&!organizing?'切换极简与桌面 · Alt + M':''
   if(desktop&&!organizing){
    widget.tabIndex=0
@@ -169,7 +169,7 @@ function setupMenu(){
    return b
   }
   if(!Core.lite&&target?.closest('.app'))DeskBatch.clear()
-  Widgets.actions(target,add)
+  Widgets.actions(target,add,x,y)
  }
 
  function show(x,y,keyboard=false,target=null){
@@ -177,12 +177,12 @@ function setupMenu(){
   hideModes()
   hidePanel()
   editActions(target,x,y)
-  const widget=organizing&&hasDesktop()&&target?.closest('#clock,main form')
+  const widget=organizing&&hasDesktop()&&target?.closest('.miniClock,.miniSearch')
   syncSize.hidden=!widget
   if(widget){
-   const isClock=widget===clock
+   const isClock=widget.classList.contains('miniClock')
    syncSize.innerHTML=icon('layout')+(state.full?'使用极简模式的尺寸':'将尺寸同步到桌面')
-   syncSize.onclick=()=>Minimal.syncSize(isClock)
+   syncSize.onclick=()=>Minimal.syncSize(isClock,widget)
   }
   if(menu.hidden)returnTo=document.activeElement
   $('#switchMode').innerHTML=icon(state.full?'minimal':'grid')+(state.full?'切回极简':'显示'+Core.desktopFor(state.layout).name)+'<kbd>Alt + M</kbd>'

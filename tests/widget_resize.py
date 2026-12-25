@@ -34,7 +34,7 @@ def resize(p, part, edge, dx, dy, cancel=False):
     expect(p.locator('.sizing')).to_have_count(0)
     if cancel:
         assert p.evaluate("localStorage.getItem(storeKey)") == before
-    return p.evaluate('state.full ? state.desktopStyle : state.minimal')
+    return p.locator(part).evaluate("el=>DesktopWidgets.item(el)||(state.full?state.desktopStyle:state.minimal)")
 
 
 def center(p, selector):
@@ -80,13 +80,16 @@ def check_move(p):
     assert p.evaluate('state.minimal') == minimal
     p.evaluate("async()=>{state.motion=false;await view(true,'tablet')}")
     start_edit(p)
+    desktop = p.evaluate('state.desktopPosition')
     move(p, '#clock', 465, 202)
     move(p, 'form', 800, 380)
     assert p.evaluate('state.minimal') == minimal
-    desktop = p.evaluate('state.desktopPosition')
+    tablet = p.evaluate('state.placements')
+    clock,search = [next(row for row in tablet if row['type']==kind) for kind in ('clock','search')]
     scale=p.evaluate('PhoneEdit.scale()')
-    assert desktop['clockX']==round(50+(465-720)/scale/14.4)
-    assert desktop['searchY']==round(50+(380+14-450)/scale/9)
+    assert abs(clock['x']-(50+(465-720)/scale/14.4))<.2
+    assert abs(search['y']-(50+(380+14-450)/scale/9))<.2
+    assert p.evaluate('state.desktopPosition') == desktop
     expect(p.locator('.app .edit')).to_have_count(0)
     pages = p.evaluate('state.pages')
     for selector in ['#pages a.launch','#pages button.launch']:
@@ -94,7 +97,7 @@ def check_move(p):
         expect(p.locator('dialog[open],#folderLayer:visible')).to_have_count(0)
     assert p.evaluate('state.pages') == pages
     p.locator('#pages a.launch').first.click(button='right')
-    expect(p.locator('#deskMenu button:visible')).to_have_text(['从桌面移除','退出编辑模式'])
+    expect(p.locator('#deskMenu button:visible')).to_have_text(['复制','从桌面移除','退出编辑模式'])
     p.keyboard.press('Escape')
     p.keyboard.press('Escape')
     expect(p.locator('#doneEditing')).to_be_hidden()
@@ -102,7 +105,7 @@ def check_move(p):
     start_edit(p)
     p.locator('.dirLinks a').first.click()
     expect(p.locator('dialog[open]')).to_have_count(0)
-    assert p.evaluate("state.desktopPosition") == desktop
+    assert p.evaluate("[state.desktopPosition,state.placements]") == [desktop,tablet]
     p.click('#doneEditing')
 
 
@@ -192,8 +195,12 @@ def check(ctx, url):
     p.evaluate("()=>view(true,'tablet')")
     expect(p.locator('#pages .plane').first).to_be_visible()
     start_edit(p)
-    resize(p, 'form', 'e', 530, 0)
-    resize(p, '#clock', 'e', 160, 0)
+    style = p.evaluate('state.desktopStyle')
+    resized = resize(p, 'form', 'e', 530, 0)
+    assert resized['searchWidth']>1000
+    timer = resize(p, '#clock', 'e', 160, 0)
+    assert timer['timeSize']>style['timeSize']
+    assert p.evaluate('state.desktopStyle') == style
     check_obstacles(geometry(p))
     assert p.evaluate("layoutKey===gridKey(desktopGrid())")
     p.mouse.click(8, 80, button='right')
@@ -201,15 +208,16 @@ def check(ctx, url):
     p.click('#editMode')
     expect(p.locator('#doneEditing')).to_be_hidden()
     p.locator('form .sizeEdge.e').dispatch_event('dblclick')
-    assert p.evaluate('state.desktopStyle.searchWidth') > 1000
+    assert p.evaluate("state.placements.find(p=>p.type==='search')")==resized
     assert p.evaluate('state.minimal') == initial
     # Each command copies exactly one pair of dimensions, never positions or fonts.
     p.evaluate("""()=>{
         Object.assign(state.minimal,{timeSize:80,dateSize:18,searchWidth:724,searchHeight:57,timeFont:'mono'})
-        Object.assign(state.desktopPosition,{clockX:29,searchX:60})
+        state.placements.find(p=>p.type==='clock').x=29
+        state.placements.find(p=>p.type==='search').x=60
         draw()
     }""")
-    pos, minimal, style = p.evaluate('[state.desktopPosition,state.minimal,state.desktopStyle]')
+    pos, minimal, style, tablet = p.evaluate('[state.desktopPosition,state.minimal,state.desktopStyle,state.placements]')
     start_edit(p)
     def sync(part):
         p.mouse.click(*center(p,part),button='right')
@@ -217,7 +225,8 @@ def check(ctx, url):
         p.click('#syncSize')
         assert p.evaluate('[state.desktopPosition,state.minimal]') == [pos,minimal]
     sync('#clock')
-    style.update(timeSize=80,dateSize=18)
+    next(row for row in tablet if row['type']=='clock').update(timeSize=80,dateSize=18)
+    assert p.evaluate('state.placements') == tablet
     assert p.evaluate('state.desktopStyle') == style
     p.click('#doneEditing')
     p.keyboard.press('Alt+m')
@@ -229,7 +238,7 @@ def check(ctx, url):
     resize(p, 'form', 'e', 31, 0)
     p.reload()
     p.wait_for_function('ready')
-    assert p.evaluate('[state.desktopPosition,state.desktopStyle]') == [pos,style]
+    assert p.evaluate('[state.desktopPosition,state.desktopStyle,state.placements]') == [pos,style,tablet]
     assert p.evaluate('state.minimal.searchWidth') != style['searchWidth']
     assert not errors, errors
 

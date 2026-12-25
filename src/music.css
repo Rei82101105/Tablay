@@ -1,5 +1,5 @@
 /* The player and its settings live outside the search and shortcut layouts. */
-#nowPlaying,.bgm-settings {
+#nowPlaying,.miniPlayer,.bgm-settings {
   --bgm-blue:#087cc1;
   --bgm-surface:#fff;
   --bgm-wash:#eff0f7;
@@ -19,7 +19,7 @@
 }
 #nowPlaying[hidden],#nowPlaying [hidden],.bgm-settings [hidden],
 body:has(#folderLayer:not([hidden])) #nowPlaying {display:none!important}
-:is([id=nowPlaying],.bgm-settings) button {
+:is([id=nowPlaying],.miniPlayer,.bgm-settings) button {
   display:inline-flex;
   align-items:center;
   justify-content:center;
@@ -36,17 +36,17 @@ body:has(#folderLayer:not([hidden])) #nowPlaying {display:none!important}
   font:inherit;
   cursor:pointer;
 }
-:is([id=nowPlaying],.bgm-settings) button:hover {background:var(--bgm-wash);color:var(--bgm-blue)}
-:is([id=nowPlaying],.bgm-settings) :is(button,input):focus-visible {outline:2px solid #53a6ff;outline-offset:2px}
-:is([id=nowPlaying],.bgm-settings) svg {height:17px;width:17px;flex:none}
-:is([id=nowPlaying],.bgm-settings) .bgm-play {
+:is([id=nowPlaying],.miniPlayer,.bgm-settings) button:hover {background:var(--bgm-wash);color:var(--bgm-blue)}
+:is([id=nowPlaying],.miniPlayer,.bgm-settings) :is(button,input):focus-visible {outline:2px solid #53a6ff;outline-offset:2px}
+:is([id=nowPlaying],.miniPlayer,.bgm-settings) svg {height:17px;width:17px;flex:none}
+:is([id=nowPlaying],.miniPlayer,.bgm-settings) .bgm-play {
   color:white;
   background:var(--bgm-blue);
 }
-:is([id=nowPlaying],.bgm-settings) .bgm-play:hover,
-:is([id=nowPlaying],.bgm-settings) .bgm-heading .bgm-add:hover {background:#0569a4;color:white}
-:is([id=nowPlaying],.bgm-settings) button.bgm-play:not(:hover){color:white}
-:is([id=nowPlaying],.bgm-settings) .bgm-play svg {width:15px;height:15px}
+:is([id=nowPlaying],.miniPlayer,.bgm-settings) .bgm-play:hover,
+:is([id=nowPlaying],.miniPlayer,.bgm-settings) .bgm-heading .bgm-add:hover {background:#0569a4;color:white}
+:is([id=nowPlaying],.miniPlayer,.bgm-settings) button.bgm-play:not(:hover){color:white}
+:is([id=nowPlaying],.miniPlayer,.bgm-settings) .bgm-play svg {width:15px;height:15px}
 .bgm-art {
   width:36px;
   height:36px;
@@ -68,19 +68,19 @@ body:has(#folderLayer:not([hidden])) #nowPlaying {display:none!important}
     linear-gradient(145deg,#7fecfd,#529fff 57%,#3468ff);
 }
 .bgm-running .bgm-art {box-shadow:0 0 0 2px var(--bgm-tint),0 0 0 3px var(--bgm-blue)}
-#nowPlaying .bgm-pill,#nowPlaying .bgm-panel {
+:is(#nowPlaying,.miniPlayer) .bgm-pill,#nowPlaying .bgm-panel {
   background:var(--bgm-surface);
   box-shadow:0 2px 10px #1320391c;
 }
-#nowPlaying .bgm-pill {
+:is(#nowPlaying,.miniPlayer) .bgm-pill {
   display:flex;
   align-items:center;
   gap:4px;
   border-radius:30px;
   padding:6px 8px;
 }
-#nowPlaying .bgm-pill .bgm-display {height:36px;gap:11px;justify-content:flex-start;border-radius:22px}
-#nowPlaying .bgm-display .bgm-name {
+:is(#nowPlaying,.miniPlayer) .bgm-pill .bgm-display {height:36px;gap:11px;justify-content:flex-start;border-radius:22px}
+:is(#nowPlaying,.miniPlayer) .bgm-display .bgm-name {
   font-size:13px;
   font-weight:600;
   padding-right:6px;
@@ -89,9 +89,9 @@ body:has(#folderLayer:not([hidden])) #nowPlaying {display:none!important}
   overflow:hidden;
   text-overflow:ellipsis;
 }
-#nowPlaying .bgm-display:hover {background:transparent}
-#nowPlaying .bgm-pill .bgm-next svg {height:15px;width:15px}
-#nowPlaying .bgm-pill .bgm-add {color:var(--bgm-blue);background:var(--bgm-tint)}
+:is(#nowPlaying,.miniPlayer) .bgm-display:hover {background:transparent}
+:is(#nowPlaying,.miniPlayer) .bgm-pill .bgm-next svg {height:15px;width:15px}
+:is(#nowPlaying,.miniPlayer) .bgm-pill .bgm-add {color:var(--bgm-blue);background:var(--bgm-tint)}
 #nowPlaying .bgm-panel {
   position:absolute;
   bottom:calc(100% + 12px);
@@ -117,10 +117,10 @@ body:has(#folderLayer:not([hidden])) #nowPlaying {display:none!important}
 .bgm-track strong {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600}
 .bgm-sub,.bgm-muted,.bgm-percent,.bgm-progress {font-size:12px;color:var(--bgm-soft)}
 .bgm-controls {justify-content:center;gap:14px}
-:is([id=nowPlaying],.bgm-settings) .bgm-controls .bgm-play {height:36px;width:36px}
+:is([id=nowPlaying],.miniPlayer,.bgm-settings) .bgm-controls .bgm-play {height:36px;width:36px}
 .bgm-level,.bgm-progress {font-variant-numeric:tabular-nums}
 .bgm-level .bgm-percent {min-width:36px;text-align:right}
-:is([id=nowPlaying],.bgm-settings) input[type=range] {
+:is([id=nowPlaying],.miniPlayer,.bgm-settings) input[type=range] {
   display:block;
   cursor:pointer;
   accent-color:var(--bgm-blue);
@@ -131,7 +131,7 @@ body:has(#folderLayer:not([hidden])) #nowPlaying {display:none!important}
   flex:1;
   width:100%;
 }
-:is([id=nowPlaying],.bgm-settings) input:disabled {opacity:.45;cursor:default}
+:is([id=nowPlaying],.miniPlayer,.bgm-settings) input:disabled {opacity:.45;cursor:default}
 #nowPlaying .bgm-player {display:grid;gap:15px;padding:14px 0 5px}
 #nowPlaying .bgm-current .bgm-art {width:48px;height:48px}
 #nowPlaying .bgm-level {margin:8px 0}
@@ -174,7 +174,7 @@ body:has(#folderLayer:not([hidden])) #nowPlaying {display:none!important}
 .bgm-row {padding:3px 6px;border-radius:8px}
 .bgm-row:hover {background:var(--bgm-wash)}
 .bgm-row:has([aria-pressed=true]) {background:var(--bgm-tint)}
-:is([id=nowPlaying],.bgm-settings) .bgm-row [data-bgm=item] {
+:is([id=nowPlaying],.miniPlayer,.bgm-settings) .bgm-row [data-bgm=item] {
   flex:1;
   min-width:0;
   justify-content:flex-start;
@@ -182,30 +182,30 @@ body:has(#folderLayer:not([hidden])) #nowPlaying {display:none!important}
   font-size:13px;
   gap:10px;
 }
-:is([id=nowPlaying],.bgm-settings) .bgm-row [data-bgm=item]:hover {background:none}
+:is([id=nowPlaying],.miniPlayer,.bgm-settings) .bgm-row [data-bgm=item]:hover {background:none}
 .bgm-row [data-bgm=item][aria-pressed=true] {color:var(--bgm-blue)}
 .bgm-row .bgm-track-state {width:28px;display:grid;place-items:center;flex:none;font-size:12px;color:var(--bgm-soft)}
 .bgm-row .bgm-track-state svg {width:14px;height:14px;color:var(--bgm-blue)}
 .bgm-file {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-:is([id=nowPlaying],.bgm-settings) .bgm-row .bgm-remove {color:var(--bgm-soft)}
-:is([id=nowPlaying],.bgm-settings) .bgm-row .bgm-remove:hover,
+:is([id=nowPlaying],.miniPlayer,.bgm-settings) .bgm-row .bgm-remove {color:var(--bgm-soft)}
+:is([id=nowPlaying],.miniPlayer,.bgm-settings) .bgm-row .bgm-remove:hover,
 .bgm-settings .bgm-heading .bgm-clear:hover {color:#c54353;background:#fff0f0}
 #studioContent .bgm-muted {margin:0;line-height:1.8;color:var(--bgm-soft);font-size:12px}
 .bgm-note {padding:10px 12px;background:var(--bgm-tint);color:#115885;font-size:12px;border-radius:8px}
-#nowPlaying.bgm-compact .bgm-pill>*:not(.bgm-display),
-#nowPlaying.bgm-compact .bgm-name:not(.bgm-track *),
-body.pure #nowPlaying .bgm-pill>*:not(.bgm-display),
-body.pure #nowPlaying .bgm-display .bgm-name {display:none}
-#nowPlaying.bgm-compact .bgm-pill,body.pure #nowPlaying .bgm-pill {padding:5px}
+:is(#nowPlaying,.miniPlayer).bgm-compact .bgm-pill>*:not(.bgm-display),
+:is(#nowPlaying,.miniPlayer).bgm-compact .bgm-name:not(.bgm-track *),
+body.pure :is(#nowPlaying,.miniPlayer) .bgm-pill>*:not(.bgm-display),
+body.pure :is(#nowPlaying,.miniPlayer) .bgm-display .bgm-name {display:none}
+:is(#nowPlaying,.miniPlayer).bgm-compact .bgm-pill,body.pure :is(#nowPlaying,.miniPlayer) .bgm-pill {padding:5px}
 @media(max-width:1130px) {
- body.full #nowPlaying .bgm-pill>*:not(.bgm-display),body.full #nowPlaying .bgm-display .bgm-name {display:none}
- body.full #nowPlaying .bgm-pill {padding:5px}
+ body.full :is(#nowPlaying,.miniPlayer) .bgm-pill>*:not(.bgm-display),body.full :is(#nowPlaying,.miniPlayer) .bgm-display .bgm-name {display:none}
+ body.full :is(#nowPlaying,.miniPlayer) .bgm-pill {padding:5px}
 }
 @media(max-width:610px) {
  #nowPlaying {bottom:14px;left:10px}
- #nowPlaying .bgm-pill>*:not(.bgm-display),#nowPlaying .bgm-display .bgm-name {display:none}
- #nowPlaying .bgm-pill {padding:4px}
- #nowPlaying .bgm-pill .bgm-display,#nowPlaying .bgm-pill .bgm-art {height:32px;width:32px;min-width:32px}
+ :is(#nowPlaying,.miniPlayer) .bgm-pill>*:not(.bgm-display),:is(#nowPlaying,.miniPlayer) .bgm-display .bgm-name {display:none}
+ :is(#nowPlaying,.miniPlayer) .bgm-pill {padding:4px}
+ :is(#nowPlaying,.miniPlayer) .bgm-pill .bgm-display,:is(#nowPlaying,.miniPlayer) .bgm-pill .bgm-art {height:32px;width:32px;min-width:32px}
  #nowPlaying .bgm-panel {width:min(336px,calc(100vw - 20px))}
 }
 @container bgm (max-width:430px) {

@@ -53,7 +53,7 @@ const DeskOverview=(()=>{
   // opens, including free-canvas collision adjustments and sparse cells.
   const m=sheet?.firstElementChild?.metrics
   const visible=m?.items||page.items.filter(x=>!Core.tileHidden(x,'tablet'))
-  const widgets=regions.filter(r=>r.id&&(!r.target||widgetScreen(r.id)===sheet))
+  const widgets=regions.filter(r=>r.id&&(!r.target||widgetScreen(r.uid)===sheet))
   if(!m||!visible.length&&!widgets.length){
    thumb.textContent=page.items.length&&!page.items.some(x=>!Core.tileHidden(x,'tablet'))?'图标已隐藏':'空白桌面'
    return
@@ -88,10 +88,11 @@ const DeskOverview=(()=>{
    el.style.width=100*(r.right-r.left)/innerWidth+'%'
    el.style.height=100*(r.bottom-r.top)/height+'%'
    if(r.id==='clock')el.textContent=$('#clock time').textContent||$('#date').textContent
+   if(r.id==='music')el.innerHTML=icon('music')
    if(r.id==='brand'){
     const logo=new Image()
     logo.alt=''
-    logo.src=Brand.source(Brand.config().mode)
+    logo.src=Brand.source(r.mode)
     el.append(logo)
    }
    layer.append(el)
@@ -230,9 +231,9 @@ const DeskOverview=(()=>{
       state.home={uid:page.uid,part:pages.children[destination()]?.screenPart||0}
      },[i,'.overviewHome'])
     }
-    if(!page.items.length&&!page.toolbar&&state.pages.length>1){
+    if(!page.items.length&&!DesktopWidgets.count(page)&&!page.toolbar&&state.pages.length>1){
      button('overviewDelete','删除空白桌面 · '+name,icon('trash')).onclick=()=>{
-      if(page.items.length||page.toolbar||state.pages.length<=1)return
+      if(page.items.length||DesktopWidgets.count(page)||page.toolbar||state.pages.length<=1)return
       const next=Math.min(i,state.pages.length-2)
       change('已删除空白桌面',()=>{
        const currentPage=current()

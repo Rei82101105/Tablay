@@ -12,11 +12,14 @@ def check(pw,target):
         state.motion=true
         state.pages=['a','b','c'].map(uid=>({uid,items:slots([site(uid,'https://'+uid+'.test')])}))
         delete state.home
+        state.placements=state.placements.map(row=>({...row,page:'a',part:0}))
         state.page=0
         organize(true)
         draw()
     }""")
     expect(p.locator('#phoneTools')).to_be_visible()
+    placed=p.evaluate("state.placements")
+    assert {row['type'] for row in placed}=={'clock','search'}
     expect(p.locator('#pageGrip,.phonePeek')).to_have_count(0)
     for horizontal in (True,False):
         for snap in (True,False):
@@ -80,6 +83,7 @@ def check(pw,target):
             p.mouse.up()
             p.wait_for_timeout(260)
             assert p.evaluate("[state.page,current().uid,homeIndex()]")==[1,'a',1]
+            assert p.evaluate("state.placements")==placed
             assert p.evaluate("""()=>{
                 const {card,next,icon,dot}=beforeSort
                 return pages.children[2]===card&&pages.children[1]===next&&icon===card.querySelector('.app')&&

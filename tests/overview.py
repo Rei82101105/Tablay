@@ -4,8 +4,11 @@ from directory import ROOT, isolated, open_page, sync_playwright, expect
 
 
 def check(ctx, url):
+    # Set the viewport before navigation so a pending resize cannot
+    # replace the nodes while testing identity across an overview reorder.
+    page = ctx.pages[0] if ctx.pages else ctx.new_page()
+    page.set_viewport_size(dict(width=360, height=800))
     p, errors = open_page(ctx, url)
-    p.set_viewport_size(dict(width=360, height=800))
     p.evaluate("""async()=>{
       await view(true,'tablet')
       const tile=i=>({...site('Site '+i,'https://github.com/'+i),slot:i})

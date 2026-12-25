@@ -84,7 +84,7 @@ const controlPaths={
  directory:[['导航宽度','#navWidth'],['恢复隐藏项','#unhide']],
  search:[['管理备选引擎','#engineSettings button, #engineSettings input','添加 自定义 回车 搜索引擎'],['联想词来源','#suggestSource','搜索建议 关联词'],['面板高度','#suggestRows'],['标签顺序','#suggestTabs input'],['网页侧栏','#omniSidebar'],['输入关键词后点击图标','[name=desktopSearch]:checked','用桌面图标搜索 站内搜索 打开网站']],
  data:[['导出配置','#export','备份'],['导入配置','#import','恢复 迁移']],
- full:[['允许重复收藏','[data-toggle=allowRepeats]'],['图标间距','#iconSpacing','紧凑 适中 宽松'],['网格列数','#gridColumns','行列'],['网格行数','#gridRows'],['图标排列','[name=snapGrid]:checked','对齐网格 网格排列 自由摆放 自由拖动 容量'],['图标区域宽度','[name=limitWidth]:checked','限制图标区域宽度 留白 居中 自适应 宽屏'],['时钟显示范围','[name=clockEverywhere]:checked','时钟在所有桌面显示 仅主屏 时间 日期 小组件'],['搜索框显示范围','[name=searchEverywhere]:checked','搜索框在所有桌面显示 仅主屏 小组件'],['翻页方向','[name=horizontal]:checked','左右翻页 上下翻页 横向 纵向 滑动'],['分页圆点位置','[name=dotsLeft]:checked','分页圆点靠左 左侧 右侧 底部'],['图标大小','[name=large]:checked','放大桌面图标 标准'],['恢复隐藏项','#unhide'],],
+ full:[['允许重复收藏','[data-toggle=allowRepeats]'],['图标间距','#iconSpacing','紧凑 适中 宽松'],['网格列数','#gridColumns','行列'],['网格行数','#gridRows'],['图标排列','[name=snapGrid]:checked','对齐网格 网格排列 自由摆放 自由拖动 容量'],['图标区域宽度','[name=limitWidth]:checked','限制图标区域宽度 留白 居中 自适应 宽屏'],['翻页方向','[name=horizontal]:checked','左右翻页 上下翻页 横向 纵向 滑动'],['分页圆点位置','[name=dotsLeft]:checked','分页圆点靠左 左侧 右侧 底部'],['图标大小','[name=large]:checked','放大桌面图标 标准'],['恢复隐藏项','#unhide'],],
  bookmarks:[['允许重复收藏','[data-toggle=allowRepeats]'],['自动补全网站图标','[data-toggle=onlineIcons]'],['低清图标增强','[data-toggle=enhanceIcons]'],['导入书签 HTML','#htmlCopy'],['导入收藏夹栏','.barCopy']],
  clock:[['时间字体','#timeFont'],['日期字体','#dateFont'],['时间制式','[name=use24]:checked','24 小时制 12 小时制 24小时制 12小时制 时间格式'],['显示秒数','[data-toggle=seconds]'],['显示日期','[data-toggle=date]']],
  music:[['播放音量','.bgm-level input'],['本地歌单','[data-bgm=add]','音频'],['播放模式','[data-bgm=mode]'],['播放器样式','[data-bgm=compact][aria-pressed=true]','唱片图标 播放控件']]
@@ -288,9 +288,9 @@ function flagRow(key,title,desc=''){
  return row(title,desc,toggle(key,title,state[key]))
 }
 // Store the existing boolean preferences, but present both alternatives explicitly.
-function choiceRow(key,title,choices,desc='',selected=state[key]){
+function choiceRow(key,title,choices,desc=''){
  const options=Object.entries(choices).map(([text,value])=>
-  '<label><input type="radio" name="'+key+'" value="'+Number(value)+'"'+(selected===value?' checked':'')+'><span>'+text+'</span></label>'
+  '<label><input type="radio" name="'+key+'" value="'+Number(value)+'"'+(state[key]===value?' checked':'')+'><span>'+text+'</span></label>'
  ).join('')
  return row(title,desc,'<div class="prefChoices" role="radiogroup" aria-label="'+title+'">'+options+'</div>')
 }
@@ -377,11 +377,9 @@ function bindSettings(){
  for(const input of content.querySelectorAll('.prefChoices input')){
   input.onchange=()=>{
    const key=input.name,y=content.scrollTop
-   const scope=key.endsWith('Everywhere')
-   if(scope)Widgets.resetPage(key.slice(0,-10))
    state[key]=input.value==='1'
    const saved=applyPreference(key)
-   if(!saved||scope||key==='horizontal'||key==='snapGrid'){
+   if(!saved||key==='horizontal'||key==='snapGrid'){
     renderStudio()
     content.scrollTop=y
     content.querySelector('.prefChoices [name="'+key+'"]:checked')?.focus({preventScroll:true})

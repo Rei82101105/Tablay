@@ -1,4 +1,4 @@
-"""Verify the phone desktop's widget scope in isolated browser profiles."""
+"""Widget placements belong to their desktop, never to the Home flag."""
 import sys
 from directory import ROOT, isolated, open_page, sync_playwright, expect
 from integration import leave_studio
@@ -19,11 +19,13 @@ def check(ctx,url):
             else:
                 expect(widget).to_be_hidden()
 
-    def pin(key):
-        p.click('#cornerSettings')
-        p.click('#studioNav [data-section=full]')
-        p.click('input[name='+key+'Everywhere]:not(:checked)')
-        leave_studio(p)
+    placements=p.evaluate('state.placements')
+    assert {w['type'] for w in placements}=={'clock','search'}
+    assert {w['page'] for w in placements}=={p.evaluate('current().uid')}
+    p.click('#cornerSettings')
+    p.click('#studioNav [data-section=full]')
+    expect(p.locator('#studioContent input[name$=Everywhere]')).to_have_count(0)
+    leave_studio(p)
 
     visible(True,True)
     p.fill('#q','保留输入')
@@ -37,24 +39,17 @@ def check(ctx,url):
     p.keyboard.press('Escape')
     visible(True,True)
     dots.last.click()
-    pin('search')
-    visible(False,True)
-    pin('clock')
-    visible(True,True)
-    p.reload()
-    dots.last.click()
-    visible(True,True)
-    pin('search')
-    visible(True,False)
-    pin('clock')
-    visible(False,False)
     dots.last.click(button='right')
     p.locator('#dirMenu').get_by_text('设为主屏').click()
-    visible(True,True)
+    visible(False,False)
+    assert p.evaluate('state.placements')==placements
     p.reload()
     expect(dots.last).to_have_attribute('aria-current','true')
-    visible(True,True)
+    visible(False,False)
+    assert p.evaluate("state.placements")==placements
     dots.first.click()
+    visible(True,True)
+    p.keyboard.press('Home')
     visible(False,False)
     p.evaluate('()=>view(false)')
     visible(True,True)
@@ -62,8 +57,11 @@ def check(ctx,url):
     visible(True,True)
     p.evaluate("()=>view(true,'tablet')")
     visible(False,False)
-    p.keyboard.press('Home')
+    p.keyboard.press('/')
+    expect(search).to_be_focused()
     visible(True,True)
+    p.keyboard.press('Escape')
+    p.evaluate('q.blur()')
     # Check both axes mid-drag. Measure the real nodes relative to the
     # sheet, not just the pagination dots or their final visibility.
     for horizontal in [False,True]:
@@ -72,12 +70,12 @@ def check(ctx,url):
         before=[el.bounding_box()[axis] for el in [clock,search]]
         p.mouse.move(120,510)
         p.mouse.down()
-        p.mouse.move(120+150*horizontal,510+150*(not horizontal))
+        p.mouse.move(120-100*horizontal,510-100*(not horizontal))
         for el,pos in zip([clock,search],before):
-            assert abs(el.bounding_box()[axis]-pos-150)<2
+            assert abs(el.bounding_box()[axis]-pos+100)<2
         p.mouse.up()
-        visible(False,False)
-        p.keyboard.press('Home')
+        # Reset the active sheet independently of the velocity threshold.
+        p.evaluate('goPage(0,false)')
         visible(True,True)
     # One desktop can span multiple screens. The home mark may be on
     # a continuation, with distinct available slots before and after it.
@@ -94,46 +92,37 @@ def check(ctx,url):
     dots.nth(1).click()
     visible(False,False)
     p.evaluate('()=>setCurrentHome()')
-    visible(True,True)
+    visible(False,False)
     p.reload()
     expect(dots.nth(1)).to_have_attribute('aria-current','true')
     assert p.evaluate("""()=>{
         const sheets=[...pages.children].map(s=>s.firstElementChild.metrics)
-        return sheets.every((m,i)=>(m.blocked.size>0)===(i===1))&&
+        return sheets.every((m,i)=>(m.blocked.size>0)===(i===0))&&
             sheets.flatMap(m=>m.items).length===180
     }""")
     dots.first.click()
-    visible(False,False)
-    # On tall, freely arranged desktops, pinned widgets stay outside
-    # the scrolling region. Local widgets scroll with the icons, even
-    # when the desktop paging direction is horizontal.
+    visible(True,True)
+    # Free-position widgets scroll with their page on tall desktops.
     for horizontal in [False,True]:
-        for pinned in [False,True]:
-            p.evaluate("""([h,pin])=>{
-                state.horizontal=h
-                state.snapGrid=false
-                state.clockEverywhere=state.searchEverywhere=pin
-                delete state.home
-                draw()
-            }""",[horizontal,pinned])
-            visible(True,True)
-            top=search.bounding_box()['y']
-            p.evaluate("pages.scrollTop=400")
-            if pinned:
-                assert p.evaluate("pages.getBoundingClientRect().top>=q.form.getBoundingClientRect().bottom")
-                assert search.bounding_box()['y']==top
-            else:
-                p.wait_for_function("q.form.getBoundingClientRect().bottom<0")
-                p.keyboard.press('/')
-                expect(search).to_be_focused()
-                assert abs(search.bounding_box()['y']-top)<1
-                p.keyboard.press('Escape')
-                p.evaluate('q.blur()')
+        p.evaluate("""h=>{
+            state.horizontal=h
+            state.snapGrid=false
+            delete state.home
+            draw()
+        }""",horizontal)
+        visible(True,True)
+        top=search.bounding_box()['y']
+        p.evaluate("pages.scrollTop=400")
+        p.wait_for_function("q.form.getBoundingClientRect().bottom<0")
+        p.keyboard.press('/')
+        expect(search).to_be_focused()
+        assert abs(search.bounding_box()['y']-top)<1
+        p.keyboard.press('Escape')
+        p.evaluate('q.blur()')
     # One desktop may have different widgets on distinct continuations.
     p.evaluate("""()=>{
         state.horizontal=state.snapGrid=true
-        state.clockEverywhere=state.searchEverywhere=false
-        state.widgetPages={search:{uid:current().uid,part:1}}
+        state.placements.find(w=>w.type==='search').part=1
         draw()
         goPage(0,false)
     }""")
@@ -144,20 +133,20 @@ def check(ctx,url):
     p.evaluate("""()=>{
         state.snapGrid=false
         state.pages.push({uid:'spare',items:[]})
-        state.widgetPages.search={uid:'spare',part:0}
+        Object.assign(state.placements.find(w=>w.type==='search'),{page:'spare',part:0})
         draw()
         goPage(1,false)
     }""")
     visible(False,True)
     p.evaluate("goPage(0,false)")
     visible(True,False)
-    p.click('#cornerSettings')
-    p.click('#studioNav [data-section=full]')
-    expect(p.locator('input[name=searchEverywhere]:checked')).to_have_value('2')
-    p.locator('input[name=searchEverywhere][value="0"]').click()
-    leave_studio(p)
-    visible(True,True)
-    assert p.evaluate("!state.widgetPages")
+    p.reload()
+    p.wait_for_function('ready')
+    visible(True,False)
+    p.keyboard.press('/')
+    expect(search).to_be_focused()
+    assert p.evaluate('current().uid')=='spare'
+    visible(False,True)
     assert not errors,errors
 
 

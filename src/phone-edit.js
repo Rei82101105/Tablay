@@ -1,6 +1,6 @@
 // Edit live sheets. Exclude the scrollport's preview gutters when converting
 // between screen pixels and the launcher's unscaled coordinate system.
-const pageWidgets=[['clock',$('#clock')],['search',q.form],['brand',Brand.widget]]
+const pageWidgets=[]
 const PhoneEdit=(()=>{
  const body=document.body
  const done=$('#doneEditing'),doneLabel=done.textContent
@@ -99,7 +99,7 @@ const PhoneEdit=(()=>{
    for(const button of bar.children)button.removeAttribute('id')
    bar.firstElementChild.setAttribute('aria-pressed',String(card===primary))
    const model=state.pages[card.page]
-   bar.lastElementChild.hidden=!model||model.toolbar||model.items.length>0||state.pages.length<2
+   bar.lastElementChild.hidden=!model||model.toolbar||model.items.length>0||DesktopWidgets.count(model)>0||state.pages.length<2
    previews.set(card,bar)
    card.append(bar)
   }
@@ -123,7 +123,7 @@ const PhoneEdit=(()=>{
   move={sheet,cards,from,page:current(),owner:state,to:from,step,steps:0,extra:0,offset:0,motion:[]}
   sheet.classList.add('heldPage')
   for(const [id,el] of pageWidgets){
-   if(Widgets.here(id))el.classList.add('carried')
+   if(widgetScreen(id)===sheet)el.classList.add('carried')
   }
   move.carried=[...document.querySelectorAll('main .carried')]
   body.classList.add('movingPage')

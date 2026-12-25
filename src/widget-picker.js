@@ -7,13 +7,10 @@ const WidgetPicker=(()=>{
   pop('小组件','<div id="widgetPicker"><div class="widgetOptions"></div></div>')
   const root=box.firstElementChild
   function option(parent,entry,name,mark){
-   const active=Widgets.here(entry.id)&&(mark?Brand.visible()&&Brand.config().mode===mark:Widgets.visible(entry.id))
-   const moving=!Widgets.here(entry.id)&&Widgets.visible(entry.id)&&(entry.id!=='brand'||Brand.visible())
    const button=document.createElement('button')
    button.type='button'
-   button.title=moving?'移到此屏 · '+name:name
+   button.title='添加'+name
    button.dataset.widget=entry.id
-   button.setAttribute('aria-pressed',String(active))
    button.setAttribute('aria-label',button.title)
    if(mark){
     button.dataset.mark=mark
@@ -26,11 +23,11 @@ const WidgetPicker=(()=>{
     const symbol=Object.hasOwn(icons,entry.symbol)?entry.symbol:'grid'
     button.innerHTML=icon(symbol)+'<span>'+esc(name)+'</span>'
    }
-   button.insertAdjacentHTML('beforeend',icon(active?'check':moving?'movePage':'plus'))
+   button.insertAdjacentHTML('beforeend',icon('plus'))
    button.onclick=()=>{
     dlg.close()
     if(organizing&&state===owner&&currentStyleId()==='tablet'&&entry.available()){
-     Widgets.change(entry.id,!active,mark)
+     Widgets.change(entry.id,true,mark)
     }
    }
    parent.append(button)

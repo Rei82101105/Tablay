@@ -21,10 +21,9 @@ const Brand=(()=>{
  const current=()=>config().mode
  const visible=()=>Widgets.visible('brand')&&Object.hasOwn(marks,current())
  const source=id=>'wordmark-'+id+'.'+(marks[id][3]||'svg')
- function drawLogo(el){
-  el.hidden=!visible()
+ function drawLogo(el,id=current()){
+  el.hidden=!Object.hasOwn(marks,id)||el===widget&&!Widgets.visible('brand')
   if(el.hidden)return
-  const id=current()
   const slot=el.firstElementChild
   if(slot.logo===id)return
   const src=source(id)
@@ -42,8 +41,8 @@ const Brand=(()=>{
  function render(){
   drawLogo(widget)
  }
- function dimensions(size){
-  const [,w,h]=marks[current()]||['',72,72]
+ function dimensions(size,id=current()){
+  const [,w,h]=marks[id]||['',72,72]
   const scale=Math.min(size/72,(innerWidth-32)/w,(innerHeight-32)/h)
   return {width:w*scale,height:h*scale}
  }
@@ -53,8 +52,8 @@ const Brand=(()=>{
   if(!visible())return
   const {x,y,size}={...config(),...draft}
   const {cx,cy,cw,ch,sx,barWidth,barHeight}=layout
-  const clock=Widgets.visible('clock')&&Widgets.together('brand','clock')
-  const search=Widgets.visible('search')&&Widgets.together('brand','search')
+  const clock=Widgets.visible('clock')
+  const search=Widgets.visible('search')
   const docked=search&&x===ranges.x[2]&&y===ranges.y[2]
   let {width,height}=dimensions(size)
   let best
@@ -103,5 +102,5 @@ const Brand=(()=>{
   mark.style.setProperty('--brand-height',height+'px')
   mark.style.setProperty('--brand-visible',best?'visible':'hidden')
  }
- return {widget,config,source,ranges,choices,visible,render,place}
+ return {widget,config,drawLogo,dimensions,source,ranges,choices,visible,render,place}
 })()

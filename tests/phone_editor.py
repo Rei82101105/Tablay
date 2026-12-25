@@ -15,6 +15,8 @@ def check(pw, target):
         state.pages=[{uid:'a',items:slots([site('A','https://a.test'),site('B','https://b.test')])},
                      {uid:'b',items:[]}]
         state.page=0
+        state.placements=[{uid:'timer',type:'clock',page:'a',part:0,x:50,y:14},
+                          {uid:'bar',type:'search',page:'a',part:0,x:50,y:24}]
         state.horizontal=true
         draw()
         organize(true)
@@ -42,6 +44,7 @@ def check(pw, target):
     p.wait_for_timeout(100)
     p.locator('#phoneHome').tap()
     assert p.evaluate('state.home.uid')=='b'
+    assert p.evaluate("state.placements.every(row=>row.page==='a')&&$('#clock').inert&&q.form.inert")
     p.locator('#layoutUndo').tap()
     assert p.evaluate('state.home.uid')=='a'
     p.keyboard.press('Control+z')
@@ -64,13 +67,16 @@ def check(pw, target):
     assert p.evaluate('originalTile.isConnected')
     assert p.locator('#layoutRedo').is_disabled()
     drag('#clock',0,100)
-    assert p.evaluate('state.desktopPosition.clockY>20')
+    moved=p.evaluate("state.placements.find(row=>row.uid==='timer')")
+    assert moved['y']>20
     p.locator('#clock').tap()
-    p.locator('#layoutActions button').filter(has_text='在所有桌面显示').tap()
-    assert p.evaluate('state.clockEverywhere')
+    p.locator('#layoutActions').get_by_role('button',name='复制',exact=True).tap()
+    p.locator('#phonePaste').tap()
+    assert p.evaluate("state.placements.length===3 && state.placements.at(-1).type==='clock' && state.placements.at(-1).uid!=='timer'")
     p.locator('#layoutUndo').tap()
-    assert not p.evaluate('state.clockEverywhere')
+    assert p.evaluate('state.placements.length===2&&state.placements[0]')==moved
     p.locator('#layoutUndo').tap()
+    assert p.evaluate('state.placements[0].y')==14
     p.locator('#doneEditing').tap()
     expect(p.locator('#phoneTools')).to_be_hidden()
     pos=p.evaluate('current().items.find(x=>x.name==="A").pos')

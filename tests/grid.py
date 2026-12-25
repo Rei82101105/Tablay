@@ -221,6 +221,9 @@ def desktop_flow(p):
         expect(dot.locator('.homeMark')).to_have_count(1)
 
     check_home(dots.first)
+    original = config()['placements']
+    assert {row['type'] for row in original} == {'clock', 'search'}
+    assert all(row['page'] == config()['pages'][0]['uid'] for row in original)
     action('#newPage')
     expect(p.locator('dialog[open]')).to_have_count(0)
     expect(sheets).to_have_count(3)
@@ -229,6 +232,9 @@ def desktop_flow(p):
     action('#setHome')
     check_home(dots.last)
     assert config()['home']['part'] == 0
+    assert config()['placements'] == original
+    for selector in ('#clock', 'main form'):
+        expect(p.locator(selector)).to_have_js_property('inert', True)
     dots.first.click()
     expect(sheets.first).to_be_in_viewport(ratio=.99)
     p.keyboard.press('Home')
@@ -236,11 +242,17 @@ def desktop_flow(p):
     dots.first.click()
     p.reload()
     expect(sheets.last).to_be_in_viewport(ratio=.99)
+    assert config()['placements'] == original
+    for selector in ('#clock', 'main form'):
+        expect(p.locator(selector)).to_have_js_property('inert', True)
     action('#deletePage')
     assert 'home' not in config()
     expect(sheets).to_have_count(2)
     expect(sheets.first).to_be_in_viewport(ratio=.99)
     check_home(dots.first)
+    assert config()['placements'] == original
+    for selector in ('#clock', 'main form'):
+        expect(p.locator(selector)).to_have_js_property('inert', False)
     dots.last.click()
     expect(sheets.last).to_be_in_viewport(ratio=.99)
 
@@ -352,8 +364,9 @@ def overflow_test(p, grid):
     p.evaluate("""([key,count]) => {
         const config = JSON.parse(localStorage.getItem(key))
         config.page = 0
-        // All screens have the same capacity when both widgets are pinned.
-        config.clockEverywhere = config.searchEverywhere = true
+        // Give each continuation its own copies at the same physical positions.
+        config.placements = [0,1,2].flatMap(part => config.placements.map(row =>
+            ({...row, uid:row.type+'_'+part, page:'fixture', part})))
         config.onlineIcons = false
         const items = Array.from({length:count}, (_, i) => ({
             uid:'fixture_' + i, name:'Site ' + i, slot:i, url:'https://example.org/' + i
@@ -376,6 +389,10 @@ def overflow_test(p, grid):
         box = sheet.bounding_box()
         assert abs(box['height'] - viewport['height']) < 2, (box, viewport)
         assert abs(box['y'] - viewport['y']) < 2, (box, viewport)
+        for kind in ('clock', 'search'):
+            expect(p.locator(f'[data-placement="{kind}_{index}"]')).to_have_js_property('inert', False)
+        blocked = sheet.evaluate('s => [...s.firstElementChild.metrics.blocked]')
+        assert set(blocked) == set(grid['blocked']), (index, blocked, grid['blocked'])
         tiles = sheet.locator('.app')
         expect(tiles).to_have_count(len(free) if index < 2 else 3)
         seen.extend(tiles.locator('.caption').all_text_contents())
@@ -426,6 +443,15 @@ def overflow_test(p, grid):
     expect(p.locator('#pages .sheet .app')).to_have_count(count)
     expect(sheets.nth(1)).to_be_in_viewport(ratio=.99)
     expect(buttons.nth(1).locator('.homeMark')).to_have_count(1)
+    # A widget is content in its own right. Removing the last app must
+    # not fold the widget-bearing continuations back onto the first one.
+    p.evaluate("()=>{current().items=[];draw()}")
+    expect(sheets).to_have_count(3)
+    expect(sheets.nth(1)).to_be_in_viewport(ratio=.99)
+    assert p.evaluate("""()=>state.placements.every(row=>
+        widgetScreen(row.uid)===pages.children[row.part])""")
+    expect(p.locator('[data-placement="clock_1"]')).to_be_visible()
+    expect(p.locator('[data-placement="search_1"]')).to_be_visible()
 
 
 def run(ctx, url, target):

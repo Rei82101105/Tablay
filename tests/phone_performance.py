@@ -16,9 +16,11 @@ def check(ctx, url):
         state.page=0
         const item={id:'github',url:'https://github.com/',name:'GitHub'}
         state.pages=[{uid:'phone',items:Array.from({length:1000},(_,i)=>({...item,slot:i,uid:'item'+i}))}]
+        state.placements=state.placements.map(row=>({...row,page:'phone',part:0}))
         draw()
     }""")
     p.wait_for_timeout(420)
+    assert p.evaluate("pageWidgets.length===2&&pageWidgets.every(([id])=>widgetScreen(id)===pages.children[0])")
     count=p.evaluate("pages.children[1].firstChild.metrics.items.length")
     expect(p.locator('#pages .sheet').nth(1).locator('.app')).to_have_count(count)
     assert p.evaluate("""()=>{
