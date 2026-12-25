@@ -357,8 +357,10 @@
       '<div class="bgm-options"><div><b>播放音量</b>' + volume + '</div>' +
       '<div><b>播放模式</b><div class="bgm-modes">' + Object.entries(modes).map(([id, text]) =>
         '<button type="button" data-bgm="mode" data-mode="' + id + '" aria-pressed="' + (prefs.mode === id) + '">' + text + '</button>').join('') +
-      '</div></div><div><b>仅显示唱片图标</b><button class="bgm-switch" type="button" data-bgm="compact" role="switch" aria-label="仅显示唱片图标" aria-checked="' +
-      prefs.compact + '"></button></div></div>' +
+      '</div></div><div><b>播放器样式</b><div class="bgm-modes" role="group" aria-label="播放器样式">' +
+      ['自动适应','仅唱片图标'].map((label,i) =>
+        '<button type="button" data-bgm="compact" value="'+i+'" aria-pressed="'+(prefs.compact===!!i)+'">'+label+'</button>'
+      ).join('') + '</div></div></div>' +
       '<div class="bgm-heading"><b>本地歌单 <span>' + queue.length + '</span></b>' +
       (queue.length ? button('clear','清空本地歌单','trash','清空') : '') +
       button('add','添加本地音乐','plus','添加音乐') + fileInput + '</div>' +
@@ -421,7 +423,13 @@
           else volumeAt(beforeMute)
           break
         case 'mode': prefs.mode = b.dataset.mode; savePrefs(); render(); break
-        case 'compact': prefs.compact = !prefs.compact; savePrefs(); render(); break
+        case 'compact':
+          prefs.compact = b.value === '1'
+          savePrefs()
+          mini()
+          for (const option of root.querySelectorAll('[data-bgm=compact]')) option.setAttribute('aria-pressed', String(option === b))
+          update()
+          break
       }
     }
     root.oninput = e => {

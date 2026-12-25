@@ -32,11 +32,11 @@ const moduleHandlers={
 function clockPage(el){
  el.innerHTML='<div class="sectionTitle">时间显示</div><div class="surface">'+
  flagRow('clock','显示时钟').replace('data-toggle','data-only data-toggle')+
- flagRow('date','显示日期')+flagRow('use24','24 小时制')+flagRow('seconds','显示秒数')+row('主页布局','调整时钟位置、字号和字体。','<button class="soft" data-layout-part="clock">调整布局'+icon('right')+'</button>')+'</div>'
+ flagRow('date','显示日期')+choiceRow('use24','时间制式',{'12 小时制':false,'24 小时制':true})+flagRow('seconds','显示秒数')+row('主页布局','调整时钟位置、字号和字体。','<button class="soft" data-layout-part="clock">调整布局'+icon('right')+'</button>')+'</div>'
 }
 function gridSetting(){
- const toggleRow=flagRow('limitWidth','限制图标区域宽度','宽屏两侧自动留白，图标区域居中。')+
-  flagRow('snapGrid','对齐网格','移走图标后保留空位，关闭后可自由摆放。')
+ const toggleRow=choiceRow('limitWidth','图标区域宽度',{居中限宽:true,适应屏幕:false})+
+  choiceRow('snapGrid','图标排列',{对齐网格:true,自由摆放:false})
  if(!state.snapGrid)return toggleRow
  function dimension(id,label,min,max){
   const choices=Array.from({length:max-min+1},(_,i)=>'<option value="'+(i+min)+'">'+(i+min)+'</option>')
@@ -186,12 +186,12 @@ function hiddenControls(){
 }
 function shortcutPage(el){
  el.innerHTML='<div class="sectionTitle">翻页与组件</div><div class="surface">'+
- row('所有桌面显示','', '<div class="widgetScope">'+
-  (installed('clock')?'<label>时钟'+toggle('clockEverywhere','时钟在所有桌面显示')+'</label>':'')+
-  '<label>搜索框'+toggle('searchEverywhere','搜索框在所有桌面显示')+'</label></div>')+
- flagRow('horizontal','左右翻页')+(state.horizontal?'':flagRow('dotsLeft','分页圆点靠左'))+'</div>'+
+ choiceRow('horizontal','翻页方向',{左右翻页:true,上下翻页:false})+
+ (state.horizontal?'':choiceRow('dotsLeft','分页圆点位置',{左侧:true,右侧:false}))+
+ (installed('clock')?choiceRow('clockEverywhere','时钟显示范围',{仅主屏:false,所有桌面:true}):'')+
+ choiceRow('searchEverywhere','搜索框显示范围',{仅主屏:false,所有桌面:true})+'</div>'+
  '<div class="sectionTitle">图标与网格</div><div class="surface">'+gridSetting()+
- flagRow('large','放大桌面图标')+hiddenControls()+repeatOption()+'</div>'
+ choiceRow('large','图标大小',{标准:false,放大:true})+hiddenControls()+repeatOption()+'</div>'
  hiddenManager('tablet')
 }
 function directoryPage(el){

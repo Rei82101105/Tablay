@@ -73,15 +73,15 @@ findSetting.parentElement.insertAdjacentHTML('afterbegin',icon('lens'))
 // Keep stable control selectors separate from plugin availability. A disabled
 // plugin is represented by its management card, never by a stale settings link.
 const controlPaths={
- home:[['壁纸','.wallGrid [aria-pressed=true]','浅色 深色 明亮 纯色 渐变 无壁纸 '+[...Core.palettes.values()].map(p=>p.name).join(' ')],['壁纸遮罩','#shadeLevel'],['本地图片','#photoPick'],['常驻设置按钮','[data-toggle=pinSettings]'],['界面动效','[data-toggle=motion]','动画 过渡']],
+ home:[['壁纸','.wallGrid [aria-pressed=true]','浅色 深色 明亮 纯色 渐变 无壁纸 '+[...Core.palettes.values()].map(p=>p.name).join(' ')],['壁纸遮罩','#shadeLevel'],['本地图片','#photoPick'],['设置按钮','[name=pinSettings]:checked','常驻 左下角 自动隐藏 始终显示'],['界面动效','[data-toggle=motion]','动画 过渡']],
  directory:[['导航宽度','#navWidth'],['恢复隐藏项','#unhide']],
  minimal:[['品牌标志','#mini-brandMode','搜索引擎标志 logo google bing'],['桌面风格','#layoutStyles','切换 主页 手机桌面 网页导航 极简'],['搜索框宽度','#mini-searchWidth'],['搜索框高度','#mini-searchHeight'],['搜索框位置','#mini-searchX'],['时钟位置','#mini-clockX'],['时间字号','#mini-timeSize'],['日期字号','#mini-dateSize'],['时间字体','#mini-timeFont'],['日期字体','#mini-dateFont']],
- search:[['管理备选引擎','#engineSettings button, #engineSettings input','添加 自定义 回车 搜索引擎'],['联想词来源','#suggestSource','搜索建议 关联词'],['面板高度','#suggestRows'],['标签顺序','#suggestTabs input'],['网页侧栏','#omniSidebar'],['用桌面图标搜索','[data-toggle=desktopSearch]','站内搜索']],
+ search:[['管理备选引擎','#engineSettings button, #engineSettings input','添加 自定义 回车 搜索引擎'],['联想词来源','#suggestSource','搜索建议 关联词'],['面板高度','#suggestRows'],['标签顺序','#suggestTabs input'],['网页侧栏','#omniSidebar'],['输入关键词后点击图标','[name=desktopSearch]:checked','用桌面图标搜索 站内搜索 打开网站']],
  data:[['导出配置','#export','备份'],['导入配置','#import','恢复 迁移']],
- full:[['允许重复收藏','[data-toggle=allowRepeats]'],['图标间距','#iconSpacing','紧凑 适中 宽松'],['网格列数','#gridColumns','行列'],['网格行数','#gridRows'],['对齐网格','#snapGrid','自由拖动 容量'],['限制图标区域宽度','[data-toggle=limitWidth]','留白 居中'],['时钟在所有桌面显示','[data-toggle=clockEverywhere]','主屏 时间 日期 小组件'],['搜索框在所有桌面显示','[data-toggle=searchEverywhere]','主屏 小组件'],['左右翻页','[data-toggle=horizontal]','上下 横向'],['分页圆点靠左','[data-toggle=dotsLeft]'],['放大桌面图标','[data-toggle=large]'],['恢复隐藏项','#unhide'],],
+ full:[['允许重复收藏','[data-toggle=allowRepeats]'],['图标间距','#iconSpacing','紧凑 适中 宽松'],['网格列数','#gridColumns','行列'],['网格行数','#gridRows'],['图标排列','[name=snapGrid]:checked','对齐网格 网格排列 自由摆放 自由拖动 容量'],['图标区域宽度','[name=limitWidth]:checked','限制图标区域宽度 留白 居中 自适应 宽屏'],['时钟显示范围','[name=clockEverywhere]:checked','时钟在所有桌面显示 仅主屏 时间 日期 小组件'],['搜索框显示范围','[name=searchEverywhere]:checked','搜索框在所有桌面显示 仅主屏 小组件'],['翻页方向','[name=horizontal]:checked','左右翻页 上下翻页 横向 纵向 滑动'],['分页圆点位置','[name=dotsLeft]:checked','分页圆点靠左 左侧 右侧 底部'],['图标大小','[name=large]:checked','放大桌面图标 标准'],['恢复隐藏项','#unhide'],],
  bookmarks:[['允许重复收藏','[data-toggle=allowRepeats]'],['自动补全网站图标','[data-toggle=onlineIcons]'],['低清图标增强','[data-toggle=enhanceIcons]'],['导入书签 HTML','#htmlCopy'],['导入收藏夹栏','.barCopy']],
- clock:[['24 小时制','[data-toggle=use24]'],['显示秒数','[data-toggle=seconds]'],['显示日期','[data-toggle=date]']],
- music:[['播放音量','.bgm-level input'],['本地歌单','[data-bgm=add]','音频'],['播放模式','[data-bgm=mode]']]
+ clock:[['时间制式','[name=use24]:checked','24 小时制 12 小时制 24小时制 12小时制 时间格式'],['显示秒数','[data-toggle=seconds]'],['显示日期','[data-toggle=date]']],
+ music:[['播放音量','.bgm-level input'],['本地歌单','[data-bgm=add]','音频'],['播放模式','[data-bgm=mode]'],['播放器样式','[data-bgm=compact][aria-pressed=true]','唱片图标 播放控件']]
 }
 let searchOrigin
 async function locateSetting(page,selector,manage){
@@ -97,8 +97,8 @@ async function locateSetting(page,selector,manage){
  let control=content.querySelector(selector)
  if(!control&&page==='home'&&selector.startsWith('.wallGrid'))control=$('#photoPick')
  if(!control&&page==='full'){
-  if(selector.includes('dotsLeft'))control=content.querySelector('[data-toggle=horizontal]')
-  control??=$('#snapGrid')
+  if(selector.includes('dotsLeft'))control=content.querySelector('[name=horizontal]:checked')
+  if(/^#(gridColumns|gridRows|iconSpacing)$/.test(selector))control=content.querySelector('[name=snapGrid]:checked')
  }
  if(!control)return
  control.scrollIntoView({block:'center',inline:'nearest'})
@@ -118,7 +118,7 @@ function searchResults(nav,word){
   for(const [title,selector] of matches){
    if(selector==='#layoutStyles'&&!hasDesktop()||selector==='#mini-brandMode'&&state.full&&Core.desktopFor(state.layout).community)continue
    if(id==='minimal'&&selector?.startsWith('#mini-')&&!installed('clock')&&!selector.startsWith('#mini-search')&&selector!=='#mini-brandMode')continue
-   if(!state.omni&&['#suggestTabs input','#omniSidebar','[data-toggle=desktopSearch]'].includes(selector))continue
+   if(!state.omni&&['#suggestTabs input','#omniSidebar','[name=desktopSearch]:checked'].includes(selector))continue
    const page=manage?'plugins':id
    const result=document.createElement('button')
    result.dataset.section=page
@@ -251,13 +251,20 @@ studio.addEventListener('click',e=>{
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeStudio()
 })
 function toggle(key,title,checked=enabled(key)){
- return '<input '+(key==='snapGrid'?'id="snapGrid" ':'')+'aria-label="'+title+'" type="checkbox" role="switch" data-key="'+key+'" data-toggle="'+key+'" '+(checked?'checked':'')+'>'
+ return '<input aria-label="'+title+'" type="checkbox" role="switch" data-key="'+key+'" data-toggle="'+key+'" '+(checked?'checked':'')+'>'
 }
 function row(title,desc,action){
  return '<div class="prefRow"><div><b>'+title+'</b>'+(desc?'<p>'+desc+'</p>':'')+'</div>'+action+'</div>'
 }
 function flagRow(key,title,desc=''){
  return row(title,desc,toggle(key,title,state[key]))
+}
+// Store the existing boolean preferences, but present both alternatives explicitly.
+function choiceRow(key,title,choices,desc=''){
+ const options=Object.entries(choices).map(([text,value])=>
+  '<label><input type="radio" name="'+key+'" value="'+Number(value)+'"'+(state[key]===value?' checked':'')+'><span>'+text+'</span></label>'
+ ).join('')
+ return row(title,desc,'<div class="prefChoices" role="radiogroup" aria-label="'+title+'">'+options+'</div>')
 }
 function menuPage(){
  const desktop=Core.desktops.some(m=>installed(m.id))
@@ -334,6 +341,18 @@ function bindSettings(){
    }
   }
   refreshGridSummary()
+ }
+ for(const input of content.querySelectorAll('.prefChoices input')){
+  input.onchange=()=>{
+   const key=input.name,y=content.scrollTop
+   state[key]=input.value==='1'
+   const saved=draw()
+   if(!saved||key==='horizontal'||key==='snapGrid'){
+    renderStudio()
+    content.scrollTop=y
+    content.querySelector('.prefChoices [name="'+key+'"]:checked')?.focus({preventScroll:true})
+   }else if(section==='full')refreshGridSummary()
+  }
  }
  for(const b of content.querySelectorAll('[data-toggle]')){
   b.onchange=async()=>{
@@ -444,7 +463,7 @@ function homePage(){
  '<div class="surface wallPapers">'+paperRows+'<input id="wall" type="file" accept="image/png,image/jpeg,image/webp" hidden>'+
  (flat?'':row('壁纸遮罩','', '<input id="shadeLevel" type="range" aria-label="壁纸遮罩" min="0" max="70" value="'+shade+'"><output id="shadeValue">'+shade+'%</output>'))+'</div>'+
  '<div class="sectionTitle">桌面显示</div><div class="surface">'+
- (installed('clock')?flagRow('clock','显示时间').replace('data-toggle','data-only data-toggle')+flagRow('date','显示日期'):'')+flagRow('pinSettings','常驻设置按钮','关闭后移到左下角显示，也可以右键或长按空白处打开设置。')+flagRow('motion','界面动效','系统开启减少动态效果时自动停用。')+'</div>'
+ (installed('clock')?flagRow('clock','显示时间').replace('data-toggle','data-only data-toggle')+flagRow('date','显示日期'):'')+choiceRow('pinSettings','设置按钮',{[matchMedia('(pointer:coarse)').matches?'隐藏':'悬停显示']:false,始终显示:true},'也可右键或长按空白处打开设置。')+flagRow('motion','界面动效','系统开启减少动态效果时自动停用。')+'</div>'
  for(const b of content.querySelectorAll('[data-mode]')){
   const mode=b.dataset.mode
   if(!wallpaperThumbs.has(mode)){
@@ -533,7 +552,7 @@ function dataPage(){
 function searchPage(){
  content.innerHTML='<div id="engineSettings"></div>'+Suggestions.preferences()+'<div class="sectionTitle">搜索框</div><div class="surface">'+
  row('主页布局','调整搜索框位置、宽度和高度。','<button class="soft" data-layout-part="search">调整布局'+icon('right')+'</button>')+
- (state.omni&&hasDesktop()?flagRow('desktopSearch','用桌面图标搜索','输入关键词后，点击网站进行站内搜索，点击文件夹预览多站搜索。关闭时照常打开网站和文件夹。'):'')+
+ (state.omni&&hasDesktop()?choiceRow('desktopSearch','输入关键词后点击图标',{照常打开:false,站内搜索:true},'选择站内搜索时，点击文件夹可预览多站搜索。'):'')+
  (installed('omni')?row('OmniSearch','管理常用引擎、搜索组与快捷键。','<button data-plugin="omni" class="soft">插件设置'+icon('right')+'</button>'):'')+'</div>'
  Suggestions.bindPreferences()
  if(state.omni&&TablayOmni.canSidebar){

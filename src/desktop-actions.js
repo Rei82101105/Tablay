@@ -41,7 +41,7 @@ function activate(e,b,item,container){
  }else if(!item.url){
   e.preventDefault()
   if(enhanced()&&byId[item.id])location.assign(Core.query(byId[item.id].url,q.value))
-  else msg('此入口没有主页，请编辑补充网址，或开启桌面图标搜索。')
+  else msg('此入口没有主页，请编辑补充网址，或将点击图标的操作设为站内搜索。')
  }
 }
 function preview(name,items,targets=byId){

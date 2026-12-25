@@ -33,6 +33,30 @@
         return row;
     }
 
+    function modePair(title, labels, active, change) {
+        const pair = el('div','mode-pair');
+        pair.setAttribute('role','group');
+        pair.setAttribute('aria-label',title);
+        labels.forEach((text,i) => {
+            const btn = button(text,null,() => {
+                if (btn.getAttribute('aria-pressed') === 'true') return;
+                markMode(pair,!!i);
+                change(!!i);
+            },'mode-option');
+            pair.append(btn);
+        });
+        markMode(pair,active);
+        return pair;
+    }
+
+    function markMode(pair,active) {
+        [...pair.children].forEach((btn,i) => btn.setAttribute('aria-pressed',String(active === !!i)));
+    }
+
+    function resultMode() {
+        return modePair('单个平台打开位置',['当前标签页','新标签页'],read('newTab',false),v => write('newTab',v));
+    }
+
     function placeQuick() {
         const rect = dock.getBoundingClientRect();
         const w = quick.offsetWidth, h = quick.offsetHeight;
@@ -181,7 +205,7 @@
         }
         if (groupsFirst) appendEngines();
         quickFoot.replaceChildren(
-            toggle('新标签页打开', read('newTab',false), value => write('newTab',value)),
+            resultMode(),
             el('div','grow'),button('管理中心','settings',openSettings,'text')
         );
         quick.hidden = false;

@@ -186,8 +186,8 @@
                 queryInput.setSelectionRange(start,end);
             }
             if (changed.includes('newTab')) {
-                const toggle = quickFoot.querySelector('input');
-                if (toggle) toggle.checked = read('newTab',false);
+                const pair = quickFoot.querySelector('.mode-pair');
+                if (pair) markMode(pair,read('newTab',false));
             }
         }
         if (isManager) refreshManager(changed);

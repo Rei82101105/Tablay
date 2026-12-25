@@ -192,8 +192,7 @@ function setupMenu(){
    $('#setHome').setAttribute('aria-checked',String(active))
    $('#tidyDesktop').hidden=state.layout!=='tablet'||!state.snapGrid||!current().items.length
    $('#gridMode').hidden=state.layout!=='tablet'
-   $('#gridMode').innerHTML=icon('grid')+'对齐网格'+(state.snapGrid?icon('check'):'')
-   $('#gridMode').setAttribute('aria-checked',String(state.snapGrid))
+   $('#gridMode').innerHTML=icon('grid')+(state.snapGrid?'切换到自由摆放':'切换到对齐网格')
    $('#multi').innerHTML=icon('group')+(choosing?'取消多选':'多选搜索')
  }
   positionMenu(x,y,keyboard)

@@ -18,7 +18,7 @@ PLANE = '#pages .sheet:first-child .plane'
 def menu_test(p):
     menu = p.locator('#deskMenu')
     desktop_menu(p)
-    expect(menu.locator('#gridMode')).to_have_attribute('aria-checked', 'true')
+    expect(menu.locator('#gridMode')).to_have_text('切换到自由摆放')
     p.keyboard.press('Escape')
     expect(menu).to_be_hidden()
 
@@ -65,7 +65,7 @@ def menu_test(p):
     plugin_nav(p, 'music', False)
     p.fill('#findSetting','网格')
     p.press('#findSetting','Enter')
-    expect(p.locator('#snapGrid')).to_be_checked()
+    expect(p.get_by_role('radio',name='对齐网格')).to_be_checked()
     expect(p.locator('#gridColumns')).to_be_focused()
     p.fill('#findSetting','')
     plugin_nav(p, 'full', True)
@@ -274,12 +274,12 @@ def desktop_flow(p):
 def set_dimensions(p):
     studio(p)
     p.click('#studioNav [data-section=full]')
-    expect(p.locator('#snapGrid')).to_be_checked()
-    switch = p.locator('[data-toggle=limitWidth]')
+    expect(p.get_by_role('radio',name='对齐网格')).to_be_checked()
+    switch = p.get_by_role('radio',name='居中限宽')
     expect(switch).to_be_checked()
     first = p.locator(PLANE).bounding_box()
     assert abs(first['x'] * 2 + first['width'] - p.viewport_size['width']) < 2
-    switch.click()
+    p.get_by_role('radio',name='适应屏幕').click()
     assert p.locator(PLANE).bounding_box()['width'] > first['width']
     switch.click()
     expect(p.locator('#iconSpacing')).to_have_value('balanced')

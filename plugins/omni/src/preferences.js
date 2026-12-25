@@ -51,17 +51,18 @@
             },'text'), sides);
         section.append(pos);
         selectSetting('右侧留白','避开滚动条，可额外留白','rightGap',rightGaps,value => {rightGap = value; place();});
-        function switchRow(title,note,checked,update) {
+        function modeRow(title,note,pair) {
             const row = el('div','line setting');
-            row.append(caption(title,note),toggle('',checked,update));
-            row.querySelector('input').setAttribute('aria-label',title);
+            row.append(caption(title,note),pair);
             section.append(row);
         }
-        switchRow('固定侧栏','关闭后移到屏幕边缘即可展开',pinned,setPinned);
+        modeRow('侧栏显示方式','自动隐藏时，移到屏幕边缘即可展开',
+            modePair('侧栏显示方式',['自动隐藏','固定显示'],pinned,setPinned));
         section.append(el('h3','pref-heading','搜索与预设'));
         selectSetting('快搜排列顺序','调整常用引擎和搜索组的上下位置','quickOrder',quickOrders);
-        switchRow('默认固定推荐引擎','整套方案默认勾选推荐引擎，可在应用前改选',read('pinRecommendations',false),v => write('pinRecommendations',v));
-        switchRow('默认在新标签页打开','仅影响单个平台，搜索组总是在新标签页打开',read('newTab',false),v => write('newTab',v));
+        modeRow('方案推荐引擎','应用整套方案前仍可修改选择',
+            modePair('方案推荐引擎',['按需固定','默认固定'],read('pinRecommendations',false),v => write('pinRecommendations',v)));
+        modeRow('单个平台打开位置','搜索组始终在新标签页打开',resultMode());
         selectSetting('批量搜索提醒','超过数量后先确认本次要搜索的平台','limit',
             {'3':'超过 3 个标签页','5':'超过 5 个标签页','10':'超过 10 个标签页',off:'不提醒'});
     }

@@ -194,7 +194,7 @@ const Core = (() => {
   const menuItems=Object.freeze({
     deskModes:'桌面模式',editMode:'编辑模式',add:'添加',switchMode:'一键切换极简与桌面',
     quickFolder:'新建文件夹',newPage:'新建桌面',setHome:'设为主屏',deletePage:'删除或清空页面',
-    tidyDesktop:'自动整理当前桌面',gridMode:'对齐网格',
+    tidyDesktop:'自动整理当前桌面',gridMode:'切换图标排列',
     connectToolbar:'收藏夹栏 · 双向同步',importToolbar:'导入收藏夹栏副本',bookmarks:'书签管理',multi:'多选搜索'
   })
   const defaultMenu=Object.freeze(['deskModes','editMode','add'])

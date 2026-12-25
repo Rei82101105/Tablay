@@ -164,10 +164,6 @@ body:has(#folderLayer:not([hidden])) #nowPlaying {display:none!important}
 .bgm-settings .bgm-modes button {padding:0 10px;border-radius:6px;height:30px;color:var(--bgm-soft)}
 .bgm-settings .bgm-modes button:hover {color:var(--bgm-blue)}
 .bgm-settings .bgm-modes button[aria-pressed=true] {background:var(--bgm-surface);color:var(--bgm-blue);font-weight:600}
-.bgm-settings button.bgm-switch {width:36px;height:20px;padding:3px;border-radius:20px;background:#9da6b5;justify-content:flex-start}
-.bgm-settings .bgm-switch::before {content:'';border-radius:50%;width:14px;height:14px;background:white}
-.bgm-settings button.bgm-switch[aria-checked=true] {background:var(--bgm-blue)}
-.bgm-settings .bgm-switch[aria-checked=true]::before {transform:translateX(16px)}
 .bgm-settings .bgm-heading {margin:6px 2px 0;flex-wrap:wrap}
 .bgm-settings .bgm-heading .bgm-clear,.bgm-settings .bgm-heading .bgm-add {font-size:13px;border-radius:7px;padding:0 11px}
 .bgm-settings .bgm-heading .bgm-clear {color:var(--bgm-soft)}

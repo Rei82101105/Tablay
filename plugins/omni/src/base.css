@@ -110,7 +110,15 @@ kbd { font:12px/20px "Segoe UI",sans-serif; color:var(--sub); white-space:nowrap
 .choice.selected { background:var(--tint); color:var(--accent) }
 .choice small { color:var(--accent); font-size:11px; margin:0 }
 .foot { border-top:1px solid var(--line); padding-top:10px }
-#quickFoot { padding:8px 4px 0; font-size:13px }
+#quickFoot { padding:8px 4px 0; font-size:13px; flex-wrap:wrap }
+.mode-pair { display:grid; grid-template-columns:1fr 1fr; gap:3px; flex:none; padding:3px; border-radius:9px; background:var(--wash) }
+.mode-pair .mode-option { min-width:76px; min-height:31px; padding:3px 6px; color:var(--sub); font-size:13px }
+.mode-pair .mode-option:hover { color:var(--accent) }
+.mode-pair .mode-option[aria-pressed=true] { background:var(--paper); color:var(--accent); font-weight:600; box-shadow:0 1px 4px #1a35551a }
+@media(max-width:460px) {
+    .setting .mode-pair { width:100% }
+    .mode-pair .mode-option { min-width:0; min-height:36px }
+}
 .toggle { cursor:pointer; gap:8px }
 .switch { appearance:none; height:19px; width:32px; border-radius:20px; background:var(--quiet); padding:3px; cursor:pointer; flex:none }
 .switch::before { content:""; display:block; height:13px; width:13px; background:white; border-radius:50%; transition:transform .18s }

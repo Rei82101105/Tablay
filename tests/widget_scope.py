@@ -22,7 +22,7 @@ def check(ctx,url):
     def pin(key):
         p.click('#cornerSettings')
         p.click('#studioNav [data-section=full]')
-        p.click('[data-toggle='+key+'Everywhere]')
+        p.click('input[name='+key+'Everywhere]:not(:checked)')
         leave_studio(p)
 
     visible(True,True)

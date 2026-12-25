@@ -24,7 +24,7 @@ with sync_playwright() as pw:
     choose('#studioNav [data-section=plugins]')
     choose('#studioContent [data-toggle=omni]')
     p.click('#studioNav [data-section=search]')
-    p.check('[data-toggle=desktopSearch]')
+    p.get_by_role('radio',name='站内搜索').check()
     p.click('#studioClose')
     p.click('#q')
     p.keyboard.type('ResizeObserver',delay=120)

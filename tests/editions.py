@@ -99,7 +99,7 @@ def check_minimal(p, lite):
     p.click('#studioNav [data-section=search]')
     expect(p.locator('#engineSettings')).to_be_visible()
     expect(p.locator('#suggestSource')).to_be_visible()
-    expect(p.locator('#suggestTabs, #omniSidebar, [data-toggle=desktopSearch]')).to_have_count(0)
+    expect(p.locator('#suggestTabs, #omniSidebar, [name=desktopSearch]')).to_have_count(0)
     p.uncheck('[data-toggle=basicSuggestions]')
     leave_studio(p)
     p.fill('#q', '没有联想')
