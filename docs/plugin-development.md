@@ -5,7 +5,7 @@
 ## 试跑第一个桌面
 
 1. 在仓库根目录执行 `npm run build:example`。在独立浏览器配置中加载 `dist/example/edge` 或 `dist/example/chrome`。
-2. 打开「设置 → 插件管理」，启用「阅读清单」。在「主页布局」选择它，再从右键菜单切回极简模式。未启用的桌面没有切换入口。
+2. 打开「设置 → 插件管理」，启用「阅读清单」。在「主页外观」顶部选择它，再从右键菜单切回极简模式。未启用的桌面没有切换入口。
 3. 已有 Python 和 Playwright 测试环境时，运行 `python -B -X utf8 tests/community.py edge extension` 验证加载、切换、重载和卸载。
 4. 开发自己的风格时，把 [示例目录](../examples/reading) 复制到 `plugins/community/<id>/`，修改清单和渲染函数。将 ID 加入 [构建列表](../plugins/community/enabled.json)，例如 `["reading"]`。执行 `npm run check`，检查 `dist/edge/plugin-catalog.json` 和实际主页。默认列表为空，示例构建与正式包分开。
 

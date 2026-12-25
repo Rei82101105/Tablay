@@ -100,7 +100,7 @@ def check(pw, target):
         # Remove just the stored empty page, stay in edit mode and allow undo.
         remove=p.locator('#layoutActions [data-remove=emptyPage]')
         if horizontal:
-            p.locator('#editWidgets').tap()
+            remove=p.locator('#phoneDelete')
         else:
             event('Start',(100,180))
             p.wait_for_timeout(600)

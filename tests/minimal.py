@@ -9,6 +9,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
+from widget_resize import move, resize, start_edit
 from integration import ROOT, VIEW, isolated, leave_studio, plugin_list, plugin_nav, studio, toggle
 
 
@@ -63,59 +64,23 @@ def editor(p):
     plugin_nav(p, 'clock', True)
     plugin_nav(p, 'full', True)
     assert not p.evaluate('state.full')
-    p.click('#studioNav [data-section=minimal]')
-    expect(p.locator('#miniPreview')).to_be_visible()
-
-
-def preview_part(p, name):
-    return p.locator(f'#miniPreview [data-part={name}]')
-
-
-def move_part(p, name, dx, dy):
-    tile = preview_part(p, name)
-    tile.click()
-    tile.scroll_into_view_if_needed()
-    preview = p.locator('#miniPreview').bounding_box()
-    before = tile.bounding_box()
-    x = before['x'] + before['width'] / 2
-    y = before['y'] + before['height'] / 2
-    p.mouse.move(x, y)
-    p.mouse.down()
-    p.mouse.move(x + dx * preview['width'], y + dy * preview['height'], steps=12)
-    p.mouse.up()
-    after = tile.bounding_box()
-    for axis, size, distance in [('x', 'width', dx), ('y', 'height', dy)]:
-        shift = after[axis] - before[axis] + (after[size] - before[size]) / 2
-        assert shift / (preview[size] * distance) > .4, (name, before, after)
-
-
-def adjust(p, key):
-    """Choose a non-default step without depending on particular slider limits."""
-    slider = p.locator('#mini-' + key)
-    expect(slider).to_be_visible()
-    expect(slider).to_have_attribute('type', 'range')
-    start = float(slider.input_value())
-    low = float(slider.get_attribute('min') or 0)
-    high = float(slider.get_attribute('max') or 100)
-    step = float(slider.get_attribute('step') or 1)
-    direction = 1 if high - start > start - low else -1
-    value = start + direction * max(1, round((high - low) / (5 * step))) * step
-    slider.fill(f'{value:g}')
-    expect(slider).to_have_value(f'{value:g}')
-    return direction
+    expect(p.locator('#miniPreview, [data-section=minimal]')).to_have_count(0)
+    p.click('#studioNav [data-section=clock]')
 
 
 def customize(p):
     editor(p)
-    move_part(p, 'clock', -.14, -.08)
-    p.select_option('#mini-timeFont', 'serif')
-    p.select_option('#mini-dateFont', 'mono')
-    directions = {'time': adjust(p, 'timeSize'), 'date': adjust(p, 'dateSize')}
-    # Leave enough space below the search box for the desktop icons.
-    move_part(p, 'search', .11, .05)
-    directions.update(width=adjust(p, 'searchWidth'), height=adjust(p, 'searchHeight'))
-    leave_studio(p)
-    return directions
+    p.select_option('#timeFont', 'serif')
+    p.select_option('#dateFont', 'mono')
+    p.click('#studioNav [data-section=search]')
+    p.click('#editSearch')
+    expect(p.locator('#doneEditing')).to_be_visible()
+    move(p,'#clock',518,140)
+    move(p,'main form',878,361)
+    resize(p,'#clock','se',34,14)
+    resize(p,'main form','se',60,5)
+    p.click('#doneEditing')
+    return dict(time=1,date=1,width=1,height=1)
 
 
 def verify_changes(original, changed, directions):
@@ -180,21 +145,16 @@ def run(ctx, url, target):
     changed = layout(p)
     inside_viewport(p, changed)
     verify_changes(original, changed, directions)
-    # Edit the phone layout, then return to the original minimal view.
-    editor(p)
-    expect(p.locator('#miniMinimal')).to_have_attribute('aria-pressed', 'true')
-    p.click('#miniDesktop')
-    expect(p.locator('#miniCapacity')).to_be_visible()
-    expect(p.locator('#miniCopy')).to_have_count(0)
-    p.click('#mini-clock')
-    p.fill('#mini-clockX', '64')
-    p.fill('#mini-clockY', '18')
-    p.click('#mini-search')
-    p.fill('#mini-searchX', '44')
-    p.fill('#mini-searchY', '36')
-    p.click('#miniMinimal')
-    expect(p.locator('#miniCapacity')).to_be_hidden()
-    assert p.locator('#mini-searchX').input_value() != '44'
+    studio(p)
+    expect(p.locator('[data-style=minimal]')).to_have_attribute('aria-pressed', 'true')
+    p.click('[data-style=tablet]')
+    leave_studio(p)
+    start_edit(p)
+    move(p,'#clock',922,162)
+    move(p,'main form',634,324)
+    p.click('#doneEditing')
+    studio(p)
+    p.click('[data-style=minimal]')
     leave_studio(p)
     same_layout(layout(p), changed)
     desktop = switch_view(p, True)
@@ -248,24 +208,27 @@ def run(ctx, url, target):
     p.set_viewport_size(VIEW)
     same_layout(layout(p), changed)
     editor(p)
-    preview_part(p, 'clock').click()
-    expect(p.locator('#mini-timeFont')).to_have_value('serif')
-    expect(p.locator('#mini-dateFont')).to_have_value('mono')
-    p.once('dialog', lambda d: d.accept())
-    p.click('#miniReset')
-    expect(p.locator('#mini-timeFont')).to_have_value('serif')
-    p.click('#mini-search')
-    p.click('#miniReset')
-    p.click('#miniStyleReset')
+    expect(p.locator('#timeFont')).to_have_value('serif')
+    expect(p.locator('#dateFont')).to_have_value('mono')
+    p.select_option('#timeFont','system')
+    p.select_option('#dateFont','system')
     leave_studio(p)
-    same_layout(layout(p), original)
+    start_edit(p)
+    for part in ('#clock','main form'):
+        p.locator(part+' > .sizeEdge.se').dblclick()
+    move(p,'#clock',720,198)
+    move(p,'main form',720,288)
+    p.click('#doneEditing')
     p.reload()
     same_layout(layout(p), original)
     editor(p)
-    p.select_option('#mini-timeFont', 'custom')
-    p.fill('[data-value=timeFamily]', 'Arial')
-    p.click('#mini-search')
-    p.fill('#mini-searchY', '96')
+    p.select_option('#timeFont', 'custom')
+    p.fill('#timeFamily', 'Arial')
+    p.locator('#timeFamily').blur()
+    leave_studio(p)
+    start_edit(p)
+    move(p,'main form',720,864)
+    p.click('#doneEditing')
     plugin_list(p)
     plugin_nav(p, 'omni', False)
     toggle(p, 'omni', True)

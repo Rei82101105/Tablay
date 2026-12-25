@@ -27,11 +27,13 @@ const Widgets=(()=>{
  register({id:'music',name:'音乐播放器',symbol:'music',selector:'#nowPlaying',
   available:()=>enabled('music'),apply:on=>document.body.classList.toggle('hidePlayer',!on)})
  function change(id,on,mode){
-  const previous=state.hiddenWidgets
-  const brand=Brand.config(),oldMode=brand.mode
+  const undo=LayoutHistory.capture(),brand=Brand.config()
   if(mode)brand.mode=mode
   setVisible(id,on)
-  if(draw()&&!on)msg('已从当前布局移除',()=>{state.hiddenWidgets=previous;brand.mode=oldMode})
+  if(draw()){
+   if(on)LayoutHistory.record(undo)
+   else msg('已从当前布局移除',undo)
+  }
  }
  function changeIcon(item,hide,native){
   if(native){
@@ -76,6 +78,14 @@ const Widgets=(()=>{
    add('从桌面移除','trash',()=>changeIcon(item,true,!!link?.nativeEntry),{remove:'icon'})
   }else if(entry){
    if(entry.id==='brand')add('更换标志','globe',marks,{next:true})
+   if(currentStyleId()==='tablet'&&['clock','search','brand'].includes(entry.id)){
+    const scope=entry.id+'Everywhere'
+    add(state[scope]?'仅在主屏显示':'在所有桌面显示','layout',()=>{
+     const undo=LayoutHistory.capture()
+     state[scope]=!state[scope]
+     if(draw())LayoutHistory.record(undo)
+    })
+   }
    add('从桌面移除','trash',()=>change(entry.id,false),{remove:entry.id})
   }else{
    for(const w of entries.values()){
@@ -97,5 +107,6 @@ const Widgets=(()=>{
    },{next:true})
   }
  }
- return {register,visible,hidden,setVisible,sync,actions}
+ return {register,visible,hidden,setVisible,sync,actions,change,
+  available:()=>[...entries.values()].filter(entry=>entry.available())}
 })()

@@ -1,0 +1,72 @@
+/* Scale the working page, not a screenshot. Controls stay at touch size. */
+.phoneEditing{
+ --card-edge:calc((1 - var(--phone-scale)) * 50dvh);
+ --tool-ink:#fff;--tool-bg:#172238ad
+}
+.phoneEditing.darkInk{--tool-ink:#162f4b;--tool-bg:#ffffffeb}
+.phoneEditing main{
+ transform:translateY(-14px) scale(var(--phone-scale));
+ background:#ffffff1c;border-radius:32px;
+ box-shadow:0 0 0 1px #ffffff78,0 10px 42px #0e24421a
+}
+.phoneEditing.darkInk main{background:#f9fcff75;box-shadow:0 0 0 1px #6885b32b,0 8px 38px #11254218}
+.phoneEditing #extras #pages{border-radius:32px}
+.phoneEditing #dock{inset:7px 10px auto auto;gap:5px}
+.phoneEditing #dock button{height:40px}
+.phoneEditing #dock #doneEditing{padding:0;width:40px;background:#2472e9;color:white}
+.phoneEditing #editWidgets,.phoneEditing #nowPlaying{display:none}
+.phoneEditing #extras #pager.horizontal{
+ left:50%;top:auto;bottom:-36px;transform:translateX(-50%) scale(1.16);max-width:82vw
+}
+.phoneEditing #extras #pager:not(.horizontal){right:-40px}
+.phoneEditing #extras #pager.atLeft{right:auto;left:-40px}
+.phoneEditing #dragItem{transform-origin:top left;transform:scale(var(--phone-scale))}
+.phoneEditing #msg{bottom:calc(94px + env(safe-area-inset-bottom));width:max-content;max-width:96vw;padding:9px 16px}
+#phoneEditor{color:var(--tool-ink)}
+#phoneTools,#pageTools{position:fixed;left:50%;transform:translateX(-50%);display:flex;align-items:center;z-index:7}
+#phoneTools{
+ bottom:max(10px,env(safe-area-inset-bottom));justify-content:space-evenly;
+ width:min(92vw,390px)
+}
+#phoneTools button{
+ display:flex;flex-direction:column;align-items:center;gap:6px;height:auto;width:24%;padding:0;
+ font-size:13px;font-weight:500;line-height:19px;background:none;color:inherit;box-shadow:none
+}
+#phoneTools svg,#pageTools button{
+ background:var(--tool-bg);border-radius:50%;box-shadow:0 2px 12px #12274718;
+ width:46px;height:46px;padding:11px
+}
+#phoneEditor button:active{opacity:.7}
+#pageTools{top:calc(var(--card-edge) - 32px);gap:6px}
+#pageTools button{width:38px;height:38px;padding:0;display:grid;place-items:center;touch-action:none}
+#pageTools #phoneHome[aria-pressed=true]{background:#2876ed;color:white}
+#pageTools #pageGrip{cursor:grab;border-radius:22px;width:62px}
+#pageGrip i{width:25px;height:7px;border-block:2px solid currentColor;opacity:.74}
+#pageGrip.moving[data-target] i{display:none}
+#pageGrip.moving::before{content:attr(data-target);font-size:12px}
+#phoneDelete{color:#ee5862}
+.phoneEditing.batchPicking #phoneTools,.phoneEditing.batchPicking #pageTools,
+.phoneEditing.dragging #pageTools{display:none}
+.phoneEditing.batchPicking #deskBatch{bottom:max(19px,env(safe-area-inset-bottom))}
+@media(max-height:680px){
+ #phoneTools svg{width:44px;height:44px;padding:11px}
+ #phoneTools button{gap:2px}
+ .phoneEditing #extras #pager.horizontal{bottom:-33px}
+}
+
+.phonePeek{
+ position:fixed;top:calc(var(--card-edge) - 14px);bottom:calc(var(--card-edge) + 14px);
+ width:calc(50vw * (1 - var(--phone-scale)) - 14px);max-width:42px;
+ background:#ffffff22;box-shadow:0 0 0 1px #ffffff42;touch-action:manipulation
+}
+.darkInk .phonePeek{background:#ffffff7a;box-shadow:0 0 0 1px #577ba33b}
+#phoneBefore{left:0;border-radius:0 24px 24px 0}
+#phoneAfter{right:0;border-radius:24px 0 0 24px}
+.phoneEditing.dragging .phonePeek{pointer-events:none}
+.phoneEditing #extras #pager.horizontal button{height:30px}
+.phoneEditing .app .caption{font-size:13px}
+.phoneEditing .addSheet button{background:transparent;border:none;box-shadow:none}
+.phoneEditing .addSheet button svg{width:54px;height:54px}
+@media(max-width:360px){
+ #phoneTools{bottom:max(7px,env(safe-area-inset-bottom))}
+}

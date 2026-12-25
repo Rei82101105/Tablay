@@ -312,7 +312,7 @@ const Directory=(()=>{
     {duration:160,easing:motionEase})
   }
   if(commitView(links?reorder:paint)){
-   moveUndo={undo,model:state,pages:JSON.stringify(state.pages)}
+   LayoutHistory.record(undo)
    reveal(x.uid)
   }
  }

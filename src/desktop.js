@@ -72,6 +72,7 @@ function point(x,m){
   return {x:(n%m.cols+.5)*m.width/m.cols-m.w/2,y:m.top+Math.floor(n/m.cols)*m.pitch}
  }
  if(m.placed?.has(x))return m.placed.get(x)
+ if(!x.pos&&m.spots?.[x.slot])return m.spots[x.slot]
  if(x.pos)return {x:x.pos[0]*(m.width-m.w),y:x.pos[1]*(m.height-m.h)}
  const n=x.slot||0
  return {x:(m.width-m.span)/2+(n%m.cols+.5)*m.span/m.cols-m.w/2,y:m.top+Math.floor(n/m.cols)*m.pitch}
@@ -131,9 +132,79 @@ function projectGrid(m,container){
  }
  return m
 }
+// The free canvas uses the same coordinate space as the page widgets.
+// Only their actual rectangles block drops. Manual positions take priority
+// over automatic placement and are never rewritten on rotation.
+function freeCanvas(el,page){
+ const size=tileSize(),width=Math.max(4,el.clientWidth),h=size.h
+ const phone=innerWidth<=480
+ const w=phone?Math.min(size.w,Math.floor(width/4)):Math.min(width,size.w)
+ const cols=Math.max(1,Math.min(16,Math.floor(width/(w+(phone?0:10)))))
+ const {pitch,top}=phone?DeskGrid.phoneRows(innerHeight,h):{pitch:h+18,top:54}
+ const area=PhoneEdit.rect(pages)
+ const left=(innerWidth-width)/2
+ const blocks=Minimal.desktopWidgets().filter(r=>!r.homeOnly||page===state.pages[homeIndex()])
+ const blocked=p=>blocks.some(r=>p.x+left<r.right+6&&p.x+left+w>r.left-6&&
+  p.y+area.top<r.bottom+6&&p.y+area.top+h>r.top-6)
+ const visible=page.items.filter(x=>!Core.tileHidden(x,'tablet'))
+ const manual=visible.filter(x=>x.pos)
+ const auto=DeskGrid.ordered(visible.filter(x=>!x.pos))
+ // Keep normal rows together, then use the pockets alongside a widget.
+ const spots=[],side=[]
+ let row=0
+ function nextRow(){
+  const y=top+row++*pitch,open=[]
+  for(let i=0;i<cols;i++){
+   const p={x:(i+.5)*width/cols-w/2,y}
+   if(!blocked(p))open.push(p)
+  }
+  if(open.length===cols)spots.push(...open)
+  else side.push(...open)
+ }
+ while(top+row*pitch+h+26<=area.height)nextRow()
+ spots.push(...side)
+ const base=spots.length
+ const count=Math.max(visible.length,...auto.map(x=>(x.slot??0)+1))
+ while(spots.length<count)nextRow()
+ const height=Math.max(area.height,(spots.length>base?spots.at(-1).y+h+26:0),h+26)
+ const m={width,height,w,h,cols,span:width,pitch,top,blocked,placed:new Map(),spots}
+ // Bucket by row instead of probing every pixel against every icon.
+ const rows=new Map()
+ const clear=p=>{
+  if(blocked(p))return false
+  const band=Math.floor(p.y/h)
+  for(let i=band-1;i<=band+1;i++)if(rows.get(i)?.some(q=>intersects(p,q,m)))return false
+  return true
+ }
+ let bottom=height
+ function placeAt(item,p){
+  m.placed.set(item,p)
+  const row=Math.floor(p.y/h)
+  if(!rows.has(row))rows.set(row,[])
+  rows.get(row).push(p)
+  if(p.y+h>height+.01)bottom=Math.max(bottom,p.y+h+26)
+ }
+ const pending=[]
+ for(const item of [...manual,...auto]){
+  const p=point(item,m)
+  if(clear(p))placeAt(item,p)
+  else pending.push(item)
+ }
+ let cursor=0
+ for(const item of pending){
+  while(true){
+   if(cursor>=spots.length)nextRow()
+   const p=spots[cursor++]
+   if(p&&clear(p)){placeAt(item,p);break}
+  }
+ }
+ el.parentElement.style.height=Math.ceil(bottom)+'px'
+ return m
+}
 // Keep the original coordinates. A smaller window can require a temporary
 // offset, which must never be written back as a user's drag.
 function adapt(el,container){
+ if(!state.snapGrid&&el!==inside)return freeCanvas(el,container)
  const m=metrics(el,container)
  if(m.cells)return projectGrid(m,container)
  const occupied=container.items.filter(x=>!x.pos).map(x=>point(x,m))
@@ -200,7 +271,7 @@ function appendTiles(el,items,appendIcon){
 function makeTile(el,container,x,appendIcon){
  const tile=document.createElement('div')
  tile.className='app';tile.item=x
- if(el.metrics.size)tile.style.width=el.metrics.w+'px'
+ if(el.metrics.size||el.metrics.spots)tile.style.width=el.metrics.w+'px'
  const b=document.createElement(x.url?'a':'button')
  configure(b,x)
  b.draggable=false;b.className='launch'
@@ -292,9 +363,11 @@ function finishRename(commit,focus=false){
  if(!opened)return
  const before=opened.name,name=folderRename.value.trim()
  if(commit&&name&&name!==before){
+  const undo=snapshot()
   opened.name=name
   if(!save())opened.name=before
   else{
+   LayoutHistory.record(undo)
    // Keep the tray, its scroll position and the next click intact on blur.
    const origin=folderButton(state.layout==='directory'?$('#directory'):pages,opened)
    if(origin){
@@ -372,6 +445,7 @@ const parts=new WeakMap()
 let sheetIndex=0
 const currentPart=()=>parts.get(current())||0
 function updateDock(active=sheetIndex){
+ if(organizing)PhoneEdit.sync(active)
  const rail=$('#pager'),button=rail.children[active]
  const previous=rail.querySelector('.current')
  if(previous!==button){
@@ -414,9 +488,9 @@ function syncPageWidgets(movement){
    y=home.y+(horizontal?0:shift)
    away=horizontal?x+home.width<=.5||x>=size-.5:y+home.height<=.5||y>=size-.5
   }else{
-   const rect=widgetSheet.getBoundingClientRect()
+   const rect=PhoneEdit.rect(widgetSheet)
    x=rect.left
-   y=rect.top-pages.parentElement.getBoundingClientRect().top
+   y=rect.top-PhoneEdit.rect(pages.parentElement).top
    away=horizontal?rect.right<=.5||x>=pages.clientWidth-.5:y+rect.height<=.5||y>=pages.clientHeight-.5
   }
  }
@@ -434,7 +508,7 @@ function syncPageWidgets(movement){
  }
  position($('#clock'),state.clockEverywhere)
  position(q.form,state.searchEverywhere)
- position(Brand.widget,false)
+ position(Brand.widget,state.brandEverywhere)
 }
 // Prepare at most one adjacent grid per idle slice. Avoid building a whole
 // screen on the first touch move. A fast gesture can still mount on demand.
@@ -449,18 +523,18 @@ function warmNeighbours(){
  const sheet=pages.children[sheetIndex]
  const pending=[sheet?.nextElementSibling,sheet?.previousElementSibling].filter(s=>s?.pending)
  if(!pending.length)return
- const until=performance.now()+1200
+ const until=performance.now()+2400
  function next(deadline){
   warmTask=null
   if(!state.full||drag||pageSwipe.active()||pages.children[sheetIndex]!==sheet||document.hidden)return
   // A high-refresh display may never have a four-millisecond idle window.
   // Use short gaps for a few icons and always yield before the next batch.
   const budget=deadline.timeRemaining()
-  if(budget>=.5)mountSheet(pending[0],null,Math.min(12,Math.ceil(budget*2)))
+  if(deadline.didTimeout||budget>=.5)mountSheet(pending[0],null,deadline.didTimeout?4:Math.min(12,Math.ceil(budget*2)))
   if(!pending[0].pending)pending.shift()
-  if(pending.length&&performance.now()<until)warmTask=requestIdleCallback(next)
+  if(pending.length&&performance.now()<until)warmTask=requestIdleCallback(next,{timeout:120})
  }
- warmTask=requestIdleCallback(next)
+ warmTask=requestIdleCallback(next,{timeout:120})
 }
 function selectSheet(i){
  const sheet=pages.children[i]
@@ -489,7 +563,7 @@ function goPage(i,smooth=true){
  scrollSheet(sheet,smooth)
 }
 function scrollSheet(sheet,smooth){
- const panel=sheet.getBoundingClientRect(),viewport=pages.getBoundingClientRect()
+ const panel=PhoneEdit.rect(sheet),viewport=PhoneEdit.rect(pages)
  const pos=state.horizontal?{left:Math.round(panel.left-viewport.left+pages.scrollLeft),top:0}:
   {top:Math.round(panel.top-viewport.top+pages.scrollTop)}
  pages.scrollTo({...pos,behavior:smooth&&state.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'})
@@ -515,6 +589,7 @@ function syncAddSheets(show=organizing){
    add.innerHTML=icon('plus')
    add.onclick=()=>{
     if(!organizing||drag||!sheet.isConnected||state.pages.length>=250)return
+    const undo=snapshot()
     const page={uid:Core.uid(),items:[]}
     if(before){
      state.home??={uid:state.pages[0].uid,part:0}
@@ -522,7 +597,7 @@ function syncAddSheets(show=organizing){
      state.page=0
     }else state.page=state.pages.push(page)-1
     delete state.barOnly
-    draw()
+    if(draw())LayoutHistory.record(undo)
    }
    sheet.append(add)
    const nav=document.createElement('button')
@@ -574,6 +649,7 @@ function renderDesk(){
  if(!phone)document.body.classList.remove('deskGrid')
  moduleFor(m.id).render(rail)
  if(keep)openFolder(keep)
+ DeskBatch.sync()
 }
 function renderNavigation(){
  renderDirectory();updateDock()
@@ -649,11 +725,7 @@ function removeFrom(container,x){
  if(n>=0)container.items.splice(n,1)
 }
 function snapshot(before=state.page,folder=opened,part=parts.get(state.pages[before])||0){
- rememberFolder()
- // Clone the open folder together with the tree to retain object identity.
- const saved=structuredClone({pages:state.pages,folder})
- if(folder)folderOffsets.set(saved.folder,folderOffsets.get(folder)||0)
- return ()=>{closeFolder();state.pages=saved.pages;state.page=before;parts.set(current(),part);opened=saved.folder}
+ return LayoutHistory.capture('pages',before,folder,part)
 }
 icons.home='M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3Z'
 const pageName=p=>p.toolbar?'收藏夹栏副本':'第 '+state.pages.slice(0,state.pages.indexOf(p)+1).filter(x=>!x.toolbar).length+' 页'
@@ -672,14 +744,16 @@ function isHomeScreen(){
 }
 function setCurrentHome(){
  if(isHomeScreen())return
+ const undo=snapshot()
  state.home={uid:current().uid,part:state.layout==='directory'?0:currentPart()}
- draw()
+ if(draw())LayoutHistory.record(undo)
 }
 function createDesktop(){
+ const undo=snapshot()
  if(state.pages.length>=250)return msg('桌面数量已达上限')
  if(!state.barOnly||state.layout!=='directory')state.page=state.pages.push({uid:Core.uid(),items:[]})-1
  delete state.barOnly
- draw()
+ if(draw())LayoutHistory.record(undo)
 }
 function editableEmptyPage(){
  if(!organizing||currentStyleId()!=='tablet'||state.pages.length<2||drag||opened)return
@@ -701,22 +775,11 @@ function deleteDesktop(p=current()){
  function apply(){
   if(state!==before||version!==saved||localStorage.getItem(storeKey)!==version||!state.pages.includes(p))
    return reportSaveError('其他页面已修改配置，请重试。')
-  const oldPages=state.pages,oldIndex=state.page,oldHome=state.home
-  const previousPart=parts.get(oldPages[0])
+  const oldPages=state.pages,oldIndex=state.page,undo=snapshot()
   const active=current(),removedHome=p===oldPages[homeIndex()]
-  const undo=()=>{
-   LiveBar.leave()
-   delete state.barOnly
-   state.pages=oldPages
-   state.page=oldIndex
-   if(previousPart!==undefined)parts.set(oldPages[0],previousPart)
-   if(oldHome)state.home=oldHome
-   else delete state.home
-  }
   if(choosing)toggleSelect()
   if(p!==editableEmptyPage())organize(false)
   closeFolder()
-  moveUndo=null
   state.pages=oldPages.filter(x=>x!==p)
   if(!state.pages.length){
    state.pages.push({uid:Core.uid(),items:[]})
@@ -756,6 +819,9 @@ function appendSheet(p,page,m,draft=false,appendIcon,defer=false){
  if(m)plane.style.width=m.width+'px'
  else{
   if(state.limitWidth)plane.style.maxWidth=DeskGrid.planeWidth(innerWidth)+'px'
+  if(!state.snapGrid){
+   plane.style.width='calc(100% - '+(state.horizontal?20:42)+'px)'
+  }
   const inset=Minimal.sheetInset(page===homeIndex())
   sheet.inset=inset.top+inset.bottom
   sheet.style.paddingBlock=inset.top+'px '+inset.bottom+'px'
@@ -796,7 +862,7 @@ function renderDeskPages(grid,appendIcon){
  }
  return active
 }
-let skipClick=0,lastDragged=null,moveUndo=null
+let skipClick=0,lastDragged=null
 function intersects(a,b,m){return Math.abs(a.x-b.x)<m.h*.72&&Math.abs(a.y-b.y)<m.h*.91}
 function beginDrag(e,tile,el){
  if(e.button!==0||drag||!e.isPrimary)return
@@ -832,7 +898,7 @@ function settleDrop(d,folder){
  if(!dest.width||dest.right<=0||dest.left>=innerWidth||dest.bottom<=0||dest.top>=innerHeight)return
  const {x,y}=centerDelta(d.lastRect,dest)
  const duration=Math.min(195,110+Math.hypot(x,y)*.24)
- target.animate([{translate:x+'px '+y+'px',scale:d.lastRect.width/dest.width},
+ target.animate([{translate:x/PhoneEdit.scale()+'px '+y/PhoneEdit.scale()+'px',scale:d.lastRect.width/dest.width},
   {translate:'0px 0px',scale:1}],{duration,easing:motionEase})
 }
 function cancelDrag(revert=true){
@@ -866,7 +932,8 @@ function flipWhileDragging(d,next){
 }
 function hoverEdge(d,dot){
  const {x,y}=d.pointer
- const step=y>innerHeight-36||x>innerWidth-24?1:y<36||x<24?-1:0
+ const edge=(1-PhoneEdit.scale())/2
+ const step=y>innerHeight*(1-edge)-36||x>innerWidth*(1-edge)-24?1:y<Math.max(36,innerHeight*edge-8)||x<innerWidth*edge+24?-1:0
  const zone=opened||state.layout!=='tablet'?null:dot||step
  // Only turn once until the user leaves this edge. Holding a pointer still
  // should not carry an icon through every page or create extra desktops.
@@ -877,6 +944,7 @@ function hoverEdge(d,dot){
  if(next!==sheetIndex)d.edge=setTimeout(()=>flipWhileDragging(d,next),380)
 }
 function liftTile(d){
+ DeskBatch.clear()
  clearTimeout(d.timer)
  syncAddSheets(false)
  d.startSheet=sheetIndex
@@ -893,13 +961,13 @@ function track(e){
  const x=e.clientX,y=e.clientY
  if(!d.moved&&!d.scroll){
   if(Math.hypot(x-d.x,y-d.y)<(d.touch?10:6))return
-  if(d.touch&&!organizing&&!d.lifted){
+  if(d.touch&&(!organizing||DeskBatch.active())&&!d.lifted){
    // Motion before the hold belongs to scrolling, even on a diagonal.
    e.preventDefault()
    clearTimeout(d.timer)
    lastDragged=d.tile;skipClick=performance.now()+500
-   if(opened){
-    d.scroll=inside.parentElement
+   if(opened||state.horizontal&&Math.abs(y-d.y)>Math.abs(x-d.x)&&pages.children[sheetIndex].offsetHeight>pages.clientHeight+1){
+    d.scroll=opened?inside.parentElement:pages
     d.scrollTop=d.scroll.scrollTop
    }else{
     cancelDrag()
@@ -939,7 +1007,7 @@ function planShift(d,el,other,slot){
  if(!m.cells){
   if(el!==d.el)return
   const from=point(d.item,m),to=point(other.item,m)
-  const coords=p=>[p.x/Math.max(1,m.width-m.w),p.y/Math.max(1,m.height-m.h)]
+  const coords=p=>[p.x/Math.max(1,m.width-m.w),Math.min(1,p.y/Math.max(1,m.height-m.h))]
   return {moves:[{tile:other,to:from,coords:coords(from)}],coords:coords(to)}
  }
  const first=m.base||0,end=first+m.cols*m.rows
@@ -960,7 +1028,7 @@ function planShift(d,el,other,slot){
  const source=d.el.metrics,from=source?.cells?.get(d.item)
  if(el===d.el||!source?.size||from==null||!state.pages.includes(d.src))return
  if(el.model!==d.src&&repeatBlocked(d.src.items,other.item.url,other.item))return
- const a=d.el.getBoundingClientRect(),b=el.getBoundingClientRect(),p=point(d.item,source)
+ const a=PhoneEdit.rect(d.el),b=PhoneEdit.rect(el),p=point(d.item,source)
  const to={x:p.x+a.left-b.left,y:p.y+a.top-b.top}
  return {moves:[{tile:other,slot:from,to,swap:true}]}
 }
@@ -1028,25 +1096,25 @@ function updateDrop(d,hit=document.elementFromPoint(d.pointer.x,d.pointer.y)){
  const dot=hit?.closest('#pager button')
  const el=opened?inside:pages.children[sheetIndex].firstElementChild
  const r=el.getBoundingClientRect(),m=el.metrics
- const left=d.pointer.x-d.dx,top=d.pointer.y-d.dy
+ const left=r.left+(d.pointer.x-d.dx-r.left)/PhoneEdit.scale(),top=r.top+(d.pointer.y-d.dy-r.top)/PhoneEdit.scale()
  const pos={x:Math.max(0,Math.min(m.width-m.w,left-r.left)),y:Math.max(0,Math.min(m.height-m.h,top-r.top))}
  const slot=m.cells?gridCell(pos,m):null
  const near=m.cells?[m.tiles.get(slot)].filter(t=>t&&t.item!==d.item):
   Array.from(el.children).filter(t=>t.item&&t.item!==d.item&&intersects(point(t.item,m),pos,m))
  const other=near[0],pt=other&&point(other.item,m)
- const reserved=m.size&&m.blocked.has(slot%m.size)
+ const reserved=m.size?m.blocked.has(slot%m.size):m.spots&&m.blocked(pos)
  const centered=!dot&&!reserved&&near.length===1&&Math.hypot(left-r.left-pt.x,top-r.top-pt.y)<m.h*.35
  const shift=hoverShift(d,el,centered?other:null,slot)
  const merge=centered&&!shift&&(other.item.items||!d.item.items)
  markDrop(d,dot||(merge?other:null),dot?'over':'merge')
  const invalid=reserved||near.length&&!merge&&!shift
- if(m.cells&&!invalid&&(!near.length||shift)&&!dot){
+ if((m.cells||m.spots)&&!invalid&&(!near.length||shift)&&!dot){
   const preview=d.preview??=document.createElement('div')
-  if(preview.parentElement!==el||preview.slotIndex!==slot){
+  if(m.spots||preview.parentElement!==el||preview.slotIndex!==slot){
    preview.slotIndex=slot
    preview.className='gridPreview';preview.setAttribute('aria-hidden','true')
    preview.style.width=m.w+'px';preview.style.height=m.h+'px'
-   place(preview,point({slot},m))
+   place(preview,m.spots?pos:point({slot},m))
    if(preview.parentElement!==el)el.append(preview)
   }
  }else d.preview?.remove()
@@ -1185,14 +1253,24 @@ function release(e){
  }
  pruneDragSource(d.src)
  const inFolder=d.el===inside&&opened===d.src&&target===opened&&page<0&&!append
- const inGrid=m?.size&&d.el.metrics===m&&page<0&&!other&&!append
- const render=inFolder?()=>refreshFolderDrop(other):inGrid?()=>refreshGridDrop(d):paint
+ const samePlane=d.el.metrics===m&&page<0&&!other&&!append
+ const render=inFolder?()=>refreshFolderDrop(other):samePlane&&m?.size?()=>refreshGridDrop(d):
+  samePlane&&m?.spots?()=>{
+   // A free drop changes locations, not the tile nodes or their decoded images.
+   const plane=d.el
+   plane.metrics=freeCanvas(plane,plane.model)
+   for(const tile of plane.children){
+    const p=point(tile.item,plane.metrics),old=point(tile.item,m)
+    if(p.x!==old.x||p.y!==old.y)place(tile,p)
+   }
+   syncAddSheets()
+  }:paint
  if(!commitView(render))return
  settleDrop(d,d.createdFolder||other)
- if(other)msg(other.items?'已移入「'+other.name+'」':'已创建文件夹，点击名称可改名',undo)
+ if(other)msg(other.items?'已移入「'+other.name+'」':'已创建文件夹',undo)
  else{
   clearTimeout(notice);$('#msg').hidden=true
-  moveUndo={undo,model:state,pages:JSON.stringify(state.pages)}
+  LayoutHistory.record(undo)
  }
 }
 function deskKeys(e){
@@ -1201,13 +1279,6 @@ function deskKeys(e){
   e.preventDefault();organize(false);return true
  }
  if(!state.full||Core.desktopFor(state.layout).community)return false
- if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'&&!e.shiftKey&&!e.altKey&&!drag&&
-    !e.target.closest('input,textarea,select,[contenteditable]')&&moveUndo){
-  const last=moveUndo;moveUndo=null
-  if(last.model===state&&last.pages===JSON.stringify(state.pages)){
-   e.preventDefault();last.undo();draw();return true
-  }
- }
  if(e.key==='Escape'){
   if(drag){cancelDrag();return true}
   if(opened){e.preventDefault();folderBack();return true}
@@ -1308,7 +1379,7 @@ const pageSwipe=(()=>{
   }
   const sheet=pages.children[index]
   const edge=horizontal?'left':'top'
-  const first=Math.round(sheet.getBoundingClientRect()[edge]-pages.getBoundingClientRect()[edge]+start)
+  const first=Math.round(PhoneEdit.rect(sheet)[edge]-PhoneEdit.rect(pages)[edge]+start)
   // A free-layout sheet can be taller than the viewport. Allow scrolling
   // within that sheet before crossing either boundary to its neighbour.
   const last=first+(horizontal?0:Math.max(0,sheet.offsetHeight-size))
@@ -1317,10 +1388,10 @@ const pageSwipe=(()=>{
   // Measure once per swipe. Scroll and rubber-band displacement are known
   // during a frame, so following widgets need no layout reads after writes.
   const pull=gesture?.pull||0
-  const rect=widgetSheet?.getBoundingClientRect()
+  const rect=widgetSheet&&PhoneEdit.rect(widgetSheet)
   const home=rect&&{width:rect.width,height:rect.height,
    x:rect.left+(horizontal?start-pull:0),
-   y:rect.top-pages.parentElement.getBoundingClientRect().top+(horizontal?0:start-pull)}
+   y:rect.top-PhoneEdit.rect(pages.parentElement).top+(horizontal?0:start-pull)}
   const coord=horizontal?'clientX':'clientY'
   gesture={horizontal,axis,size,index,first,last,low,high,position,coord,visible:index,home,pull,
    id:e.pointerId,anchor:origin[coord],cross:horizontal?origin.clientY:origin.clientX,start:position,samples:[{t:origin.timeStamp,p:position}]}
@@ -1330,7 +1401,7 @@ const pageSwipe=(()=>{
  function move(e){
   const g=gesture
   if(!g||g.id!==e.pointerId)return
-  const p=g.start+g.anchor-e[g.coord]
+  const p=g.start+(g.anchor-e[g.coord])/PhoneEdit.scale()
   if(p===g.position)return
   if(p<g.first)mountSheet(pages.children[g.index-1])
   if(p>g.last)mountSheet(pages.children[g.index+1])
@@ -1502,7 +1573,6 @@ function syncDesktop(on){
   }else if(hasDesktop()&&motionEnabled()&&document.body.classList.contains('switching')){
    deskCleanup=setTimeout(clearDesktop,130)
   }else clearDesktop()
-  moveUndo=null
   return
  }
  $('#extras').classList.remove('parked')
@@ -1516,10 +1586,10 @@ function syncDesktop(on){
   if(drag||pageSwipe.active())return
   cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{
    if(!state.full||drag||pageSwipe.active()||state.layout!=='tablet')return
-   const bounds=pages.getBoundingClientRect()
+   const bounds=PhoneEdit.rect(pages)
    const mid=state.horizontal?bounds.left+bounds.width/2:bounds.top+bounds.height/2
    const i=layoutKey?Math.round(state.horizontal?pages.scrollLeft/bounds.width:pages.scrollTop/bounds.height):
-    Array.from(pages.children).findIndex(el=>el.getBoundingClientRect()[state.horizontal?'right':'bottom']>mid)
+    Array.from(pages.children).findIndex(el=>PhoneEdit.rect(el)[state.horizontal?'right':'bottom']>mid)
    if(pages.children[i]&&sheetIndex!==i)selectSheet(i)
   })
  },{signal})

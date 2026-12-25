@@ -52,10 +52,11 @@ function msg(t,undo){
  el.textContent=t;el.hidden=false;clearTimeout(notice)
  if(undo){
   const b=document.createElement('button')
-  const version=saved
+  const version=saved,tracked=LayoutHistory.record(undo)
   b.textContent='撤销'
   b.onclick=()=>{
    if(saved!==version||localStorage.getItem(storeKey)!==version)return msg('配置已更改，无法撤销旧操作')
+   if(tracked)return LayoutHistory.step()
    undo()
    if(draw())el.hidden=true
   }
@@ -127,12 +128,14 @@ function organize(on){
  if(!on&&organizing){
   Minimal.cancelGesture()
   if(!Core.lite){
+   DeskBatch.clear()
    if(drag)cancelDrag()
    Directory.cancelResize()
   }
  }
  organizing=on
- if(!Core.lite)syncAddSheets()
+ LayoutHistory.sync()
+ if(!Core.lite){PhoneEdit.sync();syncAddSheets();PhoneEdit.sync()}
  if(on){
   hidePanel()
   if(!Core.lite)Directory.dismiss()
@@ -153,3 +156,106 @@ function focusSearch(){
  }
  q.focus({preventScroll:true})
 }
+
+// Keep only the affected layout data. No wallpaper, icon cache or browser
+// bookmarks are retained. A write outside this history invalidates the chain.
+const LayoutHistory=(()=>{
+ const past=[],future=[]
+ const back=$('#layoutUndo'),next=$('#layoutRedo'),overview=$('#deskOverview')
+ icons.history='M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2'
+ back.innerHTML=next.innerHTML=icon('history')
+ back.onclick=()=>step()
+ next.onclick=()=>step(true)
+ overview.onclick=()=>{DeskBatch.clear();DeskOverview.open()}
+ let revision=0,latest=0
+ function sync(){
+  overview.hidden=!organizing||currentStyleId()!=='tablet'
+  back.hidden=next.hidden=!organizing||latest!==revision||!(past.length||future.length)
+  back.disabled=!past.length
+  next.disabled=!future.length
+ }
+ function changed(){
+  revision++
+  sync()
+ }
+ function capture(kind='widgets',page=state.page,folder=opened,part=0){
+  const data={}
+  const keys=kind==='pages'?['pages','home','barOnly']:
+   ['minimal','desktopPosition','desktopStyle','brand','tabletBrand','directoryBrand','hiddenWidgets','clockEverywhere','searchEverywhere','brandEverywhere']
+  for(const k of keys)data[k]=state[k]
+  if(kind==='pages'){
+   rememberFolder()
+   data.page=page
+   data.part=part
+   data.folder=folder?.uid
+   data.scroll=folder?folderOffsets.get(folder)||0:0
+  }
+  return checkpoint(JSON.stringify(data),keys,kind,revision)
+ }
+ function checkpoint(raw,keys,kind,start){
+  function restore(){
+   const data=JSON.parse(raw)
+   if(kind==='pages'){LiveBar.leave();closeFolder()}
+   for(const k of keys){
+    if(k in data)state[k]=data[k]
+    else delete state[k]
+   }
+   if(kind==='pages'){
+    state.page=data.page
+    parts.set(current(),data.part)
+    if(data.folder){
+     opened=folders().find(x=>x.uid===data.folder)||null
+     if(opened)folderOffsets.set(opened,data.scroll)
+    }
+   }
+  }
+  return Object.assign(restore,{kind,start,cost:raw.length})
+ }
+ function push(stack,action){
+  stack.push(action)
+  let cost=stack.reduce((n,x)=>n+x.cost,0)
+  while(stack.length>1&&(stack.length>16||cost>2000000))cost-=stack.shift().cost
+  latest=revision
+  sync()
+ }
+ function record(action){
+  if(!action?.kind||action.start===revision)return false
+  if(action.start!==latest)past.length=0
+  future.length=0
+  push(past,action)
+  return true
+ }
+ function step(redo=false){
+  const from=redo?future:past
+  if(!from.length||drag||choosing||latest!==revision||localStorage.getItem(storeKey)!==saved)return false
+  const action=from.at(-1)
+  Minimal.cancelGesture()
+  if(!Core.lite)DeskBatch.clear()
+  const inverse=action.kind==='pages'?snapshot():capture()
+  action()
+  if(draw()){
+   from.pop()
+   push(redo?past:future,inverse)
+   $('#msg').hidden=true
+  }
+  return true
+ }
+ function keys(e){
+  if(!(e.ctrlKey||e.metaKey)||e.altKey||e.target.closest('input,textarea,select,[contenteditable]'))return false
+  if(e.code!=='KeyZ'&&e.code!=='KeyY')return false
+  if(!step(e.shiftKey||e.code==='KeyY'))return false
+  e.preventDefault()
+  return true
+ }
+ function commit(label,apply){
+  if(!organizing||drag||currentStyleId()!=='tablet')return false
+  if(localStorage.getItem(storeKey)!==saved)return reportSaveError('其他页面已修改桌面，请重试。')
+  const undo=snapshot()
+  apply()
+  DeskBatch.clear()
+  if(!draw())return false
+  msg(label,undo)
+  return true
+ }
+ return {capture,record,commit,changed,sync,keys,step}
+})()

@@ -91,10 +91,10 @@ def check_minimal(p, lite):
     minimal_only(p)
     studio(p)
     nav = p.eval_on_selector_all('#studioNav [data-section]', 'els=>els.map(e=>e.dataset.section)')
-    expected = ['home', 'minimal', 'search', 'menu'] + ([] if lite else ['plugins']) + ['data']
+    expected = ['home', 'search', 'menu'] + ([] if lite else ['plugins']) + ['data']
     assert nav == expected, nav
-    p.click('#studioNav [data-section=minimal]')
-    expect(p.locator('#mini-search')).to_be_visible()
+    p.click('#studioNav [data-section=home]')
+    expect(p.locator('[data-section=minimal],#miniPreview')).to_have_count(0)
     expect(p.locator('#layoutStyles, #mini-clock').filter(visible=True)).to_have_count(0)
     p.click('#studioNav [data-section=search]')
     expect(p.locator('#engineSettings')).to_be_visible()
@@ -138,7 +138,7 @@ def check(pw, target):
         lite = start(small, lite_url, errors)
         # Include actual catalog IDs, a nested folder and private widget settings.
         studio(full)
-        full.click('#studioNav [data-section=minimal]')
+        full.click('#studioNav [data-section=home]')
         full.click('[data-style=tablet]')
         expect(full.locator('#pages .launch').first).to_be_visible()
         leave_studio(full)

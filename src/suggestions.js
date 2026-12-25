@@ -17,12 +17,12 @@ const Suggestions=(()=>{
  }
  function preferences(){
   return '<div class="sectionTitle">搜索面板</div><div class="surface">'+
-   (state.omni?'<div class="tabIntro"><b>标签顺序</b><p>拖动或点击箭头排序，排在最前面的可用标签会先打开。</p></div>'+
-   '<div id="suggestTabs"></div>':flagRow('basicSuggestions','搜索联想','输入时显示联想词。'))+
+   (state.omni?'<div class="tabIntro"><b>标签顺序</b></div>'+
+   '<div id="suggestTabs"></div>':flagRow('basicSuggestions','搜索联想'))+
    row('联想词来源','默认在本机生成，不记录搜索历史。选择在线来源后，输入中的关键词会发送给该服务。'+(!Platform.extension?' 在线来源需要安装扩展。':''),
     '<select id="suggestSource" aria-label="联想词来源">'+Object.entries(labels).map(([id,name])=>
      '<option value="'+id+'" '+(!Platform.extension&&endpoints[id]?'disabled':'')+'>'+name+(endpoints[id]?' · 在线':'')+'</option>').join('')+'</select>')+
-   row('面板高度','空间不足时自动缩短，更多结果可以滚动查看。',
+   row('面板高度','',
     '<select id="suggestRows" aria-label="面板高度"><option value="4">紧凑 · 4 行</option><option value="6">适中 · 6 行</option><option value="8">宽松 · 8 行</option></select>')+'</div>'
  }
  function drawTabs(){
@@ -212,10 +212,115 @@ const Suggestions=(()=>{
   if(i<0)return esc(text)
   return esc(text.slice(0,i))+'<b>'+esc(text.slice(i,i+word.length))+'</b>'+esc(text.slice(i+word.length))
  }
+ // Local matches live only as long as this panel. Never feed their labels or URLs
+ // into the completion provider, the search input or a favicon request.
+ async function localResults(col,text){
+  const key=text.toLowerCase(),hits=[],blocked=new Set()
+  const current=()=>col.isConnected&&word===text&&!col.scrollTop&&!col.matches(':focus-within,:active')
+  function rank(name,url){
+   const title=name.toLowerCase()
+   if(title===key)return 0
+   if(title.startsWith(key))return 1
+   if(title.includes(key))return 2
+   const address=key.includes('://')?url:url?.replace(/^https?:\/\//i,'')
+   return address?.toLowerCase().includes(key)?3:4
+  }
+  const eligible=score=>score<4&&(hits.length<3||score<hits[2].score)
+  function add(name,url,kind,folder,score=rank(name,url)){
+   if(!eligible(score)||(!folder&&!Core.web(url)))return
+   const duplicate=url?hits.findIndex(hit=>hit.url===url):-1
+   if(duplicate>=0){
+    if(hits[duplicate].score<=score)return
+    hits.splice(duplicate,1)
+   }
+   hits.push({name,url,kind,folder,score})
+   hits.sort((a,b)=>a.score-b.score)
+   if(hits.length>3)hits.pop()
+  }
+  const layout=state.layout
+  if(Core.canView(state,layout)){
+   // Yield during large imports. A newer query replaces the list and cancels this walk.
+   const stack=state.pages.map(page=>({items:page.items,hidden:false}))
+   let count=0,start=performance.now()
+   while(stack.length){
+    const parent=stack.pop()
+    for(const item of parent.items){
+     const hidden=parent.hidden||Core.tileHidden(item,layout)
+     if(item.items)stack.push({items:item.items,hidden})
+     if(hidden){
+      if(item.bookmarkId)blocked.add(item.bookmarkId)
+      if(item.url)blocked.add(item.url)
+     }else if(item.items)add(item.name,null,'folder',item)
+     else add(item.name,item.url,'globe')
+     if(++count%200===0&&performance.now()-start>3){
+      await new Promise(resolve=>setTimeout(resolve,0))
+      if(!current())return
+      start=performance.now()
+     }
+    }
+   }
+  }
+  function paint(){
+   const rows=document.createDocumentFragment()
+   for(const hit of hits){
+    const {name,url,kind,folder}=hit
+    const source=folder?'文件夹':kind==='book'?'书签':Core.desktopFor(layout).name
+    const host=url?new URL(url).host:''
+    const label=name||host
+    const html=icon(kind)+'<span>'+highlight(label)+'</span>'+
+     (host&&host!==label?'<small>'+highlight(host)+'</small>':'')+'<em>'+source+'</em>'
+    button(rows,'result localHit',html,()=>{
+     hidePanel()
+     if(folder)locateDesktopFolder(folder,layout)
+     else location.assign(url)
+    }).title=folder?'打开文件夹 · '+name:url
+   }
+   col.querySelectorAll('.localHit').forEach(row=>row.remove())
+   col.prepend(rows)
+  }
+  if(hits.length)paint()
+  if(!Platform.extension||!Core.active(state,'bookmarks')||!eligible(0))return
+  // Search only after a short pause and only with an existing grant.
+  await new Promise(resolve=>setTimeout(resolve,130))
+  const api=Platform.api
+  const valid=()=>current()&&Core.active(state,'bookmarks')
+  try{
+   if(!valid()||!await api.permissions.contains({permissions:['bookmarks']})||!valid())return
+   const matches=await api.bookmarks.search(text)
+   if(!valid())return
+   const excluded=new Set(JSON.parse(localStorage.getItem(storeKey+'.hiddenBar')||'[]'))
+   const parents=new Map()
+   let count=0,start=performance.now()
+   for(const node of matches){
+    if(++count%200===0&&performance.now()-start>3){
+     await new Promise(resolve=>setTimeout(resolve,0))
+     if(!valid())return
+     start=performance.now()
+    }
+    if(!node.url||blocked.has(node.url)||blocked.has(node.id)||excluded.has(node.id))continue
+    const score=rank(node.title,node.url)
+    if(!eligible(score))continue
+    // Browser search returns flat rows. Check ancestors only when a folder may be hidden.
+    let parent=node.parentId
+    while(parent&&excluded.size&&!excluded.has(parent)){
+     if(!parents.has(parent)){
+      const [p]=await api.bookmarks.get(parent)
+      if(!valid())return
+      parents.set(parent,p.parentId)
+     }
+     parent=parents.get(parent)
+    }
+    if(excluded.has(parent))continue
+    add(node.title,node.url,'book',null,score)
+    if(!eligible(0))break
+   }
+   if(hits.some(hit=>hit.kind==='book')&&valid())paint()
+  }catch{/* Permission revoked or bookmark removed mid-query. */}
+ }
  function renderWords(){
   const col=sug.querySelector('.wordList')
   if(!col)return
-  col.replaceChildren()
+  col.replaceChildren(...col.querySelectorAll('.localHit'))
   if(!values.length){
    const note=document.createElement('p')
    note.textContent='没有更多联想，按回车直接搜索。'
@@ -295,6 +400,7 @@ const Suggestions=(()=>{
    list.classList.add('wordList')
    button(foot,'provider','',()=>settings('search')).title='更换联想来源或面板高度'
    renderWords()
+   if(!Core.lite)localResults(list,word)
   }else if(tab==='engines'){
    engines(list)
    button(foot,'','管理引擎',()=>openOmni('favorites'))

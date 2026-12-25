@@ -11,7 +11,7 @@ def check(ctx,url):
     power=card.locator('[data-toggle]')
     expect(power).not_to_be_checked()
     power.check()
-    p.click('[data-section=minimal]')
+    p.click('[data-section=home]')
     p.click('[data-style=reading]')
     leave_studio(p)
     expect(p.locator('.communityDesktop button').first).to_be_visible()
@@ -34,7 +34,7 @@ def check(ctx,url):
     expect(p.locator('.communityDesktop')).to_have_count(0)
     assert p.evaluate('!state.full && !installed("reading")')
     assert p.evaluate('state.pages')==before
-    p.click('[data-section=minimal]')
+    p.click('[data-section=home]')
     expect(p.locator('[data-style=reading]')).to_have_count(0)
     assert not errors,errors
 

@@ -30,9 +30,33 @@ const moduleHandlers={
  clock:{settings:clockPage,sync:syncClock}
 }
 function clockPage(el){
+ const style=state.full?state.desktopStyle:state.minimal
+ function font(id,label){
+  const value=style[id+'Font'],family=style[id+'Family']
+  const options=Object.entries(Core.fontNames).map(([key,name])=>'<option value="'+key+'" '+(key===value?'selected':'')+'>'+name+'</option>').join('')
+  return row(label+'字体','','<div class="clockFont"><select id="'+id+'Font" aria-label="'+label+'字体">'+options+'</select>'+
+   '<input class="field" id="'+id+'Family" maxlength="80" aria-label="'+label+'本机字体名称" placeholder="输入字体名称" value="'+esc(family)+'" '+(value==='custom'?'':'hidden')+'></div>')
+ }
  el.innerHTML='<div class="sectionTitle">时间显示</div><div class="surface">'+
  flagRow('clock','显示时钟').replace('data-toggle','data-only data-toggle')+
- flagRow('date','显示日期')+choiceRow('use24','时间制式',{'12 小时制':false,'24 小时制':true})+flagRow('seconds','显示秒数')+row('主页布局','调整时钟位置、字号和字体。','<button class="soft" data-layout-part="clock">调整布局'+icon('right')+'</button>')+'</div>'
+ flagRow('date','显示日期')+choiceRow('use24','时间制式',{'12 小时制':false,'24 小时制':true})+flagRow('seconds','显示秒数')+
+ font('time','时间')+font('date','日期')+'</div>'
+ for(const id of ['time','date']){
+  const select=el.querySelector('#'+id+'Font'),field=el.querySelector('#'+id+'Family')
+  select.onchange=()=>{
+   style[id+'Font']=select.value
+   field.hidden=select.value!=='custom'
+   if(!draw())renderStudio()
+  }
+  field.onchange=()=>{
+   if(!Core.validFamily(field.value)){
+    field.value=style[id+'Family']
+    return statusText('请填写字体名称',true)
+   }
+   style[id+'Family']=field.value
+   if(!draw())renderStudio()
+  }
+ }
 }
 function gridSetting(){
  const toggleRow=choiceRow('limitWidth','图标区域宽度',{居中限宽:true,适应屏幕:false})+
@@ -178,7 +202,7 @@ function hiddenManager(layout){
  }
  refresh()
 }
-const repeatOption=()=>flagRow('allowRepeats','允许重复收藏','手动添加时，同一文件夹可以多次收藏同一网址。')
+const repeatOption=()=>flagRow('allowRepeats','允许重复收藏')
 function hiddenControls(){
  return row('恢复隐藏项','','<button id="unhide" class="soft" aria-expanded="false" aria-controls="hiddenPanel"></button>')+
  '<div id="hiddenPanel" hidden><div class="line"><input id="hiddenFilter" type="search" aria-label="查找隐藏项" placeholder="搜索名称或文件夹">'+

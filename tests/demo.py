@@ -19,7 +19,7 @@ with sync_playwright() as pw:
     p.wait_for_timeout(900)
     p.mouse.click(8, 80, button='right')
     choose('#settings')
-    choose('#studioNav [data-section=minimal]')
+    choose('#studioNav [data-section=home]')
     choose('[data-style=directory]')
     choose('#studioNav [data-section=plugins]')
     choose('#studioContent [data-toggle=omni]')

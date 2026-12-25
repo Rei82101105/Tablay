@@ -19,7 +19,7 @@ Object.assign(icons,{
 const studio=$('#studio'), content=$('#studioContent')
 let section='home',statusTimer,omniData=null
 const navPages=[
- ['home','主页外观','paint'],['minimal','主页布局','layout'],['search','基础搜索','lens'],['menu','右键菜单','context'],
+ ['home','主页外观','paint'],['search','基础搜索','lens'],['menu','右键菜单','context'],
  ...(Core.lite?[]:[['plugins','插件管理','plugin']]),['data','数据与备份','archive']
 ]
 const modules=Core.lite?[]:Core.plugins.map(m=>({...m,...moduleHandlers[m.id]}))
@@ -61,7 +61,6 @@ function settings(page='home',target,keyword=q.value){
 if(!Core.lite)TablayOmni.connect((target,keyword)=>settings('omni',target,keyword))
 const settingsKeywords={
  home:'背景 壁纸 纯色 雾蓝 渐变 纯白 纯黑 无壁纸 浅色 深色 明亮 预设 图片 左下角 设置按钮 常驻 遮罩 极简 日常 效率 切换 动画 动效 过渡',
- minimal:'极简 桌面 位置 字体 字号 大小 宽度 高度 时钟 时间 日期 搜索框',
  search:'默认搜索 搜索引擎 回车 添加 备选 自定义 导入 百度 必应 bing google 联想词 关联词 搜索建议 面板 标签 顺序 搜索组 桌面图标 站内搜索 文件夹 高度 其他网站 侧栏',
  menu:'右键菜单管理 长按 空白处 快捷操作 上下文菜单',
  plugins:'安装 重装 卸载 启用 停用 模块',
@@ -75,20 +74,19 @@ const compactStudio=matchMedia('(max-width:740px)')
 $('#studioNav').onmousedown=e=>{
  if(compactStudio.matches&&document.activeElement===findSetting)e.preventDefault()
 }
-const navLabels={home:'外观',minimal:'布局',search:'搜索',menu:'菜单',plugins:'插件',data:'备份',
+const navLabels={home:'外观',search:'搜索',menu:'菜单',plugins:'插件',data:'备份',
  omni:'Omni',full:'桌面',directory:'导航',clock:'时钟',music:'音乐',bookmarks:'书签'}
 findSetting.parentElement.insertAdjacentHTML('afterbegin',icon('lens'))
 // Keep stable control selectors separate from plugin availability. A disabled
 // plugin is represented by its management card, never by a stale settings link.
 const controlPaths={
- home:[['壁纸','.wallGrid [aria-pressed=true]','浅色 深色 明亮 纯色 渐变 无壁纸 '+[...Core.palettes.values()].map(p=>p.name).join(' ')],['壁纸遮罩','#shadeLevel'],['本地图片','#photoPick'],['设置按钮','[name=pinSettings]:checked','常驻 左下角 自动隐藏 始终显示'],['界面动效','[data-toggle=motion]','动画 过渡']],
+ home:[['桌面风格','#layoutStyles','切换 主页 手机桌面 网页导航 极简'],['壁纸','.wallGrid [aria-pressed=true]','浅色 深色 明亮 纯色 渐变 无壁纸 '+[...Core.palettes.values()].map(p=>p.name).join(' ')],['壁纸遮罩','#shadeLevel'],['本地图片','#photoPick'],['设置按钮','[name=pinSettings]:checked','常驻 左下角 自动隐藏 始终显示'],['界面动效','[data-toggle=motion]','动画 过渡']],
  directory:[['导航宽度','#navWidth'],['恢复隐藏项','#unhide']],
- minimal:[['品牌标志','#mini-brandMode','搜索引擎标志 logo google bing'],['桌面风格','#layoutStyles','切换 主页 手机桌面 网页导航 极简'],['搜索框宽度','#mini-searchWidth'],['搜索框高度','#mini-searchHeight'],['搜索框位置','#mini-searchX'],['时钟位置','#mini-clockX'],['时间字号','#mini-timeSize'],['日期字号','#mini-dateSize'],['时间字体','#mini-timeFont'],['日期字体','#mini-dateFont']],
  search:[['管理备选引擎','#engineSettings button, #engineSettings input','添加 自定义 回车 搜索引擎'],['联想词来源','#suggestSource','搜索建议 关联词'],['面板高度','#suggestRows'],['标签顺序','#suggestTabs input'],['网页侧栏','#omniSidebar'],['输入关键词后点击图标','[name=desktopSearch]:checked','用桌面图标搜索 站内搜索 打开网站']],
  data:[['导出配置','#export','备份'],['导入配置','#import','恢复 迁移']],
  full:[['允许重复收藏','[data-toggle=allowRepeats]'],['图标间距','#iconSpacing','紧凑 适中 宽松'],['网格列数','#gridColumns','行列'],['网格行数','#gridRows'],['图标排列','[name=snapGrid]:checked','对齐网格 网格排列 自由摆放 自由拖动 容量'],['图标区域宽度','[name=limitWidth]:checked','限制图标区域宽度 留白 居中 自适应 宽屏'],['时钟显示范围','[name=clockEverywhere]:checked','时钟在所有桌面显示 仅主屏 时间 日期 小组件'],['搜索框显示范围','[name=searchEverywhere]:checked','搜索框在所有桌面显示 仅主屏 小组件'],['翻页方向','[name=horizontal]:checked','左右翻页 上下翻页 横向 纵向 滑动'],['分页圆点位置','[name=dotsLeft]:checked','分页圆点靠左 左侧 右侧 底部'],['图标大小','[name=large]:checked','放大桌面图标 标准'],['恢复隐藏项','#unhide'],],
  bookmarks:[['允许重复收藏','[data-toggle=allowRepeats]'],['自动补全网站图标','[data-toggle=onlineIcons]'],['低清图标增强','[data-toggle=enhanceIcons]'],['导入书签 HTML','#htmlCopy'],['导入收藏夹栏','.barCopy']],
- clock:[['时间制式','[name=use24]:checked','24 小时制 12 小时制 24小时制 12小时制 时间格式'],['显示秒数','[data-toggle=seconds]'],['显示日期','[data-toggle=date]']],
+ clock:[['时间字体','#timeFont'],['日期字体','#dateFont'],['时间制式','[name=use24]:checked','24 小时制 12 小时制 24小时制 12小时制 时间格式'],['显示秒数','[data-toggle=seconds]'],['显示日期','[data-toggle=date]']],
  music:[['播放音量','.bgm-level input'],['本地歌单','[data-bgm=add]','音频'],['播放模式','[data-bgm=mode]'],['播放器样式','[data-bgm=compact][aria-pressed=true]','唱片图标 播放控件']]
 }
 let searchOrigin
@@ -101,7 +99,6 @@ async function locateSetting(page,selector,manage){
  }
  await settings(page)
  if(section!==page||!selector)return
- if(page==='minimal'&&selector.startsWith('#mini-'))$(selector.startsWith('#mini-search')?'#mini-search':selector==='#mini-brandMode'?'#mini-brand':'#mini-clock')?.click()
  let control=content.querySelector(selector)
  if(!control&&page==='home'&&selector.startsWith('.wallGrid'))control=$('#photoPick')
  if(!control&&page==='full'){
@@ -124,8 +121,7 @@ function searchResults(nav,word){
   }
   const manage=moduleFor(id)&&!enabled(id)?moduleFor(id):null
   for(const [title,selector] of matches){
-   if(selector==='#layoutStyles'&&!hasDesktop()||selector==='#mini-brandMode'&&state.full&&Core.desktopFor(state.layout).community)continue
-   if(id==='minimal'&&selector?.startsWith('#mini-')&&!installed('clock')&&!selector.startsWith('#mini-search')&&selector!=='#mini-brandMode')continue
+   if(selector==='#layoutStyles'&&!hasDesktop())continue
    if(!state.omni&&['#suggestTabs input','#omniSidebar','[name=desktopSearch]:checked'].includes(selector))continue
    const page=manage?'plugins':id
    const result=document.createElement('button')
@@ -232,7 +228,7 @@ function renderStudio(target,keyword){
   bindSettings()
   return shown
  }
- const views={menu:menuPage,home:homePage,minimal:Minimal.editor,plugins:pluginsPage,search:searchPage,data:dataPage}
+ const views={menu:menuPage,home:homePage,plugins:pluginsPage,search:searchPage,data:dataPage}
  views[section]()
  bindSettings()
 }
@@ -364,9 +360,6 @@ function applyPreference(key){
 function bindSettings(){
  for(const b of content.querySelectorAll('.barCopy'))b.onclick=LiveBar.enter
  for(const b of content.querySelectorAll('.copyOnly'))b.onclick=importBookmarks
- for(const link of content.querySelectorAll('[data-layout-part]')){
-  link.onclick=()=>{settings('minimal');$('#mini-'+link.dataset.layoutPart).click()}
- }
  if(content.querySelector('#gridControls')){
   for(const key of ['gridColumns','gridRows','iconSpacing']){
    const select=content.querySelector('#'+key)
@@ -505,26 +498,51 @@ function pluginsPage(){
  show()
 }
 const wallpaperThumbs=new Map()
+function wallpaperThumb(mode){
+ if(!wallpaperThumbs.has(mode)){
+  const c=document.createElement('canvas')
+  landscape(mode,c,true)
+  wallpaperThumbs.set(mode,c.toDataURL())
+ }
+ return wallpaperThumbs.get(mode)
+}
+async function wallpaperImage(file){
+ const im=await createImageBitmap(file)
+ const c=document.createElement('canvas')
+ try{
+  const scale=Math.min(1,1920/Math.max(im.width,im.height))
+  c.width=Math.max(1,Math.round(im.width*scale))
+  c.height=Math.max(1,Math.round(im.height*scale))
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height)
+ }finally{im.close()}
+ const data=c.toDataURL('image/jpeg',.8)
+ if(!data.startsWith('data:image/jpeg;base64,'))throw Error()
+ return data
+}
 function homePage(){
- const tile=([id,name])=>'<button data-mode="'+id+'" aria-pressed="'+(!state.bg&&state.mode===id)+'"><span>'+name+'</span></button>'
+ const tile=([id,name])=>'<button data-mode="'+id+'" aria-pressed="'+(!state.bg&&state.mode===id)+'" title="'+esc(name)+'" aria-label="'+esc(name)+'"></button>'
  const shade=state[shadeKey()]??0
  const flat=!state.bg&&Core.palettes.get(state.mode).group==='无壁纸'
  const paperRows=Object.entries(Core.wallpapers).map(([group,rows])=>
   '<div class="wallRow" role="group" aria-label="'+group+'"><span>'+group+'</span><div class="wallGrid">'+rows.map(tile).join('')+'</div></div>'
  ).join('')
- content.innerHTML='<div class="sectionTitle wallTitle">壁纸<button id="photoPick" class="soft" aria-pressed="'+!!state.bg+'">'+icon('plus')+'本地图片</button></div>'+
+ const selector=hasDesktop()?'<div id="layoutStyles" class="surface" role="group" aria-label="桌面风格">'+
+  styles().map(({layout,name,symbol})=>'<button data-style="'+esc(layout)+'" aria-pressed="'+(layout===currentStyleId())+'">'+icon(symbol)+esc(name)+'</button>').join('')+'</div>':''
+ content.innerHTML=selector+'<div class="sectionTitle wallTitle">壁纸<button id="photoPick" class="soft" aria-pressed="'+!!state.bg+'">'+icon('plus')+'本地图片</button></div>'+
  '<div class="surface wallPapers">'+paperRows+'<input id="wall" type="file" accept="image/png,image/jpeg,image/webp" hidden>'+
  (flat?'':row('壁纸遮罩','', '<input id="shadeLevel" type="range" aria-label="壁纸遮罩" min="0" max="70" value="'+shade+'"><output id="shadeValue">'+shade+'%</output>'))+'</div>'+
  '<div class="sectionTitle">桌面显示</div><div class="surface">'+
- (installed('clock')?flagRow('clock','显示时间').replace('data-toggle','data-only data-toggle')+flagRow('date','显示日期'):'')+choiceRow('pinSettings','设置按钮',{[matchMedia('(pointer:coarse)').matches?'隐藏':'悬停显示']:false,始终显示:true},'也可右键或长按空白处打开设置。')+flagRow('motion','界面动效','系统开启减少动态效果时自动停用。')+'</div>'
+ (installed('clock')?flagRow('clock','显示时间').replace('data-toggle','data-only data-toggle')+flagRow('date','显示日期'):'')+choiceRow('pinSettings','设置按钮',{[matchMedia('(pointer:coarse)').matches?'隐藏':'悬停显示']:false,始终显示:true})+flagRow('motion','界面动效')+'</div>'
+ for(const button of content.querySelectorAll('#layoutStyles button'))button.onclick=async()=>{
+  const layout=button.dataset.style
+  if(layout===currentStyleId())return
+  if(!await view(layout!=='minimal',layout)||section!=='home'||!studio.open)return
+  renderStudio()
+  content.querySelector('#layoutStyles [aria-pressed=true]')?.focus({preventScroll:true})
+ }
  for(const b of content.querySelectorAll('[data-mode]')){
   const mode=b.dataset.mode
-  if(!wallpaperThumbs.has(mode)){
-   const c=document.createElement('canvas')
-   landscape(mode,c,true)
-   wallpaperThumbs.set(mode,c.toDataURL())
-  }
-  b.style.backgroundImage='url('+wallpaperThumbs.get(mode)+')'
+  b.style.backgroundImage='url('+wallpaperThumb(mode)+')'
   b.onclick=()=>{
    const scroll=content.scrollTop
    state.mode=mode;delete state.bg;draw();renderStudio()
@@ -545,10 +563,9 @@ function homePage(){
  $('#wall').onchange=async e=>{
   const file=e.target.files[0];if(!file)return
   try{
-   const im=await createImageBitmap(file),c=document.createElement('canvas')
-   const ratio=Math.min(1,1920/Math.max(im.width,im.height))
-   c.width=im.width*ratio;c.height=im.height*ratio;c.getContext('2d').drawImage(im,0,0,c.width,c.height);im.close()
-   state.bg=c.toDataURL('image/jpeg',.8);draw();renderStudio()
+   const owner=state,photo=await wallpaperImage(file)
+   if(owner!==state||!e.target.isConnected)return
+   state.bg=photo;draw();renderStudio()
   }catch{statusText('图片读取失败',true)}
  }
 }
@@ -604,9 +621,13 @@ function dataPage(){
 
 function searchPage(){
  content.innerHTML='<div id="engineSettings"></div>'+Suggestions.preferences()+'<div class="sectionTitle">搜索框</div><div class="surface">'+
- row('主页布局','调整搜索框位置、宽度和高度。','<button class="soft" data-layout-part="search">调整布局'+icon('right')+'</button>')+
- (state.omni&&hasDesktop()?choiceRow('desktopSearch','输入关键词后点击图标',{照常打开:false,站内搜索:true},'选择站内搜索时，点击文件夹可预览多站搜索。'):'')+
- (installed('omni')?row('OmniSearch','管理常用引擎、搜索组与快捷键。','<button data-plugin="omni" class="soft">插件设置'+icon('right')+'</button>'):'')+'</div>'
+ row('位置与大小','','<button class="soft" id="editSearch">进入编辑模式'+icon('right')+'</button>')+
+ (state.omni&&hasDesktop()?choiceRow('desktopSearch','输入关键词后点击图标',{照常打开:false,站内搜索:true}):'')+
+ (installed('omni')?row('OmniSearch','','<button data-plugin="omni" class="soft">插件设置'+icon('right')+'</button>'):'')+'</div>'
+ $('#editSearch').onclick=()=>{
+  closeStudio()
+  if(!studio.open)organize(true)
+ }
  Suggestions.bindPreferences()
  if(state.omni&&TablayOmni.canSidebar){
   content.lastElementChild.insertAdjacentHTML('beforeend',sidebarSetting())

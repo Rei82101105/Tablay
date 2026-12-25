@@ -434,8 +434,10 @@ body:not(.managing) #deskMenu [data-menu-off]{display:none!important}
  #studio input[role=switch]::after{content:"";position:absolute;inset:-9px -2px}
  #studio .studioBar button{height:40px;width:40px}
  #studio .settingFilter{height:40px}
- #studio .miniTabs button{min-height:40px}
- #studio .miniCaption button{min-height:36px}
- #studio .miniRange{height:44px}
- #studio .miniRange input{height:36px}
 }
+
+#layoutStyles{display:flex;gap:4px;flex-wrap:wrap;padding:4px}
+#layoutStyles button{flex:1 1 auto;min-height:38px;padding:0 10px;color:#4e6483}
+#layoutStyles button[aria-pressed=true]{background:#dff1ff;color:#066bc3;font-weight:600}
+#studioContent .clockFont{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;min-width:0}
+#studioContent .clockFont .field{width:min(155px,100%);margin:0}

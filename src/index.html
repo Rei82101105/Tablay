@@ -9,6 +9,8 @@
 <link rel="stylesheet" href="bookmark-settings.css">
 <link rel="stylesheet" href="minimal.css">
 <link rel="stylesheet" href="suggestions.css">
+<link rel="stylesheet" href="overview.css"><link rel="stylesheet" href="batch.css">
+<link rel="stylesheet" href="phone-edit.css"><link rel="stylesheet" href="widget-picker.css"><link rel="stylesheet" href="phone-wallpaper.css">
 <body>
 <canvas id="land"></canvas><img id="photo" alt="" hidden><div id="shade"></div>
 <button id="cornerSettings" title="设置" aria-label="打开 Tablay 设置"></button>
@@ -51,8 +53,8 @@
 <div id="pages"></div><nav id="pager" aria-label="切换桌面"></nav>
 <div id="folderLayer" hidden><section id="tray" role="dialog" aria-label="桌面文件夹"><div class="line"><button id="folderBack" title="返回上一级" aria-label="返回上一级" hidden></button><button id="folderTitle"></button><input id="folderRename" type="text" maxlength="80" aria-label="文件夹名称" enterkeyhint="done" autocomplete="off" hidden><button id="folderClose" title="关闭文件夹"></button></div><div class="trayScroll"><div id="inside"></div></div></section></div>
 </div>
-<div id="dock"><button id="review" hidden></button><button id="editWidgets" aria-label="管理桌面组件" title="管理桌面组件" aria-controls="deskMenu" aria-expanded="false"></button><button id="doneEditing">完成</button></div>
 </main>
+<div id="dock"><button id="review" hidden></button><button class="historyButton" id="layoutUndo" hidden aria-label="撤销" title="撤销"></button><button class="historyButton" id="layoutRedo" hidden aria-label="重做" title="重做"></button><button id="deskOverview" hidden>总览</button><button id="editWidgets" aria-label="管理桌面组件" title="管理桌面组件" aria-controls="deskMenu" aria-expanded="false"></button><button id="doneEditing">完成</button></div>
 <dialog><div class="line"><h2></h2><i class="spacer"></i><button class="icon" id="close" aria-label="关闭"></button></div><section id="modal"></section></dialog><div id="msg" hidden></div>
 <dialog id="studio" aria-label="Tablay 设置">
  <aside class="studioSide">
@@ -60,7 +62,7 @@
   <label class="settingFilter"><input type="search" id="findSetting" placeholder="搜索设置" aria-label="搜索设置" autocomplete="off"></label>
   <nav id="studioNav" aria-label="设置分类"></nav>
   <p id="noSetting" role="status" hidden>未找到相关设置</p>
-  <div class="studioVersion">Tablay <span>0.5.0</span></div>
+  <div class="studioVersion">Tablay <span>0.6.0</span></div>
  </aside>
  <div class="studioBody">
   <div class="studioBar"><h2 id="studioTitle"></h2>
@@ -76,6 +78,7 @@
 <script src="grid.js"></script>
 <script src="desktop.js"></script>
 <script src="desktop-actions.js"></script>
+<script src="overview.js"></script><script src="batch.js"></script>
 <script src="site-icons.js"></script>
 <script src="library.js"></script>
 <script src="omni/bridge.js"></script>
@@ -92,5 +95,6 @@
 <script src="directory.js"></script>
 <script src="menu.js"></script>
 <script src="suggestions.js"></script>
+<script src="phone-edit.js"></script><script src="widget-picker.js"></script><script src="phone-wallpaper.js"></script>
 <script src="app.js"></script>
 </body></html>

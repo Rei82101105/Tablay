@@ -24,6 +24,7 @@ function save(){
   if(old)localStorage.setItem(storeKey+'.previous',old)
   localStorage.setItem(storeKey,next)
   saved=next
+  LayoutHistory.changed()
   statusText('已保存')
   return true
  }catch{return reportSaveError('保存失败，请检查存储空间后重试。')}
@@ -73,7 +74,8 @@ function paint(){
  if(painted!==state.mode){landscape(state.mode);painted=state.mode}
  Minimal.apply()
  hidePanel()
- if(!Core.lite){renderDesk();refreshSelection()}
+ if(!Core.lite){PhoneEdit.sync();renderDesk();refreshSelection()}
+ LayoutHistory.sync()
  document.body.classList.add('painted')
 }
 function hidePanel(){closeEngines();Suggestions.close()}
@@ -171,6 +173,8 @@ async function restore(raw){
   updateTargets()
  }
  saved=raw
+ LayoutHistory.changed()
+ if(!Core.lite)DeskBatch.clear()
 }
 let deferredSync
 function resumeSync(){
@@ -239,6 +243,8 @@ async function boot(){
   if(e.key==='Escape'&&!engineRow.hidden){e.preventDefault();closeEngines();engineButton.focus();return}
   if(e.key==='Escape'&&!sug.hidden){e.preventDefault();q.focus();hidePanel();return}
   if(e.key==='Escape'&&choosing){e.preventDefault();toggleSelect();return}
+  if(LayoutHistory.keys(e))return
+  if(organizing&&!Core.lite&&e.key==='Escape'&&DeskBatch.active()){e.preventDefault();DeskBatch.clear();return}
   if(organizing&&e.key==='Escape'){e.preventDefault();organize(false);return}
   if(organizing||!Core.lite&&deskKeys(e))return
   if(hasDesktop()&&e.altKey&&e.code==='KeyM'){e.preventDefault();if(!e.repeat)switchView();return}

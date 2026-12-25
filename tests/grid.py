@@ -324,14 +324,11 @@ def near_widget(x, y, grid, part):
 
 
 def move_widget(p, before, part, x, y):
-    studio(p)
-    p.click('#studioNav [data-section=minimal]')
-    p.click('#mini-' + part)
-    p.fill('#mini-' + part + 'X', str(x))
-    p.fill('#mini-' + part + 'Y', str(y))
-    expect(p.locator('#miniCapacity')).to_contain_text('主屏可放')
-    assert p.locator('.miniGrid i').count() == before['cols'] * before['rows']
-    leave_studio(p)
+    from widget_resize import start_edit, move
+    start_edit(p)
+    move(p, '#clock' if part=='clock' else 'main form',
+         p.viewport_size['width']*x/100, p.viewport_size['height']*y/100)
+    p.click('#doneEditing')
     after = geometry(p)
     check_obstacles(after)
     # Moving a widget must release its old cells, not push down the whole grid.

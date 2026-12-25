@@ -9,6 +9,13 @@ const DeskGrid=(()=>{
   const room=viewport-2*margin
   return limitWidth?Math.min(room,1440,Math.round(1024+.36*Math.max(0,viewport-1120))):room
  }
+ // Anchor automatic rows from the top so adding a row on taller phones
+ // doesn't push the first icons a full row below the search bar.
+ function phoneRows(height,h,spacing='balanced'){
+  const pitch=h+({compact:4,balanced:9,wide:18}[spacing]??9)
+  const top=Math.max(70,Math.round(height*.09)-6)
+  return {pitch,top,rows:Math.min(10,1+Math.floor((height-34-top-h)/pitch))}
+ }
  function measure({viewport,height,w,h,columns,rows,widgets,limitWidth,iconSpacing='balanced',horizontal=true}){
   // On phones reserve a narrow gutter, or space for the vertical pager.
   // Fit the label and hit area to the column without shrinking the glyph.
@@ -22,9 +29,10 @@ const DeskGrid=(()=>{
   const pitchX=w+gapX,pitchY=h+8+gap
   const autoCols=phone?4:Math.min(16,Math.round(region/pitchX))
   const cols=Math.max(1,Math.min(Math.floor(region/w),columns||autoCols))
-  rows=Math.max(1,Math.min(Math.floor(room/h),rows||Math.min(10,Math.round(room/pitchY))))
+  const mobile=phone&&!rows&&height>=480?phoneRows(height,h,iconSpacing):null
+  rows=mobile?.rows??Math.max(1,Math.min(Math.floor(room/h),rows||Math.min(10,Math.round(room/pitchY))))
   const width=Math.min(region,cols*pitchX)
-  const pitch=Math.min(room/rows,pitchY),top=(height-rows*pitch+pitch-h)/2
+  const pitch=mobile?.pitch??Math.min(room/rows,pitchY),top=mobile?.top??(height-rows*pitch+pitch-h)/2
   const size=cols*rows,blocked=new Set(),available=[],ranks=new Map()
   for(let i=0;i<size;i++){
    const x=(viewport-width)/2+(i%cols+.5)*width/cols-w/2
@@ -119,6 +127,6 @@ const DeskGrid=(()=>{
   else if(!sheets.size)sheetFor(0)
   return [...sheets.values()].sort((a,b)=>a.part-b.part)
  }
- return {measure,partition,slotOf,planeWidth,ordered,withHome,forPart,slotStart,partOf,cellAt}
+ return {phoneRows,measure,partition,slotOf,planeWidth,ordered,withHome,forPart,slotStart,partOf,cellAt}
 })()
 if(typeof module!=='undefined')module.exports=DeskGrid

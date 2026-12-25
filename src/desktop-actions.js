@@ -276,3 +276,25 @@ function editItem(parent,item,isFolder=!!item?.items){
   })
  }
 }
+
+async function locateDesktopFolder(folder,layout){
+ if(!Core.canView(state,layout)||!deskPathTo(folder).length)return
+ hidePanel();q.value='';q.blur()
+ LiveBar.leave()
+ if(currentStyleId()!==layout){
+  if(!await view(true,layout))return
+ }else refreshActions()
+ const path=deskPathTo(folder)
+ if(path.length<2||path.slice(1).some(x=>Core.tileHidden(x,layout)))return
+ const index=state.pages.indexOf(path[0]),directory=layout==='directory'
+ const sheet=directory?index:[...pages.children].findIndex(s=>{
+  const m=s.firstElementChild?.metrics
+  return s.page===index&&(!m?.size||m.items.includes(path[1]))
+ })
+ if(sheet<0)return
+ goPage(sheet,false)
+ if(directory)Directory.reveal(path[1].uid)
+ const button=folderButton(directory?$('#directory'):pages,path[1])
+ if(!directory&&!state.snapGrid)button?.scrollIntoView({block:'nearest',inline:'nearest'})
+ openFolder(folder,button)
+}

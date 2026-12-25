@@ -159,3 +159,15 @@ test('swipe horizontally by default without overriding saved vertical paging',()
  delete s.horizontal
  assert.equal(Core.validate(s,{}).horizontal,true)
 })
+
+test('automatic phone rows keep a short gap below the search bar in both layouts',()=>{
+ for(const height of [640,720,780,812,844,896,915]){
+  const bottom=Math.max(235,height*.14+114.5)
+  const m=measure({viewport:390,height,w:80,h:83,widgets:[{left:0,right:390,top:72,bottom}]})
+  const first=m.top+Math.floor(m.available[0]/m.cols)*m.pitch
+  assert.ok(first>=bottom+6&&first<=bottom+24)
+  assert.equal(m.pitch,92)
+  assert.ok(m.top+(m.rows-1)*m.pitch+m.h<=height-34)
+  assert.equal(first,Grid.phoneRows(height,m.h).top+2*m.pitch)
+ }
+})

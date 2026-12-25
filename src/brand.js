@@ -41,8 +41,6 @@ const Brand=(()=>{
  }
  function render(){
   drawLogo(widget)
-  const preview=$('#miniPreview .miniBrand')
-  if(preview)drawLogo(preview)
  }
  function dimensions(size){
   const [,w,h]=marks[current()]||['',72,72]

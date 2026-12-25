@@ -1,0 +1,107 @@
+"""Offline search regressions. Run after the full build with python tests/local_results.py edge."""
+import sys
+
+from bookmarks import ROOT, expect, seed, sync_playwright, test_extension, tree
+
+
+def check(ctx):
+    p = ctx.pages[0] if ctx.pages else ctx.new_page()
+    p.set_default_timeout(4500)
+    errors, requests = [], []
+    p.on('pageerror', lambda e: errors.append(str(e)))
+    p.on('request', lambda r: requests.append(r.url) if r.url.startswith('http') else None)
+    p.goto('chrome://newtab/')
+    p.wait_for_function('ready')
+    seed(p)
+    before = tree(p)
+    p.evaluate("""() => {
+        const entry=(name,url)=>({uid:Core.uid(),name,url})
+        const folder=(name,items)=>({uid:Core.uid(),name,items})
+        state.initialized=true
+        state.pages.push({uid:Core.uid(),items:[
+            folder('藏书', [folder('资料清单', [entry('项目 <img>', 'https://site.test/a')])]),
+            {...folder('私有目录',[entry('私有记录','https://private.test/')]),hidden:'both'},
+            {...entry('只在导航显示','https://nav.test/'),hidden:'tablet'}
+        ]})
+        state.pages[1].items[0].slot=252
+        state.layout='tablet'
+        state.bookmarks=false
+        draw()
+        window.queries=[]
+        Platform.search=async text=>queries.push(text)
+        window.grants=0
+        Platform.api.permissions.request=async()=>{grants++;return false}
+        window.reads=[]
+        const lookup=Platform.api.bookmarks.search
+        Platform.api.bookmarks.search=async text=>{reads.push(text);return lookup(text)}
+    }""")
+    hits = p.locator('#suggest .localHit')
+    for term in ['私有', '只在导航显示', '论文索引']:
+        p.fill('#q',term)
+        expect(hits).to_have_count(0)
+    p.wait_for_timeout(220)
+    assert p.evaluate('reads.length') == 0
+    p.fill('#q','SITE.test')
+    expect(hits).to_contain_text('项目 <img>')
+    expect(hits.locator('img')).to_have_count(0)
+    p.press('#q','Enter')
+    assert p.evaluate('queries') == ['SITE.test']
+    # An offscreen nested folder should work with pagination, free placement and navigation.
+    for layout, snap in [('tablet', True), ('tablet', False), ('directory', True)]:
+        p.evaluate("""([layout,snap])=>{
+            state.full=false;state.page=0;state.layout=layout;state.snapGrid=snap;draw()
+        }""",[layout,snap])
+        p.fill('#q','资料清单')
+        p.press('#q','ArrowDown')
+        expect(hits).to_be_focused()
+        p.keyboard.press('Enter')
+        expect(p.locator('#folderTitle')).to_have_text('资料清单')
+        assert p.evaluate('state.full && state.page===1 && opened.name==="资料清单"')
+        p.click('#folderClose')
+    p.evaluate("()=>{state.layout='directory';state.bookmarks=true;draw()}")
+    p.fill('#q','只在导航显示')
+    expect(hits).to_have_count(1)
+    p.fill('#q','论文索引')
+    expect(hits).to_contain_text('书签')
+    assert p.evaluate('reads.includes("论文索引") && !grants')
+    p.evaluate("""async()=>{
+        const [f]=await chrome.bookmarks.search('测试资料')
+        localStorage.setItem(storeKey+'.hiddenBar', JSON.stringify([f.id]))
+    }""")
+    p.fill('#q','样本记录')
+    p.wait_for_timeout(290)
+    assert p.evaluate("reads.includes('样本记录')")
+    expect(hits).to_have_count(0)
+    p.evaluate("""()=>{
+        const check=Platform.api.permissions.contains
+        window.restore=()=>{Platform.api.permissions.contains=check}
+        Platform.api.permissions.contains=async()=>false
+    }""")
+    p.fill('#q','仅在其他收藏夹')
+    p.wait_for_timeout(240)
+    assert p.evaluate("!grants && !reads.includes('仅在其他收藏夹')")
+    expect(hits).to_have_count(0)
+    p.evaluate("""()=>{
+        restore()
+        state.phoneEnabled=false
+        state.directory=false
+        draw()
+    }""")
+    p.fill('#q','资料清单')
+    expect(hits).to_have_count(0)
+    p.fill('#q','仅在其他收藏夹')
+    expect(hits).to_have_attribute('title','https://example.org/other')
+    assert tree(p) == before
+    assert not requests, requests
+    assert not errors, errors
+    p.route('https://example.org/other',lambda route:route.fulfill(body='local-only'))
+    hits.click()
+    p.wait_for_url('https://example.org/other')
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        for target in sys.argv[1:] or ['edge','chrome']:
+            with test_extension(pw, ROOT / 'dist' / target) as ctx:
+                check(ctx)
+            print(target, 'local results OK')

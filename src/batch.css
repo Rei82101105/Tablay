@@ -1,0 +1,37 @@
+.managing #pages .batchSelected .glyph{
+ outline:2px solid var(--blue);outline-offset:2px
+}
+#pages .batchSelected .launch{position:relative}
+#pages .batchSelected .launch::after{
+ content:'✓';position:absolute;top:-6px;left:calc(50% + var(--glyph,64px) / 2 - 14px);
+ width:19px;height:19px;line-height:19px;text-align:center;border-radius:50%;
+ background:var(--blue);color:white;box-shadow:0 0 0 2px white;font-size:13px;font-weight:700;pointer-events:none
+}
+#deskBatch{
+ position:fixed;z-index:7;left:50%;transform:translateX(-50%);
+ bottom:max(5px,env(safe-area-inset-bottom));display:flex;align-items:center;
+ background:white;color:#243853;box-shadow:0 3px 18px #14294e30;border-radius:24px;
+ max-width:calc(100vw - 12px);padding:2px 5px;overflow-x:auto;scrollbar-width:none
+}
+#deskBatch button{padding:0 clamp(7px,3vw,16px);height:42px;gap:4px;border-radius:21px}
+#deskBatch button:first-child{background:#edf5ff;color:var(--blue);font-weight:600;font-variant-numeric:tabular-nums}
+#deskBatch button:disabled{opacity:.45;cursor:default;background:none}
+#deskBatch button:focus-visible{outline-offset:-3px}
+#deskBatch svg{width:16px;height:16px}
+#modal .action[data-sheet]:disabled{color:#68788f;background:#f4f6f9;cursor:default}
+#modal .action[data-sheet]:disabled svg{color:inherit}
+/* Leave bottom-row tiles reachable, including on short screens. */
+.batchPicking #pager.horizontal{
+ left:8px;top:clamp(4px,2vh,16px);bottom:auto;transform:none;
+ max-width:min(50vw,calc(100vw - 302px));min-height:38px
+}
+.batchPicking #nowPlaying{visibility:hidden}
+@media(max-width:370px){
+ .batchPicking #pager.horizontal{max-width:calc(100vw - 246px)}
+ #deskBatch button{padding:0 7px;font-size:13px}
+}
+
+body:not(.phoneEditing) #deskBatch button:not(:first-child) svg{display:none}
+.phoneEditing #deskBatch button:not(:first-child) span{display:none}
+.phoneEditing #deskBatch button{min-width:50px}
+.phoneEditing #deskBatch svg{width:21px;height:21px}

@@ -1,0 +1,34 @@
+dialog:has(#overviewGrid){width:min(608px,96vw);padding:16px;background:#f1f5fb}
+#modal:has(#overviewGrid){overscroll-behavior:contain;margin-top:12px}
+#overviewGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(154px,100%),1fr));gap:10px;padding:4px;user-select:none;-webkit-user-select:none}
+.overviewCard{display:flex;align-items:center;flex-wrap:wrap;position:relative;min-width:0;background:white;border-radius:15px;padding:4px 4px 0;box-shadow:0 1px 4px #152f5210}
+#overviewGrid button{border-radius:11px;color:#425774;min-width:0;gap:3px}
+#overviewGrid button:focus-visible{outline:2px solid var(--blue);outline-offset:0}
+#overviewGrid .overviewJump{position:relative;flex:0 0 100%;height:104px;padding:8px;background:linear-gradient(145deg,#edf4ff,#eef8f6);color:#59718d}
+#overviewGrid .overviewJump[aria-current=true]{background:#e1efff;box-shadow:inset 0 0 0 2px var(--blue);color:var(--blue)}
+.overviewIcons{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;width:100%;align-self:start;justify-items:center}
+.overviewIcons i{display:grid;place-items:center;background:white;border-radius:6px;width:24px;height:24px;font:600 11px system-ui;overflow:hidden}
+.overviewIcons .mini,.overviewIcons svg{width:17px;height:17px;object-fit:contain}
+.overviewCount{position:absolute;right:3px;bottom:3px;border-radius:10px;background:#36527bef;color:white;padding:2px 6px;font-size:11px}
+.overviewOrder{flex:1 1 42px;height:44px;touch-action:none;cursor:grab;justify-content:start}
+.overviewOrder svg{stroke-width:3;flex:none;width:16px;color:#8799b3}
+.overviewOrder span{text-overflow:ellipsis;overflow:hidden}
+.overviewHome,.overviewDelete{flex:none;width:39px;height:44px}
+#overviewGrid .overviewHome[aria-pressed=true]{color:var(--blue)}
+.overviewHome[aria-pressed=true] svg{fill:#d8edff}
+#overviewGrid .overviewDelete{color:#c03f56}
+#overviewGrid #overviewAdd{flex-direction:column;gap:6px;border:1px dashed #a3bad5;border-radius:15px;min-height:148px;color:#3869a5}
+#overviewAdd svg{width:26px;height:26px}
+@media(hover:hover){
+ #overviewGrid button:hover,#overviewGrid #overviewAdd:hover{background:#e5f0ff;color:var(--blue)}
+}
+.overviewCard.moving,.overviewCard.moving *{pointer-events:none}
+.overviewCard.moving{z-index:2;opacity:.88;box-shadow:0 6px 18px #19386433}
+.overviewCard:is(.dropBefore,.dropAfter)::after{content:"";position:absolute;inset:2px auto 2px -7px;width:4px;background:var(--blue);border-radius:5px;pointer-events:none}
+.overviewCard.dropAfter::after{left:auto;right:-7px}
+@media(max-width:390px){
+ dialog:has(#overviewGrid){padding:10px}
+ #overviewGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .overviewHome,.overviewDelete{width:36px}
+ .overviewIcons{gap:4px 1px}
+}

@@ -65,6 +65,9 @@
 #suggest .result :is(.mini,svg){width:18px;height:18px;color:#6c85a3}
 #suggest .panelHead svg,#suggest .panelFoot svg{width:14px;height:14px}
 #suggest .groupHit{height:46px;font-size:14px;gap:10px}
+#suggest .localHit small{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:38%;color:#627791}
+#suggest .localHit em{margin-left:auto;font:normal 12px system-ui;color:#627791;flex:none}
+#suggest .localHit svg{flex:none}
 #suggest .groupHit i{margin-left:auto;gap:4px;flex:none}
 #suggest .groupHit i :is(.mini,svg){width:19px;height:19px;border-radius:3px}
 #suggest p{font-size:13px;color:#5a6c84;margin:15px 10px}

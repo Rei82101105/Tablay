@@ -168,6 +168,7 @@ function setupMenu(){
    actions.append(b)
    return b
   }
+  if(!Core.lite&&target?.closest('.app'))DeskBatch.clear()
   Widgets.actions(target,add)
  }
 
@@ -209,6 +210,9 @@ function setupMenu(){
   if(!organizing||!e.target.closest('main :is(.launch,.siteLink,#dirLive,.dirPath button)'))return
   e.preventDefault()
   e.stopPropagation()
+  const tile=e.target.closest('#pages .app')
+  if(type==='click'&&tile&&currentStyleId()==='tablet'&&!drag&&!opened&&
+     !(e.detail&&performance.now()<skipClick&&tile===lastDragged))DeskBatch.toggle(tile)
  },true)
  document.addEventListener('contextmenu',e=>{
   if(!organizing||busy()||inside(e.target))return
