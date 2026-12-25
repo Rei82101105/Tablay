@@ -69,6 +69,14 @@ const settingsKeywords={
  ...Object.fromEntries(modules.map(m=>[m.id,m.keywords]))
 }
 const findSetting=$('#findSetting')
+const compactStudio=matchMedia('(max-width:740px)')
+// Keep a tap on an expanded category over the same button until click.
+// A native mousedown would blur the field and collapse the rail too early.
+$('#studioNav').onmousedown=e=>{
+ if(compactStudio.matches&&document.activeElement===findSetting)e.preventDefault()
+}
+const navLabels={home:'外观',minimal:'布局',search:'搜索',menu:'菜单',plugins:'插件',data:'备份',
+ omni:'Omni',full:'桌面',directory:'导航',clock:'时钟',music:'音乐',bookmarks:'书签'}
 findSetting.parentElement.insertAdjacentHTML('afterbegin',icon('lens'))
 // Keep stable control selectors separate from plugin availability. A disabled
 // plugin is represented by its management card, never by a stale settings link.
@@ -125,7 +133,16 @@ function searchResults(nav,word){
    result.textContent=manage?'插件管理 › '+label:label+(title?' › '+title:'')
    result.title=result.textContent
    result.insertAdjacentHTML('afterbegin',icon(manage?'plugin':symbol))
-   result.onclick=()=>locateSetting(page,selector,manage)
+   result.onclick=()=>{
+    // A collapsed result list would otherwise leave a rail of identical icons.
+    if(compactStudio.matches){
+     findSetting.blur()
+     findSetting.value=''
+     searchOrigin=null
+     studioNav()
+    }
+    locateSetting(page,selector,manage)
+   }
    nav.append(result)
    if(manage)break
   }
@@ -167,15 +184,27 @@ function studioNav(){
   return searchResults(s,word)
  }
  $('#noSetting').hidden=true
- s.innerHTML=navPages.map(([id,label,symbol])=>'<button data-section="'+id+'">'+icon(symbol)+label+'</button>').join('')+
-  '<strong>已启用插件</strong>'+modules.filter(m=>enabled(m.id)).map(m=>'<button data-section="'+m.id+'">'+icon(m.symbol)+m.name+'</button>').join('')
- s.querySelector('strong').hidden=!modules.some(m=>enabled(m.id))
- s.querySelectorAll('button').forEach(b=>{
-  b.title=b.textContent
-  b.setAttribute('aria-label',b.title)
-  b.setAttribute('aria-current',b.dataset.section===section?'page':'false')
-  b.onclick=()=>settings(b.dataset.section)
- })
+ const active=modules.filter(m=>enabled(m.id))
+ const keys=active.map(m=>m.id).join(' ')
+ if(s.dataset.modules!==keys||!s.querySelector('[aria-current]')){
+  s.dataset.modules=keys
+  const link=(id,label,symbol)=>'<button data-section="'+id+'">'+icon(symbol)+label+'</button>'
+  s.innerHTML=navPages.map(args=>link(...args)).join('')+
+   (active.length?'<strong>已启用插件</strong>'+active.map(m=>link(m.id,m.name,m.symbol)).join(''):'')
+  for(const b of s.querySelectorAll('button')){
+   b.title=b.textContent
+   b.dataset.short=navLabels[b.dataset.section]||Array.from(b.title).slice(0,3).join('')
+   b.setAttribute('aria-label',b.title)
+   b.onclick=()=>{
+    if(compactStudio.matches)findSetting.blur()
+    settings(b.dataset.section)
+   }
+  }
+ }
+ for(const b of s.querySelectorAll('button')){
+  const value=b.dataset.section===section?'page':'false'
+  if(b.getAttribute('aria-current')!==value)b.setAttribute('aria-current',value)
+ }
  s.querySelector('[aria-current=page]')?.scrollIntoView({block:'nearest',inline:'nearest'})
 }
 function renderStudio(target,keyword){
@@ -254,6 +283,9 @@ function toggle(key,title,checked=enabled(key)){
  return '<input aria-label="'+title+'" type="checkbox" role="switch" data-key="'+key+'" data-toggle="'+key+'" '+(checked?'checked':'')+'>'
 }
 function row(title,desc,action){
+ if(action.startsWith('<input ')&&action.includes('role="switch"')){
+  return '<label class="prefRow"><span><b>'+title+'</b>'+(desc?'<small>'+desc+'</small>':'')+'</span>'+action+'</label>'
+ }
  return '<div class="prefRow"><div><b>'+title+'</b>'+(desc?'<p>'+desc+'</p>':'')+'</div>'+action+'</div>'
 }
 function flagRow(key,title,desc=''){
@@ -322,6 +354,13 @@ function menuPage(){
   content.append(head,grid)
  }
 }
+// A preference without a layout change does not need to rebuild the desktop.
+function applyPreference(key){
+ if(key==='motion')return commitView(()=>document.body.classList.toggle('motion',state.motion))
+ if(key==='pinSettings')return commitView(()=>$('#cornerSettings').classList.toggle('pinned',state.pinSettings))
+ if(['allowRepeats','basicSuggestions','desktopSearch'].includes(key))return commitView(()=>{})
+ return draw()
+}
 function bindSettings(){
  for(const b of content.querySelectorAll('.barCopy'))b.onclick=LiveBar.enter
  for(const b of content.querySelectorAll('.copyOnly'))b.onclick=importBookmarks
@@ -346,7 +385,7 @@ function bindSettings(){
   input.onchange=()=>{
    const key=input.name,y=content.scrollTop
    state[key]=input.value==='1'
-   const saved=draw()
+   const saved=applyPreference(key)
    if(!saved||key==='horizontal'||key==='snapGrid'){
     renderStudio()
     content.scrollTop=y
@@ -358,18 +397,32 @@ function bindSettings(){
   b.onchange=async()=>{
    const id=b.dataset.toggle
    const on=b.checked
-   if(id==='onlineIcons'&&on&&!await Platform.allowIcons()){
-    b.checked=false
-    statusText('未授权在线补全，将继续使用本地图标。',true)
-    return
+   if(id==='onlineIcons'&&on){
+    const allowed=await Platform.allowIcons()
+    if(!b.isConnected||!b.checked)return
+    if(!allowed){
+     b.checked=false
+     statusText('未授权在线补全，将继续使用本地图标。',true)
+     return
+    }
    }
-   if(moduleFor(id)&&!b.hasAttribute('data-only')){
+   const plugin=moduleFor(id)&&!b.hasAttribute('data-only')
+   if(plugin){
     ++viewRequest
     requestedFull=undefined
     Core.setEnabled(state,id,on)
    }else state[id]=on
    if(choosing&&!state.omni)toggleSelect()
-   draw()
+   if(applyPreference(id)&&!plugin){
+    // Preserve keyboard focus, in-progress edits and nested bookmark folders.
+    if(id==='date'||id==='clock'){studioNav();updatePower()}
+    if(id==='enhanceIcons'||id==='onlineIcons'){
+     const copy=content.querySelector('.barWelcome .barCopy')
+     if(copy)copy.lastChild.textContent=(state.linkedBar?'打开收藏夹栏':'双向同步')+' · 图标'+bookmarkIconModeLabel()
+     refreshLibraryIcons()
+    }
+    return
+   }
    const y=content.scrollTop
    renderStudio();content.scrollTop=y
    content.querySelector('[data-toggle="'+id+'"]'+(b.hasAttribute('data-only')?'[data-only]':''))?.focus({preventScroll:true})

@@ -96,6 +96,15 @@ async function importBookmarks(){
   if(active())report('无法导入收藏夹栏，请检查书签权限。')
  }finally{importingBar=false}
 }
+// The currently displayed links own their icon metadata. Leaving the folder
+// or entering the editor releases those nodes with no pending refresh callback.
+function refreshLibraryIcons(){
+ for(const link of document.querySelectorAll('#bookmarkPanel .shelf a.name')){
+  if(!link.bookmarkIcon)continue
+  link.firstElementChild.remove()
+  link.insertAdjacentHTML('afterbegin',siteIcon(link.bookmarkIcon))
+ }
+}
 async function openLibrary(importOnly=false,panel=null){
  const source=state
  const live=extensionMode&&importOnly!==true
@@ -234,7 +243,8 @@ async function openLibrary(importOnly=false,panel=null){
      const name=document.createElement(safe?'a':'button')
      if(safe){name.href=n.url;name.rel='noreferrer';if(panel)name.target='_blank'}
      name.className='name';name.title=n.url||n.title
-     name.innerHTML=(n.children?icon('folder'):safe?siteIcon({name:n.title,url:n.url,bookmarkId:live?n.id:undefined}):icon('globe'))+
+     if(safe)name.bookmarkIcon={name:n.title,url:n.url,bookmarkId:live?n.id:undefined}
+     name.innerHTML=(n.children?icon('folder'):safe?siteIcon(name.bookmarkIcon):icon('globe'))+
       '<span>'+esc(n.title||n.url||'未命名')+'</span>'
      if(safe)name.appendChild(document.createElement('small')).textContent=new URL(n.url).hostname
      if(!safe&&!n.children)name.disabled=true

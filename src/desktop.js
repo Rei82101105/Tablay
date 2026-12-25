@@ -186,7 +186,11 @@ function layout(el,container,grid=null,appendIcon=siteIcon.renderer(el)){
  el.replaceChildren()
  const m=grid||adapt(el,container)
  el.model=container;el.metrics=m
- for(const x of grid?.items||container.items){
+ appendTiles(el,grid?.items||container.items,appendIcon)
+}
+function appendTiles(el,items,appendIcon){
+ const {model:container,metrics:m}=el
+ for(const x of items){
   if(Core.tileHidden(x,state.layout))continue
   const tile=makeTile(el,container,x,appendIcon)
   if(m.cells)m.tiles.set(m.cells.get(x),tile)
@@ -368,25 +372,33 @@ const parts=new WeakMap()
 let sheetIndex=0
 const currentPart=()=>parts.get(current())||0
 function updateDock(active=sheetIndex){
- const rail=$('#pager')
- for(const [i,b] of Array.from(rail.children).entries()){
-  b.classList.toggle('current',i===active);b.setAttribute('aria-current',String(i===active))
-  if(i!==active)continue
-  if(state.horizontal)rail.scrollLeft=b.offsetLeft+(b.offsetWidth-rail.clientWidth)/2
-  else rail.scrollTop=b.offsetTop+(b.offsetHeight-rail.clientHeight)/2
+ const rail=$('#pager'),button=rail.children[active]
+ const previous=rail.querySelector('.current')
+ if(previous!==button){
+  previous?.classList.remove('current')
+  previous?.setAttribute('aria-current','false')
+  button?.classList.add('current')
+  button?.setAttribute('aria-current','true')
  }
+ if(!button)return
+ if(state.horizontal)rail.scrollLeft=button.offsetLeft+(button.offsetWidth-rail.clientWidth)/2
+ else rail.scrollTop=button.offsetTop+(button.offsetHeight-rail.clientHeight)/2
 }
 // Long grids keep their scroll geometry and drop slots. Create the tiles
 // before a navigation or drop, or as the sheet scrolls into view.
-function mountSheet(sheet,appendIcon){
+function mountSheet(sheet,appendIcon,limit=Infinity){
  if(!sheet?.pending)return
+ const plane=sheet.firstElementChild,items=plane.metrics.items
+ // Deferred sheets are grids with visible items only. A swipe can finish
+ // an idle batch immediately without replacing any tiles already prepared.
+ const start=plane.childElementCount
+ appendTiles(plane,items.slice(start,start+limit),appendIcon||siteIcon.renderer())
+ if(plane.childElementCount<items.length)return
  sheet.pending=false
  nearby.unobserve(sheet)
- const plane=sheet.firstElementChild
- layout(plane,plane.model,plane.metrics,appendIcon)
 }
 const nearby=new IntersectionObserver(entries=>{
- for(const entry of entries)if(entry.target.isConnected&&entry.intersectionRatio>0)mountSheet(entry.target)
+ for(const entry of entries)if(state.full&&entry.target.isConnected&&entry.intersectionRatio>0)mountSheet(entry.target)
 },{root:pages,threshold:.01})
 // Keep one real search field and clock. Moving the same nodes with the
 // home sheet preserves the query, focus handling and editor bindings.
@@ -424,6 +436,32 @@ function syncPageWidgets(movement){
  position(q.form,state.searchEverywhere)
  position(Brand.widget,false)
 }
+// Prepare at most one adjacent grid per idle slice. Avoid building a whole
+// screen on the first touch move. A fast gesture can still mount on demand.
+let warmTask
+function cancelWarmup(){
+ if(warmTask!=null)cancelIdleCallback(warmTask)
+ warmTask=null
+}
+function warmNeighbours(){
+ cancelWarmup()
+ if(!window.requestIdleCallback)return
+ const sheet=pages.children[sheetIndex]
+ const pending=[sheet?.nextElementSibling,sheet?.previousElementSibling].filter(s=>s?.pending)
+ if(!pending.length)return
+ const until=performance.now()+1200
+ function next(deadline){
+  warmTask=null
+  if(!state.full||drag||pageSwipe.active()||pages.children[sheetIndex]!==sheet||document.hidden)return
+  // A high-refresh display may never have a four-millisecond idle window.
+  // Use short gaps for a few icons and always yield before the next batch.
+  const budget=deadline.timeRemaining()
+  if(budget>=.5)mountSheet(pending[0],null,Math.min(12,Math.ceil(budget*2)))
+  if(!pending[0].pending)pending.shift()
+  if(pending.length&&performance.now()<until)warmTask=requestIdleCallback(next)
+ }
+ warmTask=requestIdleCallback(next)
+}
 function selectSheet(i){
  const sheet=pages.children[i]
  mountSheet(sheet)
@@ -434,19 +472,21 @@ function selectSheet(i){
   parts.set(current(),sheet.screenPart)
  }
  updateDock()
+ warmNeighbours()
 }
+// The viewed screen is transient. save() persists only the chosen home
+// screen, so serializing the whole desktop on each turn is unnecessary.
 function goPage(i,smooth=true){
  pageSwipe.stop()
  if(state.layout==='directory'){
   if(!state.pages[i])return
-  LiveBar.leave();closeFolder();state.page=i;renderDirectory();updateDock();save();return
+  LiveBar.leave();closeFolder();state.page=i;renderDirectory();updateDock();return
  }
  const sheet=pages.children[i]
  if(!sheet)return
  closeFolder()
  selectSheet(i)
  scrollSheet(sheet,smooth)
- if(smooth&&!drag)save()
 }
 function scrollSheet(sheet,smooth){
  const panel=sheet.getBoundingClientRect(),viewport=pages.getBoundingClientRect()
@@ -487,6 +527,7 @@ function syncAddSheets(show=organizing){
    sheet.append(add)
    const nav=document.createElement('button')
    nav.className='addDot'
+   nav.setAttribute('aria-current','false')
    nav.setAttribute('aria-label',label)
    nav.innerHTML=icon('plus')
    nav.onclick=()=>goPage(before?0:pages.childElementCount-1)
@@ -505,6 +546,7 @@ function syncAddSheets(show=organizing){
  scrollSheet(pages.children[sheetIndex],false)
 }
 function renderDesk(){
+ cancelWarmup()
  unmountStyle()
  pageSwipe.stop()
  nearby.disconnect()
@@ -515,7 +557,10 @@ function renderDesk(){
   widgetSheet=null
   syncPageWidgets()
  }
- if(!state.full||!document.body.classList.contains('full'))return
+ if(!state.full||!document.body.classList.contains('full')){
+  if(parkedPhone&&(state!==parkedPhone.model||!Core.canView(state,'tablet')||parkedPhone.hiddenVersion!==saved))clearDesktop()
+  return
+ }
  const keep=retainedFolder()
  // A soft keyboard changes the viewport. Reflow without closing the active editor.
  if(!keep)closeFolder()
@@ -524,9 +569,9 @@ function renderDesk(){
  const phone=m.layout==='tablet'
  $('#directory').hidden=m.layout!=='directory'
  pages.hidden=rail.hidden=!phone
- if(!phone){pages.replaceChildren();rail.replaceChildren()}
+ if(!phone){parkedPhone=null;pages.replaceChildren();rail.replaceChildren()}
  if(m.layout!=='directory')$('#directory').replaceChildren()
- document.body.classList.remove('deskGrid')
+ if(!phone)document.body.classList.remove('deskGrid')
  moduleFor(m.id).render(rail)
  if(keep)openFolder(keep)
 }
@@ -535,8 +580,21 @@ function renderNavigation(){
 }
 function renderPhone(rail){
  const grid=state.snapGrid?homeGrid():null
- layoutKey=grid?gridKey(grid):''
+ layoutKey=grid?.capacity?gridKey(grid):''
  document.body.classList.toggle('deskGrid',!!grid?.capacity)
+ const previous=parkedPhone
+ parkedPhone=null
+ if(previous&&previous.model===state&&previous.version===saved&&previous.grid===layoutKey&&
+    previous.width===innerWidth&&previous.height===innerHeight&&previous.iconsAllowed===Platform.icons.allowed&&
+    previous.page===current()&&previous.sheet===pages.children[sheetIndex]){
+  widgetSheet=previous.home
+  for(const sheet of pages.children)if(sheet.pending)nearby.observe(sheet)
+  if(previous.query!==enhanced())refreshActions()
+  selectSheet(sheetIndex)
+  scrollSheet(previous.sheet,false)
+  syncAddSheets()
+  return
+ }
  const appendIcon=siteIcon.renderer(pages)
  pages.replaceChildren();rail.replaceChildren()
  pages.classList.toggle('horizontal',state.horizontal)
@@ -709,6 +767,7 @@ function appendSheet(p,page,m,draft=false,appendIcon,defer=false){
   nearby.observe(sheet)
  }else layout(plane,p,m,appendIcon)
  nav.innerHTML='<b></b>';nav.setAttribute('aria-label',label);nav.onclick=()=>goPage([...pages.children].indexOf(sheet))
+ nav.setAttribute('aria-current','false')
  nav.classList.toggle('draft',draft)
  if(!draft)nav.oncontextmenu=e=>Directory.screenMenu(e,sheet)
  $('#pager').append(nav)
@@ -751,8 +810,13 @@ function beginDrag(e,tile,el){
   },380)
  }
 }
-function clearMark(){
- document.querySelectorAll('.merge,#pager .over').forEach(t=>t.classList.remove('merge','over'))
+// Only one drop target can be active. Keep its animation running while
+// the finger moves inside it, without scanning all desktop and folder tiles.
+function markDrop(d,target,kind='merge'){
+ if(d.mark===target)return
+ d.mark?.classList.remove('merge','over')
+ d.mark=target
+ target?.classList.add(kind)
 }
 // The pointer ghost leaves in the same frame that the real glyph takes
 // over. A folder preview has its own destination for each visible member.
@@ -776,7 +840,7 @@ function cancelDrag(revert=true){
  if(deferredSync)queueMicrotask(resumeSync)
  resetShift(d)
  cancelAnimationFrame(d.frame)
- drag=null;clearTimeout(d.timer);clearTimeout(d.edge);clearMark();d.tile.classList.remove('lifted')
+ drag=null;clearTimeout(d.timer);clearTimeout(d.edge);markDrop(d);d.tile.classList.remove('lifted')
  if(d.moved){
   lastDragged=d.tile;skipClick=performance.now()+240
   document.body.classList.remove('dragging')
@@ -798,7 +862,6 @@ function flipWhileDragging(d,next){
  }
  if(!pages.children[next])return
  goPage(next,false)
- clearMark()
  updateDrop(d)
 }
 function hoverEdge(d,dot){
@@ -818,6 +881,7 @@ function liftTile(d){
  syncAddSheets(false)
  d.startSheet=sheetIndex
  d.moved=true
+ d.tile.classList.remove('lifted')
  d.ghost=d.tile.cloneNode(true);d.ghost.id='dragItem'
  place(d.ghost,{x:0,y:0})
  document.body.append(d.ghost)
@@ -827,11 +891,7 @@ function liftTile(d){
 function track(e){
  const d=drag;if(!d||e.pointerId!==d.id)return
  const x=e.clientX,y=e.clientY
- if(d.scroll){
-  d.scroll.scrollTop=d.scrollTop+d.y-y
-  return
- }
- if(!d.moved){
+ if(!d.moved&&!d.scroll){
   if(Math.hypot(x-d.x,y-d.y)<(d.touch?10:6))return
   if(d.touch&&!organizing&&!d.lifted){
    // Motion before the hold belongs to scrolling, even on a diagonal.
@@ -841,36 +901,36 @@ function track(e){
    if(opened){
     d.scroll=inside.parentElement
     d.scrollTop=d.scroll.scrollTop
-    d.scroll.scrollTop=d.scrollTop+d.y-y
+   }else{
+    cancelDrag()
+    const horizontal=Math.abs(x-d.x)>Math.abs(y-d.y)
+    if(horizontal===state.horizontal&&pageSwipe.start(e,{clientX:d.x,clientY:d.y,timeStamp:d.timeStamp}))pageSwipe.move(e)
     return
    }
-   cancelDrag()
-   const horizontal=Math.abs(x-d.x)>Math.abs(y-d.y)
-   if(horizontal===state.horizontal&&pageSwipe.start(e,{clientX:d.x,clientY:d.y,timeStamp:d.timeStamp}))pageSwipe.move(e)
-   return
-  }
-  liftTile(d)
+  }else liftTile(d)
  }
  e.preventDefault()
  if(d.touch&&e.type==='pointermove'){
   d.pointer={x,y}
   d.frame??=requestAnimationFrame(()=>{
    d.frame=null
-   if(d===drag)moveTile(d,d.pointer.x,d.pointer.y)
+   if(d!==drag)return
+   if(d.scroll)d.scroll.scrollTop=d.scrollTop+d.y-d.pointer.y
+   else moveTile(d,d.pointer.x,d.pointer.y)
   })
  }else moveTile(d,x,y)
 }
 function moveTile(d,x,y){
- clearMark()
- d.ghost.style.translate=(x-d.dx)+'px '+(y-d.dy)+'px'
  if(opened){
   const r=$('#tray').getBoundingClientRect()
   if(x<r.left||x>r.right||y<r.top||y>r.bottom)closeFolder()
  }
- const dot=document.elementFromPoint(x,y)?.closest('#pager button')
+ // Hit-test and read the plane before writing the ghost's transform.
+ const hit=document.elementFromPoint(x,y)
  d.pointer={x,y}
- hoverEdge(d,dot)
- updateDrop(d,dot)
+ hoverEdge(d,hit?.closest('#pager button'))
+ updateDrop(d,hit)
+ d.ghost.style.translate=(x-d.dx)+'px '+(y-d.dy)+'px'
 }
 // Predict the insertion on this sheet without mutating slots or moving DOM nodes.
 // Prefer the gap left by the dragged tile; skip cells occupied by widgets.
@@ -924,7 +984,6 @@ function hoverShift(d,el,other,slot){
   const plan=planShift(d,el,other,slot)
   if(!plan)return
   intent.plan=plan
-  clearMark()
   const animate=motionEnabled()
   for(const move of plan.moves){
    const {tile,to}=move,from=point(tile.item,el.metrics)
@@ -944,11 +1003,10 @@ function pruneDragSource(folder){
   folder=parent
  }
 }
-function updateDrop(d,dot=document.elementFromPoint(d.pointer.x,d.pointer.y)?.closest('#pager button')){
+function updateDrop(d,hit=document.elementFromPoint(d.pointer.x,d.pointer.y)){
  // The directory does not have a plane or grid metrics. Its row labels and
  // tabs are explicit destinations when a bookmark is dragged out of the tray.
  if(opened||state.layout==='directory'){
-  const hit=document.elementFromPoint(d.pointer.x,d.pointer.y)
   const back=opened&&hit?.closest('#folderBack:not([hidden])')
   if(back||!opened){
    const tab=hit?.closest('#directory nav button[data-page]')
@@ -959,7 +1017,7 @@ function updateDrop(d,dot=document.elementFromPoint(d.pointer.x,d.pointer.y)?.cl
    const target=back?openedPath.at(-2):state.pages[page]||
     (label?.member?.items?label.member:current())
    const invalid=!canPlaceIn(target,d.item)
-   if(!invalid)(back||tab||label)?.classList.add('merge')
+   markDrop(d,invalid?null:back||tab||label)
    d.preview?.remove()
    d.ghost.classList.toggle('blocked',invalid)
    resetShift(d)
@@ -967,7 +1025,7 @@ function updateDrop(d,dot=document.elementFromPoint(d.pointer.x,d.pointer.y)?.cl
    return
   }
  }
- dot?.classList.add('over')
+ const dot=hit?.closest('#pager button')
  const el=opened?inside:pages.children[sheetIndex].firstElementChild
  const r=el.getBoundingClientRect(),m=el.metrics
  const left=d.pointer.x-d.dx,top=d.pointer.y-d.dy
@@ -980,7 +1038,7 @@ function updateDrop(d,dot=document.elementFromPoint(d.pointer.x,d.pointer.y)?.cl
  const centered=!dot&&!reserved&&near.length===1&&Math.hypot(left-r.left-pt.x,top-r.top-pt.y)<m.h*.35
  const shift=hoverShift(d,el,centered?other:null,slot)
  const merge=centered&&!shift&&(other.item.items||!d.item.items)
- if(merge)other.classList.add('merge')
+ markDrop(d,dot||(merge?other:null),dot?'over':'merge')
  const invalid=reserved||near.length&&!merge&&!shift
  if(m.cells&&!invalid&&(!near.length||shift)&&!dot){
   const preview=d.preview??=document.createElement('div')
@@ -1033,10 +1091,26 @@ function refreshStack(tile){
  const appendIcon=siteIcon.renderer(stack)
  stack.replaceChildren(...preview.map(x=>cells.get(x)||previewCell(x,appendIcon)))
 }
+// Reordering within the same grid changes only these cells. Keep the
+// buttons, decoded icons and the other sheets mounted throughout the drop.
+function refreshGridDrop(d){
+ const {m,slot,shift}=d.drop
+ const moves=[{tile:d.tile,slot},...(shift?.moves||[])]
+ for(const {tile} of moves)m.tiles.delete(m.cells.get(tile.item))
+ for(const {tile,slot} of moves){
+  m.cells.set(tile.item,slot)
+  m.tiles.set(slot,tile)
+  place(tile,point(tile.item,m))
+ }
+ syncAddSheets()
+}
 function release(e){
  const d=drag;if(!d||e.pointerId!==d.id)return
  if(!d.moved){
-  if(d.scroll){lastDragged=d.tile;skipClick=performance.now()+500}
+  if(d.scroll){
+   d.scroll.scrollTop=d.scrollTop+d.y-e.clientY
+   lastDragged=d.tile;skipClick=performance.now()+500
+  }
   cancelDrag()
   if(d.lifted){lastDragged=d.tile;skipClick=performance.now()+500;organize(true)}
   return
@@ -1111,7 +1185,9 @@ function release(e){
  }
  pruneDragSource(d.src)
  const inFolder=d.el===inside&&opened===d.src&&target===opened&&page<0&&!append
- if(!commitView(inFolder?()=>refreshFolderDrop(other):paint))return
+ const inGrid=m?.size&&d.el.metrics===m&&page<0&&!other&&!append
+ const render=inFolder?()=>refreshFolderDrop(other):inGrid?()=>refreshGridDrop(d):paint
+ if(!commitView(render))return
  settleDrop(d,d.createdFolder||other)
  if(other)msg(other.items?'已移入「'+other.name+'」':'已创建文件夹，点击名称可改名',undo)
  else{
@@ -1188,7 +1264,7 @@ const pageSwipe=(()=>{
  function show(g,position){
   const offset=clamp(position,g.low,g.high)
   g.position=position
-  pages[g.axis]=offset
+  if(g.offset!==offset){g.offset=offset;pages[g.axis]=offset}
   const visible=g.index+(offset<g.first-g.size/2?-1:offset>g.last+g.size/2?1:0)
   if(visible!==g.visible){g.visible=visible;updateDock(visible)}
   // Home widgets follow edge resistance too. Pinned widgets stay put.
@@ -1267,8 +1343,12 @@ const pageSwipe=(()=>{
     show(g,g.position)
    })
   }
+  // A late reversal should brake the glide even after a fast outward stroke.
+  // Drop samples from the previous direction once the reversal is deliberate.
+  const last=g.samples.at(-1),first=g.samples[0]
+  if((p-last.p)*(last.p-first.p)<0&&Math.abs(p-last.p)>=6)g.samples=[last]
   g.samples.push({t:e.timeStamp,p})
-  while(g.samples.length>2&&g.samples[1].t<e.timeStamp-85)g.samples.shift()
+  while(g.samples.length>2&&g.samples[0].t<e.timeStamp-85)g.samples.shift()
  }
  function settle(g,index,end,velocity){
   cancelAnimationFrame(animation)
@@ -1277,7 +1357,7 @@ const pageSwipe=(()=>{
   const from=g.position,distance=end-from
   const finish=()=>{
    show(g,end)
-   if(index!==sheetIndex){selectSheet(index);save()}
+   if(index!==sheetIndex)selectSheet(index)
    stop()
   }
   if(!motionEnabled()||Math.abs(distance)<1){finish();return}
@@ -1307,7 +1387,8 @@ const pageSwipe=(()=>{
   const far=Math.abs(delta)>=(reversing?g.size/2:Math.min(110,g.size*.22))
   const across=(g.horizontal?e.clientY:e.clientX)-g.cross
   const flick=Math.abs(delta)>=20&&speed>.45&&Math.abs(g.position-g.start)>Math.abs(across)
-  const turn=(flick||far&&speed>-.45)&&pages.children[g.index+dir]
+  const onAxis=e.pointerType!=='touch'||Math.abs(g.position-g.start)>=Math.abs(across)
+  const turn=onAxis&&(flick||far&&speed>-.45)&&pages.children[g.index+dir]
   settle(g,turn?g.index+dir:g.index,turn?rest+dir*g.size:rest,velocity)
  }
  function cancel(){
@@ -1317,6 +1398,10 @@ const pageSwipe=(()=>{
   settle(g,g.index,clamp(g.start,g.first,g.last),0)
  }
  function bind(signal){
+  // A pinch on the background cannot also commit a page turn.
+  document.addEventListener('pointerdown',e=>{
+   if(e.pointerType==='touch'&&!e.isPrimary&&gesture?.id!=null)cancel()
+  },{capture:true,signal})
   $('main').addEventListener('pointerdown',e=>{
    if(e.button!==0||drag||!e.isPrimary||e.target.closest('button,a,form,#clock,#brand,#pager,#dock,#directory,#folderLayer'))return
    start(e)
@@ -1376,7 +1461,25 @@ function bindExtraTouch(signal){
 }
 // Scope drag, swipe, scrolling and resize handlers to the running desktop.
 let deskEvents
-let deskCleanup
+// Only an explicit, short trip to minimal mode may reuse this DOM. Compare
+// the actual committed configuration on return, including icon settings,
+// and reject replaced models even when a backup has identical contents.
+let deskCleanup,parkedPhone
+function parkPhone(){
+ if(!state.full||state.layout!=='tablet'||!layoutKey||!widgetSheet?.isConnected||
+    pages.childElementCount>100||pages.querySelectorAll('.app').length>128)return
+ parkedPhone={model:state,version:saved,page:current(),sheet:pages.children[sheetIndex],
+  home:widgetSheet,grid:layoutKey,query:enhanced(),width:innerWidth,height:innerHeight,iconsAllowed:Platform.icons.allowed}
+}
+function clearDesktop(){
+ clearTimeout(deskCleanup)
+ parkedPhone=null
+ for(const el of [pages,$('#directory'),$('#pager'),inside])el.replaceChildren()
+ inside.model=inside.metrics=null
+ lastDragged=null
+ $('#extras').classList.remove('parked')
+ siteIcon.releaseDetached()
+}
 function syncDesktop(on){
  clearTimeout(deskCleanup)
  if(!on){
@@ -1389,13 +1492,20 @@ function syncDesktop(on){
   if(drag)cancelDrag()
   if(organizing)organize(false)
   closeFolder()
-  const clear=()=>{for(const el of [pages,$('#directory'),$('#pager'),inside])el.replaceChildren()}
-  // Keep the inert tiles painted until the exit transition ends.
-  if(hasDesktop()&&motionEnabled()&&document.body.classList.contains('switching'))deskCleanup=setTimeout(clear,130)
-  else clear()
+  cancelWarmup()
+  if(parkedPhone){
+   $('#extras').classList.add('parked')
+   parkedPhone.hiddenVersion=saved
+   inside.replaceChildren()
+   inside.model=inside.metrics=null
+   deskCleanup=setTimeout(clearDesktop,30000)
+  }else if(hasDesktop()&&motionEnabled()&&document.body.classList.contains('switching')){
+   deskCleanup=setTimeout(clearDesktop,130)
+  }else clearDesktop()
   moveUndo=null
   return
  }
+ $('#extras').classList.remove('parked')
  if(deskEvents)return
  deskEvents=new AbortController()
  const {signal}=deskEvents
@@ -1408,8 +1518,9 @@ function syncDesktop(on){
    if(!state.full||drag||pageSwipe.active()||state.layout!=='tablet')return
    const bounds=pages.getBoundingClientRect()
    const mid=state.horizontal?bounds.left+bounds.width/2:bounds.top+bounds.height/2
-   const i=Array.from(pages.children).findIndex(el=>el.getBoundingClientRect()[state.horizontal?'right':'bottom']>mid)
-   if(i>=0&&sheetIndex!==i){selectSheet(i);save()}
+   const i=layoutKey?Math.round(state.horizontal?pages.scrollLeft/bounds.width:pages.scrollTop/bounds.height):
+    Array.from(pages.children).findIndex(el=>el.getBoundingClientRect()[state.horizontal?'right':'bottom']>mid)
+   if(pages.children[i]&&sheetIndex!==i)selectSheet(i)
   })
  },{signal})
  let wheelLock=0

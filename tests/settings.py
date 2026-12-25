@@ -77,19 +77,33 @@ def check(p, url, target):
     assert abs(content.evaluate('el=>el.scrollTop') - y) <= 1
 
     p.set_viewport_size(dict(width=385, height=640))
+    # A tap on an expanded category should still land on that category
+    # after the search field loses focus. The compact rail keeps short labels.
+    nav_search = p.locator('#studioNav [data-section=search]')
+    expect(nav_search).to_have_attribute('data-short', '搜索')
+    find.focus()
+    nav_search.click()
+    expect(content).to_have_class('view-search')
+    switch = content.locator('[data-toggle=basicSuggestions]')
+    before = switch.is_checked()
+    original = switch.element_handle()
+    content.locator('label.prefRow b').filter(has_text='搜索联想').click()
+    assert switch.is_checked() != before and original.evaluate('el => el.isConnected')
+    switch.click()
     find.focus()
     find.fill('间距')
     assert content.bounding_box()['width'] > 250
     p.locator('#studioNav.results button').first.click()
     expect(p.locator('#iconSpacing')).to_be_focused()
-    find.fill('')
-    find.blur()
+    expect(find).to_have_value('')
+    expect(p.locator('#studioNav.results')).to_have_count(0)
     p.click('#studioNav [data-section=plugins]')
     # CSS viewport equivalents of browser zoom. Exercise short scrollable containers.
     for width in [385, 1366, 2560]:
         for scale in [1, 1.25, 1.5]:
             w, h = round(width/scale), round(600/scale)
             p.set_viewport_size(dict(width=w, height=h))
+            assert content.evaluate('el=>el.scrollWidth<=el.clientWidth'), (w,h)
             for key in ('omni', 'clock'):
                 trigger = p.locator(f'[data-uninstall={key}]')
                 trigger.scroll_into_view_if_needed()

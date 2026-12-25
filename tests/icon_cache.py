@@ -42,6 +42,7 @@ def check(pw,target):
         assert requests==['https://icon.invalid/apple-touch-icon.png'],requests
         # Observe the first desktop frame. Checking the final image alone
         # also passes on builds that briefly display placeholder initials.
+        first_tab=p
         p=ctx.new_page()
         p.add_init_script("""(()=>{
             const sample=()=>{
@@ -64,9 +65,18 @@ def check(pw,target):
         assert len(requests)==1,requests
         assert not p.evaluate("saved.includes('data:image')")
         print(target,'two bookmarks, two tabs, one remote icon request, no image in config')
+        # Prevent the other tab from racing this measurement on settings sync.
+        first_tab.close()
         # Use an isolated low resolution source. Duplicate bookmarks share
         # one enhanced bitmap; a fresh document must not run the filter again.
         p.add_init_script("""{
+            window.iconReads={}
+            const get=IDBObjectStore.prototype.get
+            IDBObjectStore.prototype.get=function(...args){
+                const name=this.transaction.db.name
+                iconReads[name]=(iconReads[name]||0)+1
+                return get.apply(this,args)
+            }
             window.enhancements=0
             const put=CanvasRenderingContext2D.prototype.putImageData
             CanvasRenderingContext2D.prototype.putImageData=function(...args){
@@ -81,19 +91,35 @@ def check(pw,target):
             c.width=c.height=16
             c.getContext('2d').fillRect(0,0,16,16)
             const u=new URL(chrome.runtime.getURL('/_favicon/'))
-            u.searchParams.set('pageUrl',current().items[0].url)
-            u.searchParams.set('size','128')
-            const {key}=await iconStore.lookup(u.href)
-            await iconStore.put(key,c.toDataURL(),16,600000,false)
+            // Different bookmarks with the same pixels share one enhancement.
+            current().items[1].url='https://icon.invalid/other'
+            for(const item of current().items){
+                u.searchParams.set('pageUrl',item.url)
+                u.searchParams.set('size','128')
+                const {key}=await iconStore.lookup(u.href)
+                await iconStore.put(key,c.toDataURL(),16,600000,false)
+            }
             save()
         }""")
         p.reload()
         resolved()
         expect(p.locator('#pages .glyph > img').last).to_have_js_property('naturalWidth',128)
-        assert p.evaluate('enhancements')==1
+        assert p.evaluate('enhancements')==1,p.evaluate('enhancements')
+        p.wait_for_function('!!window.firstDesktop')
+        assert p.evaluate('firstDesktop')==['1',0,2]
+        reads=p.evaluate('iconReads')
+        assert reads=={'tablay.icons':2,'tablay.enhanced':1},reads
         p.reload()
         resolved()
         assert p.evaluate('enhancements')==0
+        assert p.evaluate('iconReads')==reads
+        # Concurrent requests on pages outside the warm set share a read.
+        delta=p.evaluate("""async()=>{
+            const before=iconReads['tablay.icons']
+            await Promise.all(Array.from({length:10},()=>iconStore.lookup('unseen')))
+            return iconReads['tablay.icons']-before
+        }""")
+        assert delta==1,delta
         p.evaluate("async()=>{await view(false);await view(true)}")
         resolved()
         assert p.evaluate('enhancements')==0

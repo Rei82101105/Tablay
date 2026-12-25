@@ -70,7 +70,9 @@ dialog:not(#studio) h2{font-size:17px;letter-spacing:0}
 #studioContent .surface{margin-top:9px}
 #studioContent .prefRow{display:flex;align-items:center;gap:14px;padding:9px 0;min-height:43px}
 #studioContent .surface>.prefRow+.prefRow{border-top:1px solid #ecedf3}
-#studioContent .prefRow>div{margin-right:auto}
+#studioContent .prefRow>div,#studioContent label.prefRow>span{margin-right:auto}
+#studioContent label.prefRow{cursor:pointer}
+#studioContent label.prefRow small{display:block;margin:3px 0 0;line-height:1.55;font-size:12px;color:#646e80}
 #studioContent b{font-weight:600;font-size:14px}
 #studioContent .prefRow b{font-weight:500;font-size:13px}
 #studioContent p{margin:3px 0 0;line-height:1.55;font-size:12px;color:#646e80}
@@ -242,7 +244,11 @@ dialog:has(#quickEngines) h2{font-size:17px}
 @media(max-width:740px){
  #studio[open]{grid-template-columns:53px minmax(0,1fr);border-radius:18px;width:97vw;height:95dvh}
  #studio .studioSide{padding:10px 5px}
- #studioNav button{height:42px;justify-content:center;padding:0;gap:0;font-size:0}
+ #studioNav button{height:44px;justify-content:center;padding:0;gap:2px;font-size:0}
+ #studioNav button[data-short]{flex-direction:column}
+ #studioNav button[data-short]::after{content:attr(data-short);font-size:11px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+ #studio .studioSide:has(.settingFilter:focus-within) button[data-short]{flex-direction:row;justify-content:start;padding:0 10px;gap:10px;font-size:13px}
+ #studio .studioSide:has(.settingFilter:focus-within) button[data-short]::after{display:none}
  #studioNav strong:not([hidden])+button{margin-top:18px}
  #studioContent.view-omni{padding:0 10px 10px}
  #studioPower{margin-right:0}
@@ -406,6 +412,10 @@ body:not(.managing) #deskMenu [data-menu-off]{display:none!important}
  #studioContent .pluginGrid .removePlugin{width:38px;height:40px}
  #studioContent .gridDimensions select{min-height:40px}
 }
+@container studio-body (max-width:240px){
+ #segments{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #studioPower label{font-size:0;gap:0}
+}
 @container studio-body (max-width:345px){
  #studioContent .optionLine{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;padding-block:5px;border-bottom:1px solid #edf0f5}
  #studioContent .optionLine span{grid-column:2/4}
@@ -417,6 +427,9 @@ body:not(.managing) #deskMenu [data-menu-off]{display:none!important}
  #studioContent .pluginGrid .barCopy{max-width:calc(100% - 16px);white-space:normal}
 }
 @media(pointer:coarse),(max-width:740px){
+ #deskMenu kbd{display:none}
+ #segments button{min-height:40px}
+ #studio #studioNav.results button{min-height:44px;gap:8px}
  #studio input[role=switch]{position:relative}
  #studio input[role=switch]::after{content:"";position:absolute;inset:-9px -2px}
  #studio .studioBar button{height:40px;width:40px}

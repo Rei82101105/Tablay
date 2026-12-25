@@ -51,8 +51,11 @@ def check(ctx, url):
     start(0,2)
     expect(p.locator(".gridPreview")).to_be_visible()
     assert p.evaluate("drag.drop.shift.moves.every(({tile})=>!!tile.style.translate)")
+    p.evaluate("window.beforeDrop=[...pages.querySelectorAll('.app,.mini')]")
     p.mouse.up()
     assert order()=='BCA'
+    assert p.evaluate("beforeDrop.every(node=>pages.contains(node))")
+    assert p.evaluate("drag===null && !pages.querySelector('.gridPreview')")
     p.keyboard.press('Control+z')
     assert order()=='ABC'
     start(2,0)

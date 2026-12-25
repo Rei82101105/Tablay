@@ -25,8 +25,26 @@ function createIconStore(name){
    })))
   }catch{return []}
  }
- async function lookup(url){
-  return (await lookupMany([url]))[0]||{}
+ // Icons entering the viewport together share a transaction. Retain
+ // requests only while they are in flight.
+ let pending=new Map(),batch=[]
+ function lookup(url){
+  if(pending.has(url))return pending.get(url)
+  const read=new Promise(resolve=>{
+   batch.push({url,resolve,requests:pending})
+   if(batch.length===1)setTimeout(flush,0)
+  })
+  pending.set(url,read)
+  return read
+ }
+ async function flush(){
+  const jobs=batch
+  batch=[]
+  const rows=await lookupMany(jobs.map(job=>job.url))
+  jobs.forEach(({url,resolve,requests},i)=>{
+   requests.delete(url)
+   resolve(rows[i]||{})
+  })
  }
  async function put(key,src,n,ttl,online){
   if(!key)return
@@ -49,6 +67,8 @@ function createIconStore(name){
   }catch{} // Private browsing and quota limits must not break the desktop.
  }
  async function clear(){
+  // A rapid off/on must not join a read that began before the clear.
+  pending=new Map()
   try{
    const db=await open()
    db.transaction('icons','readwrite').objectStore('icons').clear()
@@ -129,12 +149,16 @@ const siteIcon=(()=>{
  // Chrome returns a generic icon on a cache miss, and may repeat each pixel
  // of a small cached bitmap to fill the requested 128px square.
  let placeholder
+ function samplePixels(image){
+  return new Uint32Array(draw(image,16).getImageData(0,0,16,16).data.buffer)
+ }
  async function cacheSize(image){
   if(!image)return 0
   try{
    if(!placeholder)placeholder=load(cached('https://tablay-no-icon.invalid/'))
-    .then(sample=>sample&&draw(sample,16).canvas.toDataURL()).catch(()=>null)
-   if(await placeholder===draw(image,16).canvas.toDataURL())return 0
+    .then(sample=>sample&&samplePixels(sample)).catch(()=>null)
+   const generic=await placeholder
+   if(generic&&samplePixels(image).every((pixel,i)=>pixel===generic[i]))return 0
    const n=size(image)
    if(n!==128||image.naturalWidth!==image.naturalHeight)return n
    const pixels=new Uint32Array(draw(image,n).getImageData(0,0,n,n).data.buffer)
@@ -180,7 +204,7 @@ const siteIcon=(()=>{
   else setTimeout(done,0)
  })
  const work=limit(1)
- function sharpen(image,n,src){
+ function sharpen(image,n,src,preparedKey){
   const id=sourceId(src,n)
   if(sharpening.has(id))return sharpening.get(id)
   const start=generation
@@ -188,13 +212,18 @@ const siteIcon=(()=>{
    if(start!==generation||!wantsSharp())return false
    try{return !checkVersion||localStorage.getItem(storeKey)===saved}catch{return false}
   }
-  const task=enhancedStore.lookup(id).then(({entry,key})=>{
+  const read=preparedKey?Promise.resolve({key:preparedKey}):enhancedStore.lookup(id)
+  const task=read.then(({entry,key})=>{
    if(!current())return
    if(valid(entry))return entry.src
    return work(async()=>{
     if(!current())return
-    await idle()
-    if(!current())return
+    // Enhancement can wait until the finger and the page have settled.
+    do{
+     if(drag||$('#pages.panning'))await new Promise(done=>setTimeout(done,80))
+     await idle()
+     if(!current())return
+    }while(drag||$('#pages.panning'))
     const result=enhance(image,n)
     if(result!==image.src&&result.startsWith('data:image/png;base64,')){
      await enhancedStore.put(key,result,128,30*day,false)
@@ -257,10 +286,26 @@ const siteIcon=(()=>{
   }
   return bitmaps.get(image)
  }
+ async function refine(el,image,n,src,original){
+  if(!wantsSharp()||n>=64)return
+  const derived=original&&(original.derived??={})
+  const result=derived?.src||await sharpen(image,n,src,derived?.key)
+  if(!result||!wantsSharp())return
+  if(derived)derived.src=result
+  if(el.isConnected&&el.src===src)el.src=result
+ }
  async function resolve(event){
   const el=event.target
   if(!el.matches?.('img[data-letter]')||!el.isConnected)return
   const {cache,origin,localKey}=el.dataset
+  if(el.dataset.refine){
+   const n=Number(el.dataset.refine)
+   delete el.dataset.refine
+   delete el.dataset.cache
+   if(event.type==='error')return letter(el)
+   const original=warm.get(cache)
+   return refine(el,el,n,el.src,original?.src===el.src?original:null)
+  }
   if(!el.hasAttribute('data-resolve')){
    if(event.type==='error')letter(el)
    else reveal(el,el)
@@ -325,12 +370,7 @@ const siteIcon=(()=>{
   if(src!==el.src)el.src=src
   else reveal(el,el)
   if(original)remember(cache||localKey,original)
-  if(wantsSharp()&&n<64){
-   const result=await sharpen(best,n,src)
-   if(!result||!wantsSharp()||!el.isConnected||el.src!==src)return
-   el.src=result
-   if(original)original.sharp=result
-  }
+  return refine(el,best,n,src,original)
  }
  document.addEventListener('error',resolve,true)
  document.addEventListener('load',resolve,true)
@@ -374,15 +414,22 @@ const siteIcon=(()=>{
   const urls=[...keys]
   const start=generation
   const read=iconStore.lookupMany(urls).then(async rows=>{
-   const small=[]
+   const small=new Map()
    rows.forEach(({entry},i)=>{
     if(!valid(entry)||start!==generation)return
     remember(urls[i],entry)
-    if(data.enhanceIcons&&data.bookmarks&&entry.n>=8&&entry.n<64)small.push(entry)
+    if(!data.enhanceIcons||!data.bookmarks||entry.n<8||entry.n>=64)return
+    const id=sourceId(entry.src,entry.n)
+    if(!small.has(id))small.set(id,[])
+    small.get(id).push(entry)
    })
-   if(!small.length)return
-   const hits=await enhancedStore.lookupMany(small.map(e=>sourceId(e.src,e.n)))
-   if(start===generation)hits.forEach(({entry},i)=>{if(valid(entry))small[i].sharp=entry.src})
+   if(!small.size)return
+   const groups=[...small.values()]
+   const hits=await enhancedStore.lookupMany([...small.keys()])
+   if(start===generation)hits.forEach(({entry,key},i)=>{
+    const derived=valid(entry)?{src:entry.src}:{key}
+    for(const original of groups[i])original.derived=derived
+   })
   })
   let timer
   await Promise.race([read,new Promise(done=>{timer=setTimeout(done,45)})])
@@ -409,9 +456,12 @@ const siteIcon=(()=>{
   const cache=chromium?cached(item.url):''
   const hit=warm.get(cache||site)
   const sharpened=wantsSharp()&&hit?.n<64
-  if(hit&&hit.expires>Date.now()&&hit.n>=8&&
-   (hit.n>=64||(!host||hit.online)&&(!sharpened||hit.sharp))){
-   return '<img class="mini" draggable="false" alt="" data-letter="'+esc(letter)+'" src="'+esc(sharpened?hit.sharp:hit.src)+'">'
+  if(valid(hit)&&Number.isFinite(hit.n)&&hit.n>=8&&(hit.n>=64||!host||hit.online)){
+   // A first-time enhancement can take several frames. Paint the original
+   // immediately and refine that same image, without a second read/decode.
+   const attrs=sharpened&&!hit.derived?.src?' data-refine="'+hit.n+'" data-cache="'+esc(cache||site)+'" loading="lazy"':''
+   return '<img class="mini" draggable="false" alt="" data-letter="'+esc(letter)+'"'+attrs+
+    ' src="'+esc(sharpened&&hit.derived?.src||hit.src)+'">'
   }
   if(!known?.icon&&!host&&misses.get(cache)>performance.now())return text
   // Even without a browser cache, start locally. Lazy-loaded images can
@@ -436,6 +486,12 @@ const siteIcon=(()=>{
    if(el.isConnected&&!el.hasAttribute('src'))el.src=placeholderPixel
   }
  })
+ markup.releaseDetached=()=>{
+  for(const image of pending)if(!image.isConnected){
+   visible.unobserve(image)
+   pending.delete(image)
+  }
+ }
  let cleanup=false
  function observe(el){
   visible.observe(el)
@@ -444,16 +500,13 @@ const siteIcon=(()=>{
   cleanup=true
   queueMicrotask(()=>{
    cleanup=false
-   for(const image of pending)if(!image.isConnected){
-    visible.unobserve(image)
-    pending.delete(image)
-   }
+   markup.releaseDetached()
   })
  }
  const keys=new WeakMap()
  markup.renderer=root=>{
   const pool=new Map()
-  for(const image of root.querySelectorAll('img.mini')){
+  for(const image of root?.querySelectorAll('img.mini')||[]){
    const key=keys.get(image)
    if(!key||!image.complete||!image.naturalWidth||image.closest('.pendingIcon'))continue
    pool.set(key,image)

@@ -62,16 +62,19 @@ const Minimal=(()=>{
   return widgets
  }
  function arrange(root,clock,search,desktop,style=styleFor(desktop),coords){
-  typography(root,style,'time')
-  typography(root,style,'date')
+  // Widget properties must not invalidate the entire icon grid on each move.
+  typography(clock,style,'time')
+  typography(clock,style,'date')
   const layout=geometry(clock,desktop,style,coords)
   Brand.place(root,layout,root===$('main')&&drag?.widget===Brand.widget?drag.draft:null)
   const {cx,cy,ch,sx,sy,barWidth,barHeight,scale}=layout,h=innerHeight
-  for(const [k,v] of Object.entries({'clock-x':cx,'clock-y':cy,'bar-x':sx,'bar-y':sy,
+  clock.style.setProperty('--clock-x',cx+'px')
+  clock.style.setProperty('--clock-y',cy+'px')
+  clock.style.setProperty('--clock-scale',scale)
+  for(const [k,v] of Object.entries({'bar-x':sx,'bar-y':sy,
    'bar-width':barWidth,'bar-height':barHeight,'field-size':clamp(barHeight*.31,14,26)})){
-   root.style.setProperty('--'+k,v+'px')
+   search.style.setProperty('--'+k,v+'px')
   }
-  root.style.setProperty('--clock-scale',scale)
   search.classList.toggle('above',sy>h*.5)
   search.classList.toggle('compactBar',barWidth<450)
   if(root!==$('main'))return layout
@@ -192,7 +195,7 @@ const Minimal=(()=>{
     Object.assign(start,{width:a.width/zoom+'px',height:a.height/zoom+'px',fontSize:before[i].font})
     Object.assign(end,{width:b.width/zoom+'px',height:b.height/zoom+'px',fontSize:getComputedStyle(el).fontSize})
    }else if(el.classList.contains('miniClock')){
-    const scale=Number(root.style.getPropertyValue('--clock-scale'))||1
+    const scale=Number(el.style.getPropertyValue('--clock-scale'))||1
     start.transform='translate(-50%,-50%) scale('+scale*a.width/b.width+','+scale*a.height/b.height+')'
     end.transform='translate(-50%,-50%) scale('+scale+','+scale+')'
    }
@@ -400,6 +403,7 @@ const Minimal=(()=>{
  function finish(commit=false){
   if(!drag)return
   const {handle,id,widget,draft,initial,moving}=drag
+  cancelAnimationFrame(drag.frame)
   drag=null
   widget.classList.remove('sizing','movingWidget')
   $('main').classList.remove('snapCenter')
@@ -462,7 +466,11 @@ const Minimal=(()=>{
     if(y)set('searchHeight',rect.height+2*dy,innerHeight*.25)
    }
    drag.draft=draft
-   apply()
+   if(e.pointerType!=='touch')apply()
+   else drag.frame??=requestAnimationFrame(()=>{
+    drag.frame=null
+    apply()
+   })
   }
   for(const widget of [clock,search,Brand.widget]){
    for(const side of ['w','e','n','s','nw','ne','sw','se']){
@@ -492,7 +500,7 @@ const Minimal=(()=>{
      x:moving||side.includes('e')?1:side.includes('w')?-1:0,
      y:moving||side.includes('s')?1:side.includes('n')?-1:0,
      rect:widget.getBoundingClientRect(),initial:widget===Brand.widget?Brand.config():styleFor(state.full),
-     scale:Number($('main').style.getPropertyValue('--clock-scale'))||1}
+     scale:Number(clock.style.getPropertyValue('--clock-scale'))||1}
     widget.classList.add(moving?'movingWidget':'sizing')
    }
    widget.onpointermove=preview

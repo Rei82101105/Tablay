@@ -80,7 +80,9 @@ async function view(full,layout){
  const request=++viewRequest
  requestedFull=full
  try{
-  if(full&&!state.full&&state.enhanceIcons&&state.bookmarks){
+  const warm=layout==='tablet'&&parkedPhone?.model===state&&parkedPhone.hiddenVersion===saved&&
+   parkedPhone.width===innerWidth&&parkedPhone.height===innerHeight
+  if(full&&!state.full&&!warm&&state.enhanceIcons&&state.bookmarks){
    await Promise.all([ensureCatalog(),siteIcon.prime(state,current())])
   }else if(full&&!groups.length)await ensureCatalog()
  }finally{
@@ -89,6 +91,7 @@ async function view(full,layout){
  if(request!==viewRequest||full&&!Core.canView(state,layout))return
  if(drag)cancelDrag()
  closeFolder();if(choosing)toggleSelect();organize(false)
+ if(!full)parkPhone()
  if(full&&layout)state.layout=layout
  state.full=full
  if(full&&!state.initialized){Core.seed(state,byId,groups);state.initialized=true}

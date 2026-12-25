@@ -44,6 +44,12 @@ def check(ctx):
         panel.locator(".bookmark .name").filter(has_text="测试资料").click()
         panel.locator(".bookmark .name").filter(has_text="实验数据").click()
         expect(panel.locator(".bookmark")).to_have_count(1)
+        entry=panel.locator(".bookmark").element_handle()
+        enhancement=p.locator('#studioContent [data-toggle=enhanceIcons]')
+        enhancement.click()
+        assert entry.evaluate("node=>node.isConnected")
+        enhancement.click()
+        assert entry.evaluate("node=>node.isConnected")
         assert panel.bounding_box() == bounds
         panel.locator("#lookup").fill("no-match.invalid")
         expect(panel.locator(".bookmark")).to_have_count(0)
@@ -75,6 +81,8 @@ def check(ctx):
     expect(test_link).to_be_visible()
     test_link.locator("..").locator('[title="编辑原书签"]').click()
     panel.locator("#title").fill("新增测试")
+    p.locator('#studioContent [data-toggle=allowRepeats]').click()
+    expect(panel.locator("#title")).to_have_value("新增测试")
     panel.locator("#ok").click()
     expect(item("新增测试")).to_have_count(1)
     # Never overwrite a browser edit made after the editor was opened.

@@ -92,21 +92,24 @@ function setupMenu(){
    if(left>=8)x=left
    else{
     x=Math.min(innerWidth-w-8,parent.right-w)
-    y=row.bottom+3+h<=innerHeight-8?row.bottom+3:row.top-h-3
+    // Keep the other actions tappable when a narrow display has no room at either side.
+    if(parent.bottom+3+h<=innerHeight-8)y=parent.bottom+3
+    else if(parent.top>=h+11)y=parent.top-h-3
+    else y=innerHeight-row.bottom>=row.top?row.bottom+3:row.top-h-3
    }
   }
   modes.style.left=Math.max(8,x)+'px'
   modes.style.top=Math.max(8,Math.min(y,innerHeight-h-8))+'px'
   if(keyboard)modes.querySelector('[aria-checked=true]').focus()
  }
- trigger.onclick=e=>showModes(e.detail===0)
+ trigger.onclick=e=>e.pointerType==='touch'&&!modes.hidden?hideModes():showModes(e.detail===0)
  trigger.onpointerenter=e=>{
   clearTimeout(hoverTimer)
   if(e.pointerType==='mouse'&&modes.hidden)hoverTimer=setTimeout(showModes,180)
  }
  trigger.onpointerleave=()=>clearTimeout(hoverTimer)
  menu.onpointerover=e=>{
-  if(!modes.hidden&&!trigger.contains(e.target)&&e.target.closest('button')){
+  if(e.pointerType==='mouse'&&!modes.hidden&&!trigger.contains(e.target)&&e.target.closest('button')){
    clearTimeout(hoverTimer)
    hoverTimer=setTimeout(hideModes,180)
   }
@@ -265,7 +268,10 @@ function setupMenu(){
   },500)
  })
  document.addEventListener('pointermove',e=>{
-  if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>9)clearTimeout(hold)
+  if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>9){
+   clearTimeout(hold)
+   start=null
+  }
  })
  for(const name of ['pointerup','pointercancel'])document.addEventListener(name,()=>{clearTimeout(hold);start=null})
  document.addEventListener('click',e=>{

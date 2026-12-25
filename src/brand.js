@@ -96,12 +96,13 @@ const Brand=(()=>{
    if(!best){width*=.75;height*=.75}
   }
   if(best)layout.brand={...best,width,height}
-  if(!root)return
-  root.style.setProperty('--brand-x',(best?.left||0)+'px')
-  root.style.setProperty('--brand-y',(best?.top||0)+'px')
-  root.style.setProperty('--brand-width',width+'px')
-  root.style.setProperty('--brand-height',height+'px')
-  root.style.setProperty('--brand-visible',best?'visible':'hidden')
+  const mark=root?.querySelector('.miniBrand')
+  if(!mark)return
+  mark.style.setProperty('--brand-x',(best?.left||0)+'px')
+  mark.style.setProperty('--brand-y',(best?.top||0)+'px')
+  mark.style.setProperty('--brand-width',width+'px')
+  mark.style.setProperty('--brand-height',height+'px')
+  mark.style.setProperty('--brand-visible',best?'visible':'hidden')
  }
  return {widget,config,source,ranges,choices,visible,render,place}
 })()

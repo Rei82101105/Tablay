@@ -69,7 +69,7 @@ function paint(){
  $('#multi').hidden=!state.omni
  $('#extras').inert=!state.full
  $('#photo').hidden=!state.bg
- if(state.bg)$('#photo').src=state.bg
+ if(state.bg&&$('#photo').getAttribute('src')!==state.bg)$('#photo').src=state.bg
  if(painted!==state.mode){landscape(state.mode);painted=state.mode}
  Minimal.apply()
  hidePanel()
@@ -79,7 +79,7 @@ function paint(){
 function hidePanel(){closeEngines();Suggestions.close()}
 function suggest(){
  closeEngines()
- if(state.omni&&state.desktopSearch)refreshActions()
+ if(state.full&&state.omni&&state.desktopSearch)refreshActions()
  if(organizing||choosing||dlg.open||studio.open||opened||!q.value.trim())return hidePanel()
  Suggestions.show()
 }

@@ -122,12 +122,42 @@ def check(pw, target):
         swipe(a,(a[0]+202,a[1]) if horizontal else (a[0],a[1]+242))
         assert p.evaluate('state.page')==0 and p.evaluate('state.pages')==original
         p.evaluate('goPage(homeSheet(),false)')
+        # A second touch on the background cancels paging, even past halfway.
+        swipe_from=(300,640)
+        swipe_to=(80,640) if horizontal else (300,170)
+        event('Start',swipe_from)
+        event('Move',swipe_to)
+        event('Start',swipe_to,(175,390))
+        event('End')
+        p.wait_for_function('!pageSwipe.active()')
+        assert p.evaluate('state.page===1 && !drag && !organizing')
+        # A mostly perpendicular diagonal must not be counted as a page turn.
+        swipe(swipe_from,(180,280) if horizontal else (40,465))
+        assert p.evaluate('state.page===1 && !drag')
         # A second finger arriving before lift cancels the hold.
         event('Start',a)
         event('Start',a,last)
         p.wait_for_timeout(420)
         event('End')
         assert p.evaluate('!drag && !organizing && state.page===1')
+        # A single target stays highlighted throughout minor finger drift.
+        event('Start',a)
+        expect(p.locator('.app.lifted')).to_have_count(1)
+        assert p.evaluate("new DOMMatrix(getComputedStyle(drag.tile.querySelector('.glyph')).transform).a>1")
+        second=center(p.locator('.launch').nth(1))
+        event('Move',second)
+        expect(p.locator('.app.merge')).to_have_count(1)
+        p.evaluate("""()=>{
+          window.markChanges=0
+          new MutationObserver(ms=>window.markChanges+=ms.length)
+            .observe(drag.mark,{attributes:true,attributeFilter:['class']})
+        }""")
+        for step in range(1,4):
+            event('Move',(second[0]+step*3,second[1]))
+        event('Cancel')
+        expect(p.locator('.app.merge,#dragItem')).to_have_count(0)
+        assert p.evaluate('markChanges')==1
+        assert p.evaluate('state.pages')==original
         # Hold the first app and turn to the empty last page using a second contact.
         event('Start',a)
         expect(p.locator('.app.lifted')).to_have_count(1)
