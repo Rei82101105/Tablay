@@ -13,6 +13,12 @@ def check(ctx):
     p.goto('chrome://newtab/')
     p.wait_for_function('ready')
     seed(p)
+    p.evaluate("""async () => {
+        const [folder]=await chrome.bookmarks.search('测试资料')
+        await chrome.bookmarks.create({parentId:folder.id,title:'镜像项目',url:'https://mirror.test/'})
+        await chrome.bookmarks.create({parentId:folder.id,title:'资料清单'})
+        await chrome.bookmarks.create({parentId:folder.id,title:'隐藏来源目录'})
+    }""")
     before = tree(p)
     p.evaluate("""() => {
         const entry=(name,url)=>({uid:Core.uid(),name,url})
@@ -20,6 +26,7 @@ def check(ctx):
         state.initialized=true
         state.pages.push({uid:Core.uid(),items:[
             folder('藏书', [folder('资料清单', [entry('项目 <img>', 'https://site.test/a')])]),
+            entry('镜像项目','https://MIRROR.test'),
             {...folder('私有目录',[entry('私有记录','https://private.test/')]),hidden:'both'},
             {...entry('只在导航显示','https://nav.test/'),hidden:'tablet'}
         ]})
@@ -52,6 +59,7 @@ def check(ctx):
             state.full=false;state.page=0;state.layout=layout;state.snapGrid=snap;draw()
         }""",[layout,snap])
         p.fill('#q','资料清单')
+        expect(hits.locator('small')).to_have_text('第 2 页 / 藏书')
         p.press('#q','ArrowDown')
         expect(hits).to_be_focused()
         p.keyboard.press('Enter')
@@ -64,10 +72,44 @@ def check(ctx):
     p.fill('#q','论文索引')
     expect(hits).to_contain_text('书签')
     assert p.evaluate('reads.includes("论文索引") && !grants')
+    p.fill('#q','资料清单')
+    expect(hits).to_have_count(2)
+    expect(hits.nth(1).locator('small')).to_contain_text('测试资料')
+    p.fill('#q','实验数据')
+    expect(hits).to_contain_text('书签')
+    p.press('#q','ArrowDown')
+    p.keyboard.press('Enter')
+    expect(p.locator('#modal .crumb span')).to_have_text('实验数据')
+    expect(p.locator('#modal .shelf a')).to_contain_text('样本记录')
+    p.click('#modal #back')
+    expect(p.locator('#modal .crumb span')).to_have_text('测试资料')
+    p.keyboard.press('Escape')
+    p.fill('#q','镜像项目')
+    p.wait_for_timeout(300)
+    assert p.evaluate("reads.includes('镜像项目')")
+    expect(hits).to_have_count(1)
     p.evaluate("""async()=>{
+        const [f]=await chrome.bookmarks.search('测试资料')
+        state.pages[1].items.push(Core.bookmarkItem({...f,children:[]}))
+        reads.length=0
+    }""")
+    p.fill('#q','测试资料')
+    p.wait_for_timeout(300)
+    assert p.evaluate("reads.includes('测试资料')")
+    expect(hits).to_have_count(1)
+    expect(hits.locator('small')).to_have_text('第 2 页')
+    p.evaluate("()=>{state.pages[1].items.at(-1).hidden='both'}")
+    p.fill('#q','隐藏来源目录')
+    p.wait_for_timeout(300)
+    expect(hits).to_have_count(0)
+    p.evaluate("""async()=>{
+        state.pages[1].items.pop()
         const [f]=await chrome.bookmarks.search('测试资料')
         localStorage.setItem(storeKey+'.hiddenBar', JSON.stringify([f.id]))
     }""")
+    p.fill('#q','实验数据')
+    p.wait_for_timeout(300)
+    expect(hits).to_have_count(0)
     p.fill('#q','样本记录')
     p.wait_for_timeout(290)
     assert p.evaluate("reads.includes('样本记录')")

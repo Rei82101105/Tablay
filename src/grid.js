@@ -56,27 +56,37 @@ const DeskGrid=(()=>{
   available.forEach((n,k)=>ranks.set(n,k))
   return {width,span:width,height,w,h,cols,rows,pitch,top,size,blocked,available,ranks,capacity:available.length}
  }
- // One physical screen may reserve extra cells for home-only widgets.
- // Slots are dense across the different capacities; anchors stay physical.
- function withHome(regular,home,part){
-  return {...home,profile:{regular,home,part}}
+ // Only screens with local widgets need a distinct capacity. Keep
+ // logical slots dense across them while physical anchors stay stable.
+ function withParts(regular,parts){
+  const entries=[...parts].sort(([a],[b])=>a-b)
+  return {...entries[0][1],profile:{regular,entries}}
  }
+ function withHome(regular,home,part){return withParts(regular,[[part,home]])}
  function forPart(m,part){
   const p=m.profile
-  return p?(part===p.part?p.home:p.regular):m
+  return p?p.entries.find(([i])=>i===part)?.[1]||p.regular:m
  }
  function slotStart(m,part){
   const p=m.profile
   if(!p)return part*m.capacity
-  return part*p.regular.capacity+(part>p.part?p.home.capacity-p.regular.capacity:0)
+  let start=part*p.regular.capacity
+  for(const [i,shape] of p.entries){
+   if(i>=part)break
+   start+=shape.capacity-p.regular.capacity
+  }
+  return start
  }
  function partOf(m,slot){
   const p=m.profile
   if(!p)return Math.floor(slot/m.capacity)
-  const offset=slot-p.part*p.regular.capacity
-  if(offset<0)return Math.floor(slot/p.regular.capacity)
-  if(offset<p.home.capacity)return p.part
-  return p.part+1+Math.floor((offset-p.home.capacity)/p.regular.capacity)
+  const base=p.regular.capacity
+  for(const [i,shape] of p.entries){
+   if(slot<i*base)break
+   if(slot<i*base+shape.capacity)return i
+   slot+=base-shape.capacity
+  }
+  return Math.floor(slot/base)
  }
  function cellAt(m,slot){
   const part=partOf(m,slot)
@@ -123,10 +133,10 @@ const DeskGrid=(()=>{
    claim(item,at(next++))
   }
   // Don't create thousands of empty pages for a sparse imported backup.
-  if(m.profile)sheetFor(m.profile.part)
+  if(m.profile)for(const [part] of m.profile.entries)sheetFor(part)
   else if(!sheets.size)sheetFor(0)
   return [...sheets.values()].sort((a,b)=>a.part-b.part)
  }
- return {phoneRows,measure,partition,slotOf,planeWidth,ordered,withHome,forPart,slotStart,partOf,cellAt}
+ return {phoneRows,measure,partition,slotOf,planeWidth,ordered,withHome,withParts,forPart,slotStart,partOf,cellAt}
 })()
 if(typeof module!=='undefined')module.exports=DeskGrid

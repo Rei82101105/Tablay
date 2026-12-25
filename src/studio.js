@@ -288,9 +288,9 @@ function flagRow(key,title,desc=''){
  return row(title,desc,toggle(key,title,state[key]))
 }
 // Store the existing boolean preferences, but present both alternatives explicitly.
-function choiceRow(key,title,choices,desc=''){
+function choiceRow(key,title,choices,desc='',selected=state[key]){
  const options=Object.entries(choices).map(([text,value])=>
-  '<label><input type="radio" name="'+key+'" value="'+Number(value)+'"'+(state[key]===value?' checked':'')+'><span>'+text+'</span></label>'
+  '<label><input type="radio" name="'+key+'" value="'+Number(value)+'"'+(selected===value?' checked':'')+'><span>'+text+'</span></label>'
  ).join('')
  return row(title,desc,'<div class="prefChoices" role="radiogroup" aria-label="'+title+'">'+options+'</div>')
 }
@@ -377,9 +377,11 @@ function bindSettings(){
  for(const input of content.querySelectorAll('.prefChoices input')){
   input.onchange=()=>{
    const key=input.name,y=content.scrollTop
+   const scope=key.endsWith('Everywhere')
+   if(scope)Widgets.resetPage(key.slice(0,-10))
    state[key]=input.value==='1'
    const saved=applyPreference(key)
-   if(!saved||key==='horizontal'||key==='snapGrid'){
+   if(!saved||scope||key==='horizontal'||key==='snapGrid'){
     renderStudio()
     content.scrollTop=y
     content.querySelector('.prefChoices [name="'+key+'"]:checked')?.focus({preventScroll:true})

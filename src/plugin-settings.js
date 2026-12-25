@@ -208,12 +208,20 @@ function hiddenControls(){
  '<div id="hiddenPanel" hidden><div class="line"><input id="hiddenFilter" type="search" aria-label="查找隐藏项" placeholder="搜索名称或文件夹">'+
  '<button id="undoRestore" class="soft" hidden>撤销恢复</button><button id="restoreAll" class="soft">全部恢复</button></div><div id="hiddenItems"></div></div>'
 }
+function scopeRow(id,title){
+ const target=state.widgetPages?.[id]
+ const key=id+'Everywhere'
+ if(!target)return choiceRow(key,title,{仅主屏:false,所有桌面:true})
+ const page=state.pages.find(p=>p.uid===target.uid)
+ const label=pageName(page)+(target.part&&state.snapGrid?' · '+(target.part+1):'')
+ return choiceRow(key,title,{仅主屏:false,[label]:2,所有桌面:true},'',2)
+}
 function shortcutPage(el){
  el.innerHTML='<div class="sectionTitle">翻页与组件</div><div class="surface">'+
  choiceRow('horizontal','翻页方向',{左右翻页:true,上下翻页:false})+
  (state.horizontal?'':choiceRow('dotsLeft','分页圆点位置',{左侧:true,右侧:false}))+
- (installed('clock')?choiceRow('clockEverywhere','时钟显示范围',{仅主屏:false,所有桌面:true}):'')+
- choiceRow('searchEverywhere','搜索框显示范围',{仅主屏:false,所有桌面:true})+'</div>'+
+ (installed('clock')?scopeRow('clock','时钟显示范围'):'')+
+ scopeRow('search','搜索框显示范围')+(state.tabletBrand.mode!=='hidden'?scopeRow('brand','标志显示范围'):'')+'</div>'+
  '<div class="sectionTitle">图标与网格</div><div class="surface">'+gridSetting()+
  choiceRow('large','图标大小',{标准:false,放大:true})+hiddenControls()+repeatOption()+'</div>'
  hiddenManager('tablet')

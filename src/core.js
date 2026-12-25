@@ -394,6 +394,15 @@ const Core = (() => {
       check(Number.isInteger(part)&&part>=0&&part<=20000)
       out.home={uid:data.home.uid,part}
     }
+    if(data.widgetPages!==undefined){
+      check(data.widgetPages&&typeof data.widgetPages==='object'&&!Array.isArray(data.widgetPages))
+      for(const id of ['clock','search','brand']){
+        const target=data.widgetPages[id]
+        if(target===undefined||out[id+'Everywhere'])continue
+        check(target&&typeof target.uid==='string'&&Number.isInteger(target.part)&&target.part>=0&&target.part<=20000)
+        if(out.pages.some(p=>p.uid===target.uid))(out.widgetPages??={})[id]={uid:target.uid,part:target.part}
+      }
+    }
     if(data.uninstalled!==undefined){
       const ids=data.uninstalled
       check(Array.isArray(ids)&&ids.every(id=>typeof id==='string')&&new Set(ids).size===ids.length)

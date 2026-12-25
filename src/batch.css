@@ -35,3 +35,20 @@ body:not(.phoneEditing) #deskBatch button:not(:first-child) svg{display:none}
 .phoneEditing #deskBatch button:not(:first-child) span{display:none}
 .phoneEditing #deskBatch button{min-width:50px}
 .phoneEditing #deskBatch svg{width:21px;height:21px}
+.dragging #deskBatch{visibility:hidden}
+.dragging #pages .batchSelected{opacity:.16}
+.dragging #pages .batchSelected .launch::after{display:none}
+#dragItem .launch[data-count]{position:relative;isolation:isolate}
+#dragItem .batchLayer{
+ position:absolute;top:0;z-index:-1;transform:translate(-13%,5%) rotate(-10deg);
+ box-shadow:0 2px 10px #00153755;outline:1px solid #fff9
+}
+#dragItem .batchLayer+.batchLayer{z-index:-2;transform:translate(-25%,12%) rotate(-18deg)}
+#dragItem .launch[data-count]::after{
+ content:attr(data-count);position:absolute;top:-10px;left:calc(50% + var(--glyph,64px) / 2 - 15px);
+ min-width:26px;padding:0 6px;border-radius:20px;background:var(--blue);color:white;
+ box-shadow:0 0 0 2px white,0 3px 10px #00153755;font:bold 15px/26px system-ui;text-align:center
+}
+
+#deskMarquee{position:fixed;pointer-events:none;z-index:8;border:1px solid #2876ed;border-radius:5px;background:#2876ed1c}
+.managing #pages .inMarquee .glyph{outline:2px solid #2876ed;outline-offset:2px}

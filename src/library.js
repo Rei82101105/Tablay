@@ -105,7 +105,7 @@ function refreshLibraryIcons(){
   link.insertAdjacentHTML('afterbegin',siteIcon(link.bookmarkIcon))
  }
 }
-async function openLibrary(importOnly=false,panel=null){
+async function openLibrary(importOnly=false,panel=null,initialFolderId){
  const source=state
  const live=extensionMode&&importOnly!==true
  let library=null,shown=false
@@ -156,9 +156,10 @@ async function openLibrary(importOnly=false,panel=null){
    return
   }
   try{
-   if(await Platform.api.permissions.contains({permissions:['bookmarks']}))return loadLibrary()
+   if(await Platform.api.permissions.contains({permissions:['bookmarks']}))return loadLibrary(initialFolderId)
   }catch{ /* A permission prompt can be retried from an explicit click. */ }
   if(!active())return
+  if(initialFolderId)return msg('无法打开文件夹，请检查书签权限')
   show('书签管理','<button id="grant" class="btn primary">授权访问书签</button><small>编辑和删除会修改浏览器原件。</small>')
   $('#grant').onclick=async()=>{
    if(!active())return
@@ -172,7 +173,9 @@ async function openLibrary(importOnly=false,panel=null){
    if(!active()||!live)return
    library=(await Platform.api.bookmarks.getTree())[0]
    if(!active())return
-   browse(id?flatten(library).find(n=>n.id===id)||library:Core.toolbar(library)||library,query)
+   const folder=id?flatten(library).find(n=>n.id===id&&n.children):Core.toolbar(library)
+   if(id&&id===initialFolderId&&!folder&&!shown)return msg('书签文件夹已不存在')
+   browse(folder||library,query)
   }catch{
    if(!active())return
    show('书签管理','<button class="btn" id="retryLibrary">重新读取</button><small>无法读取浏览器书签，请检查权限。</small>')

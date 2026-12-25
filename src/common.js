@@ -133,6 +133,7 @@ function organize(on){
    Directory.cancelResize()
   }
  }
+ if(organizing!==on)LayoutHistory.editSession(on)
  organizing=on
  LayoutHistory.sync()
  if(!Core.lite){PhoneEdit.sync();syncAddSheets();PhoneEdit.sync()}
@@ -152,7 +153,7 @@ function focusSearch(){
  if(q.form.hidden)return
  if(state.full&&state.layout==='tablet'&&!state.searchEverywhere){
   const rect=q.form.getBoundingClientRect()
-  if(q.form.inert||!isHomeScreen()||rect.bottom<=0||rect.top>=innerHeight)goPage(homeSheet(),false)
+  if(q.form.inert||!Widgets.here('search')||rect.bottom<=0||rect.top>=innerHeight)goPage([...pages.children].indexOf(widgetScreen('search')),false)
  }
  q.focus({preventScroll:true})
 }
@@ -167,7 +168,34 @@ const LayoutHistory=(()=>{
  back.onclick=()=>step()
  next.onclick=()=>step(true)
  overview.onclick=()=>{DeskBatch.clear();DeskOverview.open()}
- let revision=0,latest=0
+ let revision=0,latest=0,session
+ const pageKeys=['pages','home','barOnly','widgetPages']
+ const widgetKeys=['minimal','desktopPosition','desktopStyle','brand','tabletBrand','directoryBrand','hiddenWidgets','widgetPages','clockEverywhere','searchEverywhere','brandEverywhere']
+ // Keep a reference to the last saved version. Opening the editor must
+ // not clone or serialize thousands of icons, even for an empty edit.
+ function editSession(on){
+  session=on&&currentStyleId()==='tablet'&&saved?
+   {owner:state,raw:saved,page:state.page,part:currentPart(),last:revision}:null
+ }
+ function canRestore(){
+  return organizing&&session?.owner===state&&session.last===revision&&saved!==session.raw&&currentStyleId()==='tablet'
+ }
+ function restoreSession(){
+  if(!canRestore()||drag||choosing)return
+  if(localStorage.getItem(storeKey)!==saved)return reportSaveError('其他页面已修改桌面，请重试。')
+  const undo=capture('session',state.page,null,currentPart())
+  const original=Core.validate(JSON.parse(session.raw),TARGET_INDEX)
+  Minimal.cancelGesture()
+  DeskBatch.clear()
+  closeFolder()
+  for(const key of [...pageKeys,...widgetKeys]){
+   if(key in original)state[key]=original[key]
+   else delete state[key]
+  }
+  state.page=session.page
+  parts.set(current(),session.part)
+  if(draw())msg('已恢复编辑前的布局',undo)
+ }
  function sync(){
   overview.hidden=!organizing||currentStyleId()!=='tablet'
   back.hidden=next.hidden=!organizing||latest!==revision||!(past.length||future.length)
@@ -180,10 +208,9 @@ const LayoutHistory=(()=>{
  }
  function capture(kind='widgets',page=state.page,folder=opened,part=0){
   const data={}
-  const keys=kind==='pages'?['pages','home','barOnly']:
-   ['minimal','desktopPosition','desktopStyle','brand','tabletBrand','directoryBrand','hiddenWidgets','clockEverywhere','searchEverywhere','brandEverywhere']
+  const keys=kind==='pages'?pageKeys:kind==='session'?[...new Set([...pageKeys,...widgetKeys])]:widgetKeys
   for(const k of keys)data[k]=state[k]
-  if(kind==='pages'){
+  if(kind!=='widgets'){
    rememberFolder()
    data.page=page
    data.part=part
@@ -195,12 +222,12 @@ const LayoutHistory=(()=>{
  function checkpoint(raw,keys,kind,start){
   function restore(){
    const data=JSON.parse(raw)
-   if(kind==='pages'){LiveBar.leave();closeFolder()}
+   if(kind!=='widgets'){LiveBar.leave();closeFolder()}
    for(const k of keys){
     if(k in data)state[k]=data[k]
     else delete state[k]
    }
-   if(kind==='pages'){
+   if(kind!=='widgets'){
     state.page=data.page
     parts.set(current(),data.part)
     if(data.folder){
@@ -215,6 +242,7 @@ const LayoutHistory=(()=>{
   stack.push(action)
   let cost=stack.reduce((n,x)=>n+x.cost,0)
   while(stack.length>1&&(stack.length>16||cost>2000000))cost-=stack.shift().cost
+  if(session&&session.last===action.start)session.last=revision
   latest=revision
   sync()
  }
@@ -231,7 +259,7 @@ const LayoutHistory=(()=>{
   const action=from.at(-1)
   Minimal.cancelGesture()
   if(!Core.lite)DeskBatch.clear()
-  const inverse=action.kind==='pages'?snapshot():capture()
+  const inverse=action.kind==='pages'?snapshot():action.kind==='session'?capture('session',state.page,null,currentPart()):capture()
   action()
   if(draw()){
    from.pop()
@@ -258,5 +286,5 @@ const LayoutHistory=(()=>{
   else record(undo)
   return true
  }
- return {capture,record,commit,changed,sync,keys,step}
+ return {capture,record,commit,changed,sync,keys,step,editSession,canRestore,restoreSession}
 })()

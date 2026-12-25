@@ -63,6 +63,68 @@ const DeskBatch=(()=>{
   document.body.classList.add('batchPicking')
  }
 
+ // Keep unmodified drags for paging. A modifier on empty space adds
+ // icons to the current selection without disturbing selections on other pages.
+ pages.addEventListener('pointerdown',e=>{
+  if(!editing()||e.pointerType!=='mouse'||e.button||!(e.ctrlKey||e.metaKey)||drag||opened||pageSwipe.active())return
+  let sheet=pages.children[sheetIndex]
+  if(sheet?.page==null||!(e.target===sheet||e.target===sheet.firstElementChild))return
+  e.preventDefault()
+  e.stopPropagation()
+  const {clientX:x,clientY:y,pointerId:id}=e
+  const model=sheet.firstElementChild.model,part=sheet.screenPart
+  const measure=()=>[...sheet.querySelectorAll('.app')].filter(el=>!picked.has(el.item))
+   .map(tile=>({tile,r:tile.querySelector('.glyph').getBoundingClientRect(),inside:false}))
+  let tiles=measure()
+  // A delayed resize or icon refresh can rebuild the sheet while the
+  // pointer stays captured by its parent. Only follow the same page.
+  function connected(){
+   const current=pages.children[sheetIndex]
+   if(!editing()||!model||current?.firstElementChild?.model!==model||current.screenPart!==part)return false
+   if(sheet!==current){
+    sheet=current
+    tiles=measure()
+   }
+   return true
+  }
+  const rect=document.createElement('div')
+  rect.id='deskMarquee'
+  document.body.append(rect)
+  const ctl=new AbortController(),opts={signal:ctl.signal}
+  pages.setPointerCapture(id)
+  function update(event){
+   if(event.pointerId!==id)return
+   if(!connected())return finish(event)
+   const dx=event.clientX,dy=event.clientY,left=Math.min(x,dx),top=Math.min(y,dy)
+   const right=Math.max(x,dx),bottom=Math.max(y,dy)
+   Object.assign(rect.style,{left:left+'px',top:top+'px',width:(right-left)+'px',height:(bottom-top)+'px'})
+   for(const entry of tiles){
+    const r=entry.r
+    const inside=r.right>left&&r.bottom>top&&r.left<right&&r.top<bottom
+    if(inside!==entry.inside)entry.tile.classList.toggle('inMarquee',entry.inside=inside)
+   }
+  }
+  function finish(event){
+   if(event.pointerId!=null&&event.pointerId!==id)return
+   if(event.type==='keydown'){
+    if(event.key!=='Escape')return
+    event.preventDefault()
+    event.stopPropagation()
+   }
+   const apply=event.type==='pointerup'&&connected()
+   if(apply)update(event)
+   ctl.abort()
+   if(pages.hasPointerCapture(id))pages.releasePointerCapture(id)
+   rect.remove()
+   for(const {tile,inside} of tiles){
+    tile.classList.remove('inMarquee')
+    if(apply&&inside&&!picked.has(tile.item))toggle(tile)
+   }
+  }
+  pages.addEventListener('pointermove',update,opts)
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])pages.addEventListener(type,finish,opts)
+  for(const type of ['blur','resize','wheel','keydown'])window.addEventListener(type,finish,{...opts,capture:true})
+ })
  function repeated(items,target=[]){
   if(state.allowRepeats)return false
   const seen=new Set(target.map(x=>x.url))
@@ -106,12 +168,28 @@ const DeskBatch=(()=>{
   })
  }
 
- function plan(sheet){
+ const selected=item=>picked.size>1&&picked.has(item)
+ function stack(d){
+  const launch=d.ghost.querySelector('.launch')
+  launch.dataset.count=picked.size
+  d.version=saved
+  let count=0
+  for(const tile of pages.querySelectorAll('.batchSelected')){
+   if(tile===d.tile)continue
+   const copy=tile.querySelector('.glyph').cloneNode(true)
+   copy.classList.add('batchLayer')
+   launch.append(copy)
+   if(++count===2)break
+  }
+ }
+
+ function plan(sheet,lead){
   const plane=sheet.firstElementChild,page=plane.model,m=plane.metrics
   const here=new Set(m.size?m.items:page.items)
-  const items=[...picked.keys()].filter(x=>!here.has(x))
-  if(!items.length)return {reason:'已在此屏'}
-  if(m.size&&m.capacity-here.size<items.length)return {reason:'空位不足'}
+  const incoming=[...picked.keys()].filter(x=>!here.has(x))
+  if(!lead&&!incoming.length)return {reason:'已在此屏'}
+  if(m.size&&m.capacity-here.size<incoming.length)return {reason:'空位不足'}
+  const items=lead?[lead,...[...picked.keys()].filter(x=>x!==lead)]:incoming
   // A continuation shares its page's URL set. Moving between its screens
   // creates no new copies. Hidden members still count as existing URLs.
   if(repeated(items.filter(x=>picked.get(x)!==page),page.items))return {reason:'网址重复'}
@@ -139,7 +217,31 @@ const DeskBatch=(()=>{
  }
  // Keep free coordinates when they fit. Reserve existing manual positions
  // before filling gaps, so a second incoming icon can't displace a neighbour.
- function placeFree(page,items,m){
+ function placeFree(page,items,m,coords){
+  if(coords){
+   const [lead,...rest]=items
+   delete lead.anchor
+   delete lead.slot
+   lead.pos=coords
+   page.items.push(lead)
+   // Fill the nearest clear spots first, without moving existing neighbours.
+   const origin=point({pos:coords},m)
+   const distance=p=>Math.hypot(p.x-origin.x,p.y-origin.y)
+   const spots=m.spots.map((p,slot)=>({p,slot})).sort((a,b)=>distance(a.p)-distance(b.p))
+   const occupied=[origin,...page.items.slice(0,-1).map(item=>point(item,m))]
+   let i=0
+   for(const {p,slot} of spots){
+    if(i===rest.length)break
+    if(occupied.some(q=>intersects(p,q,m)))continue
+    const item=rest[i++]
+    delete item.anchor
+    delete item.pos
+    item.slot=slot
+    page.items.push(item)
+    occupied.push(p)
+   }
+   items=rest.slice(i)
+  }
   const occupied=page.items.map(item=>point(item,m))
   const collides=p=>m.blocked?.(p)||occupied.some(q=>Math.abs(p.x-q.x)<m.w&&Math.abs(p.y-q.y)<m.h)
   let slot=0
@@ -156,9 +258,9 @@ const DeskBatch=(()=>{
    page.items.push(item)
   }
  }
- function moveTo({page,items,part,m}){
+ function moveTo({page,items,part,m,slot:landing,coords,draft}){
   const moving=new Set(items)
-  commit('已移动 '+items.length+' 项',sources=>{
+  return commit('已移动 '+items.length+' 项',sources=>{
    for(const src of sources)src.items=src.items.filter(x=>!moving.has(x))
    if(!page){
     page={uid:Core.uid(),items:[]}
@@ -174,23 +276,70 @@ const DeskBatch=(()=>{
     }
     return
    }
-   if(!sources.has(page))freezeVisibleCells(page)
+   if(draft)state.pages.push(page)
+   else if(!sources.has(page))freezeVisibleCells(page)
    state.page=state.pages.indexOf(page)
    parts.set(page,part)
-   if(!state.snapGrid)return placeFree(page,items,m)
+   if(!state.snapGrid)return placeFree(page,items,m,coords)
    if(!m.size){
     for(const item of items)insert(page,item)
     return
    }
-   const used=new Set(page.items.filter(x=>!Core.tileHidden(x,'tablet')).map(x=>x.slot))
-   let slot=DeskGrid.slotStart(m,part)
-   for(const item of items){
-    while(used.has(slot))slot++
+   const used=new Set(m.items.filter(item=>!moving.has(item)).map(item=>m.cells.get(item)))
+   const cells=m.available.map(n=>n+m.base).filter(n=>!used.has(n))
+   if(landing!=null){
+    const p=point({slot:landing},m)
+    const distance=n=>{const q=point({slot:n},m);return Math.hypot(q.x-p.x,q.y-p.y)}
+    cells.sort((a,b)=>distance(a)-distance(b))
+   }
+   for(const [i,item] of items.entries()){
     delete item.pos
-    pinToCell(item,m,DeskGrid.cellAt(m,slot++))
+    pinToCell(item,m,cells[i])
     page.items.push(item)
    }
   })
  }
- return {toggle,clear,sync,active}
+ function drop(d){
+  const {other,invalid,outside,reserved,sheet,slot,m,coords}=d.drop
+  function reject(reason){
+   cancelDrag()
+   if(reason)msg(reason)
+  }
+  sync()
+  if(!selected(d.item)||saved!==d.version)return reject('桌面已变化，请重新选择')
+  const dot=sheet>=0
+  const to=pages.children[dot?sheet:sheetIndex]
+  if(!dot){
+   if(outside)return reject()
+   if(reserved)return reject('此处有小组件，请换个空位')
+   if(invalid)return reject('请拖到空位或文件夹中')
+   if(d.el.metrics===m&&(m.cells?slot===m.cells.get(d.item):
+     Math.hypot(d.pointer.x-d.x,d.pointer.y-d.y)<12))return reject()
+  }
+  let target
+  if(!dot&&other){
+   if(repeated(picked.keys(),other.items))return reject('此位置已有该网址')
+   if([...picked.keys()].some(item=>!canPlaceIn(other,item)))return reject('不能移入自身或子文件夹，请检查文件夹层级')
+  }else{
+   mountSheet(to)
+   target=plan(to,dot?null:d.item)
+   if(target.reason)return reject(target.reason)
+   if(!dot)Object.assign(target,{slot,coords})
+   target.draft=target.page===d.draft
+  }
+  // Page turns during a drag are transient. Start the history entry where
+  // the gesture began, including its overflow screen.
+  cancelDrag(false)
+  state.page=d.start
+  parts.set(current(),d.startPart)
+  const ok=target?moveTo(target):commit('已移入「'+other.name+'」',sources=>{
+   for(const page of sources)page.items=page.items.filter(item=>!picked.has(item))
+   for(const item of picked.keys())insert(other,item)
+   state.page=to.page
+   parts.set(current(),to.screenPart)
+  })
+  if(ok)settleDrop(d,target?null:other)
+  else syncAddSheets()
+ }
+ return {toggle,clear,sync,active,selected,stack,drop}
 })()

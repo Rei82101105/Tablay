@@ -42,6 +42,8 @@ def check(ctx, url):
     p.locator('.overviewDelete').click()
     expect(cards).to_have_count(2)
     assert p.evaluate("state.pages[homeIndex()].uid==='hidden'&&current().uid==='alpha'")
+    expect(cards.first.locator('.overviewJump')).to_have_attribute('aria-current','true')
+    expect(cards.last.locator('.overviewHome')).to_have_attribute('aria-pressed','true')
     cards.last.locator('.overviewJump').click()
     expect(p.locator('#overviewGrid')).to_have_count(0)
     assert p.evaluate("current().uid==='hidden'")
@@ -61,6 +63,28 @@ def check(ctx, url):
     assert p.evaluate("state.pages.length===3&&saved!==localStorage.getItem(storeKey)")
     p.evaluate("value=>localStorage.setItem(storeKey,value)", previous)
     p.keyboard.press('Escape')
+    # Free placement can move a colliding icon away from its saved position.
+    p.evaluate("""()=>{
+      state.snapGrid=false
+      state.hiddenWidgets=['tablet.clock','tablet.search']
+      current().items=[[.9,.8],[.1,.2],[.1,.2]].map((pos,i)=>({
+        ...site('ABC'[i],'https://example.org/'+i),pos
+      }))
+      draw()
+    }""")
+    opener.click()
+    assert p.evaluate("""()=>{
+      const thumb=document.querySelector('.overviewJump[aria-current=true] .overviewIcons')
+      const r=thumb.getBoundingClientRect()
+      const plane=pages.children[sheetIndex].firstElementChild,m=plane.metrics
+      const tiles=[...plane.children]
+      return tiles.length===3&&thumb.children.length===3&&tiles.every((tile,i)=>{
+        const dot=thumb.children[i].getBoundingClientRect()
+        return dot.width>0&&Math.abs((dot.x-r.x+dot.width/2)/r.width-.5-
+          (tile.offsetLeft+(m.w-m.width)/2)/innerWidth)<.01&&
+          Math.abs((dot.y-r.y+dot.height/2)/r.height-(tile.offsetTop+m.h/2)/m.height)<.01
+      })
+    }""")
     assert not errors, errors
 
 
@@ -75,10 +99,30 @@ def touch(pw):
       state.page=0
       delete state.home
       draw()
-      organize(true)
     }''')
-    p.locator('#deskOverview').tap()
     cdp = ctx.new_cdp_session(p)
+    def gesture(start,end,finish='End'):
+        def dispatch(action, xs=()):
+            cdp.send('Input.dispatchTouchEvent',dict(type='touch'+action,
+                touchPoints=[dict(id=i,x=x,y=380) for i,x in enumerate(xs)]))
+        dispatch('Start',start)
+        dispatch('Move',end)
+        dispatch(finish)
+    overview = p.locator('#overviewGrid')
+    gesture([80,240],[135,185])
+    expect(overview).to_have_count(0)
+    for horizontal in [False,True]:
+        p.evaluate('horizontal=>{state.horizontal=horizontal;draw();organize(true)}', horizontal)
+        gesture([80,240],[85,235],'Cancel')
+        gesture([80,190],[130,240])
+        gesture([130,190],[80,240])
+        expect(overview).to_have_count(0)
+        gesture([80,240],[135,185])
+        expect(overview).to_be_visible()
+        assert p.evaluate("current().uid==='left'&&!drag&&organizing")
+        p.keyboard.press('Escape')
+        expect(overview).to_have_count(0)
+    p.locator('#deskOverview').tap()
     def contact(action, locator=None):
         points = []
         if locator:

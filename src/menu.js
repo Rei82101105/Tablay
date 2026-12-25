@@ -265,9 +265,11 @@ function setupMenu(){
   if(e.isPrimary&&e.pointerType!=='mouse')swallowUntil=0
   if(!e.isPrimary||e.pointerType==='mouse'||!Core.lite&&pageSwipe.holding())return
   const folder=opened&&!drag&&!organizing&&e.target.closest('#tray')&&!e.target.closest('button,a,input,.app')?opened:null
-  if(!folder&&(!blank(e.target)||e.target.closest('#directory')))return
+  const history=e.target.closest('#layoutUndo')&&LayoutHistory.canRestore()
+  if(!history&&!folder&&(!blank(e.target)||e.target.closest('#directory')))return
   start={x:e.clientX,y:e.clientY}
   hold=setTimeout(()=>{
+   if(history&&!LayoutHistory.canRestore())return
    if(folder&&(folder!==opened||drag||dlg.open))return
    swallowUntil=performance.now()+750
    if(folder)e.target.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:start.x,clientY:start.y}))
@@ -281,6 +283,11 @@ function setupMenu(){
   }
  })
  for(const name of ['pointerup','pointercancel'])document.addEventListener(name,()=>{clearTimeout(hold);start=null})
+ // Touch release can synthesize a mouse press on Undo. Keep focus from
+ // dismissing the menu just opened by that same long press.
+ document.addEventListener('mousedown',e=>{
+  if(performance.now()<swallowUntil&&e.target.closest('#layoutUndo'))e.preventDefault()
+ },true)
  document.addEventListener('click',e=>{
   if(performance.now()<swallowUntil){e.preventDefault();e.stopPropagation()}
   swallowUntil=0

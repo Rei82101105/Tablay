@@ -50,6 +50,41 @@ def check(pw, target):
     p.locator('#layoutUndo').tap()
     assert p.evaluate("Brand.visible() && state.tabletBrand.mode==='bing'")
 
+    p.locator('#deskOverview').tap()
+    expect(p.locator('.overviewWidgets .preview-brand img')).to_have_attribute('src','wordmark-bing.svg')
+    expect(p.locator('.overviewWidgets .preview-clock')).to_be_visible()
+    p.keyboard.press('Escape')
+    # A widget moves to this screen without switching home. Undo and
+    # redo the complete session, including a desktop reorder.
+    p.evaluate("()=>{organize(false);organize(true);goPage(2,false)}")
+    owner=p.evaluate("current().uid")
+    show()
+    expect(sheet.locator('[data-widget=search]')).to_have_attribute('aria-pressed','false')
+    sheet.locator('[data-widget=search]').tap()
+    assert p.evaluate("state.widgetPages.search.uid===current().uid&&!q.form.inert&&$('#clock').inert")
+    p.evaluate("reorderDesktop(1,0)")
+    assert p.evaluate("state.page===0&&homeIndex()===1&&!q.form.inert")
+    p.mouse.click(200,600,button='right')
+    expect(p.locator('#layoutActions button').filter(has_text='恢复编辑前的布局')).to_be_visible()
+    p.keyboard.press('Escape')
+    undo = p.locator('#layoutUndo').bounding_box()
+    touch = ctx.new_cdp_session(p)
+    touch.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=[
+        dict(x=undo['x']+undo['width']/2,y=undo['y']+undo['height']/2)]))
+    p.wait_for_timeout(600)
+    touch.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+    p.locator('#layoutActions button').filter(has_text='恢复编辑前的布局').tap()
+    assert p.evaluate("!state.widgetPages&&homeIndex()===0&&!q.form.inert&&!$('#clock').inert")
+    p.locator('#layoutUndo').tap()
+    assert p.evaluate("state.page===0&&homeIndex()===1&&state.widgetPages.search.uid===current().uid")
+    p.locator('#doneEditing').tap()
+    p.reload()
+    p.wait_for_function('ready')
+    assert p.evaluate("q.form.inert&&!$('#clock').inert")
+    p.keyboard.press('/')
+    assert p.evaluate("current().uid") == owner
+    expect(p.locator('#q')).to_be_focused()
+    p.evaluate("()=>{q.blur();organize(true)}")
     # Registered widgets are discovered on demand without a second hard-coded list.
     p.evaluate("""()=>{
         Widgets.register({id:'sample-item',symbol:'grid',name:'示例组件',selector:'#sampleItem'})

@@ -171,3 +171,28 @@ test('automatic phone rows keep a short gap below the search bar in both layouts
   assert.equal(first,Grid.phoneRows(height,m.h).top+2*m.pitch)
  }
 })
+
+test('independent widget screens have reversible slots and separate blocked cells',()=>{
+ const normal=measure(),a=measure({widgets:[clock]}),b=measure({widgets:[bar]})
+ const grid=Grid.withParts(normal,[[2,b],[0,a]])
+ const items=Array.from({length:a.capacity+b.capacity+normal.capacity*2},(_,slot)=>({slot}))
+ const sheets=Grid.partition(grid,items)
+ assert.deepEqual(sheets.map(s=>s.blocked),[a.blocked,normal.blocked,b.blocked,normal.blocked])
+ for(const sheet of sheets)for(const item of sheet.items){
+  const n=sheet.cells.get(item)
+  assert.equal(Grid.cellAt(grid,item.slot),n)
+  assert.equal(Grid.slotOf(sheet,n),item.slot)
+  assert.equal(Grid.partOf(grid,item.slot),sheet.part)
+  assert.ok(!sheet.blocked.has(n%sheet.size))
+ }
+})
+test('only valid local widget references survive backup import',()=>{
+ const s=Core.initial()
+ s.widgetPages={clock:{uid:s.pages[0].uid,part:1},brand:{uid:'missing',part:0}}
+ assert.deepEqual(Core.validate(s,{}).widgetPages,{clock:s.widgetPages.clock})
+ s.clockEverywhere=true
+ assert.equal(Core.validate(s,{}).widgetPages,undefined)
+ s.clockEverywhere=false
+ s.widgetPages.clock.part=-1
+ assert.throws(()=>Core.validate(s,{}))
+})

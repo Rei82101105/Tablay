@@ -1,3 +1,4 @@
+.phoneEditing #pages:has(>.sheet){touch-action:none}
 dialog:has(#overviewGrid){width:min(608px,96vw);padding:16px;background:#f1f5fb}
 #modal:has(#overviewGrid){overscroll-behavior:contain;margin-top:12px}
 #overviewGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(154px,100%),1fr));gap:10px;padding:4px;user-select:none;-webkit-user-select:none}
@@ -6,16 +7,20 @@ dialog:has(#overviewGrid){width:min(608px,96vw);padding:16px;background:#f1f5fb}
 #overviewGrid button:focus-visible{outline:2px solid var(--blue);outline-offset:0}
 #overviewGrid .overviewJump{position:relative;flex:0 0 100%;height:104px;padding:8px;background:linear-gradient(145deg,#edf4ff,#eef8f6);color:#59718d}
 #overviewGrid .overviewJump[aria-current=true]{background:#e1efff;box-shadow:inset 0 0 0 2px var(--blue);color:var(--blue)}
-.overviewIcons{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;width:100%;align-self:start;justify-items:center}
-.overviewIcons i{display:grid;place-items:center;background:white;border-radius:6px;width:24px;height:24px;font:600 11px system-ui;overflow:hidden}
-.overviewIcons .mini,.overviewIcons svg{width:17px;height:17px;object-fit:contain}
+.overviewIcons{position:relative;width:100%;height:100%;container-type:size;pointer-events:none}
+.overviewIcons i{
+ position:absolute;translate:-50% -50%;display:grid;place-items:center;background:white;
+ border-radius:26%;width:var(--size);height:var(--size);font:600 calc(var(--size) * .57)/1 system-ui;overflow:hidden
+}
+.overviewIcons .mini,.overviewIcons svg{width:78%;height:78%;object-fit:contain}
 .overviewCount{position:absolute;right:3px;bottom:3px;border-radius:10px;background:#36527bef;color:white;padding:2px 6px;font-size:11px}
 .overviewOrder{flex:1 1 42px;height:44px;touch-action:none;cursor:grab;justify-content:start}
 .overviewOrder svg{stroke-width:3;flex:none;width:16px;color:#8799b3}
 .overviewOrder span{text-overflow:ellipsis;overflow:hidden}
 .overviewHome,.overviewDelete{flex:none;width:39px;height:44px}
 #overviewGrid .overviewHome[aria-pressed=true]{color:var(--blue)}
-.overviewHome[aria-pressed=true] svg{fill:#d8edff}
+.overviewHome svg{width:28px;height:28px;padding:5px;border-radius:50%}
+.overviewHome[aria-pressed=true] svg{background:var(--blue);color:white;fill:#ffffff40}
 #overviewGrid .overviewDelete{color:#c03f56}
 #overviewGrid #overviewAdd{flex-direction:column;gap:6px;border:1px dashed #a3bad5;border-radius:15px;min-height:148px;color:#3869a5}
 #overviewAdd svg{width:26px;height:26px}
@@ -30,5 +35,10 @@ dialog:has(#overviewGrid){width:min(608px,96vw);padding:16px;background:#f1f5fb}
  dialog:has(#overviewGrid){padding:10px}
  #overviewGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  .overviewHome,.overviewDelete{width:36px}
- .overviewIcons{gap:4px 1px}
 }
+
+.overviewWidgets{position:absolute;inset:8px;pointer-events:none;container-type:size}
+.overviewWidgets b{position:absolute;display:grid;place-items:center;color:#395375}
+.overviewWidgets .preview-clock{white-space:nowrap;font:600 clamp(7px,11cqh,12px)/1 system-ui}
+.overviewWidgets .preview-search{border-radius:24px;background:white;box-shadow:0 1px 3px #253b6129;min-height:4px}
+.overviewWidgets img{width:100%;height:100%;min-height:0;object-fit:contain}

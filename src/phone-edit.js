@@ -1,5 +1,6 @@
 // Edit live sheets. Exclude the scrollport's preview gutters when converting
 // between screen pixels and the launcher's unscaled coordinate system.
+const pageWidgets=[['clock',$('#clock')],['search',q.form],['brand',Brand.widget]]
 const PhoneEdit=(()=>{
  const body=document.body
  const done=$('#doneEditing'),doneLabel=done.textContent
@@ -81,6 +82,7 @@ const PhoneEdit=(()=>{
    sheet?.classList.add('editingCurrent')
   }
   tools.hidden=!sheet||sheet.page==null
+  $('#phoneWidgets').disabled=tools.hidden
   const host=tools.hidden?controls:sheet
   if(tools.parentElement!==host)host.append(tools)
   const primary=pages.children[homeSheet()]
@@ -103,7 +105,7 @@ const PhoneEdit=(()=>{
   }
  }
  $('#phoneWidgets').onclick=()=>{
-  if(!isHomeScreen())goPage(homeSheet(),false)
+  if(pages.children[sheetIndex]?.page==null)return
   WidgetPicker.open()
  }
  $('#phoneWallpaper').onclick=()=>PhoneWallpaper.open()
@@ -120,9 +122,8 @@ const PhoneEdit=(()=>{
   const step=(state.horizontal?innerWidth:innerHeight)*.3
   move={sheet,cards,from,page:current(),owner:state,to:from,step,steps:0,extra:0,offset:0,motion:[]}
   sheet.classList.add('heldPage')
-  const primary=isHomeScreen()
-  for(const [el,pinned] of [[$('#clock'),state.clockEverywhere],[q.form,state.searchEverywhere],[Brand.widget,state.brandEverywhere]]){
-   if(primary||pinned)el.classList.add('carried')
+  for(const [id,el] of pageWidgets){
+   if(Widgets.here(id))el.classList.add('carried')
   }
   move.carried=[...document.querySelectorAll('main .carried')]
   body.classList.add('movingPage')
@@ -177,11 +178,9 @@ const PhoneEdit=(()=>{
     const dest=m.preview.style.translate
     const travel=-Math.sign(m.displacement)*Math.min(Math.abs(m.displacement),stride(innerWidth))
     m.motion.push(m.preview.animate([{translate:translation(m.displacement+travel)},{translate:dest}],{duration:180,easing:motionEase}))
-    if(m.preview===widgetSheet){
-     for(const el of [$('#clock'),q.form,Brand.widget]){
-      if(!el.inert&&!el.hidden&&!m.carried.includes(el)){
-       m.motion.push(el.animate([{translate:translation(travel)},{translate:'0 0'}],{duration:180,easing:motionEase}))
-      }
+    for(const [id,el] of pageWidgets){
+     if(m.preview===widgetScreen(id)&&!el.inert&&!el.hidden&&!m.carried.includes(el)){
+      m.motion.push(el.animate([{translate:translation(travel)},{translate:'0 0'}],{duration:180,easing:motionEase}))
      }
     }
    }

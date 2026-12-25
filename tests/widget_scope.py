@@ -129,6 +129,35 @@ def check(ctx,url):
                 assert abs(search.bounding_box()['y']-top)<1
                 p.keyboard.press('Escape')
                 p.evaluate('q.blur()')
+    # One desktop may have different widgets on distinct continuations.
+    p.evaluate("""()=>{
+        state.horizontal=state.snapGrid=true
+        state.clockEverywhere=state.searchEverywhere=false
+        state.widgetPages={search:{uid:current().uid,part:1}}
+        draw()
+        goPage(0,false)
+    }""")
+    visible(True,False)
+    dots.nth(1).click()
+    visible(False,True)
+    assert p.evaluate("""()=>[...pages.children].every((s,i)=>(s.firstElementChild.metrics.blocked.size>0)===(i<2))""")
+    p.evaluate("""()=>{
+        state.snapGrid=false
+        state.pages.push({uid:'spare',items:[]})
+        state.widgetPages.search={uid:'spare',part:0}
+        draw()
+        goPage(1,false)
+    }""")
+    visible(False,True)
+    p.evaluate("goPage(0,false)")
+    visible(True,False)
+    p.click('#cornerSettings')
+    p.click('#studioNav [data-section=full]')
+    expect(p.locator('input[name=searchEverywhere]:checked')).to_have_value('2')
+    p.locator('input[name=searchEverywhere][value="0"]').click()
+    leave_studio(p)
+    visible(True,True)
+    assert p.evaluate("!state.widgetPages")
     assert not errors,errors
 
 

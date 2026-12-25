@@ -215,7 +215,7 @@ const Suggestions=(()=>{
  // Local matches live only as long as this panel. Never feed their labels or URLs
  // into the completion provider, the search input or a favicon request.
  async function localResults(col,text){
-  const key=text.toLowerCase(),hits=[],blocked=new Set()
+  const key=text.toLowerCase(),hits=[],blockedUrls=new Set(),excluded=new Set()
   const current=()=>col.isConnected&&word===text&&!col.scrollTop&&!col.matches(':focus-within,:active')
   function rank(name,url){
    const title=name.toLowerCase()
@@ -226,31 +226,37 @@ const Suggestions=(()=>{
    return address?.toLowerCase().includes(key)?3:4
   }
   const eligible=score=>score<4&&(hits.length<3||score<hits[2].score)
-  function add(name,url,kind,folder,score=rank(name,url)){
-   if(!eligible(score)||(!folder&&!Core.web(url)))return
-   const duplicate=url?hits.findIndex(hit=>hit.url===url):-1
-   if(duplicate>=0){
-    if(hits[duplicate].score<=score)return
-    hits.splice(duplicate,1)
+  function add(name,url,kind,folder,path,score=rank(name,url)){
+   if(!eligible(score))return
+   if(!folder){
+    if(!Core.web(url))return
+    url=new URL(url).href
+    const duplicate=hits.findIndex(hit=>hit.url===url)
+    if(duplicate>=0){
+     if(hits[duplicate].score<=score)return
+     hits.splice(duplicate,1)
+    }
    }
-   hits.push({name,url,kind,folder,score})
+   hits.push({name,url,kind,folder,path,score})
    hits.sort((a,b)=>a.score-b.score)
    if(hits.length>3)hits.pop()
   }
+  const profile=localStorage.getItem(storeKey+'.bookmarkSource')
+  const sameProfile=item=>!item.bookmarkSource||item.bookmarkSource===profile
   const layout=state.layout
   if(Core.canView(state,layout)){
    // Yield during large imports. A newer query replaces the list and cancels this walk.
-   const stack=state.pages.map(page=>({items:page.items,hidden:false}))
+   const stack=state.pages.map(page=>({items:page.items,hidden:false,path:pageName(page)})).reverse()
    let count=0,start=performance.now()
    while(stack.length){
     const parent=stack.pop()
     for(const item of parent.items){
      const hidden=parent.hidden||Core.tileHidden(item,layout)
-     if(item.items)stack.push({items:item.items,hidden})
+     if(item.items)stack.push({items:item.items,hidden,path:parent.path+' / '+item.name})
      if(hidden){
-      if(item.bookmarkId)blocked.add(item.bookmarkId)
-      if(item.url)blocked.add(item.url)
-     }else if(item.items)add(item.name,null,'folder',item)
+      if(item.bookmarkId&&sameProfile(item))excluded.add(item.bookmarkId)
+      if(item.url)blockedUrls.add(new URL(item.url).href)
+     }else if(item.items)add(item.name,null,'folder',item,parent.path)
      else add(item.name,item.url,'globe')
      if(++count%200===0&&performance.now()-start>3){
       await new Promise(resolve=>setTimeout(resolve,0))
@@ -263,17 +269,19 @@ const Suggestions=(()=>{
   function paint(){
    const rows=document.createDocumentFragment()
    for(const hit of hits){
-    const {name,url,kind,folder}=hit
-    const source=folder?'文件夹':kind==='book'?'书签':Core.desktopFor(layout).name
+    const {name,url,kind,folder,path}=hit
+    const source=kind==='book'?'书签':Core.desktopFor(layout).name
     const host=url?new URL(url).host:''
     const label=name||host
-    const html=icon(kind)+'<span>'+highlight(label)+'</span>'+
-     (host&&host!==label?'<small>'+highlight(host)+'</small>':'')+'<em>'+source+'</em>'
+    const detail=folder?path:host!==label?host:''
+    const html=icon(folder?'folder':kind)+'<span>'+highlight(label)+'</span>'+
+     (detail?'<small>'+highlight(detail)+'</small>':'')+'<em>'+source+'</em>'
     button(rows,'result localHit',html,()=>{
      hidePanel()
-     if(folder)locateDesktopFolder(folder,layout)
-     else location.assign(url)
-    }).title=folder?'打开文件夹 · '+name:url
+     if(!folder)location.assign(url)
+     else if(kind==='book')openLibrary(false,null,folder.id)
+     else locateDesktopFolder(folder,layout)
+    }).title=folder?'打开文件夹 · '+[path,name].filter(Boolean).join(' / '):url
    }
    col.querySelectorAll('.localHit').forEach(row=>row.remove())
    col.prepend(rows)
@@ -288,7 +296,7 @@ const Suggestions=(()=>{
    if(!valid()||!await api.permissions.contains({permissions:['bookmarks']})||!valid())return
    const matches=await api.bookmarks.search(text)
    if(!valid())return
-   const excluded=new Set(JSON.parse(localStorage.getItem(storeKey+'.hiddenBar')||'[]'))
+   for(const id of JSON.parse(localStorage.getItem(storeKey+'.hiddenBar')||'[]'))excluded.add(id)
    const parents=new Map()
    let count=0,start=performance.now()
    for(const node of matches){
@@ -297,21 +305,27 @@ const Suggestions=(()=>{
      if(!valid())return
      start=performance.now()
     }
-    if(!node.url||blocked.has(node.url)||blocked.has(node.id)||excluded.has(node.id))continue
+    const folder=!node.url&&(!node.type||node.type==='folder')
+    if(blockedUrls.has(node.url)||excluded.has(node.id))continue
+    if(folder&&hits.some(hit=>hit.kind==='folder'&&sameProfile(hit.folder)&&
+     hit.folder.bookmarkId===node.id&&hit.name===node.title))continue
     const score=rank(node.title,node.url)
     if(!eligible(score))continue
-    // Browser search returns flat rows. Check ancestors only when a folder may be hidden.
+    // Resolve only matching folder paths, or ancestors needed to exclude hidden rows.
+    const path=[]
     let parent=node.parentId
-    while(parent&&excluded.size&&!excluded.has(parent)){
+    while(parent&&(folder||excluded.size)&&!excluded.has(parent)){
      if(!parents.has(parent)){
       const [p]=await api.bookmarks.get(parent)
       if(!valid())return
-      parents.set(parent,p.parentId)
+      parents.set(parent,p)
      }
-     parent=parents.get(parent)
+     const ancestor=parents.get(parent)
+     if(folder&&ancestor.title)path.unshift(ancestor.title)
+     parent=ancestor.parentId
     }
     if(excluded.has(parent))continue
-    add(node.title,node.url,'book',null,score)
+    add(node.title,node.url,'book',folder?node:null,path.join(' / '),score)
     if(!eligible(0))break
    }
    if(hits.some(hit=>hit.kind==='book')&&valid())paint()

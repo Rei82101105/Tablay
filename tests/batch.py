@@ -36,6 +36,25 @@ def check(ctx, url):
         assert p.evaluate('JSON.stringify(state.pages)') == before
 
     before = p.evaluate('JSON.stringify(state.pages)')
+    # Ctrl-drag from empty space adds icons and never turns the page.
+    p.wait_for_timeout(250)
+    a,b=[p.locator('.editingCurrent .glyph').nth(i).bounding_box() for i in (0,1)]
+    for cancel in (True,False):
+        p.keyboard.down('Control')
+        p.mouse.move(a['x']+2,a['y']+a['height']+70)
+        p.mouse.down()
+        if not cancel:
+            p.evaluate("renderDesk()")
+        p.mouse.move(b['x']+b['width']/2,a['y']+5,steps=4)
+        expect(p.locator('.inMarquee')).to_have_count(2)
+        if cancel:
+            p.keyboard.press('Escape')
+        p.mouse.up()
+        p.keyboard.up('Control')
+        expect(p.locator('#deskMarquee')).to_have_count(0)
+        expect(p.locator('.batchSelected')).to_have_count(0 if cancel else 2)
+        assert p.evaluate('organizing&&state.page===0&&!pageSwipe.active()')
+    bar.locator('button').first.click()
     pick('A')
     expect(bar).to_be_visible()
     assert p.evaluate("document.querySelector('#deskBatch').scrollWidth<=document.querySelector('#deskBatch').clientWidth")
@@ -90,6 +109,70 @@ def check(ctx, url):
     p.keyboard.press('Escape')
     expect(bar).to_be_hidden()
     assert p.evaluate('JSON.stringify(state.pages)') == before
+
+    def center(name):
+        r = p.locator('#pages .editingCurrent .app').filter(has=p.get_by_text(name, exact=True)).locator('.glyph').bounding_box()
+        return r['x']+r['width']/2, r['y']+r['height']/2
+
+    def lift(name):
+        x, y = center(name)
+        p.mouse.move(x, y)
+        p.mouse.down()
+        p.mouse.move(x+14, y)
+        expect(p.locator('#dragItem .launch')).to_have_attribute('data-count', '2')
+        expect(p.locator('#dragItem .batchLayer')).to_have_count(1)
+
+    # A cancelled drag keeps the selection. The second attempt must still
+    # reject a hidden duplicate, even after panning to another page.
+    pick('A')
+    pick('B')
+    lift('A')
+    p.keyboard.press('Escape')
+    p.mouse.up()
+    expect(p.locator('.batchSelected')).to_have_count(2)
+    lift('B')
+    p.mouse.move(355, 370)
+    expect(p.locator('.editingCurrent')).to_have_js_property('page', 1)
+    p.mouse.move(170, 370)
+    p.mouse.up()
+    assert p.evaluate('state.page===0 && JSON.stringify(state.pages)') == before
+    expect(p.locator('.batchSelected')).to_have_count(2)
+    lift('B')
+    p.mouse.move(*center('folder'))
+    p.mouse.up()
+    assert p.evaluate("current().items[0].items.map(x=>x.name)") == ['child','A','B']
+    undo()
+
+    # Use a real touch pointer to move the group across two screens.
+    if ctx.browser is None or ctx.browser.browser_type.name == 'chromium':
+        cdp = ctx.new_cdp_session(p)
+        cdp.send('Emulation.setTouchEmulationEnabled', {'enabled':True})
+        def touch(kind, *xy):
+            points = [dict(x=xy[0],y=xy[1],id=1)] if xy else []
+            cdp.send('Input.dispatchTouchEvent', dict(type='touch'+kind,touchPoints=points))
+        pick('A')
+        pick('B')
+        touch('Start', *center('B'))
+        touch('Move', 180, 370)
+        touch('Cancel')
+        expect(p.locator('#dragItem')).to_have_count(0)
+        expect(p.locator('.batchSelected')).to_have_count(2)
+        touch('Start', *center('B'))
+        touch('Move', 355, 370)
+        expect(p.locator('.editingCurrent')).to_have_js_property('page', 1)
+        touch('Move', 175, 370)
+        expect(p.locator('.editingCurrent .gridPreview')).to_have_count(1)
+        touch('Move', 355, 370)
+        expect(p.locator('.editingCurrent')).to_have_js_property('page', 2)
+        touch('Move', 220, 370)
+        touch('End')
+        assert p.evaluate("current().items.map(x=>x.name)") == ['B','A']
+        assert p.evaluate('new Set(current().items.map(x=>x.slot)).size===2')
+        undo()
+        assert p.evaluate('state.page===0')
+        cdp.send('Emulation.setTouchEmulationEnabled', {'enabled':False})
+        cdp.detach()
+
     # Free mode retains the coordinate of A but resolves the collision
     # between B and an existing manually positioned destination item.
     p.evaluate("""()=>{
@@ -127,6 +210,19 @@ def check(ctx, url):
     p.locator('[data-sheet="2"]').click()
     assert p.evaluate("current().items.map(x=>x.pos)") == [[.8, .7], [.2, .2]]
     undo()
+    pick('A')
+    pick('B')
+    lift('A')
+    p.mouse.move(130, 375)
+    p.mouse.up()
+    x, y = center('A')
+    assert abs(x-130)<2 and abs(y-375)<2, (x,y)
+    assert p.evaluate('''()=>{
+        const m=pages.children[sheetIndex].firstElementChild.metrics
+        const points=current().items.map(x=>point(x,m))
+        return points.every((a,i)=>points.slice(i+1).every(b=>!intersects(a,b,m)))
+    }''')
+    undo()
     # Overflow sheets are projections of one page. A same-page move must
     # keep the selected item exactly once and still land on its new screen.
     p.evaluate("""()=>{
@@ -147,6 +243,33 @@ def check(ctx, url):
         return state.pages.length===1&&current().items.length===13&&m.part===1&&
             m.items.some(x=>x.name==='T0')&&new Set(m.cells.values()).size===13
     }""")
+    undo()
+    screen(0)
+    pick('T0')
+    pick('T1')
+    lift('T1')
+    p.mouse.move(355, 370)
+    expect(p.locator('.editingCurrent')).to_have_js_property('screenPart', 1)
+    p.mouse.move(210, 370)
+    p.mouse.up()
+    assert p.evaluate('''()=>{
+        const m=pages.children[sheetIndex].firstElementChild.metrics
+        return m.part===1 && m.items.length===3 && m.items.some(x=>x.name==='T0') &&
+            m.items.some(x=>x.name==='T1') && new Set(m.cells.values()).size===13
+    }''')
+    undo()
+    assert p.evaluate('currentPart()===0')
+    pick('T0')
+    pick('T1')
+    lift('T0')
+    p.mouse.move(355, 370)
+    expect(p.locator('.editingCurrent')).to_have_js_property('screenPart', 1)
+    p.mouse.move(220, 370)
+    p.mouse.move(355, 370)
+    expect(p.locator('#pager .draft.current')).to_have_count(1)
+    p.mouse.move(200, 360)
+    p.mouse.up()
+    assert p.evaluate('state.pages.length===2 && current().items.length===2')
     undo()
     assert not errors, errors
 

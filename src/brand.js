@@ -53,7 +53,8 @@ const Brand=(()=>{
   if(!visible())return
   const {x,y,size}={...config(),...draft}
   const {cx,cy,cw,ch,sx,barWidth,barHeight}=layout
-  const clock=Widgets.visible('clock'),search=Widgets.visible('search')
+  const clock=Widgets.visible('clock')&&Widgets.together('brand','clock')
+  const search=Widgets.visible('search')&&Widgets.together('brand','search')
   const docked=search&&x===ranges.x[2]&&y===ranges.y[2]
   let {width,height}=dimensions(size)
   let best

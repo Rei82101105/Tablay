@@ -24,7 +24,8 @@ const Minimal=(()=>{
   const barHeight=Math.min(style.searchHeight,Math.max(38,h*.25))
   const top=Math.min(72,h*.13),bottom=Widgets.visible('music')||!display?Math.min(83,h*.17):12
   const gap=Math.min(18,h*.035)
-  const room=Math.max(1,h-top-bottom-(showSearch?barHeight+gap:0))
+  const shared=showSearch&&Widgets.together('clock','search')
+  const room=Math.max(1,h-top-bottom-(shared?barHeight+gap:0))
   const scale=Math.min(1,(w-edge*2)/Math.max(1,clock.offsetWidth),room/Math.max(1,clock.offsetHeight))
   const cw=clock.offsetWidth*scale,ch=clock.offsetHeight*scale
   const cx=clamp(w*p.clockX/100,edge+cw/2,w-edge-cw/2)
@@ -34,7 +35,7 @@ const Minimal=(()=>{
   // Prevent a large clock from covering the input. Keep the requested
   // percentages in storage so a temporary resize never rewrites the layout.
   const separation=(ch+barHeight)/2+gap
-  if(display&&showSearch&&Math.abs(cx-sx)<(cw+barWidth)/2+gap&&Math.abs(cy-sy)<separation){
+  if(display&&shared&&Math.abs(cx-sx)<(cw+barWidth)/2+gap&&Math.abs(cy-sy)<separation){
    if(p.clockY<=p.searchY){
     sy=Math.min(cy+separation,h-bottom-barHeight/2)
     cy=sy-separation
@@ -54,9 +55,9 @@ const Minimal=(()=>{
   const {cx,cy,cw,ch,sx,sy,barWidth,barHeight,brand}=layout
   const rect=(x,y,w,h)=>({left:x-w/2,right:x+w/2,top:y-h/2,bottom:y+h/2})
   const bar=rect(sx,sy,barWidth,barHeight)
-  const widgets=Widgets.visible('search')?[{...bar,homeOnly:!state.searchEverywhere}]:[]
-  if(brand)widgets.push({...rect(brand.left,brand.top,brand.width,brand.height),homeOnly:!state.brandEverywhere})
-  if(Widgets.visible('clock'))widgets.push({...rect(cx,cy,cw,ch),homeOnly:!state.clockEverywhere})
+  const widgets=Widgets.visible('search')?[{...bar,id:'search',target:Widgets.destination('search')}]:[]
+  if(brand)widgets.push({...rect(brand.left,brand.top,brand.width,brand.height),id:'brand',target:Widgets.destination('brand')})
+  if(Widgets.visible('clock'))widgets.push({...rect(cx,cy,cw,ch),id:'clock',target:Widgets.destination('clock')})
   if(Widgets.visible('music'))widgets.push({left:0,right:300,top:innerHeight-78,bottom:innerHeight})
   return widgets
  }
