@@ -13,6 +13,7 @@ def check(ctx):
     p.goto("chrome://newtab/")
     p.wait_for_function("ready")
     seed(p)  # Refuses to run without the test-only, pre-authorized manifest.
+    p.evaluate("()=>{state.menuItems.push('bookmarks');draw()}")
     initial = tree(p)
     plugin_list(p)
     p.check('#studioContent [data-toggle=bookmarks]')

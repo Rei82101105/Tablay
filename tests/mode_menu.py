@@ -62,14 +62,14 @@ def check(ctx, url):
     trigger.click()
     box = modes.bounding_box()
     assert 0 <= box['x'] <= 340-box['width'] and 0 <= box['y'] <= 320-box['height'], box
-    assert box['y'] >= trigger.bounding_box()['y'] + trigger.bounding_box()['height']
+    assert box['x'] >= menu.bounding_box()['x'] + menu.bounding_box()['width']
     p.mouse.click(330, 14)
     expect(modes).to_be_hidden()
     expect(menu).to_be_hidden()
     desktop_menu(p)
     trigger.hover()
     expect(modes).to_be_visible()
-    p.hover('#switchMode')
+    p.hover('#editMode')
     expect(modes).to_be_hidden()
     p.keyboard.press('Escape')
     p.evaluate("()=>{Core.setInstalled(state,'full',false);draw()}")

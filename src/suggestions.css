@@ -1,14 +1,25 @@
 /* Keep tabs and footer reachable on short screens. */
 #engine[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
-#engineRow{
+#engineBar{
  position:absolute;left:0;top:calc(100% + 9px);display:flex;align-items:center;
- width:100%;padding:4px;gap:3px;border-radius:15px;
- overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;
+ width:100%;padding:4px;gap:5px;border-radius:15px;
  background:white;box-shadow:0 6px 22px #07183330;container-type:inline-size
 }
-#engineRow.up{top:auto;bottom:calc(100% + 9px)}
+#engineBar:has(#engineRow[hidden]){display:none}
+#engineBar.up{top:auto;bottom:calc(100% + 9px)}
+#engineRow{
+ display:flex;flex:1;gap:3px;min-width:0;
+ overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none
+}
+#manageEngines{
+ position:relative;flex:0 0 48px;align-self:stretch;flex-direction:column;
+ color:#536781;font-size:12px;line-height:16px;gap:7px
+}
+#manageEngines::before{content:'';position:absolute;inset:15% auto 15% -3px;width:1px;background:#e4ebf3}
+#manageEngines:hover{color:#0866bc;background:#edf5fc}
+#engineRow button:focus-visible{outline-offset:-3px}
 #engineRow button{
- position:relative;flex:1 0 78px;min-width:0;height:62px;padding:6px 4px;gap:5px;
+ position:relative;flex:1 0 70px;min-width:0;height:62px;padding:6px 4px;gap:5px;
  flex-direction:column;justify-content:center;align-items:center;color:#334860;font-size:12px;line-height:16px
 }
 #engineRow button span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -20,9 +31,10 @@
 #engineRow button[aria-pressed=true]{color:#0866bc;background:#e4f2ff;font-weight:600}
 #engineRow :is(svg,img){width:23px;height:23px;flex:none;object-fit:contain}
 @container (max-width:535px){
- #engineRow button{flex-basis:55px;padding-inline:2px;height:57px;gap:4px}
+ #engineRow{gap:2px}
+ #engineRow button{flex-basis:47px;padding-inline:1px;height:57px;gap:4px}
  #engineRow :is(svg,img){width:21px;height:21px}
- #engineRow button[aria-pressed=true]::after{right:6px;top:6px}
+ #engineRow button[aria-pressed=true]::after{right:4px;top:5px}
 }
 #suggest{
  position:absolute;left:0;top:calc(100% + 9px);width:100%;background:#fff;

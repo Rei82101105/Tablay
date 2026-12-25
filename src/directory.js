@@ -500,6 +500,22 @@ const Directory=(()=>{
   const index=tabs.findIndex(b=>b.classList.contains('active'))
   if(index>=0)tabs[index+delta]?.click()
  }
- return {render,context,dismiss,reveal,stepPage,cancelResize}
+ function screenMenu(e,sheet){
+  const p=state.pages[sheet.page]
+  const i=[...pages.children].indexOf(sheet)
+  if(!p||i<0||drag||opened)return
+  const onPage=fn=>()=>{
+   if(!sheet.isConnected||state.pages[sheet.page]!==p)return
+   goPage(i,false)
+   fn()
+  }
+  show(e,[
+   ['新建桌面','newScreen',createDesktop],
+   i!==homeSheet()&&['设为主屏','home',onPage(setCurrentHome)],
+   p.items.length&&['自动整理','layout',onPage(tidyDesktop)],
+   pageRemoval(p)&&[pageRemoval(p),'trash',onPage(()=>deleteDesktop(p)),true]
+  ])
+ }
+ return {render,context,screenMenu,dismiss,reveal,stepPage,cancelResize}
 })()
 function renderDirectory(){Directory.render()}

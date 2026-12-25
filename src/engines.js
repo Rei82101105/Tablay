@@ -29,7 +29,29 @@ const Engines=(()=>{
  let draft=null
  const dirty=()=>!!draft&&(draft.name!==(draft.initial?.name||'')||draft.url!==(draft.initial?.url||''))
  function discard(){draft=null}
- function settings(host){
+ function quick(id){
+  if(organizing||dlg.open||studio.open)return
+  const index=list().findIndex(item=>item.id===id&&id!=='browser')
+  engineButton.focus({preventScroll:true})
+  pop('备选引擎','<div id="quickEngines"></div>')
+  const host=$('#quickEngines')
+  dlg.addEventListener('close',()=>{discard();host.remove()},{once:true})
+  settings(host,index)
+ }
+ function settings(host,shortcut){
+  const compact=shortcut!==undefined
+  function heading(text){
+   const title=host.firstElementChild
+   if(compact){
+    dlg.querySelector('h2').textContent=text
+    title.hidden=true
+   }else title.textContent=text
+  }
+  function finishEdit(){
+   discard()
+   if(shortcut>=0)dlg.close()
+   else view(true)
+  }
   function button(parent,text,click,label=text){
    const el=document.createElement('button')
    el.type='button';el.textContent=text;el.title=label
@@ -49,11 +71,12 @@ const Engines=(()=>{
   function view(manage=false){
    host.innerHTML='<div class="sectionTitle engineHead">回车搜索<span class="spacer"></span></div><div class="surface"></div>'
    const head=host.firstElementChild,body=host.lastElementChild
+   if(compact){dlg.querySelector('h2').textContent='备选引擎';head.replaceChildren()}
    if(manage){
     button(head,'添加引擎',()=>editor(null)).className='soft'
     if(state.omni)button(head,'从 OmniSearch 导入',()=>importList()).className='soft'
    }
-   button(head,manage?'完成':'管理',()=>view(!manage),'管理备选引擎'+(manage?'完成':'')).className='soft'
+   if(!compact)button(head,manage?'完成':'管理',()=>view(!manage),'管理备选引擎'+(manage?'完成':'')).className='soft'
    const options=state.engineOptions
    if(!manage){
     body.classList.add('engineList')
@@ -109,14 +132,15 @@ const Engines=(()=>{
     '<label>搜索网址<input maxlength="8192" required placeholder="https://example.org/search?q=%s"></label>'+
     '<p>用 %s 代替网址中的搜索词。保存只会更新这里的备选项。</p>'+
     '<p role="alert"></p><div class="engineHead"><button class="soft">保存</button></div></form>'
-   host.firstElementChild.textContent=(e?'编辑':'添加')+'备选引擎'
+   heading((e?'编辑':'添加')+'备选引擎')
+   if(compact)host.querySelector('p').textContent='用 %s 代替搜索词。'
    const form=host.querySelector('form'),[name,url]=form.querySelectorAll('input')
    const error=form.querySelector('[role=alert]')
    name.value=edit.name;url.value=edit.url;error.textContent=edit.error
    const warn=message=>{edit.error=message;error.textContent=message}
    form.oninput=()=>{edit.name=name.value;edit.url=url.value;warn('')}
    if(index!==undefined)name.focus()
-   button(form.lastElementChild,'取消',()=>{discard();view(true)})
+   button(form.lastElementChild,'取消',finishEdit)
    form.onsubmit=event=>{
     event.preventDefault()
     if(draft!==edit||!host.isConnected)return
@@ -135,13 +159,14 @@ const Engines=(()=>{
     const logoId=e&&new URL(e.url).hostname===new URL(text).hostname?e.logoId||e.id:Core.identify(text)
     if(builtin[logoId])entry.logoId=logoId
     next[index]=entry
-    if(commit(next,e&&state.engine===e.id?entry.id:state.engine)){discard();view(true)}
+    if(commit(next,e&&state.engine===e.id?entry.id:state.engine))finishEdit()
    }
   }
   async function importList(){
    host.innerHTML='<div class="sectionTitle">从 OmniSearch 导入</div><div class="surface engineEditor">'+
     '<input type="search" aria-label="查找备选引擎" placeholder="查找常用引擎或平台">'+
     '<div class="optionsImport">正在读取…</div><div class="engineHead"></div></div>'
+   heading('从 OmniSearch 导入')
    const field=host.querySelector('input'),rows=host.querySelector('.optionsImport')
    const selected=new Map(),existing=new Set(list().map(e=>e.url))
    const ok=button(host.lastElementChild.lastElementChild,'添加备选',()=>{
@@ -189,8 +214,9 @@ const Engines=(()=>{
     field.oninput=filter;filter()
    }catch{rows.textContent='读取失败，请重新打开导入列表。'}
   }
-  if(draft)editor()
-  else view()
+  if(shortcut>=0)editor(shortcut)
+  else if(draft)editor()
+  else view(compact)
  }
- return {settings,list,find,labelParts,symbol,dirty,discard}
+ return {settings,quick,list,find,labelParts,symbol,dirty,discard}
 })()

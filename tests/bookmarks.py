@@ -140,6 +140,7 @@ def run(ctx, target):
     p.on('pageerror', lambda error: errors.append(str(error)))
     p.goto('chrome://newtab/')
     expect(p.locator('#clock')).to_be_visible()
+    p.evaluate("()=>{state.menuItems.push('importToolbar');draw()}")
     bar = seed(p)
     source = tree(p)
     p.click('#clock')

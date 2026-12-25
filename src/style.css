@@ -83,9 +83,27 @@ main :is(#clock,#brand,.miniSearch)[inert]{visibility:hidden}
 #doneEditing{background:white;color:#086bb6;border-radius:22px;height:38px;padding:0 24px;box-shadow:0 2px 10px #0b1e4426}
 #pages{scroll-snap-type:y mandatory;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;flex:1}
 #pages:has(>.sheet:nth-child(2)){touch-action:pinch-zoom}
+body.dragging #pages,body.managing #pages.horizontal:has(>.sheet){touch-action:none}
+@media(pointer:coarse){
+ body #extras #pager button{width:32px;height:34px}
+ .deskGrid #pager:not(.horizontal){right:0}
+ .deskGrid #pager.atLeft{left:0}
+}
 #pages.horizontal:has(>.sheet:nth-child(2)){touch-action:pan-y pinch-zoom}
 #pages.panning{scroll-snap-type:none;overflow-anchor:none;cursor:grabbing}
 #pages.panning .app{pointer-events:none}
+.addSheet{align-items:center}
+.addSheet button{
+ width:clamp(78px,12vmin,108px);aspect-ratio:1;border-radius:28%;
+ background:#ffffff24;border:2px dashed #ffffffe0;color:white
+}
+.addSheet button svg{width:46%;height:46%;stroke-width:1.5}
+.darkInk .addSheet button{border-color:#35537980;color:#275982;background:#ffffff52}
+.addSheet button:is(:hover,:focus-visible){background:#ffffff60;box-shadow:0 5px 22px #1235581a}
+#pager .addDot svg{width:15px;height:15px}
+#pager .addDot.current{background:#ffffff70;color:#086bb6}
+main:has(#pages.addingPage:not([hidden])) :is(#clock,#brand,form.miniSearch){visibility:hidden}
+
 .sheet{height:100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;justify-content:center}
 .plane{width:calc(100% - max(108px,7vw));position:relative;height:100%;flex:none}
 .app{position:absolute;width:var(--tile,108px);height:var(--unit,99px);display:flex;align-items:center;justify-content:center;touch-action:none}

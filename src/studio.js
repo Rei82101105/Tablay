@@ -13,12 +13,13 @@ Object.assign(icons,{
  sliders:'M4 7h5m4 0h7M4 17h10m4 0h2M13 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
  downfile:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
  upload:'M12 16V3m-5 5 5-5 5 5M4 16v4h16v-4',
+ context:'M4 4h16v16H4zM8 8h8M8 12h8M8 16h4',
  sidebar:'M3 4h18v16H3zM9 4v16',moreRight:'M7 17 17 7M7 7h10v10'
 })
 const studio=$('#studio'), content=$('#studioContent')
 let section='home',statusTimer,omniData=null
 const navPages=[
- ['home','主页外观','paint'],['minimal','主页布局','layout'],['search','基础搜索','lens'],
+ ['home','主页外观','paint'],['minimal','主页布局','layout'],['search','基础搜索','lens'],['menu','右键菜单','context'],
  ...(Core.lite?[]:[['plugins','插件管理','plugin']]),['data','数据与备份','archive']
 ]
 const modules=Core.lite?[]:Core.plugins.map(m=>({...m,...moduleHandlers[m.id]}))
@@ -62,6 +63,7 @@ const settingsKeywords={
  home:'背景 壁纸 纯色 雾蓝 渐变 纯白 纯黑 无壁纸 浅色 深色 明亮 预设 图片 左下角 设置按钮 常驻 遮罩 极简 日常 效率 切换 动画 动效 过渡',
  minimal:'极简 桌面 位置 字体 字号 大小 宽度 高度 时钟 时间 日期 搜索框',
  search:'默认搜索 搜索引擎 回车 添加 备选 自定义 导入 百度 必应 bing google 联想词 关联词 搜索建议 面板 标签 顺序 搜索组 桌面图标 站内搜索 文件夹 高度 其他网站 侧栏',
+ menu:'右键菜单管理 长按 空白处 快捷操作 上下文菜单',
  plugins:'安装 重装 卸载 启用 停用 模块',
  data:'导出 导入 恢复 迁移 配置 备份',
  ...Object.fromEntries(modules.map(m=>[m.id,m.keywords]))
@@ -201,7 +203,7 @@ function renderStudio(target,keyword){
   bindSettings()
   return shown
  }
- const views={home:homePage,minimal:Minimal.editor,plugins:pluginsPage,search:searchPage,data:dataPage}
+ const views={menu:menuPage,home:homePage,minimal:Minimal.editor,plugins:pluginsPage,search:searchPage,data:dataPage}
  views[section]()
  bindSettings()
 }
@@ -256,6 +258,62 @@ function row(title,desc,action){
 }
 function flagRow(key,title,desc=''){
  return row(title,desc,toggle(key,title,state[key]))
+}
+function menuPage(){
+ const desktop=Core.desktops.some(m=>installed(m.id))
+ const local=installed('full')||installed('directory')
+ const bar=Platform.extension&&installed('bookmarks')
+ const groups=[
+  ['桌面空白处',[desktop&&'deskModes','editMode',local&&'add',desktop&&'switchMode']],
+  ['桌面整理',[local&&'quickFolder',local&&'newPage',local&&'setHome',local&&'deletePage',
+    installed('full')&&'tidyDesktop',installed('full')&&'gridMode']],
+  ['扩展功能',[bar&&installed('directory')&&'connectToolbar',bar&&desktop&&'importToolbar',
+    installed('bookmarks')&&'bookmarks',local&&installed('omni')&&'multi']]
+ ]
+ const hints={gridMode:'手机桌面',tidyDesktop:'手机桌面',multi:'OmniSearch',connectToolbar:'网页导航',bookmarks:enabled('bookmarks')?'':'需启用插件'}
+ function saveItems(next){
+  const before=state.menuItems
+  state.menuItems=next
+  if(!save())state.menuItems=before
+  syncMenuPlugins()
+  for(const input of content.querySelectorAll('[data-menu]'))input.checked=state.menuItems.includes(input.dataset.menu)
+ }
+ for(const [name,options] of groups){
+  const items=options.filter(Boolean)
+  if(!items.length)continue
+  const head=document.createElement('div')
+  head.className='sectionTitle line'
+  head.textContent=name
+  if(!content.childElementCount){
+   const edit=document.createElement('button')
+   edit.id='startMenuEdit'
+   edit.className='soft'
+   edit.textContent='进入编辑'
+   edit.onclick=()=>{
+    closeStudio()
+    if(!studio.open)organize(true)
+   }
+   const reset=document.createElement('button')
+   reset.id='resetMenu'
+   reset.className='soft'
+   reset.textContent='恢复默认'
+   reset.onclick=()=>saveItems([...Core.defaultMenu])
+   head.append(edit,reset)
+  }
+  const grid=document.createElement('div')
+  grid.className='surface menuOptions'
+  for(const id of items){
+   const label=document.createElement('label')
+   const name=Core.menuItems[id]
+   label.innerHTML='<span>'+name+'</span>'+(hints[id]?'<small>'+hints[id]+'</small>':'')+
+    '<input type="checkbox" role="switch" aria-label="'+name+'" data-menu="'+id+'">'
+   const input=label.lastElementChild
+   input.checked=state.menuItems.includes(id)
+   input.onchange=()=>saveItems(input.checked?[...state.menuItems,id]:state.menuItems.filter(key=>key!==id))
+   grid.append(label)
+  }
+  content.append(head,grid)
+ }
 }
 function bindSettings(){
  for(const b of content.querySelectorAll('.barCopy'))b.onclick=LiveBar.enter

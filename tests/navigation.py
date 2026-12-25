@@ -99,9 +99,8 @@ def check(ctx,url):
     p.click('#msg button')
     assert p.evaluate('state.pages[0]')==before[2]
     p.evaluate("()=>{state.layout='tablet'; state.page=0; draw()}")
-    desktop_menu(p)
-    expect(p.locator('#deletePage')).to_have_text('移除副本')
-    p.click('#deletePage')
+    p.locator('#pager button.current').click(button='right')
+    p.locator('#dirMenu').get_by_text('移除副本').click()
     p.click('#confirmPage')
     assert p.evaluate('state.pages.length')==1
     p.click('#msg button')

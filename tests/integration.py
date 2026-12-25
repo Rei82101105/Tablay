@@ -143,6 +143,7 @@ def free_positioning(p):
 
 
 def desktop_actions(p):
+    p.evaluate("()=>{state.menuItems.push('newPage','multi');draw()}")
     actions = ('add', 'newPage', 'multi')
     for action in actions:
         expect(p.locator('#' + action)).to_be_hidden()

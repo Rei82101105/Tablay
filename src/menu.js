@@ -14,6 +14,13 @@ function syncMenuPlugins(){
  $('#deskModes').hidden=!desktop
  $('#deskTools').hidden=!desktop||!state.full||Core.desktopFor(state.layout).community||LiveBar.active()
  if(!Core.lite)syncImportButton()
+ // Keep user preferences separate from plugin availability and edit actions.
+ $('#deskMenu').classList.toggle('compactMenu',state.menuItems.every(id=>Core.defaultMenu.includes(id)))
+ for(const id of Object.keys(Core.menuItems)){
+  const item=$('#'+id)
+  const row=id==='importToolbar'&&$('#bookmarkIconMode')?item.parentElement:item
+  row.toggleAttribute('data-menu-off',!state.menuItems.includes(id))
+ }
 }
 // Keep native copy/paste for text fields. The rest of the launcher owns right-click.
 function setupMenu(){
@@ -70,7 +77,7 @@ function setupMenu(){
  }
  function showModes(keyboard=false){
   clearTimeout(hoverTimer)
-  if(menu.hidden||trigger.hidden)return
+  if(menu.hidden||!trigger.offsetWidth)return
   fillModes()
   for(const item of modes.children)item.setAttribute('aria-checked',String(item.dataset.viewMode===currentMode()))
   trigger.setAttribute('aria-expanded','true')

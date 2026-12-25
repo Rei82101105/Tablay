@@ -190,7 +190,15 @@ const Core = (() => {
     else if(hide)item.hidden=layout
     else delete item.hidden
   }
-  const initial=()=>enforcePlugins({schemaVersion:1,hiddenWidgets:[],brand:newBrand(),tabletBrand:newBrand(),directoryBrand:newBrand(),full:false,...pluginDefaults,uninstalled:[],engineOptions:[...defaults],suggestTabs:[...suggestTabs],hiddenTabs:[],suggestSource:'local',suggestRows:6,minimal:minimalDefaults(),desktopPosition:desktopDefaults(),desktopStyle:styleOf(minimalDefaults()),motion:true,mode:'mist',snapGrid:true,limitWidth:true,iconSpacing:'balanced',gridColumns:0,gridRows:0,allowRepeats:true,linkedBar:false,onlineIcons:false,shade:12,use24:true,seconds:false,large:false,layout:'tablet',
+  // Only registered shortcuts can be toggled. Settings is always reachable.
+  const menuItems=Object.freeze({
+    deskModes:'桌面模式',editMode:'编辑模式',add:'添加',switchMode:'一键切换极简与桌面',
+    quickFolder:'新建文件夹',newPage:'新建桌面',setHome:'设为主屏',deletePage:'删除或清空页面',
+    tidyDesktop:'自动整理当前桌面',gridMode:'对齐网格',
+    connectToolbar:'收藏夹栏 · 双向同步',importToolbar:'导入收藏夹栏副本',bookmarks:'书签管理',multi:'多选搜索'
+  })
+  const defaultMenu=Object.freeze(['deskModes','editMode','add'])
+  const initial=()=>enforcePlugins({schemaVersion:1,menuItems:[...defaultMenu],hiddenWidgets:[],brand:newBrand(),tabletBrand:newBrand(),directoryBrand:newBrand(),full:false,...pluginDefaults,uninstalled:[],engineOptions:[...defaults],suggestTabs:[...suggestTabs],hiddenTabs:[],suggestSource:'local',suggestRows:6,minimal:minimalDefaults(),desktopPosition:desktopDefaults(),desktopStyle:styleOf(minimalDefaults()),motion:true,mode:'mist',snapGrid:true,limitWidth:true,iconSpacing:'balanced',gridColumns:0,gridRows:0,allowRepeats:true,linkedBar:false,onlineIcons:false,shade:12,use24:true,seconds:false,large:false,layout:'tablet',
     pinSettings:false,clockEverywhere:false,searchEverywhere:false,horizontal:false,dotsLeft:false,enhanceIcons:false,desktopSearch:false,basicSuggestions:true,engine:'browser',page:0,pages:[{uid:uid(),items:[]}],custom:[]})
   function entry(e,slot){return {uid:uid(),name:e.name,id:e.id,url:home(e.id),slot}}
   function folder(g,catalog,slot){
@@ -247,6 +255,11 @@ const Core = (() => {
       if(data[k]===undefined)continue
       check(Number.isInteger(data[k])&&data[k]>=0&&data[k]<=70)
       out[k]=data[k]
+    }
+    if(data.menuItems!==undefined){
+      const keys=data.menuItems
+      check(Array.isArray(keys)&&keys.length<=Object.keys(menuItems).length&&keys.every(k=>typeof k==='string'&&Object.hasOwn(menuItems,k)))
+      out.menuItems=[...new Set(keys)]
     }
     if(data.hiddenWidgets!==undefined){
       const keys=data.hiddenWidgets
@@ -522,6 +535,6 @@ const Core = (() => {
     if(added&&canView(state,state.layout))state.full=true
     return {state:validate(state,builtin),added,skipped}
   }
-  return {tileHidden,setTileHidden,wallpapers,palettes,backupLimit,canImport,backupText,lite,plugins,pluginKeys,desktops,desktopFor,layouts,canView,affected,installed,active,setEnabled,setInstalled,enforcePlugins,toolbar,bookmarkItem,importToolbar,minimalRanges,minimalDefaults,positionOf,desktopDefaults,fontNames,validFamily,hosts,uid,home,identify,web,template,query,plan,execute,initial,entry,folder,seed,validate,migrate}
+  return {menuItems,defaultMenu,tileHidden,setTileHidden,wallpapers,palettes,backupLimit,canImport,backupText,lite,plugins,pluginKeys,desktops,desktopFor,layouts,canView,affected,installed,active,setEnabled,setInstalled,enforcePlugins,toolbar,bookmarkItem,importToolbar,minimalRanges,minimalDefaults,positionOf,desktopDefaults,fontNames,validFamily,hosts,uid,home,identify,web,template,query,plan,execute,initial,entry,folder,seed,validate,migrate}
 })()
 if(typeof module!=='undefined')module.exports=Core

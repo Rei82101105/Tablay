@@ -203,7 +203,13 @@ function makeTile(el,container,x,appendIcon){
  caption.className='caption';caption.textContent=x.name
  b.append(iconFor(x,appendIcon),caption)
  b.onpointerdown=e=>{if(!choosing)beginDrag(e,tile,el)}
- b.oncontextmenu=e=>{e.preventDefault();if(!drag?.moved){cancelDrag();Directory.context(e,container,x)}}
+ b.oncontextmenu=e=>{
+  e.preventDefault()
+  e.stopPropagation()
+  if(drag?.touch||drag?.moved)return
+  cancelDrag()
+  Directory.context(e,container,x)
+ }
  b.onclick=e=>{
   if(e.detail&&performance.now()<skipClick&&tile===lastDragged){e.preventDefault();return}
   activate(e,b,x,container)
@@ -387,6 +393,7 @@ function selectSheet(i){
  const sheet=pages.children[i]
  mountSheet(sheet)
  sheetIndex=i
+ pages.classList.toggle('addingPage',sheet.classList.contains('addSheet'))
  if(state.pages[sheet.page]){
   state.page=sheet.page
   parts.set(current(),sheet.screenPart)
@@ -403,12 +410,64 @@ function goPage(i,smooth=true){
  if(!sheet)return
  closeFolder()
  selectSheet(i)
+ scrollSheet(sheet,smooth)
+ if(smooth&&!drag)save()
+}
+function scrollSheet(sheet,smooth){
  const panel=sheet.getBoundingClientRect(),viewport=pages.getBoundingClientRect()
  const pos=state.horizontal?{left:Math.round(panel.left-viewport.left+pages.scrollLeft),top:0}:
   {top:Math.round(panel.top-viewport.top+pages.scrollTop)}
  pages.scrollTo({...pos,behavior:smooth&&state.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'})
  syncPageWidgets()
- if(smooth&&!drag)save()
+}
+// The two end caps belong only to the editor. They never enter state.pages
+// or participate in a drag, backup, home-screen lookup or grid partition.
+function syncAddSheets(show=organizing){
+ if(!state.full||state.layout!=='tablet'||!pages.childElementCount)return
+ const rail=$('#pager')
+ const present=pages.firstElementChild.classList.contains('addSheet')
+ const wanted=show&&state.pages.length<250&&!drag?.moved
+ if(present===wanted)return
+ pageSwipe.stop()
+ if(wanted){
+  for(const before of [true,false]){
+   const label=before?'在最前面新建桌面':'在最后面新建桌面'
+   const sheet=document.createElement('section')
+   sheet.className='sheet addSheet'
+   const add=document.createElement('button')
+   add.title=label
+   add.setAttribute('aria-label',label)
+   add.innerHTML=icon('plus')
+   add.onclick=()=>{
+    if(!organizing||drag||!sheet.isConnected||state.pages.length>=250)return
+    const page={uid:Core.uid(),items:[]}
+    if(before){
+     state.home??={uid:state.pages[0].uid,part:0}
+     state.pages.unshift(page)
+     state.page=0
+    }else state.page=state.pages.push(page)-1
+    delete state.barOnly
+    draw()
+   }
+   sheet.append(add)
+   const nav=document.createElement('button')
+   nav.className='addDot'
+   nav.setAttribute('aria-label',label)
+   nav.innerHTML=icon('plus')
+   nav.onclick=()=>goPage(before?0:pages.childElementCount-1)
+   if(before){pages.prepend(sheet);rail.prepend(nav)}
+   else{pages.append(sheet);rail.append(nav)}
+  }
+  sheetIndex++
+ }else{
+  for(const el of [pages,rail]){
+   el.firstElementChild.remove()
+   el.lastElementChild.remove()
+  }
+  sheetIndex=Math.max(0,Math.min(pages.childElementCount-1,sheetIndex-1))
+ }
+ selectSheet(sheetIndex)
+ scrollSheet(pages.children[sheetIndex],false)
 }
 function renderDesk(){
  unmountStyle()
@@ -447,6 +506,7 @@ function renderPhone(rail){
  rail.classList.toggle('horizontal',state.horizontal)
  rail.classList.toggle('atLeft',!state.horizontal&&state.dotsLeft)
  goPage(renderDeskPages(grid,appendIcon),false)
+ syncAddSheets()
 }
 function tidyDesktop(){
  const undo=snapshot()
@@ -603,8 +663,9 @@ function appendSheet(p,page,m,draft=false,appendIcon,defer=false){
   plane.model=p;plane.metrics=m
   nearby.observe(sheet)
  }else layout(plane,p,m,appendIcon)
- nav.innerHTML='<b></b>';nav.setAttribute('aria-label',label);nav.onclick=()=>goPage(index)
+ nav.innerHTML='<b></b>';nav.setAttribute('aria-label',label);nav.onclick=()=>goPage([...pages.children].indexOf(sheet))
  nav.classList.toggle('draft',draft)
+ if(!draft)nav.oncontextmenu=e=>Directory.screenMenu(e,sheet)
  $('#pager').append(nav)
  return index
 }
@@ -634,12 +695,15 @@ function renderDeskPages(grid,appendIcon){
 let skipClick=0,lastDragged=null,moveUndo=null
 function intersects(a,b,m){return Math.abs(a.x-b.x)<m.h*.72&&Math.abs(a.y-b.y)<m.h*.91}
 function beginDrag(e,tile,el){
- if(e.button!==0||drag)return
+ if(e.button!==0||drag||!e.isPrimary)return
  const r=tile.getBoundingClientRect()
  drag={id:e.pointerId,timeStamp:e.timeStamp,tile,el,item:tile.item,src:el.model,x:e.clientX,y:e.clientY,dx:e.clientX-r.left,dy:e.clientY-r.top,start:state.page,startSheet:sheetIndex,startPart:currentPart(),folder:opened}
  if(e.pointerType==='touch'){
-  drag.touch=true
-  drag.timer=setTimeout(()=>{if(drag&&!drag.moved){drag.lifted=true;tile.classList.add('lifted')}},260)
+  const d=drag
+  d.touch=true
+  if(!organizing)d.timer=setTimeout(()=>{
+   if(drag===d&&!d.moved){d.lifted=true;tile.classList.add('lifted')}
+  },380)
  }
 }
 function clearMark(){
@@ -665,6 +729,7 @@ function settleDrop(d,folder){
 function cancelDrag(revert=true){
  const d=drag;if(!d)return
  if(deferredSync)queueMicrotask(resumeSync)
+ resetShift(d)
  drag=null;clearTimeout(d.timer);clearTimeout(d.edge);clearMark();d.tile.classList.remove('lifted')
  if(d.moved){
   lastDragged=d.tile;skipClick=performance.now()+240
@@ -673,7 +738,7 @@ function cancelDrag(revert=true){
   d.ghost.remove();d.preview?.remove();d.tile.classList.remove('source')
   if(revert){if(d.startSheet!==sheetIndex)goPage(d.startSheet,false);if(d.folder&&opened!==d.folder)openFolder(d.folder)}
   if(d.draft){pages.lastElementChild.remove();$('#pager').lastElementChild.remove()}
-  if(revert)settleDrop(d)
+  if(revert){settleDrop(d);syncAddSheets()}
  }
 }
 // A drag can visit one new screen. It has no place in storage until a valid
@@ -698,26 +763,45 @@ function hoverEdge(d,dot){
  // should not carry an icon through every page or create extra desktops.
  if(d.zone===zone)return
  clearTimeout(d.edge);d.zone=zone
- if(!zone)return
+ if(!zone||d.extra)return
  const next=dot?[...$('#pager').children].indexOf(dot):sheetIndex+step
  if(next!==sheetIndex)d.edge=setTimeout(()=>flipWhileDragging(d,next),380)
+}
+function liftTile(d){
+ clearTimeout(d.timer)
+ syncAddSheets(false)
+ d.startSheet=sheetIndex
+ d.moved=true
+ d.ghost=d.tile.cloneNode(true);d.ghost.id='dragItem';document.body.append(d.ghost)
+ document.body.classList.add('dragging');d.tile.classList.add('source')
+ document.body.setPointerCapture(d.id)
 }
 function track(e){
  const d=drag;if(!d||e.pointerId!==d.id)return
  const x=e.clientX,y=e.clientY
+ if(d.scroll){
+  d.scroll.scrollTop=d.scrollTop+d.y-y
+  return
+ }
  if(!d.moved){
-  if(Math.hypot(x-d.x,y-d.y)<6)return
-  const delta=state.horizontal?x-d.x:y-d.y,cross=state.horizontal?y-d.y:x-d.x
-  if(d.touch&&!organizing&&!d.lifted&&!opened&&Math.abs(delta)>Math.abs(cross)){
+  if(Math.hypot(x-d.x,y-d.y)<(d.touch?10:6))return
+  if(d.touch&&!organizing&&!d.lifted){
+   // Motion before the hold belongs to scrolling, even on a diagonal.
    e.preventDefault()
-   cancelDrag();lastDragged=d.tile;skipClick=performance.now()+500
-   if(pageSwipe.start(e,{clientX:d.x,clientY:d.y,timeStamp:d.timeStamp}))pageSwipe.move(e)
+   clearTimeout(d.timer)
+   lastDragged=d.tile;skipClick=performance.now()+500
+   if(opened){
+    d.scroll=inside.parentElement
+    d.scrollTop=d.scroll.scrollTop
+    d.scroll.scrollTop=d.scrollTop+d.y-y
+    return
+   }
+   cancelDrag()
+   const horizontal=Math.abs(x-d.x)>Math.abs(y-d.y)
+   if(horizontal===state.horizontal&&pageSwipe.start(e,{clientX:d.x,clientY:d.y,timeStamp:d.timeStamp}))pageSwipe.move(e)
    return
   }
-  clearTimeout(d.timer);d.moved=true
-  d.ghost=d.tile.cloneNode(true);d.ghost.id='dragItem';document.body.append(d.ghost)
-  document.body.classList.add('dragging');d.tile.classList.add('source')
-  document.body.setPointerCapture(e.pointerId)
+  liftTile(d)
  }
  e.preventDefault();clearMark()
  const left=x-d.dx,top=y-d.dy
@@ -730,6 +814,78 @@ function track(e){
  d.pointer={x,y}
  hoverEdge(d,dot)
  updateDrop(d,dot)
+}
+// Predict the insertion on this sheet without mutating slots or moving DOM nodes.
+// Prefer the gap left by the dragged tile; skip cells occupied by widgets.
+function planShift(d,el,other,slot){
+ const m=el.metrics
+ if(!m.cells){
+  if(el!==d.el)return
+  const from=point(d.item,m),to=point(other.item,m)
+  const coords=p=>[p.x/Math.max(1,m.width-m.w),p.y/Math.max(1,m.height-m.h)]
+  return {moves:[{tile:other,to:from,coords:coords(from)}],coords:coords(to)}
+ }
+ const first=m.base||0,end=first+m.cols*m.rows
+ const origin=m.cells.get(d.item)
+ const direction=origin>=first&&origin<slot?-1:1
+ for(const step of [direction,-direction]){
+  const moves=[]
+  let tile=other
+  for(let n=slot+step;n>=first&&n<end;n+=step){
+   if(m.size&&m.blocked.has(n-first))continue
+   moves.push({tile,slot:n,to:point({slot:n},m)})
+   tile=m.tiles.get(n)
+   if(!tile||tile.item===d.item||tile.item===d.src&&d.src.items.length===1)return {moves}
+  }
+ }
+ // A full destination can still exchange a tile with the vacated desktop cell.
+ // Never send another app into a folder or create a duplicate behind the user's back.
+ const source=d.el.metrics,from=source?.cells?.get(d.item)
+ if(el===d.el||!source?.size||from==null||!state.pages.includes(d.src))return
+ if(el.model!==d.src&&repeatBlocked(d.src.items,other.item.url,other.item))return
+ const a=d.el.getBoundingClientRect(),b=el.getBoundingClientRect(),p=point(d.item,source)
+ const to={x:p.x+a.left-b.left,y:p.y+a.top-b.top}
+ return {moves:[{tile:other,slot:from,to,swap:true}]}
+}
+function resetShift(d){
+ const intent=d.intent
+ if(!intent)return
+ clearTimeout(intent.timer)
+ for(const move of intent.plan?.moves||[]){
+  move.animation?.cancel()
+  move.tile.style.translate=''
+ }
+ d.intent=null
+}
+function hoverShift(d,el,other,slot){
+ if(d.intent?.tile!==other)resetShift(d)
+ if(!other)return
+ if(d.intent)return d.intent.plan
+ const intent=d.intent={tile:other}
+ intent.timer=setTimeout(()=>{
+  if(d!==drag||d.intent!==intent||!el.isConnected)return
+  const plan=planShift(d,el,other,slot)
+  if(!plan)return
+  intent.plan=plan
+  clearMark()
+  const animate=motionEnabled()
+  for(const move of plan.moves){
+   const {tile,to}=move,from=point(tile.item,el.metrics)
+   const translate=(to.x-from.x)+'px '+(to.y-from.y)+'px'
+   tile.style.translate=translate
+   if(animate)move.animation=tile.animate([{translate:'0px 0px'},{translate}],{duration:150,easing:motionEase})
+  }
+  updateDrop(d)
+ },500)
+}
+// Only remove folders emptied by this move. Hidden children still count.
+function pruneDragSource(folder){
+ while(!folder.items.length&&!state.pages.includes(folder)){
+  const parent=parentOf(folder)
+  if(!parent)break
+  removeFrom(parent,folder)
+  folder=parent
+ }
 }
 function updateDrop(d,dot=document.elementFromPoint(d.pointer.x,d.pointer.y)?.closest('#pager button')){
  // The directory does not have a plane or grid metrics. Its row labels and
@@ -749,6 +905,7 @@ function updateDrop(d,dot=document.elementFromPoint(d.pointer.x,d.pointer.y)?.cl
    if(!invalid)(back||tab||label)?.classList.add('merge')
    d.preview?.remove()
    d.ghost.classList.toggle('blocked',invalid)
+   resetShift(d)
    d.drop={target,invalid,page,append:true,back:!!back}
    return
   }
@@ -760,14 +917,15 @@ function updateDrop(d,dot=document.elementFromPoint(d.pointer.x,d.pointer.y)?.cl
  const pos={x:Math.max(0,Math.min(m.width-m.w,left-r.left)),y:Math.max(0,Math.min(m.height-m.h,top-r.top))}
  const slot=m.cells?gridCell(pos,m):null
  const near=m.cells?[m.tiles.get(slot)].filter(t=>t&&t.item!==d.item):
-  Array.from(el.children).filter(t=>t.item!==d.item&&intersects(point(t.item,m),pos,m))
+  Array.from(el.children).filter(t=>t.item&&t.item!==d.item&&intersects(point(t.item,m),pos,m))
  const other=near[0],pt=other&&point(other.item,m)
- const merge=!dot&&near.length===1&&(other.item.items||!d.item.items)&&
-  Math.hypot(left-r.left-pt.x,top-r.top-pt.y)<m.h*.35
- if(merge)other.classList.add('merge')
  const reserved=m.size&&m.blocked.has(slot%m.size)
- const invalid=reserved||near.length&&!merge
- if(m.cells&&!invalid&&!near.length&&!dot){
+ const centered=!dot&&!reserved&&near.length===1&&Math.hypot(left-r.left-pt.x,top-r.top-pt.y)<m.h*.35
+ const shift=hoverShift(d,el,centered?other:null,slot)
+ const merge=centered&&!shift&&(other.item.items||!d.item.items)
+ if(merge)other.classList.add('merge')
+ const invalid=reserved||near.length&&!merge&&!shift
+ if(m.cells&&!invalid&&(!near.length||shift)&&!dot){
   const preview=d.preview??=document.createElement('div')
   preview.className='gridPreview';preview.setAttribute('aria-hidden','true')
   preview.style.width=m.w+'px';preview.style.height=m.h+'px'
@@ -776,7 +934,7 @@ function updateDrop(d,dot=document.elementFromPoint(d.pointer.x,d.pointer.y)?.cl
  }else d.preview?.remove()
  d.ghost.classList.toggle('blocked',!!invalid&&!dot)
  const sheet=dot?[...$('#pager').children].indexOf(dot):-1
- d.drop={other:merge?other.item:null,invalid,reserved,target:el.model,slot,m,
+ d.drop={other:merge?other.item:null,invalid,reserved,target:el.model,slot,m,shift,
   coords:[pos.x/Math.max(1,m.width-m.w),pos.y/Math.max(1,m.height-m.h)],
   sheet,page:dot?pages.children[sheet].page:-1}
 }
@@ -818,12 +976,13 @@ function refreshStack(tile){
 function release(e){
  const d=drag;if(!d||e.pointerId!==d.id)return
  if(!d.moved){
+  if(d.scroll){lastDragged=d.tile;skipClick=performance.now()+500}
   cancelDrag()
   if(d.lifted){lastDragged=d.tile;skipClick=performance.now()+500;organize(true)}
   return
  }
  track(e)
- const {other,invalid,reserved,target,coords,page,slot,append,back,m,sheet}=d.drop
+ const {other,invalid,reserved,target,coords,page,slot,append,back,m,sheet,shift}=d.drop
  const item=d.item,dest=page>=0?(state.pages[page]||d.draft):(other?.items?other:target)
  const create=!!d.draft&&dest===d.draft
  if(page<0&&reserved){cancelDrag();msg('此处有小组件，请换个空位');return}
@@ -854,6 +1013,15 @@ function release(e){
  cancelDrag(false)
  if(create)state.page=state.pages.push(d.draft)-1
  removeFrom(d.src,item);delete item.anchor
+ for(const move of shift?.moves||[]){
+  const peer=move.tile.item
+  if(move.swap){
+   if(target!==d.src){removeFrom(target,peer);d.src.items.push(peer);delete peer.pos}
+   pinToCell(peer,d.el.metrics,move.slot)
+  }else if(m.size)pinToCell(peer,m,move.slot)
+  else if(m.cells)peer.slot=move.slot
+  else{delete peer.slot;peer.pos=move.coords}
+ }
  if(page>=0){
   state.page=page
   if(destGrid?.size){
@@ -879,8 +1047,9 @@ function release(e){
   else item.slot=slot
   target.items.push(item)
  }else{
-  delete item.slot;item.pos=coords;target.items.push(item)
+  delete item.slot;item.pos=shift?.coords||coords;target.items.push(item)
  }
+ pruneDragSource(d.src)
  const inFolder=d.el===inside&&opened===d.src&&target===opened&&page<0&&!append
  if(!commitView(inFolder?()=>refreshFolderDrop(other):paint))return
  settleDrop(d,d.createdFolder||other)
@@ -1054,9 +1223,14 @@ const pageSwipe=(()=>{
  }
  function bind(signal){
   $('main').addEventListener('pointerdown',e=>{
-   if(e.button!==0||drag||e.target.closest('button,a,form,#clock,#brand,#pager,#dock,#directory,#folderLayer'))return
+   if(e.button!==0||drag||!e.isPrimary||e.target.closest('button,a,form,#clock,#brand,#pager,#dock,#directory,#folderLayer'))return
    start(e)
   },{signal})
+  // Suppress native fling only while the launcher owns a swipe. Otherwise
+  // Chromium can swallow the very next tap on the add button or Done.
+  pages.addEventListener('touchmove',e=>{
+   if(e.cancelable&&(gesture?.id!=null||drag?.touch&&drag.moved))e.preventDefault()
+  },{passive:false,signal})
   document.addEventListener('pointermove',move,{signal})
   document.addEventListener('pointerup',release,{signal})
   document.addEventListener('pointercancel',e=>{if(gesture?.id===e.pointerId)cancel()},{signal})
@@ -1068,6 +1242,43 @@ const pageSwipe=(()=>{
  }
  return {start,move,cancel,stop,bind,active:()=>!!gesture}
 })()
+// A second finger can turn a page while the first keeps its grip.
+// Until a tile is lifted, a second contact cancels the pending press.
+function bindExtraTouch(signal){
+ document.addEventListener('pointerdown',e=>{
+  const d=drag
+  if(e.pointerType!=='touch'||e.isPrimary||!d?.touch)return
+  e.preventDefault()
+  e.stopPropagation()
+  if(!d.moved&&!d.lifted){
+   lastDragged=d.tile;skipClick=performance.now()+600
+   cancelDrag()
+   return
+  }
+  if(opened||state.layout!=='tablet'||d.extra)return
+  if(!d.moved){
+   liftTile(d)
+   place(d.ghost,{x:d.x-d.dx,y:d.y-d.dy})
+   d.pointer={x:d.x,y:d.y}
+  }
+  document.body.setPointerCapture(e.pointerId)
+  clearTimeout(d.edge)
+  d.extra={id:e.pointerId,x:e.clientX,y:e.clientY}
+ },{capture:true,passive:false,signal})
+ document.addEventListener('pointermove',e=>{
+  const d=drag,t=d?.extra
+  if(!t||t.id!==e.pointerId||t.turned)return
+  const dx=t.x-e.clientX,dy=t.y-e.clientY
+  const delta=state.horizontal?dx:dy
+  if(Math.abs(delta)<48||Math.abs(delta)<Math.abs(state.horizontal?dy:dx))return
+  t.turned=true
+  clearTimeout(d.edge)
+  flipWhileDragging(d,sheetIndex+Math.sign(delta))
+ },{signal})
+ for(const event of ['pointerup','pointercancel'])document.addEventListener(event,e=>{
+  if(drag?.extra?.id===e.pointerId)delete drag.extra
+ },{signal})
+}
 // Scope drag, swipe, scrolling and resize handlers to the running desktop.
 let deskEvents
 let deskCleanup
@@ -1094,6 +1305,7 @@ function syncDesktop(on){
  deskEvents=new AbortController()
  const {signal}=deskEvents
  pageSwipe.bind(signal)
+ bindExtraTouch(signal)
  pages.addEventListener('scroll',()=>{
   if(!pageSwipe.active())syncPageWidgets()
   if(drag||pageSwipe.active())return
@@ -1135,7 +1347,7 @@ function syncDesktop(on){
  },{passive:false,signal})
  document.addEventListener('pointermove',track,{passive:false,signal})
  document.addEventListener('pointerup',release,{signal})
- document.addEventListener('pointercancel',()=>cancelDrag(),{signal})
+ document.addEventListener('pointercancel',e=>{if(e.pointerId===drag?.id)cancelDrag()},{signal})
  document.addEventListener('dragstart',e=>{if(e.target.closest('.app'))e.preventDefault()},{signal})
  window.addEventListener('blur',()=>cancelDrag(),{signal})
  window.addEventListener('resize',()=>{cancelDrag();clearTimeout(resizeTimer);resizeTimer=setTimeout(renderDesk,100)},{signal})

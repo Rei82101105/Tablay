@@ -112,6 +112,7 @@ def local(ctx,url):
 def browser(ctx):
     p,errors=open_page(ctx,'chrome://newtab/')
     seed(p)
+    p.evaluate("()=>{state.menuItems.push('connectToolbar');draw()}")
     start=tree(p)
     p.mouse.click(8,80,button='right')
     p.click('#connectToolbar')

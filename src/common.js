@@ -126,9 +126,13 @@ function organize(on){
  if(on&&choosing)toggleSelect()
  if(!on&&organizing){
   Minimal.cancelGesture()
-  if(!Core.lite)Directory.cancelResize()
+  if(!Core.lite){
+   if(drag)cancelDrag()
+   Directory.cancelResize()
+  }
  }
  organizing=on
+ if(!Core.lite)syncAddSheets()
  if(on){
   hidePanel()
   if(!Core.lite)Directory.dismiss()

@@ -38,8 +38,11 @@
 <main>
 <div id="clock" class="miniClock"><time></time><div id="date"></div></div>
 <form class="miniSearch">
-<button type="button" id="engine" aria-controls="engineRow" aria-expanded="false" title="选择搜索目标"></button>
-<div id="engineRow" role="group" aria-label="默认搜索引擎" hidden></div>
+<button type="button" id="engine" aria-controls="engineBar" aria-expanded="false" title="选择搜索目标"></button>
+<div id="engineBar">
+ <div id="engineRow" role="group" aria-label="默认搜索引擎" hidden></div>
+ <button id="manageEngines" type="button" aria-label="管理备选引擎" aria-haspopup="dialog" title="管理备选引擎"></button>
+</div>
 <input type="search" id="q" aria-controls="suggest" aria-expanded="false" role="combobox" aria-autocomplete="list" aria-haspopup="dialog" aria-label="搜索" autocomplete="off" maxlength="2048" placeholder="输入关键词搜索">
 <button id="go" aria-label="搜索"></button>
 <div id="suggest" role="dialog" aria-label="搜索建议" hidden></div>
@@ -57,7 +60,7 @@
   <label class="settingFilter"><input type="search" id="findSetting" placeholder="搜索设置" aria-label="搜索设置" autocomplete="off"></label>
   <nav id="studioNav" aria-label="设置分类"></nav>
   <p id="noSetting" role="status" hidden>未找到相关设置</p>
-  <div class="studioVersion">Tablay <span>0.4.3</span></div>
+  <div class="studioVersion">Tablay <span>0.5.0</span></div>
  </aside>
  <div class="studioBody">
   <div class="studioBar"><h2 id="studioTitle"></h2>

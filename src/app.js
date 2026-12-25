@@ -105,7 +105,8 @@ function closeEngines(){
 function positionEngines(){
  if(engineRow.hidden)return
  const bar=q.form.getBoundingClientRect()
- engineRow.classList.toggle('up',bar.bottom+engineRow.offsetHeight+16>innerHeight)
+ const panel=$('#engineBar')
+ panel.classList.toggle('up',bar.bottom+panel.offsetHeight+16>innerHeight)
 }
 function picker(){
  if(!engineRow.hidden)return closeEngines()
@@ -126,6 +127,10 @@ function picker(){
    renderEngine()
    q.focus({preventScroll:true})
    closeEngines()
+  }
+  b.oncontextmenu=e=>{
+   e.preventDefault()
+   Engines.quick(id)
   }
   engineRow.append(b)
  }
@@ -181,6 +186,13 @@ async function boot(){
  $('#cornerSettings').onclick=()=>settings()
  if(!Core.lite)$('#multi').onclick=toggleSelect
  engineButton.onclick=picker
+ engineButton.oncontextmenu=e=>{
+  e.preventDefault()
+  Engines.quick(state.engine)
+ }
+ const manage=$('#manageEngines')
+ manage.append(Engines.symbol('edit'),document.createTextNode('管理'))
+ manage.onclick=()=>Engines.quick()
  engineRow.addEventListener('wheel',scrollEngines,{passive:false})
  engineButton.onkeydown=e=>{
   if(e.key!=='ArrowDown')return
@@ -261,10 +273,11 @@ async function boot(){
   })
  }
  Minimal.setupWidgets()
- if(!Core.lite)setupDesk()
- else organize(false)
+ if(!Core.lite){
+  setupBookmarks()
+  setupDesk()
+ }else organize(false)
  const closeDeskMenu=setupMenu()
- if(!Core.lite)setupBookmarks()
  draw()
  if(issue)msg(issue)
  else if(state.barOnly&&!Core.lite)LiveBar.resume()

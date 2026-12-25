@@ -441,6 +441,7 @@ def run(ctx, url, target):
     p.goto(url)
     p.click('#clock')
     expect(tile(p, 'GitHub')).to_be_visible()
+    p.evaluate("()=>{state.menuItems.push('gridMode','tidyDesktop','newPage','setHome','deletePage');draw()}")
     menu_test(p)
     print(target, 'default grid, menu boundaries, keyboard and native input context menu')
     grid_test(p)
