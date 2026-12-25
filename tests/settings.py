@@ -12,6 +12,23 @@ def check(p, url, target):
     p.goto(url)
     p.wait_for_function('ready')
     p.click('#cornerSettings')
+    # A roomy window fits the default engines on a single line. On a narrow
+    # phone they wrap, still with large touch targets and no sideways scroll.
+    p.click('#studioNav [data-section=search]')
+    for width,height in [(1366,768),(320,568)]:
+        p.set_viewport_size(dict(width=width,height=height))
+        choices=p.locator('#engineSettings .engineList button')
+        positions=choices.evaluate_all("items=>items.map(b=>[b.offsetTop,b.offsetWidth,b.offsetHeight])")
+        assert len(positions)==6
+        assert p.eval_on_selector('#studioContent','el=>el.scrollWidth<=el.clientWidth')
+        rows=len({item[0] for item in positions})
+        if width>1000:
+            assert rows==1 and all(w<190 for y,w,h in positions)
+            assert p.eval_on_selector('#studioContent','el=>el.scrollHeight<=el.clientHeight')
+        else:
+            assert rows>1 and all(h>=40 for y,w,h in positions)
+    p.set_viewport_size(dict(width=1366,height=570))
+    p.click('#studioNav [data-section=home]')
     find = p.locator('#findSetting')
     content = p.locator('#studioContent')
     expect(content.locator('#gridControls')).to_have_count(0)

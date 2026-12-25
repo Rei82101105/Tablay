@@ -57,6 +57,7 @@ function paint(){
  document.body.classList.toggle('full',state.full)
  document.body.classList.toggle('large',state.large)
  applyWallpaperTone()
+ if(!Core.lite)siteIcon.syncEnhancement()
  syncModules()
  Widgets.sync()
  if(Widgets.visible('clock'))tick()

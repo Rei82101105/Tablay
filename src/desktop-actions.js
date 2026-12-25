@@ -80,7 +80,9 @@ async function view(full,layout){
  const request=++viewRequest
  requestedFull=full
  try{
-  if(full&&!groups.length)await ensureCatalog()
+  if(full&&!state.full&&state.enhanceIcons&&state.bookmarks){
+   await Promise.all([ensureCatalog(),siteIcon.prime(state,current())])
+  }else if(full&&!groups.length)await ensureCatalog()
  }finally{
   if(request===viewRequest)requestedFull=undefined
  }

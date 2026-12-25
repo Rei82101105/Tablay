@@ -1,10 +1,10 @@
 // Persist small decoded icons outside the configuration and its backups.
 // Keys are digests, never raw bookmark URLs. Storage failure is non-fatal.
-const iconStore=(()=>{
+function createIconStore(name){
  let opening
  function open(){
   return opening??=new Promise(resolve=>{
-   const req=indexedDB.open('tablay.icons',1)
+   const req=indexedDB.open(name,1)
    req.onupgradeneeded=()=>req.result.createObjectStore('icons').createIndex('expires','expires')
    req.onerror=req.onblocked=()=>resolve(null)
    req.onsuccess=()=>resolve(req.result)
@@ -48,8 +48,16 @@ const iconStore=(()=>{
    }
   }catch{} // Private browsing and quota limits must not break the desktop.
  }
- return {lookup,lookupMany,put}
-})()
+ async function clear(){
+  try{
+   const db=await open()
+   db.transaction('icons','readwrite').objectStore('icons').clear()
+  }catch{} // Storage may be disabled.
+ }
+ return {lookup,lookupMany,put,clear}
+}
+const iconStore=createIconStore('tablay.icons')
+const enhancedStore=createIconStore('tablay.enhanced')
 const siteIcon=(()=>{
  const bundled=new Map(),remoteCache=new Map(),misses=new Map()
  const hostOf=url=>new URL(url).hostname.replace(/^www\./,'')
@@ -161,6 +169,42 @@ const siteIcon=(()=>{
    return ctx.canvas.toDataURL()
   }catch{return image.src} // Cross-origin images may be display-only.
  }
+ // Keep derived PNGs separate. Equal bitmaps share one result even across
+ // bookmarks, and a changed source automatically misses the old entry.
+ const sharpening=new Map()
+ const wantsSharp=()=>state.enhanceIcons&&Core.active(state,'bookmarks')
+ const sourceId=(src,n)=>'v1/'+n+'/'+src
+ let generation=0,wasEnhanced=false
+ const idle=()=>new Promise(done=>{
+  if(window.requestIdleCallback)window.requestIdleCallback(()=>done(),{timeout:120})
+  else setTimeout(done,0)
+ })
+ const work=limit(1)
+ function sharpen(image,n,src){
+  const id=sourceId(src,n)
+  if(sharpening.has(id))return sharpening.get(id)
+  const start=generation
+  const current=()=>{
+   if(start!==generation||!wantsSharp())return false
+   try{return !checkVersion||localStorage.getItem(storeKey)===saved}catch{return false}
+  }
+  const task=enhancedStore.lookup(id).then(({entry,key})=>{
+   if(!current())return
+   if(valid(entry))return entry.src
+   return work(async()=>{
+    if(!current())return
+    await idle()
+    if(!current())return
+    const result=enhance(image,n)
+    if(result!==image.src&&result.startsWith('data:image/png;base64,')){
+     await enhancedStore.put(key,result,128,30*day,false)
+     return result
+    }
+   })
+  }).finally(()=>{if(sharpening.get(id)===task)sharpening.delete(id)})
+  sharpening.set(id,task)
+  return task
+ }
  function remote(host){
   if(!remoteCache.has(host)){
    if(remoteCache.size>=128)remoteCache.delete(remoteCache.keys().next().value)
@@ -233,10 +277,10 @@ const siteIcon=(()=>{
   if(!el.isConnected)return
   const {entry,key}=cache||localKey?await iconStore.lookup(cache||localKey):{}
   if(!el.isConnected)return
-  let fresh=entry&&entry.expires>Date.now()
+  let fresh=entry&&entry.expires>Date.now(),fromDisk=false
   if(entry?.src&&entry.n>n&&entry.src.startsWith('data:image/png;base64,')){
    const stored=await load(entry.src)
-   if(stored){best=stored;n=entry.n}
+   if(stored){best=stored;n=entry.n;fromDisk=true}
    else fresh=false
   }
   // A miss while offline must never prevent a later opt-in upgrade.
@@ -256,11 +300,14 @@ const siteIcon=(()=>{
   if(!el.isConnected)return
   const downloaded=best!==localBest
   const png=!reuse&&n>=8&&best!==el?bitmap(best):''
+  let original=reuse&&fromDisk?entry:null
   if(!reuse&&key){
    const fallback=!png&&downloaded&&localSize>=8&&localBest!==el?bitmap(localBest):''
    const pixels=png?n:fallback?localSize:0
    const ttl=pixels>=64?30*day:pixels?day:600000
-   iconStore.put(key,png||fallback,pixels,ttl,!!origin&&online()&&(!downloaded||!!png))
+   const fetched=!!origin&&online()&&(!downloaded||!!png)
+   iconStore.put(key,png||fallback,pixels,ttl,fetched)
+   if(png)original={src:png,n,expires:Date.now()+ttl,online:fetched}
   }
   if(n<8){
    if(cache){
@@ -274,18 +321,44 @@ const siteIcon=(()=>{
    if(keys.has(el))keys.set(best,keys.get(el))
    return reveal(el,best)
   }
-  const src=state.enhanceIcons&&Core.active(state,'bookmarks')&&n<64?enhance(best,n):png||best.src
+  const src=png||best.src
   if(src!==el.src)el.src=src
   else reveal(el,el)
+  if(original)remember(cache||localKey,original)
+  if(wantsSharp()&&n<64){
+   const result=await sharpen(best,n,src)
+   if(!result||!wantsSharp()||!el.isConnected||el.src!==src)return
+   el.src=result
+   if(original)original.sharp=result
+  }
  }
  document.addEventListener('error',resolve,true)
  document.addEventListener('load',resolve,true)
  // Warm only a bounded set of local bitmaps while the catalog loads. Do
  // not wait for the load event, an offline host or a blocked database.
  const warm=new Map()
- markup.prime=async data=>{
+ const valid=entry=>entry?.expires>Date.now()&&typeof entry.src==='string'&&entry.src.startsWith('data:image/png;base64,')
+ let release
+ function remember(url,entry){
+  if(!url)return
+  if(warm.size>=96&&!warm.has(url))warm.delete(warm.keys().next().value)
+  warm.set(url,entry)
+  clearTimeout(release)
+  release=setTimeout(()=>warm.clear(),30000)
+ }
+ markup.syncEnhancement=()=>{
+  const enabled=!!state.enhanceIcons&&Core.installed(state,'bookmarks')
+  if(wasEnhanced&&!enabled){
+   generation++
+   sharpening.clear()
+   warm.clear()
+   enhancedStore.clear()
+  }
+  wasEnhanced=enabled
+ }
+ markup.prime=async (data,activePage)=>{
   if(!Platform.extension||!Array.isArray(data.pages))return
-  const page=data.pages.find(p=>p?.uid===data.home?.uid)||data.pages[0]
+  const page=activePage||data.pages.find(p=>p?.uid===data.home?.uid)||data.pages[0]
   if(!Array.isArray(page?.items))return
   const keys=new Set()
   for(const item of page.items.slice(0,96)){
@@ -294,16 +367,23 @@ const siteIcon=(()=>{
     if(keys.size>=96)break
     if(!x?.bookmarkId||!Core.web(x.url))continue
     const url=chromium?cached(x.url):origin(x.url)
-    if(url)keys.add(url)
+    if(url&&!valid(warm.get(url)))keys.add(url)
    }
   }
   if(!keys.size)return
   const urls=[...keys]
-  const read=iconStore.lookupMany(urls).then(rows=>rows.forEach(({entry},i)=>{
-   if(entry?.expires>Date.now()&&typeof entry.src==='string'&&entry.src.startsWith('data:image/png;base64,')){
-    warm.set(urls[i],entry)
-   }
-  }))
+  const start=generation
+  const read=iconStore.lookupMany(urls).then(async rows=>{
+   const small=[]
+   rows.forEach(({entry},i)=>{
+    if(!valid(entry)||start!==generation)return
+    remember(urls[i],entry)
+    if(data.enhanceIcons&&data.bookmarks&&entry.n>=8&&entry.n<64)small.push(entry)
+   })
+   if(!small.length)return
+   const hits=await enhancedStore.lookupMany(small.map(e=>sourceId(e.src,e.n)))
+   if(start===generation)hits.forEach(({entry},i)=>{if(valid(entry))small[i].sharp=entry.src})
+  })
   let timer
   await Promise.race([read,new Promise(done=>{timer=setTimeout(done,45)})])
   clearTimeout(timer)
@@ -328,9 +408,10 @@ const siteIcon=(()=>{
   const host=site&&online()?site:''
   const cache=chromium?cached(item.url):''
   const hit=warm.get(cache||site)
+  const sharpened=wantsSharp()&&hit?.n<64
   if(hit&&hit.expires>Date.now()&&hit.n>=8&&
-   (hit.n>=64||(!host||hit.online)&&!state.enhanceIcons)){
-   return '<img class="mini" draggable="false" alt="" data-letter="'+esc(letter)+'" src="'+esc(hit.src)+'">'
+   (hit.n>=64||(!host||hit.online)&&(!sharpened||hit.sharp))){
+   return '<img class="mini" draggable="false" alt="" data-letter="'+esc(letter)+'" src="'+esc(sharpened?hit.sharp:hit.src)+'">'
   }
   if(!known?.icon&&!host&&misses.get(cache)>performance.now())return text
   // Even without a browser cache, start locally. Lazy-loaded images can

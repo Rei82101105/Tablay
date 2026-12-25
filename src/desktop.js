@@ -391,15 +391,22 @@ const nearby=new IntersectionObserver(entries=>{
 // Keep one real search field and clock. Moving the same nodes with the
 // home sheet preserves the query, focus handling and editor bindings.
 let widgetSheet
-function syncPageWidgets(){
+function syncPageWidgets(movement){
  const follows=state.full&&state.layout==='tablet'&&widgetSheet?.isConnected
  const horizontal=state.horizontal
  let x=0,y=0,away=false
  if(follows&&(!state.clockEverywhere||!state.searchEverywhere||!Brand.widget.hidden)){
-  const rect=widgetSheet.getBoundingClientRect()
-  x=rect.left
-  y=rect.top-pages.parentElement.getBoundingClientRect().top
-  away=horizontal?rect.right<=.5||x>=pages.clientWidth-.5:y+rect.height<=.5||y>=pages.clientHeight-.5
+  if(movement){
+   const {home,size,shift}=movement
+   x=home.x+(horizontal?shift:0)
+   y=home.y+(horizontal?0:shift)
+   away=horizontal?x+home.width<=.5||x>=size-.5:y+home.height<=.5||y>=size-.5
+  }else{
+   const rect=widgetSheet.getBoundingClientRect()
+   x=rect.left
+   y=rect.top-pages.parentElement.getBoundingClientRect().top
+   away=horizontal?rect.right<=.5||x>=pages.clientWidth-.5:y+rect.height<=.5||y>=pages.clientHeight-.5
+  }
  }
  function position(el,pinned){
   const hide=away&&!pinned
@@ -768,6 +775,7 @@ function cancelDrag(revert=true){
  const d=drag;if(!d)return
  if(deferredSync)queueMicrotask(resumeSync)
  resetShift(d)
+ cancelAnimationFrame(d.frame)
  drag=null;clearTimeout(d.timer);clearTimeout(d.edge);clearMark();d.tile.classList.remove('lifted')
  if(d.moved){
   lastDragged=d.tile;skipClick=performance.now()+240
@@ -810,7 +818,9 @@ function liftTile(d){
  syncAddSheets(false)
  d.startSheet=sheetIndex
  d.moved=true
- d.ghost=d.tile.cloneNode(true);d.ghost.id='dragItem';document.body.append(d.ghost)
+ d.ghost=d.tile.cloneNode(true);d.ghost.id='dragItem'
+ place(d.ghost,{x:0,y:0})
+ document.body.append(d.ghost)
  document.body.classList.add('dragging');d.tile.classList.add('source')
  document.body.setPointerCapture(d.id)
 }
@@ -841,9 +851,18 @@ function track(e){
   }
   liftTile(d)
  }
- e.preventDefault();clearMark()
- const left=x-d.dx,top=y-d.dy
- place(d.ghost,{x:left,y:top})
+ e.preventDefault()
+ if(d.touch&&e.type==='pointermove'){
+  d.pointer={x,y}
+  d.frame??=requestAnimationFrame(()=>{
+   d.frame=null
+   if(d===drag)moveTile(d,d.pointer.x,d.pointer.y)
+  })
+ }else moveTile(d,x,y)
+}
+function moveTile(d,x,y){
+ clearMark()
+ d.ghost.style.translate=(x-d.dx)+'px '+(y-d.dy)+'px'
  if(opened){
   const r=$('#tray').getBoundingClientRect()
   if(x<r.left||x>r.right||y<r.top||y>r.bottom)closeFolder()
@@ -965,10 +984,13 @@ function updateDrop(d,dot=document.elementFromPoint(d.pointer.x,d.pointer.y)?.cl
  const invalid=reserved||near.length&&!merge&&!shift
  if(m.cells&&!invalid&&(!near.length||shift)&&!dot){
   const preview=d.preview??=document.createElement('div')
-  preview.className='gridPreview';preview.setAttribute('aria-hidden','true')
-  preview.style.width=m.w+'px';preview.style.height=m.h+'px'
-  place(preview,point({slot},m))
-  if(preview.parentElement!==el)el.append(preview)
+  if(preview.parentElement!==el||preview.slotIndex!==slot){
+   preview.slotIndex=slot
+   preview.className='gridPreview';preview.setAttribute('aria-hidden','true')
+   preview.style.width=m.w+'px';preview.style.height=m.h+'px'
+   place(preview,point({slot},m))
+   if(preview.parentElement!==el)el.append(preview)
+  }
  }else d.preview?.remove()
  d.ghost.classList.toggle('blocked',!!invalid&&!dot)
  const sheet=dot?[...$('#pager').children].indexOf(dot):-1
@@ -1171,8 +1193,12 @@ const pageSwipe=(()=>{
   if(visible!==g.visible){g.visible=visible;updateDock(visible)}
   // Home widgets follow edge resistance too. Pinned widgets stay put.
   const pull=motionEnabled()?42*Math.tanh((offset-position)/145):0
-  pages.style.translate=pull?(g.horizontal?pull+'px 0':'0 '+pull+'px'):''
-  syncPageWidgets()
+  if(pull!==g.pull){
+   g.pull=pull
+   pages.style.translate=pull?(g.horizontal?pull+'px 0':'0 '+pull+'px'):''
+  }
+  g.shift=pull-offset
+  syncPageWidgets(g)
  }
  function stop(){
   if(!gesture)return
@@ -1212,8 +1238,15 @@ const pageSwipe=(()=>{
   const last=first+(horizontal?0:Math.max(0,sheet.offsetHeight-size))
   const low=index?first-size:first
   const high=index+1<pages.childElementCount?last+size:last
+  // Measure once per swipe. Scroll and rubber-band displacement are known
+  // during a frame, so following widgets need no layout reads after writes.
+  const pull=gesture?.pull||0
+  const rect=widgetSheet?.getBoundingClientRect()
+  const home=rect&&{width:rect.width,height:rect.height,
+   x:rect.left+(horizontal?start-pull:0),
+   y:rect.top-pages.parentElement.getBoundingClientRect().top+(horizontal?0:start-pull)}
   const coord=horizontal?'clientX':'clientY'
-  gesture={horizontal,axis,size,index,first,last,low,high,position,coord,visible:index,
+  gesture={horizontal,axis,size,index,first,last,low,high,position,coord,visible:index,home,pull,
    id:e.pointerId,anchor:origin[coord],cross:horizontal?origin.clientY:origin.clientX,start:position,samples:[{t:origin.timeStamp,p:position}]}
   if(e.buttons&1)pages.setPointerCapture(e.pointerId)
   return true
@@ -1225,13 +1258,22 @@ const pageSwipe=(()=>{
   if(p===g.position)return
   if(p<g.first)mountSheet(pages.children[g.index-1])
   if(p>g.last)mountSheet(pages.children[g.index+1])
-  show(g,p)
+  g.position=p
+  if(e.pointerType!=='touch')show(g,p)
+  else if(!g.queued){
+   g.queued=true
+   animation=requestAnimationFrame(()=>{
+    g.queued=false
+    show(g,g.position)
+   })
+  }
   g.samples.push({t:e.timeStamp,p})
   while(g.samples.length>2&&g.samples[1].t<e.timeStamp-85)g.samples.shift()
  }
  function settle(g,index,end,velocity){
   cancelAnimationFrame(animation)
   g.id=null
+  if(g.queued){g.queued=false;show(g,g.position)}
   const from=g.position,distance=end-from
   const finish=()=>{
    show(g,end)
@@ -1311,7 +1353,7 @@ function bindExtraTouch(signal){
   if(opened||state.layout!=='tablet'||d.extra)return
   if(!d.moved){
    liftTile(d)
-   place(d.ghost,{x:d.x-d.dx,y:d.y-d.dy})
+   d.ghost.style.translate=(d.x-d.dx)+'px '+(d.y-d.dy)+'px'
    d.pointer={x:d.x,y:d.y}
   }
   document.body.setPointerCapture(e.pointerId)

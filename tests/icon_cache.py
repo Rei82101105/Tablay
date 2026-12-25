@@ -64,6 +64,53 @@ def check(pw,target):
         assert len(requests)==1,requests
         assert not p.evaluate("saved.includes('data:image')")
         print(target,'two bookmarks, two tabs, one remote icon request, no image in config')
+        # Use an isolated low resolution source. Duplicate bookmarks share
+        # one enhanced bitmap; a fresh document must not run the filter again.
+        p.add_init_script("""{
+            window.enhancements=0
+            const put=CanvasRenderingContext2D.prototype.putImageData
+            CanvasRenderingContext2D.prototype.putImageData=function(...args){
+                if(this.canvas.width===128)enhancements++
+                return put.apply(this,args)
+            }
+        }""")
+        p.evaluate("""async()=>{
+            state.enhanceIcons=true
+            state.onlineIcons=false
+            const c=document.createElement('canvas')
+            c.width=c.height=16
+            c.getContext('2d').fillRect(0,0,16,16)
+            const u=new URL(chrome.runtime.getURL('/_favicon/'))
+            u.searchParams.set('pageUrl',current().items[0].url)
+            u.searchParams.set('size','128')
+            const {key}=await iconStore.lookup(u.href)
+            await iconStore.put(key,c.toDataURL(),16,600000,false)
+            save()
+        }""")
+        p.reload()
+        resolved()
+        expect(p.locator('#pages .glyph > img').last).to_have_js_property('naturalWidth',128)
+        assert p.evaluate('enhancements')==1
+        p.reload()
+        resolved()
+        assert p.evaluate('enhancements')==0
+        p.evaluate("async()=>{await view(false);await view(true)}")
+        resolved()
+        assert p.evaluate('enhancements')==0
+        p.evaluate("()=>{state.enhanceIcons=false;draw()}")
+        expect(p.locator('#pages .glyph > img').first).to_have_js_property('naturalWidth',16)
+        assert p.evaluate("""async()=>{
+            const db=await new Promise(resolve=>{
+                const req=indexedDB.open('tablay.enhanced')
+                req.onsuccess=()=>resolve(req.result)
+            })
+            return new Promise(resolve=>{
+                const req=db.transaction('icons').objectStore('icons').count()
+                req.onsuccess=()=>{db.close();resolve(req.result)}
+            })
+        }""")==0
+        assert len(requests)==1,requests
+        print(target,'enhance once, reuse after reload, clear only enhanced icons')
     finally:
         ctx.close()
 

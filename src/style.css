@@ -172,7 +172,7 @@ body.managing #nowPlaying>*{pointer-events:none}
 #inside .caption{text-shadow:none}
 #inside{position:relative;width:100%}
 #inside:empty:after{content:'右键或长按空白处添加网址';display:block;text-align:center;color:#536583;padding:38px 0}
-#dragItem{pointer-events:none;z-index:30;position:fixed;transform:scale(1.08);opacity:.94;color:white}
+#dragItem{will-change:translate;pointer-events:none;z-index:30;position:fixed;transform:scale(1.08);opacity:.94;color:white}
 #dragItem .edit{display:none}
 #dragItem .glyph{box-shadow:0 14px 34px #00153755}
 #dragItem.blocked .glyph{opacity:.6}

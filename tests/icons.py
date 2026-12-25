@@ -16,7 +16,7 @@ def check(pw, folder):
     manifest = dict(name='Icon test', version='1', manifest_version=3,
                     permissions=['favicon'], chrome_url_overrides={'newtab': 'index.html'})
     (ext / 'manifest.json').write_text(json.dumps(manifest))
-    scripts = ('core.js', 'platform.js', 'basic.js', 'common.js', 'site-icons.js')
+    scripts = ('plugins.js', 'core.js', 'platform.js', 'basic.js', 'common.js', 'site-icons.js')
     for script in scripts:
         if script != 'basic.js':
             shutil.copyfile(ROOT / 'src' / script, ext / script)

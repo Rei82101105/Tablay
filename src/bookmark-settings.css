@@ -23,19 +23,19 @@
 :is(#modal,#bookmarkPanel) :is(.bookmarkTools,.crumb){flex:none}
 :is(#modal,#bookmarkPanel) .shelf{overscroll-behavior:contain;scrollbar-gutter:stable}
 :is(#modal,#bookmarkPanel) .bookmarkTools~.shelf{height:78px;flex:1 0 auto;max-height:none}
-@media(max-width:380px){
- #studioContent.view-bookmarks .barWelcome{gap:6px;padding:8px}
- #studioContent.view-bookmarks .barWelcome .soft{padding-inline:7px}
- #studioContent.view-bookmarks .barCopy{max-width:100%;white-space:normal}
- #studioContent.view-bookmarks .bookmarkTools .btn{padding-inline:6px}
+/* Keep several usable rows even if the remaining controls need scrolling. */
+@container studio-body (max-width:540px){
+ .view-bookmarks #moduleBody #bookmarkPanel:has(>.shelf){min-height:390px}
+ #studioContent.view-bookmarks .barWelcome{gap:8px;padding:12px}
+ #studioContent.view-bookmarks .barWelcome b{width:100%}
+ #studioContent.view-bookmarks .barWelcome .soft{flex:1;padding-inline:7px;white-space:nowrap}
+ #studioContent.view-bookmarks .barCopy{flex-basis:100%;white-space:normal;min-height:42px}
+ #studioContent.view-bookmarks .bookmarkTools .btn{flex:1;padding-inline:4px;min-height:42px}
+ #bookmarkPanel .bookmark .icon{width:38px;height:42px}
+ #bookmarkPanel .shelf{overscroll-behavior:auto}
 }
-@media(max-height:700px){
- #studioContent.view-bookmarks{padding-bottom:8px}
- #studioContent.view-bookmarks #moduleBody{gap:6px}
- #studioContent.view-bookmarks #bookmarkPanel{padding-block:8px}
- #bookmarkPanel .bookmarkTools~.shelf{height:44px}
- #studioContent.view-bookmarks .prefRow{min-height:35px;padding-block:5px}
- #studioContent.view-bookmarks .barWelcome{padding-block:7px}
+@container studio-body (max-width:260px){
+ #studioContent.view-bookmarks .bookmarkTools .btn svg{display:none}
 }
 :is(#modal,#bookmarkPanel) .shelf .bookmark:hover{background:#eef4fc;border-radius:9px}
 :is(#modal,#bookmarkPanel) .bookmark .icon{border-radius:7px}
