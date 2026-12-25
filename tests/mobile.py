@@ -22,6 +22,27 @@ def check(pw, target):
         r=locator.bounding_box()
         return r['x']+r['width']/2,r['y']+r['height']/2
     p.evaluate("()=>view(true,'tablet')")
+    # A phone keyboard can shrink the viewport during inline renaming.
+    p.locator('#pages .launch').filter(has_text='编程开发').first.tap()
+    p.locator('#folderTitle').tap()
+    editor=p.locator('#folderRename')
+    editor.fill('编程工具')
+    p.set_viewport_size(dict(width=390,height=510))
+    p.wait_for_timeout(220)
+    expect(editor).to_be_focused()
+    expect(editor).to_have_value('编程工具')
+    p.locator('#folderClose').tap()
+    expect(p.locator('#folderLayer')).to_be_hidden()
+    expect(p.locator('#pages .caption').filter(has_text='编程工具')).to_have_count(1)
+    p.locator('#pages .launch').filter(has_text='编程工具').first.tap()
+    tray=p.locator('#tray').bounding_box()
+    event('Start',(tray['x']+10,tray['y']+15))
+    p.wait_for_timeout(600)
+    event('End')
+    expect(p.locator('#dirMenu')).to_be_visible()
+    p.keyboard.press('Escape')
+    expect(p.locator('#dirMenu')).to_be_hidden()
+    p.locator('#folderClose').tap()
     # Verify the actual default layout before changing the paging preference.
     assert p.evaluate("state.horizontal && !state.gridColumns")
     for width in [320,360,390,430]:
@@ -76,6 +97,18 @@ def check(pw, target):
         expect(p.locator('.addSheet').last).to_be_in_viewport(ratio=.98)
         p.locator('.addSheet button').last.tap()
         assert p.evaluate('[state.page,state.pages.length,current().items.length,homeIndex()]')==[2,3,0,1]
+        # Remove just the stored empty page, stay in edit mode and allow undo.
+        remove=p.locator('#layoutActions [data-remove=emptyPage]')
+        if horizontal:
+            p.locator('#editWidgets').tap()
+        else:
+            event('Start',(100,180))
+            p.wait_for_timeout(600)
+            event('End')
+        remove.tap()
+        assert p.evaluate('organizing && state.pages.length===2 && current().uid')==home
+        p.locator('#msg button').tap()
+        assert p.evaluate('[organizing,state.page,state.pages.length,homeIndex()]')==[True,2,3,1]
         p.locator('#doneEditing').tap()
         p.reload()
         p.wait_for_function('ready')

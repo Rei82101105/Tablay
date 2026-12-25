@@ -84,6 +84,10 @@ const Widgets=(()=>{
     const on=visible(w.id)&&(!brand||Brand.visible())
     add(w.name,w.symbol,brand?marks:()=>change(w.id,!on),{widget:w.id,checked:on,next:brand})
    }
+   const empty=!Core.lite&&editableEmptyPage()
+   if(empty)add('删除空白桌面','trash',()=>{
+    if(editableEmptyPage()===empty)deleteDesktop(empty)
+   },{remove:'emptyPage'})
    const icons=missingIcons()
    if(icons.length)add('恢复图标（'+icons.length+'）','restore',()=>{
     for(const {item,path,native} of icons){

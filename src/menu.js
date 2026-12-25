@@ -217,7 +217,10 @@ function setupMenu(){
   if(inside(e.target)){e.preventDefault();return}
   if(e.defaultPrevented||e.composedPath().some(el=>el.matches?.('input:not([type=checkbox]):not([type=radio]),textarea,[contenteditable=true]')))return
   e.preventDefault()
-  if(opened&&!studio.open&&!dlg.open)return Directory.context(e,opened)
+  if(opened&&!studio.open&&!dlg.open){
+   clearTimeout(hold)
+   return Directory.context(e,opened)
+  }
   if(busy())return
   clearTimeout(hold)
   show(e.clientX,e.clientY)
@@ -250,11 +253,15 @@ function setupMenu(){
   clearTimeout(hold)
   if(!inside(e.target)&&!picker.contains(e.target))close()
   if(e.isPrimary&&e.pointerType!=='mouse')swallowUntil=0
-  if(!e.isPrimary||e.pointerType==='mouse'||!blank(e.target)||e.target.closest('#directory'))return
+  if(!e.isPrimary||e.pointerType==='mouse')return
+  const folder=opened&&!drag&&!organizing&&e.target.closest('#tray')&&!e.target.closest('button,a,input,.app')?opened:null
+  if(!folder&&(!blank(e.target)||e.target.closest('#directory')))return
   start={x:e.clientX,y:e.clientY}
   hold=setTimeout(()=>{
+   if(folder&&(folder!==opened||drag||dlg.open))return
    swallowUntil=performance.now()+750
-   show(start.x+6,start.y+6)
+   if(folder)e.target.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:start.x,clientY:start.y}))
+   else show(start.x+6,start.y+6)
   },500)
  })
  document.addEventListener('pointermove',e=>{

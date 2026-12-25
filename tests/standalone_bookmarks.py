@@ -36,6 +36,30 @@ def check(ctx):
     expect(p.locator('#studioContent .copyOnly,#studioContent .barCopy,#htmlCopy')).to_have_count(0)
     panel = p.locator("#bookmarkPanel")
     expect(panel.locator("#lookup")).to_be_visible()
+    # Folder size, search matches and the toolbar at the root should not move
+    # the controls following the bookmark browser. Only the list scrolls.
+    def check_bounds():
+        bounds = panel.bounding_box()
+        assert p.eval_on_selector("#studioContent", "el => el.scrollHeight <= el.clientHeight")
+        panel.locator(".bookmark .name").filter(has_text="测试资料").click()
+        panel.locator(".bookmark .name").filter(has_text="实验数据").click()
+        expect(panel.locator(".bookmark")).to_have_count(1)
+        assert panel.bounding_box() == bounds
+        panel.locator("#lookup").fill("no-match.invalid")
+        expect(panel.locator(".bookmark")).to_have_count(0)
+        assert panel.bounding_box() == bounds
+        for _ in range(4):  # Clear the search, then go up to the root.
+            panel.locator("#back").click()
+        expect(panel.locator("#back")).to_be_hidden()
+        assert panel.bounding_box() == bounds
+        panel.locator(".bookmark .name").first.click()
+        assert panel.bounding_box() == bounds
+
+    check_bounds()
+    viewport = p.viewport_size
+    p.set_viewport_size({"width": 390, "height": 844})
+    check_bounds()
+    p.set_viewport_size(viewport)
     panel.locator("#lookup").fill("仅在其他收藏夹")
     expect(panel.locator(".bookmark")).to_have_count(1)
     panel.locator("#back").click()
@@ -76,6 +100,7 @@ def check(ctx):
         expect(p.locator("#bookmarkPanel #lookup")).to_be_visible()
         expect(p.locator(".copyOnly")).to_be_visible()
         expect(p.locator(".barCopy")).to_have_count(int(plugin == "directory"))
+        check_bounds()
         plugin_list(p)
     p.click('[data-uninstall=bookmarks]')
     p.click('[data-confirm-remove=bookmarks]')

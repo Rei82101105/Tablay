@@ -142,8 +142,13 @@ const Directory=(()=>{
  window.addEventListener('resize',dismiss)
  window.addEventListener('scroll',e=>{if(e.target!==menu)dismiss()},true)
  menu.oncontextmenu=e=>e.preventDefault()
+ // Releasing a long press can return focus to the document behind the menu.
+ document.addEventListener('keydown',e=>{
+  if(!menu.hidden&&e.key==='Escape'&&!e.isComposing){
+   e.preventDefault();e.stopPropagation();close(true)
+  }
+ },true)
  menu.onkeydown=e=>{
-  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close(true);return}
   const buttons=[...menu.children],n=buttons.indexOf(e.target)
   const index={ArrowDown:n+1,ArrowUp:n-1,Home:0,End:buttons.length-1}[e.key]
   if(index!=null){e.preventDefault();buttons[(index+buttons.length)%buttons.length].focus()}

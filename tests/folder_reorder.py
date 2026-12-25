@@ -44,6 +44,46 @@ def move(p, source, target, cancel=False):
     p.mouse.up()
 
 
+def inline_name(p):
+    title=p.locator('#folderTitle')
+    field=p.locator('#folderRename')
+    expect(p.locator('#folderAdd,#folderTitle svg')).to_have_count(0)
+    expect(p.locator('#folderClose')).to_be_visible()
+    def centered(el):
+        box,frame=el.bounding_box(),p.locator('#tray').bounding_box()
+        assert abs(box['x']+box['width']/2-frame['x']-frame['width']/2)<1
+    centered(title)
+    title.click()
+    centered(field)
+    expect(field).to_be_focused()
+    expect(p.locator('dialog[open],#dest')).to_have_count(0)
+    field.fill('学习 / 资料')
+    field.dispatch_event('keydown',{'key':'Enter','isComposing':True})
+    expect(field).to_be_focused()
+    field.press('Enter')
+    expect(title).to_have_text('学习 / 资料')
+    expect(p.locator('#pages .caption').filter(has_text='学习 / 资料')).to_have_count(1)
+    for value,key in [('取消输入','Escape'),('   ','Enter')]:
+        title.click()
+        field.fill(value)
+        field.press(key)
+        expect(title).to_have_text('学习 / 资料')
+    title.click()
+    field.fill('资料')
+    p.locator('#tray').click(position={'x':7,'y':9})
+    expect(title).to_have_text('资料')
+    p.locator('#tray').click(position={'x':7,'y':9},button='right')
+    p.locator('#dirMenu').get_by_text('添加网址',exact=True).click()
+    expect(p.locator('#dest option:checked')).to_contain_text('资料')
+    p.keyboard.press('Escape')
+    p.mouse.click(3,3)
+    expect(p.locator('#folderLayer')).to_be_hidden()
+    p.reload()
+    p.wait_for_function('ready')
+    p.locator('#pages .caption').filter(has_text='资料').first.click()
+    expect(title).to_have_text('资料')
+
+
 def regression(ctx,url):
     p,errors=open_page(ctx,url)
     p.bring_to_front()
@@ -57,6 +97,7 @@ def regression(ctx,url):
         openFolder(f)
     }""")
     expect(p.locator('#inside .app')).to_have_count(2)
+    inline_name(p)
     p.evaluate("()=>Promise.all(Array.from(inside.querySelectorAll('img'),i=>i.decode()))")
     names=p.evaluate("opened.items.map(x=>x.name)")
     watch(p)

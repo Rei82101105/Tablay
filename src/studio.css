@@ -222,7 +222,7 @@ dialog:has(#quickEngines) h2{font-size:17px}
 #bookmarkPanel .bookmark .icon:hover{background:#e5f4ff}
 #studioContent.view-bookmarks .surface:first-child{margin-top:0}
 #bookmarkPanel #lookup:focus{box-shadow:none}
-#bookmarkPanel .shelf{max-height:43vh;overflow:auto;scrollbar-width:thin}
+#bookmarkPanel .shelf{overflow:auto;scrollbar-width:thin}
 #bookmarkPanel .line{flex-wrap:wrap}
 #bookmarkPanel small{color:#5b708c}
 #bookmarkPanel .btn{margin:6px 5px 0 0}

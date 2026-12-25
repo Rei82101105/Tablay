@@ -138,7 +138,7 @@ function organize(on){
   if(!Core.lite)Directory.dismiss()
  }
  document.body.classList.toggle('managing',on)
- for(const el of [q,$('#go'),$('#engine'),$('#cornerSettings'),$('#folderTitle'),$('#folderAdd')])if(el)el.inert=on
+ for(const el of [q,$('#go'),$('#engine'),$('#cornerSettings'),$('#folderTitle'),$('#folderRename')])if(el)el.inert=on
  for(const child of $('#nowPlaying').children)child.inert=on
  syncMenuPlugins()
  const toggle=$('#editMode')

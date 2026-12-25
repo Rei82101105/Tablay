@@ -276,6 +276,32 @@ function moveTray(from,to,opacity,closing){
   trayMotion.onfinish=()=>{layer.hidden=true;stopTray()}
  }
 }
+const folderTitle=$('#folderTitle'),folderRename=$('#folderRename')
+function showFolderName(){
+ folderTitle.textContent=opened.name
+ folderTitle.title='重命名 · '+openedPath.map(f=>f.name).join(' / ')
+}
+function finishRename(commit,focus=false){
+ if(folderRename.hidden)return
+ folderRename.hidden=true
+ folderTitle.hidden=false
+ if(!opened)return
+ const before=opened.name,name=folderRename.value.trim()
+ if(commit&&name&&name!==before){
+  opened.name=name
+  if(!save())opened.name=before
+  else{
+   // Keep the tray, its scroll position and the next click intact on blur.
+   const origin=folderButton(state.layout==='directory'?$('#directory'):pages,opened)
+   if(origin){
+    origin.lastElementChild.textContent=name
+    configure(origin,opened)
+   }
+  }
+ }
+ showFolderName()
+ if(focus)folderTitle.focus({preventScroll:true})
+}
 function openFolder(x,trigger=null){
  const path=deskPathTo(x)
  if(path.length<2||path[0]!==current()||path.slice(1).some(p=>Core.tileHidden(p,state.layout)))return
@@ -283,6 +309,7 @@ function openFolder(x,trigger=null){
  const visible=!layer.hidden
  const from=animate&&(visible?tray.getBoundingClientRect():folderSource(trigger))
  const opacity=animate&&visible?getComputedStyle(layer).opacity:0
+ if(opened!==x)finishRename(false)
  if(trigger&&!layer.contains(trigger))folderOrigin=trigger
  stopTray()
  rememberFolder()
@@ -293,13 +320,12 @@ function openFolder(x,trigger=null){
  back.hidden=!parent
  back.title=parent?'返回「'+parent.name+'」':'返回上级'
  back.setAttribute('aria-label',back.title)
- $('#folderTitle').innerHTML=esc(x.name)+icon('edit')
- $('#folderTitle').title='编辑文件夹 · '+openedPath.map(f=>f.name).join(' / ')
+ showFolderName()
  // Small folders fit their visible rows. Keep manual gaps and free coordinates intact.
  const columns=state.snapGrid?Math.min(5,Math.max(3,x.items.length,...x.items.map(item=>(item.slot??0)+1))):5
  $('#tray').style.setProperty('--folder-width',Math.ceil(columns*Math.max(115,tileSize().w)+36)+'px')
  layout(inside,x);inside.parentElement.scrollTop=folderOffsets.get(x)||0
- ;(parent?back:$('#folderClose')).focus({preventScroll:true})
+ if(folderRename.hidden)(parent?back:$('#folderClose')).focus({preventScroll:true})
  if(from)moveTray(from,null,opacity,false)
 }
 function folderBack(){
@@ -310,6 +336,7 @@ function folderBack(){
  }else closeFolder(true)
 }
 function closeFolder(dismiss=false){
+ finishRename(dismiss)
  const region=state.layout==='directory'?$('#directory'):pages
  const button=dismiss&&opened?(folderOrigin?.isConnected?folderOrigin:folderButton(region,openedPath[0])):null
  const to=button&&motionEnabled()&&folderSource(button)
@@ -483,6 +510,8 @@ function renderDesk(){
  }
  if(!state.full||!document.body.classList.contains('full'))return
  const keep=retainedFolder()
+ // A soft keyboard changes the viewport. Reflow without closing the active editor.
+ if(!keep)closeFolder()
  const rail=$('#pager')
  const m=Core.desktopFor(state.layout)
  const phone=m.layout==='tablet'
@@ -495,7 +524,7 @@ function renderDesk(){
  if(keep)openFolder(keep)
 }
 function renderNavigation(){
- closeFolder();renderDirectory();updateDock()
+ renderDirectory();updateDock()
 }
 function renderPhone(rail){
  const grid=state.snapGrid?homeGrid():null
@@ -506,7 +535,9 @@ function renderPhone(rail){
  pages.classList.toggle('horizontal',state.horizontal)
  rail.classList.toggle('horizontal',state.horizontal)
  rail.classList.toggle('atLeft',!state.horizontal&&state.dotsLeft)
- goPage(renderDeskPages(grid,appendIcon),false)
+ const index=renderDeskPages(grid,appendIcon)
+ selectSheet(index)
+ scrollSheet(pages.children[index],false)
  syncAddSheets()
 }
 function tidyDesktop(){
@@ -585,6 +616,12 @@ function createDesktop(){
  delete state.barOnly
  draw()
 }
+function editableEmptyPage(){
+ if(!organizing||currentStyleId()!=='tablet'||state.pages.length<2||drag||opened)return
+ const sheet=pages.children[sheetIndex],p=current()
+ // Editor end caps and continuation screens aren't separate stored desktops.
+ if(sheet?.page===state.page&&!p.toolbar&&!p.items.length)return p
+}
 function pageRemoval(p){
  if(p.toolbar)return '移除副本'
  if(state.pages.length>1||LiveBar.available())return '删除页面'
@@ -612,7 +649,7 @@ function deleteDesktop(p=current()){
    else delete state.home
   }
   if(choosing)toggleSelect()
-  organize(false)
+  if(p!==editableEmptyPage())organize(false)
   closeFolder()
   moveUndo=null
   state.pages=oldPages.filter(x=>x!==p)
@@ -1103,8 +1140,23 @@ function setupDesk(){
  organize(false)
  $('#folderClose').onclick=()=>closeFolder(true);layer.onclick=e=>{if(e.target===layer)closeFolder(true)}
  $('#folderBack').onclick=folderBack
- $('#folderTitle').onclick=()=>editItem(parentOf(opened),opened)
- $('#folderAdd').onclick=()=>editItem(opened)
+ folderTitle.onclick=()=>{
+  if(!opened||organizing||drag)return
+  folderRename.value=opened.name
+  folderTitle.hidden=true
+  folderRename.hidden=false
+  folderRename.focus({preventScroll:true})
+  folderRename.select()
+ }
+ folderRename.onblur=()=>finishRename(true)
+ folderRename.onkeydown=e=>{
+  e.stopPropagation()
+  if(e.isComposing||e.keyCode===229)return
+  if(e.key==='Enter'||e.key==='Escape'){
+   e.preventDefault()
+   finishRename(e.key==='Enter',true)
+  }
+ }
 }
 // Pointer and release share one scroll position. While the pointer owns the
 // track, turn native snapping off so even a one-pixel reversal is visible.

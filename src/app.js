@@ -179,7 +179,7 @@ function resumeSync(){
  sync()
 }
 async function boot(){
- for(const [id,key] of Object.entries({cornerSettings:'settings',add:'plus',settings:'settings',go:'lens',folderBack:'left',folderAdd:'plus',folderClose:'close',close:'close'})){
+ for(const [id,key] of Object.entries({cornerSettings:'settings',add:'plus',settings:'settings',go:'lens',folderBack:'left',folderClose:'close',close:'close'})){
   $('#'+id).insertAdjacentHTML('afterbegin',icon(key))
  }
  $('#settings').onclick=()=>settings()
