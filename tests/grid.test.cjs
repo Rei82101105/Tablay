@@ -138,3 +138,24 @@ test('widget scope is independent and defaults to home on old backups',()=>{
   assert.throws(()=>Core.validate({...config,[key]:'true'},{}))
  }
 })
+
+test('phone grid fits four icons across with room for labels and page controls',()=>{
+ for(const viewport of [300,320,345,360,375,390,412,430,480]){
+  for(const horizontal of [true,false])for(const w of [80,88])for(const iconSpacing of ['compact','balanced','wide']){
+   const m=measure({viewport,height:760,w,h:83,horizontal,iconSpacing})
+   assert.equal(m.cols,4)
+   assert.ok(m.width/4>=m.w&&m.w>=60)
+   assert.ok(m.width<=viewport-(horizontal?24:48))
+  }
+ }
+ assert.equal(measure({viewport:460,w:80,columns:5}).cols,5)
+ assert.equal(measure({viewport:540,w:80}).cols,5)
+})
+test('swipe horizontally by default without overriding saved vertical paging',()=>{
+ const s=Core.initial()
+ assert.equal(s.horizontal,true)
+ s.horizontal=false
+ assert.equal(Core.validate(s,{}).horizontal,false)
+ delete s.horizontal
+ assert.equal(Core.validate(s,{}).horizontal,true)
+})

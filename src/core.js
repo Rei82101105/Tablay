@@ -199,7 +199,7 @@ const Core = (() => {
   })
   const defaultMenu=Object.freeze(['deskModes','editMode','add'])
   const initial=()=>enforcePlugins({schemaVersion:1,menuItems:[...defaultMenu],hiddenWidgets:[],brand:newBrand(),tabletBrand:newBrand(),directoryBrand:newBrand(),full:false,...pluginDefaults,uninstalled:[],engineOptions:[...defaults],suggestTabs:[...suggestTabs],hiddenTabs:[],suggestSource:'local',suggestRows:6,minimal:minimalDefaults(),desktopPosition:desktopDefaults(),desktopStyle:styleOf(minimalDefaults()),motion:true,mode:'mist',snapGrid:true,limitWidth:true,iconSpacing:'balanced',gridColumns:0,gridRows:0,allowRepeats:true,linkedBar:false,onlineIcons:false,shade:12,use24:true,seconds:false,large:false,layout:'tablet',
-    pinSettings:false,clockEverywhere:false,searchEverywhere:false,horizontal:false,dotsLeft:false,enhanceIcons:false,desktopSearch:false,basicSuggestions:true,engine:'browser',page:0,pages:[{uid:uid(),items:[]}],custom:[]})
+    pinSettings:false,clockEverywhere:false,searchEverywhere:false,horizontal:true,dotsLeft:false,enhanceIcons:false,desktopSearch:false,basicSuggestions:true,engine:'browser',page:0,pages:[{uid:uid(),items:[]}],custom:[]})
   function entry(e,slot){return {uid:uid(),name:e.name,id:e.id,url:home(e.id),slot}}
   function folder(g,catalog,slot){
     return {uid:uid(),name:g.name,slot,items:g.ids.map((id,i)=>entry(catalog[id],i))}

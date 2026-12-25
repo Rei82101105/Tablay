@@ -22,6 +22,30 @@ def check(pw, target):
         r=locator.bounding_box()
         return r['x']+r['width']/2,r['y']+r['height']/2
     p.evaluate("()=>view(true,'tablet')")
+    # Verify the actual default layout before changing the paging preference.
+    assert p.evaluate("state.horizontal && !state.gridColumns")
+    for width in [320,360,390,430]:
+        p.set_viewport_size(dict(width=width,height=844))
+        p.evaluate("""()=>{
+            current().items=slots(Array.from({length:10},(_,i)=>site(
+                '很长的网站名称'+i,'https://site'+i+'.example.org/')))
+            draw()
+        }""")
+        p.wait_for_timeout(120)
+        boxes=p.locator('#pages .sheet:first-child .app').evaluate_all("""tiles=>tiles.map(t=>{
+            const {x,y,right}=t.getBoundingClientRect()
+            const icon=t.querySelector('.glyph').getBoundingClientRect()
+            const label=t.querySelector('.caption').getBoundingClientRect()
+            return {x,y,right,icon:icon.width,label:label.right}
+        })""")
+        assert len(boxes)==10
+        row=sorted([b for b in boxes if abs(b['y']-boxes[0]['y'])<1],key=lambda b:b['x'])
+        assert len(row)==4,(width,row)
+        assert all(b['icon']==52 and b['label']<=b['right']+1 for b in row)
+        assert all(a['right']<=b['x'] for a,b in zip(row,row[1:]))
+        assert abs(row[0]['x']+row[-1]['right']-width)<=1
+    p.set_viewport_size(dict(width=390,height=844))
+    p.wait_for_timeout(200)  # Let resize and grid reflow finish before the swipe.
     for horizontal in [True,False]:
         p.evaluate("""horizontal=>{
             state.page=0

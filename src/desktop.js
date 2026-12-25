@@ -12,7 +12,7 @@ const gridProjection=new WeakMap()
 function desktopGrid(widgets=Minimal.desktopWidgets(),page=current()){
  const {w,h}=tileSize()
  const measure=regions=>DeskGrid.measure({viewport:innerWidth,height:innerHeight,w,h,columns:state.gridColumns,rows:state.gridRows,
-  widgets:regions,limitWidth:state.limitWidth,iconSpacing:state.iconSpacing})
+  widgets:regions,horizontal:state.horizontal,limitWidth:state.limitWidth,iconSpacing:state.iconSpacing})
  const regular=measure(widgets.filter(r=>!r.homeOnly))
  if(page!==state.pages[homeIndex()]||!widgets.some(r=>r.homeOnly))return regular
  const home=measure(widgets)
@@ -196,6 +196,7 @@ function layout(el,container,grid=null,appendIcon=siteIcon.renderer(el)){
 function makeTile(el,container,x,appendIcon){
  const tile=document.createElement('div')
  tile.className='app';tile.item=x
+ if(el.metrics.size)tile.style.width=el.metrics.w+'px'
  const b=document.createElement(x.url?'a':'button')
  configure(b,x)
  b.draggable=false;b.className='launch'

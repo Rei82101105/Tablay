@@ -9,14 +9,19 @@ const DeskGrid=(()=>{
   const room=viewport-2*margin
   return limitWidth?Math.min(room,1440,Math.round(1024+.36*Math.max(0,viewport-1120))):room
  }
- function measure({viewport,height,w,h,columns,rows,widgets,limitWidth,iconSpacing='balanced'}){
-  const region=Math.max(w,planeWidth(viewport,limitWidth))
+ function measure({viewport,height,w,h,columns,rows,widgets,limitWidth,iconSpacing='balanced',horizontal=true}){
+  // On phones reserve a narrow gutter, or space for the vertical pager.
+  // Fit the label and hit area to the column without shrinking the glyph.
+  const phone=viewport>=300&&viewport<=480
+  const region=phone?viewport-2*(horizontal?12:24):Math.max(w,planeWidth(viewport,limitWidth))
   const edge=Math.min(60,Math.round(height*.07))
   const room=Math.max(h,height-2*edge)
   const gap={compact:0,balanced:10,wide:28}[iconSpacing]
-  const pitchX=w+(viewport<540?Math.round(gap*.4):gap)
-  const pitchY=h+8+gap
-  const cols=Math.max(1,Math.min(Math.floor(region/w),columns||Math.min(16,Math.round(region/pitchX))))
+  const gapX=viewport<540?Math.round(gap*.4):gap
+  if(phone)w=Math.min(w,Math.max(62,Math.floor(region/4)-gapX))
+  const pitchX=w+gapX,pitchY=h+8+gap
+  const autoCols=phone?4:Math.min(16,Math.round(region/pitchX))
+  const cols=Math.max(1,Math.min(Math.floor(region/w),columns||autoCols))
   rows=Math.max(1,Math.min(Math.floor(room/h),rows||Math.min(10,Math.round(room/pitchY))))
   const width=Math.min(region,cols*pitchX)
   const pitch=Math.min(room/rows,pitchY),top=(height-rows*pitch+pitch-h)/2
