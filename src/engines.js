@@ -130,10 +130,9 @@ const Engines=(()=>{
    host.innerHTML='<div class="sectionTitle"></div>'+
     '<form class="surface engineEditor"><label>名称<input maxlength="80" required placeholder="例如 维基百科"></label>'+
     '<label>搜索网址<input maxlength="8192" required placeholder="https://example.org/search?q=%s"></label>'+
-    '<p>用 %s 代替网址中的搜索词。保存只会更新这里的备选项。</p>'+
+    '<p>用 %s 代替搜索词。</p>'+
     '<p role="alert"></p><div class="engineHead"><button class="soft">保存</button></div></form>'
    heading((e?'编辑':'添加')+'备选引擎')
-   if(compact)host.querySelector('p').textContent='用 %s 代替搜索词。'
    const form=host.querySelector('form'),[name,url]=form.querySelectorAll('input')
    const error=form.querySelector('[role=alert]')
    name.value=edit.name;url.value=edit.url;error.textContent=edit.error

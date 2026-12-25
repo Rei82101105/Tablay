@@ -10,11 +10,33 @@ function unmountStyle(){
  try{cleanup?.()}catch(error){console.error(error)}
  root.remove()
 }
-function registerDesktop(id,render){
+function registerDesktop(id,render,css=''){
  const spec=Core.desktopFor(id)
  if(!spec?.community||Object.hasOwn(moduleHandlers,id)||typeof render!=='function')throw Error('Invalid desktop '+id)
+ const data=()=>state.desktopData?.[id]||''
+ function write(raw){
+  if(typeof raw!=='string'||raw.length>1500000)return false
+  const prev=state.desktopData
+  state.desktopData={...prev,[id]:raw}
+  if(save())return true
+  state.desktopData=prev
+  return false
+ }
  moduleHandlers[id]={
+  selfManaged:!!render.selfManaged,
   settings(host){
+   if(render.settings)return render.settings(host,{
+    data:data(),active:currentStyleId()===id,
+    change(raw,{refresh=true}={}){
+     if(!write(raw))return false
+     if(refresh&&currentStyleId()===id)renderDesk()
+     return true
+    },
+    async select(){
+     if(!enabled(id))Core.setEnabled(state,id,true)
+     if(await view(true,id)&&section===id)closeStudio()
+    }
+   })
    host.textContent=spec.about
    const v=document.createElement('small')
    v.textContent=spec.author+' · '+spec.version
@@ -26,19 +48,41 @@ function registerDesktop(id,render){
    root.setAttribute('aria-label',spec.name)
    $('#extras').append(root)
    const controller=new AbortController()
-   const session=desktopSession={root,controller}
-   const sites=[]
-   function add(item){
-    if(item.items)item.items.forEach(add)
-    else if(Core.web(item.url))sites.push(Object.freeze({uid:item.uid,name:item.name,url:item.url}))
+   const session=desktopSession={root,controller,responsive:!!render.responsive}
+   if(css){
+    const style=document.createElement('style')
+    style.textContent=css
+    root.append(style)
    }
-   state.pages.forEach(add)
+   const sites=[],items=new Map()
+   function add(item){
+    if(item.hidden&&(id!=='tiles'||item.hidden===true))return null
+    const {uid,name,url}=item
+    if(!item.items&&!Core.web(url))return null
+    items.set(uid,item)
+    if(item.items)return Object.freeze({uid,name,items:Object.freeze(item.items.map(add).filter(Boolean))})
+    const link=Object.freeze({uid,name,url})
+    sites.push(link)
+    return link
+   }
+   const tree=Object.freeze(state.pages.map(add).filter(Boolean))
+   const append=siteIcon.renderer(root)
+   function drawIcon(parent,uid){
+    if(desktopSession===session&&items.has(uid)&&!items.get(uid).items)append(parent,items.get(uid))
+   }
    const urls=new Map(sites.map(x=>[x.uid,x.url]))
    const open=uid=>{
     if(desktopSession===session&&!organizing&&urls.has(uid))location.assign(urls.get(uid))
    }
    try{
-    const cleanup=render({root,sites:Object.freeze(sites),open,signal:controller.signal})
+    const cleanup=render({root,sites:Object.freeze(sites),open,signal:controller.signal,tree,drawIcon,icon,motion:motionEnabled,
+     clock:{use24:state.use24,seconds:state.seconds},
+     webSearch:{engine:state.engine,engines:Engines.list().map(({id,name})=>({id,name})),
+      submit:(id,text)=>{
+       if(desktopSession===session&&!organizing&&Engines.find(id))return search(id,text)
+      }},
+     data:data(),change:raw=>desktopSession===session&&write(raw),
+     preferences:()=>settings(id),exit:()=>view(false)})
     if(typeof cleanup==='function')session.cleanup=cleanup
    }catch(error){
     console.error(error)

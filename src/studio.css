@@ -1,5 +1,5 @@
 /* Home and workspace use separate surfaces so a busy photograph stays legible. */
-body{--blue:#087cc1;--ink:#192b45;--muted:#607089;--ease:cubic-bezier(.25,.85,.33,1);font-family:"Segoe UI",system-ui,"Microsoft YaHei UI",sans-serif}
+body{--blue:#2367da;--ink:#182f48;--muted:#526b80;--ease:cubic-bezier(.22,.76,.24,1);--float-shadow:0 12px 48px #19355324,0 2px 8px #2639550a;font-family:"Segoe UI",system-ui,"Microsoft YaHei UI",sans-serif}
 body{--wall-overlay:linear-gradient(180deg,#04133019,transparent 40%,#04133016 65%,#020c232e),rgba(4,16,39,var(--veil,.12))}
 body.lightPaper{--wall-overlay:rgba(4,16,39,var(--veil,.12))}
 body.plainPaper{--wall-overlay:none}
@@ -15,23 +15,33 @@ body #shade{background:var(--wall-overlay);pointer-events:none}
 #studio input[role=switch]{flex:none}
 #studioContent :focus-visible{outline:2px solid #367ee3;outline-offset:2px}
 body.large{--unit:115px;--tile:122px;--glyph:79px}
-body.large.full .stack .mini{max-height:22px;max-width:22px}
 body:has(dialog[open]){overflow:hidden}
-dialog{border-radius:16px;box-shadow:0 16px 48px #051a4433}
-dialog::backdrop{background:#0819364d}
+dialog{border-radius:23px;box-shadow:var(--float-shadow);color:var(--ink)}
+dialog::backdrop{background:#10294133}
+@media(hover:hover) and (pointer:fine){
+ dialog::backdrop{backdrop-filter:blur(5px)}
+}
 dialog:not(#studio) .btn{border-radius:12px}
 dialog:not(#studio) h2{font-size:17px;letter-spacing:0}
 /* Large settings surface */
 #studio{
- --paper:#eff0f7;--accent:#087cc1;--text:#1c2230;font-size:13px;
+ --paper:#f2f6fa;--accent:var(--blue);--text:var(--ink);font-size:13px;
  width:min(1200px,94vw);height:min(854px,91dvh);max-width:none;max-height:none;
  padding:0;background:var(--paper);color:var(--text);border-radius:18px;overflow:hidden;
  box-shadow:0 18px 54px #04122a40
 }
-#studio[open]{display:grid;grid-template-columns:clamp(184px,17vw,210px) minmax(0,1fr)}
-#studio .studioSide{display:flex;flex-direction:column;min-height:0;background:#fafbfe;padding:0 12px}
-.studioBrand{font-size:18px;font-weight:650;letter-spacing:-.7px;color:#152e53;height:62px;padding:0 10px;display:flex;align-items:center;gap:11px;flex:none}
-.studioBrand img{width:25px;height:25px}
+#studio[open]{display:grid;grid-template-columns:70px minmax(0,1fr)}
+#studio .studioSide{display:flex;flex-direction:column;min-height:0;min-width:0;background:#fafcfe}
+#studio .settingFilter>svg{flex:none;width:18px;height:18px}
+@media(max-width:740px){
+#studio .studioSide:not(:has(.results)) .settingFilter{position:relative;justify-content:center;padding:0;height:44px;flex:none}
+#studio .studioSide:not(:has(.results)) .settingFilter input{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer}
+#studio .studioSide:not(:has(.results)) .settingFilter:focus-within input{
+ opacity:1;cursor:text;z-index:4;width:min(225px,78vw);padding:0 12px;background:white;
+ color:var(--ink);font-size:14px;border-radius:12px;box-shadow:0 0 0 1px #4787ed,0 6px 20px #16325a17
+}
+#studio .settingFilter:focus-within{outline:none}
+}
 .settingFilter{display:flex;align-items:center;gap:7px;padding:0 10px;height:33px;background:#edf0f6;border-radius:8px;flex:none;margin:0 0 13px}
 .settingFilter>svg{width:15px;height:15px;color:#6c7485}
 .settingFilter input{width:100%;min-width:0;padding:0;font-size:12px}
@@ -48,30 +58,66 @@ dialog:not(#studio) h2{font-size:17px;letter-spacing:0}
 #hiddenItems .prefRow{overflow-wrap:anywhere}
 #hiddenItems button{flex:none}
 #studioContent #gridLink{white-space:normal;min-width:0;max-width:72%;padding-block:6px}
-#studioNav button{width:100%;justify-content:flex-start;height:38px;padding:0 13px;margin-bottom:3px;border-radius:8px;color:#41495b;gap:11px;font-size:13px;line-height:1.2}
+#studioNav button{width:100%;justify-content:center;height:44px;padding:0;margin-bottom:3px;border-radius:13px;color:#41495b;gap:0;font-size:0;line-height:1.2}
+#studioNav:not(.results){scrollbar-width:none;overflow-x:hidden}
+#studio #studioNav.results button{gap:8px}
+#studioNav:not(.results) svg{width:20px;height:20px;stroke-width:1.7}
+#studioNav button:focus-visible{outline-offset:-2px}
 #studioNav button:hover,.studioBar button:hover{background:#f3f6fb}
 #studioNav svg{width:16px;height:16px;color:#626c80}
-#studioNav button[aria-current=page]{background:#def2fe;color:#006fa9;font-weight:600}
-#studioNav button[aria-current=page] svg{color:#006fa9}
-#studioNav strong{display:block;margin:23px 14px 9px;color:#718198;font-size:12px;letter-spacing:.06em;font-weight:500}
-.studioVersion{padding:22px 17px;margin-top:auto;color:#7a8aa3;font-size:12px}
-.studioVersion span{margin-left:4px}
-.studioBody{display:flex;flex-direction:column;min-height:0;min-width:0}
+#studioNav button[aria-current=page]{background:#e5efff;color:var(--blue);font-weight:600}
+#studioNav button[aria-current=page] svg{color:var(--blue)}
+#studioNav hr{border:0;height:1px;background:#263e5817;margin:9px 10px}
+.studioVersion{display:none}
+/* Only the floating rail grows. Its icons and the settings card stay in place. */
+@media(min-width:741px){
+ #studio[open]{background:transparent;border-radius:0;box-shadow:none;overflow:visible}
+ #studio .studioBody{background:var(--paper);border-radius:22px;overflow:hidden;box-shadow:var(--float-shadow)}
+ #studio .studioBar .settingFilter{width:clamp(158px,26vw,320px);flex-shrink:1;min-width:80px;height:36px;margin:0;background:white;border-radius:22px;padding-inline:14px}
+ #studio .studioBar .settingFilter>svg{width:16px;height:16px}
+ #studio .studioSide{
+  position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:3;
+  width:56px;max-height:100%;padding:8px;overflow:hidden;
+  border-radius:28px;background:#f6f8fc;box-shadow:0 5px 24px #182b4724
+ }
+ #studio .studioSide:has(:focus-visible){width:184px;border-radius:20px;background:#fff}
+ #studio .studioSide:has(.results){width:232px;border-radius:20px;background:#fff}
+ #studioNav.results{overscroll-behavior:contain}
+ #studioNav:not(.results) button{justify-content:start;padding:0 11px;gap:14px;border-radius:20px;font-size:14px;overflow:hidden;height:40px;margin:0}
+ #studioNav:not(.results) svg{width:18px;height:18px;stroke-width:1.85;color:inherit}
+ #studioNav:not(.results) button+button{margin-top:4px}
+ #studioNav button[aria-current=page]{background:#d8edff;color:#076cc9}
+ #studioNav button:not([aria-current=page]):hover{background:#eef6fc}
+ #studioNav button span{flex:none}
+ #studioNav:not(.results) button span{opacity:0}
+ #studio .studioSide:has(:focus-visible) #studioNav button span{opacity:1}
+}
+@media(min-width:741px) and (hover:hover) and (pointer:fine){
+ #studio .studioSide:hover:not(:has(.results)){width:184px;border-radius:20px;background:#fff}
+ #studio .studioSide:hover #studioNav button span{opacity:1}
+}
+@media(min-width:741px) and (prefers-reduced-motion:no-preference){
+ .motion #studioNav button span{transition:opacity 140ms var(--ease)}
+ .motion #studio .studioSide{transition:width 180ms var(--ease),border-radius 180ms var(--ease),background-color 140ms}
+}
+.studioBody{grid-column:2;display:flex;flex-direction:column;min-height:0;min-width:0}
 .studioBar{display:flex;align-items:center;gap:13px;height:68px;padding:0 clamp(20px,2.4vw,32px);flex:none}
 #studioTitle{font-size:19px;letter-spacing:0;font-weight:600}
-.studioBar button{background:#fff;color:#445772;width:32px;height:32px;border-radius:50%;box-shadow:0 1px 4px #20243c0d}
+.studioBar button{background:#fff;color:#445772;width:34px;height:34px;border-radius:50%;box-shadow:0 1px 5px #20243c10}
+.studioBar button:focus-visible{outline:2px solid #528bf0;outline-offset:1px}
 .studioBar button:hover{background:#e3ecfa}
 #savedLabel{font-size:12px;color:#697b97}
 #savedLabel.error{color:#ae3248}
 #studioContent{flex:1;padding:0 clamp(20px,2.4vw,32px) 36px;outline:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#c7d3e5 transparent}
 #studioContent .sectionTitle{margin:17px 2px 8px;font-size:14px;letter-spacing:.02em;font-weight:600}
 #studioContent .sectionTitle:first-child{margin-top:0}
-#studioContent .surface{background:white;border-radius:12px;padding:2px 16px;box-shadow:0 2px 4px #16193a0a}
+#studioContent .surface{background:white;border-radius:16px;padding:2px 16px;box-shadow:0 2px 8px #18365408}
 #studioContent .surface{margin-top:9px}
 #studioContent .prefRow{display:flex;align-items:center;gap:14px;padding:9px 0;min-height:43px}
 #studioContent .surface>.prefRow+.prefRow{border-top:1px solid #ecedf3}
 #studioContent .prefRow>div,#studioContent label.prefRow>span{margin-right:auto}
 #studioContent label.prefRow{cursor:pointer}
+body[data-icon-style=glass] #studioContent .prefRow:has([data-toggle=showLabels]){display:none}
 #studioContent label.prefRow small{display:block;margin:3px 0 0;line-height:1.55;font-size:12px;color:#646e80}
 #studioContent b{font-weight:600;font-size:14px}
 #studioContent .prefRow b{font-weight:500;font-size:13px}
@@ -96,10 +142,10 @@ dialog:not(#studio) h2{font-size:17px;letter-spacing:0}
  .gridDimensions label{gap:4px;flex-direction:column;align-items:start}
  #studioContent .gridDimensions select{width:68px;padding:7px 6px}
 }
-#studio input[role=switch]{width:36px;height:21px;background:#c6cad5;padding:3px;transition:background .15s}
-#studio input[role=switch]:before{width:15px;height:15px;box-shadow:0 1px 3px #04153326}
-#studio input[role=switch]:checked{background:#0b93ce}
-#studio input[role=switch]:checked:before{transform:translateX(15px)}
+#studio input[role=switch]{width:38px;height:22px;background:#becada;padding:3px;transition:background-color .15s}
+#studio input[role=switch]:before{width:16px;height:16px;box-shadow:0 1px 3px #04153326}
+#studio input[role=switch]:checked{background:var(--blue)}
+#studio input[role=switch]:checked:before{transform:translateX(16px)}
 #studio input[role=switch]:disabled{cursor:default;opacity:.45}
 #studioContent .soft{min-height:33px;gap:6px;background:#edf4ff;color:#145ac9;padding:0 14px;font-size:13px}
 #studioContent .soft:hover{background:#dceafe}
@@ -135,7 +181,7 @@ dialog:not(#studio) h2{font-size:17px;letter-spacing:0}
 .wallGrid [data-mode="white"]{box-shadow:inset 0 0 0 1px #dce3ef}
 .wallRow[aria-label="无壁纸"] button{height:33px}
 .wallPapers .prefRow{border-top:1px solid #ecedf3}
-#photoPick[aria-pressed=true]:before{content:'';width:28px;height:20px;background:var(--local-photo) center/cover;border-radius:4px}
+
 .filters,.filters label{display:flex;align-items:center;gap:13px}
 .filters{justify-content:space-between;margin-bottom:22px;flex-wrap:wrap}
 #segments{background:#e6edf8;border-radius:13px;padding:4px;display:flex}
@@ -162,7 +208,7 @@ dialog:not(#studio) h2{font-size:17px;letter-spacing:0}
 .moduleIcon.amber{background:#fff2da;color:#ac660d}
 .moduleIcon.slate{background:#e2eef6;color:#426787}
 .moduleIcon.indigo{background:#e7eaff;color:#505dca}
-#studioPower label{display:flex;align-items:center;gap:11px;cursor:pointer;color:#536784;font-size:13px;white-space:nowrap}
+#studioPower label{display:flex;align-items:center;min-height:42px;cursor:pointer}
 #studioPower{margin-right:8px}
 #studioContent.view-omni{overflow:hidden;padding-bottom:30px}
 .view-omni #moduleBody{height:100%;min-height:0}
@@ -227,11 +273,7 @@ dialog:has(#quickEngines) h2{font-size:17px}
 #bookmarkPanel .btn{margin:6px 5px 0 0}
 #bookmarkPanel .bookmark:hover{background:#f2f6fc;border-radius:10px}
 @media(max-width:930px){
- #studio[open]{grid-template-columns:177px minmax(0,1fr)}
- #studio .studioSide{padding:0 9px}
- #studioNav button{gap:9px;padding:0 10px;font-size:13px}
  .studioBar{height:72px}
- .studioBrand{height:72px;font-size:18px;padding:0 10px}
  #studioTitle{font-size:18px}
  .filters input{width:126px}
 .presetGrid{gap:10px}
@@ -242,28 +284,18 @@ dialog:has(#quickEngines) h2{font-size:17px}
  #segments button{padding:9px 11px}
 }
 @media(max-width:740px){
- #studio[open]{grid-template-columns:53px minmax(0,1fr);border-radius:18px;width:97vw;height:95dvh}
+ #studio[open]{grid-template-columns:54px minmax(0,1fr);border-radius:18px;width:97vw;height:95dvh}
  #studio .studioSide{padding:10px 5px}
- #studioNav button{height:44px;justify-content:center;padding:0;gap:2px;font-size:0}
- #studioNav button[data-short]{flex-direction:column}
- #studioNav button[data-short]::after{content:attr(data-short);font-size:11px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
- #studio .studioSide:has(.settingFilter:focus-within) button[data-short]{flex-direction:row;justify-content:start;padding:0 10px;gap:10px;font-size:13px}
- #studio .studioSide:has(.settingFilter:focus-within) button[data-short]::after{display:none}
- #studioNav strong:not([hidden])+button{margin-top:18px}
  #studioContent.view-omni{padding:0 10px 10px}
  #studioPower{margin-right:0}
- #studioPower label{gap:4px;font-size:12px}
  #studio .studioBar{gap:7px;padding:0 10px}
  #studio .studioBar button{flex:none}
  #studioContent #tablay-omnisearch .prefRow{padding:10px}
- #studioNav button i,#studioNav strong,.studioBrand,.studioVersion{display:none}
  #studio .settingFilter{margin-bottom:6px;cursor:pointer}
  #studio .settingFilter>svg{flex:none}
- #studio .studioSide:has(.settingFilter:focus-within),#studio .studioSide:has(.results:focus-within){position:absolute;inset:0 auto 0 0;width:min(240px,80vw);z-index:3;box-shadow:3px 0 12px #26324b1f}
- #studio .studioSide:not(:focus-within) #studioNav.results button{font-size:0;justify-content:center}
- #studio .studioSide:not(:focus-within) #noSetting{display:none}
+ #studio .studioSide:has(.results){position:absolute;inset:0 auto 0 0;width:min(240px,80vw);z-index:3;box-shadow:3px 0 12px #26324b1f}
  .studioBody{flex:1;grid-column:2}
- .studioBar{height:65px}
+ .studioBar{height:56px}
  #studioContent{padding:0 10px 24px}
  #studio .studioBar #savedLabel:not(.error){display:none}
 
@@ -305,7 +337,7 @@ dialog:has(#quickEngines) h2{font-size:17px}
 .missingPlugin .moduleIcon{background:#edf0f5;color:#728099}
 .pluginGrid .removePlugin{width:32px;height:32px;color:#657187;border-radius:8px}
 .pluginGrid .removePlugin:hover,.pluginGrid .removePlugin:has(+ :popover-open){color:var(--blue);background:#e9f3ff}
-#studioContent .pluginNote,#studioContent #noModule{color:#626e81;font-size:12px;margin:13px 4px}
+#studioContent #noModule{color:#626e81;font-size:12px;margin:13px 4px}
 @media(max-width:780px){
  .pluginGrid article{grid-template-columns:minmax(0,1fr) auto auto;gap:3px;padding-right:6px}
  .pluginGrid .missingPlugin{padding:12px;gap:9px}
@@ -364,7 +396,9 @@ body:not(.managing) #deskMenu [data-menu-off]{display:none!important}
 }
 
 /* Lay out settings against the space left by the navigation rail. */
-.studioBody{container:studio-body / inline-size}
+.studioWorkspace,.studioPane{display:flex;flex:1;min-height:0;min-width:0}
+.studioPane{container:studio-body / inline-size}
+#studioNav #pluginNav{display:grid;grid-template-columns:minmax(0,1fr)}
 #studioContent.view-search #engineSettings{min-width:0}
 #studioContent .engineList button{max-width:100%;min-width:0;min-height:38px;padding:7px 11px;gap:7px;border-radius:9px;font-size:13px}
 .engineList button>svg:last-child{width:15px;height:15px}
@@ -414,15 +448,12 @@ body:not(.managing) #deskMenu [data-menu-off]{display:none!important}
 }
 @container studio-body (max-width:240px){
  #segments{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
- #studioPower label{font-size:0;gap:0}
 }
 @container studio-body (max-width:345px){
  #studioContent .optionLine{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;padding-block:5px;border-bottom:1px solid #edf0f5}
  #studioContent .optionLine span{grid-column:2/4}
  #studioContent .optionLine button{grid-row:2;justify-self:start}
  #studioContent .optionLine button:first-of-type{grid-column:1}
- #studioContent .gridDimensions label{width:100%;flex-direction:row;justify-content:space-between}
- #studioContent .gridDimensions select{width:58%}
  #studioContent .pluginGrid .moduleIcon{display:none}
  #studioContent .pluginGrid .barCopy{max-width:calc(100% - 16px);white-space:normal}
 }
@@ -441,3 +472,49 @@ body:not(.managing) #deskMenu [data-menu-off]{display:none!important}
 #layoutStyles button[aria-pressed=true]{background:#dff1ff;color:#066bc3;font-weight:600}
 #studioContent .clockFont{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;min-width:0}
 #studioContent .clockFont .field{width:min(155px,100%);margin:0}
+
+#studioContent .prefChoices:has([name=directoryStyle]){width:min(340px,100%);grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:480px){
+ #studioContent .prefChoices:has([name=directoryStyle]){width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+#studioContent .prefChoices:has([name=iconStyle]){grid-template-columns:repeat(3,minmax(0,1fr))}
+@container studio-body (min-width:541px){
+ #studioContent .prefChoices:has([name=iconStyle]){width:216px}
+}
+
+/* Fit related controls in one row unless a narrow viewport needs a stack. */
+#studioContent.view-full #moduleBody>.surface:first-child{margin-top:0}
+#studioContent .gridDimensions label{font-size:12px}
+@container studio-body (max-width:540px){
+ #studioContent #layoutStyles{padding:4px}
+ #layoutStyles button{flex:1 1 70px;min-height:44px;padding:0 3px;font-size:12px;gap:4px}
+ #layoutStyles button svg{width:15px;height:15px}
+ .gridInfo{gap:9px}
+ .gridScreen{width:76px;height:43px}
+ .gridDimensions{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #studioContent .gridDimensions label{flex-direction:column;gap:4px;align-items:start}
+ #studioContent .gridDimensions select{width:100%;padding-inline:5px}
+ #studioContent.view-full .surface{padding:2px 12px}
+ #studioContent.view-full .prefRow{padding:6px 0;min-height:52px}
+ #studioContent.view-full #gridControls{gap:8px;padding-bottom:10px}
+}
+@container studio-body (min-width:276px) and (max-width:540px){
+ #studioContent.view-full .prefRow:has(.prefChoices){display:grid;grid-template-columns:minmax(58px,1fr) minmax(158px,2.7fr)}
+ #studioContent.view-full .prefChoices{max-width:216px;justify-self:end}
+ #studioContent.view-full .prefChoices span{font-size:12px;min-height:38px}
+}
+@container studio-body (max-width:295px){
+ #layoutStyles button{flex-basis:54px}
+ #layoutStyles button svg{display:none}
+}
+@container studio-body (max-width:244px){
+ #studioContent .gridDimensions{display:flex;flex-direction:column}
+ #studioContent .gridDimensions label{width:100%;flex-direction:row;align-items:center;justify-content:space-between}
+ #studioContent .gridDimensions select{width:56%}
+}
+
+#studioContent .backupActions{display:grid;padding:4px 12px}
+.backupActions button{height:48px;justify-content:start;padding-inline:9px;gap:10px}
+.backupActions button svg{width:17px;color:var(--accent)}
+#omniBackup svg:last-child{margin-left:auto}
+#studioContent .backupWarning{margin:10px 6px;color:var(--muted);font-size:12px;line-height:1.6}

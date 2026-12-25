@@ -72,7 +72,11 @@ def plugin_list(p):
 
 
 def plugin_nav(p, key, enabled):
-    link = p.locator(f'#studioNav [data-section="{key}"]')
+    expect(p.locator(f'#studioNav:not(.results) [data-section="{key}"]')).to_have_count(int(enabled))
+    if not p.locator('#pluginNav').is_visible():
+        assert p.evaluate("key=>enabled(key)",key) == enabled
+        return
+    link = p.locator(f'#pluginNav [data-section="{key}"]')
     if enabled:
         expect(link).to_be_visible()
     else:
@@ -133,7 +137,9 @@ def tile(p, name):
 def free_positioning(p):
     studio(p)
     plugin_nav(p, 'full', True)
-    p.click('#studioNav [data-section=full]')
+    if not p.locator('#pluginNav').is_visible():
+        p.click('#studioNav [data-section=plugins]')
+    p.click('#pluginNav [data-section=full]')
     grid = p.get_by_role('radio', name='对齐网格')
     expect(grid).to_be_visible()
     if grid.is_checked():
@@ -215,16 +221,25 @@ def music_test(p):
     expect(small).to_have_attribute('aria-pressed', 'true')
     expect(p.locator('#nowPlaying')).to_have_class(re.compile('bgm-compact'))
     leave_studio(p)
-    expect(p.locator('#nowPlaying')).to_be_visible()
+    # Enabling music makes the widget available. Only a placed player is visible.
+    player = p.locator('main .miniPlayer')
+    expect(player).to_have_count(0)
+    desktop_menu(p)
+    p.click('#editMode')
+    p.click('#phoneWidgets')
+    p.click('#widgetPicker [data-widget=music]')
+    p.click('#doneEditing')
+    expect(player).to_be_visible()
     assert p.evaluate('window.playAttempts') == 0, 'BGM tried to play without a user command'
     p.reload()
-    expect(p.locator('#nowPlaying')).to_be_visible()
+    expect(player).to_be_visible()
     assert p.evaluate('window.playAttempts') == 0
     plugin_list(p)
     expect(p.locator('#studioContent [data-toggle=music]')).to_be_checked()
     toggle(p, 'music', False)
     leave_studio(p)
     expect(p.locator('#nowPlaying')).to_be_hidden()
+    expect(player).to_be_hidden()
 
 
 def workspace(p, section=None):
@@ -296,7 +311,9 @@ def manager_test(p):
     expect(p.locator('#studioPower [data-toggle=music]')).not_to_be_checked()
     plugin_nav(p, 'music', False)
     expect(manager).to_be_hidden()
-    p.click('#studioNav [data-section=omni]')
+    if not p.locator('#pluginNav').is_visible():
+        p.click('#studioNav [data-section=plugins]')
+    p.click('#pluginNav [data-section=omni]')
     manager = workspace(p, 'presets')
     manager.locator('nav [data-page=favorites]').click()
     expect(logos.first).to_have_attribute('data-id', ids[0])
@@ -395,7 +412,9 @@ def quick_test(p, expected_ids):
 def bookmark_test(p):
     studio(p)
     p.set_viewport_size({'width':390,'height':844})
-    p.click('#studioNav [data-section=omni]')
+    if not p.locator('#pluginNav').is_visible():
+        p.click('#studioNav [data-section=plugins]')
+    p.click('#pluginNav [data-section=omni]')
     manager = workspace(p)
     manager.locator('nav [data-page=presets]').click()
     workspace(p, 'presets')
@@ -435,7 +454,8 @@ def folder_test(p):
     p.click('#close')
     p.click('#doneEditing')
     studio(p)
-    p.click('#studioNav [data-section=search]')
+    p.fill('#findSetting','站内搜索')
+    p.press('#findSetting','Enter')
     expect(p.get_by_role('radio',name='照常打开')).to_be_checked()
     p.get_by_role('radio',name='站内搜索').check()
     leave_studio(p)

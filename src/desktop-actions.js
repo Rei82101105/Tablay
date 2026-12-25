@@ -1,6 +1,6 @@
 const folders=()=>state.pages.flatMap(function walk(p){return [p,...foldersOn(p).flatMap(walk)]})
 const parentOf=x=>folders().find(p=>p.items.includes(x))
-const enhanced=()=>state.omni&&state.desktopSearch&&!q.form.hidden&&q.value.trim()
+const enhanced=()=>state.omni&&state.desktopSearch&&!q.form.hidden&&!PrivacySpace.command(q.value)&&q.value.trim()
 function configure(button,item){
  button.member=item
  const url=enhanced()&&!item.items&&Core.query(byId[item.id]?.url,q.value)
@@ -34,10 +34,19 @@ function activate(e,b,item,container){
   refreshActions();return
  }
  if(organizing){e.preventDefault();return}
+ if(privateHost&&item.url){
+  e.preventDefault()
+  return privateHost.visit(item.url)
+ }
  if(item.items){
   e.preventDefault()
   if(enhanced())preview(item.name,item.items)
   else openFolder(item,b)
+ }else if(Core.via&&item.url&&b.tagName==='BUTTON'){
+  if(e.defaultPrevented||!Core.web(item.url))return
+  e.preventDefault()
+  if(e.ctrlKey||e.metaKey||e.shiftKey)window.open(item.url,'_blank','noopener,noreferrer')
+  else location.assign(item.url)
  }else if(!item.url){
   e.preventDefault()
   if(enhanced()&&byId[item.id])location.assign(Core.query(byId[item.id].url,q.value))
@@ -75,6 +84,7 @@ function preview(name,items,targets=byId){
 }
 function switchView(){return view(!(requestedFull??state.full))}
 async function view(full,layout){
+ if(privateHost)return false
  layout=layout||state.layout
  if(full&&!Core.canView(state,layout))return
  const request=++viewRequest
@@ -92,7 +102,7 @@ async function view(full,layout){
  if(drag)cancelDrag()
  closeFolder();if(choosing)toggleSelect();organize(false)
  if(!full)parkPhone()
- if(full&&layout)state.layout=layout
+ if(full&&layout)Core.switchLayout(state,layout)
  state.full=full
  if(full&&!state.initialized){Core.seed(state,byId,groups);state.initialized=true}
  let committed=false
@@ -218,7 +228,7 @@ function editItem(parent,item,isFolder=!!item?.items){
  const original=signature(item)
  const resolve=async action=>{
   let latest
-  try{latest=localStorage.getItem(storeKey)}catch{return reportSaveError('读取配置失败，请检查存储权限后重试。')}
+  try{latest=readDesktop()}catch{return reportSaveError('读取配置失败，请检查存储权限后重试。')}
   if(latest!==saved){
    if(!latest)return reportSaveError('其他页面已清除配置，请重新加载。')
    try{await restore(latest)}catch{return reportSaveError('其他页面的配置无法读取，请先检查备份。')}
@@ -284,6 +294,7 @@ async function locateDesktopFolder(folder,layout){
  if(currentStyleId()!==layout){
   if(!await view(true,layout))return
  }else refreshActions()
+ folder=folders().find(p=>p.uid===folder.uid)
  const path=deskPathTo(folder)
  if(path.length<2||path.slice(1).some(x=>Core.tileHidden(x,layout)))return
  const index=state.pages.indexOf(path[0]),directory=layout==='directory'

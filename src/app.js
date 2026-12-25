@@ -19,7 +19,13 @@ function save(){
  try{
   const next=JSON.stringify({...state,page:homeIndex()})
   if(next===saved)return true
-  const old=localStorage.getItem(storeKey)
+  if(privateHost){
+   if(!privateHost.write(next))return reportSaveError('隐私空间已锁定')
+   saved=next
+   LayoutHistory.changed()
+   return true
+  }
+  const old=readDesktop()
   if(old!==saved)return reportSaveError('其他页面已修改配置，请关闭当前操作后重试。')
   if(old)localStorage.setItem(storeKey+'.previous',old)
   localStorage.setItem(storeKey,next)
@@ -33,6 +39,7 @@ function save(){
 function draw(){return commitView(paint)}
 function commitView(render){
  Core.enforcePlugins(state)
+ Core.rememberLayout(state)
  if(!Core.lite)DesktopWidgets.prepare()
  if(state.barOnly&&(!state.linkedBar||!state.bookmarks||state.pages.length!==1||current().toolbar||current().items.length))delete state.barOnly
  if(ready&&!save()){
@@ -52,7 +59,13 @@ function commitView(render){
  render()
  return ready
 }
+function applyIconStyle(){
+ document.body.dataset.iconStyle=state.iconStyle
+ if(!Core.lite)PhoneEdit.syncIconStyle()
+ document.body.classList.toggle('hideLabels',!state.showLabels)
+}
 function paint(){
+ applyIconStyle()
  if(choosing&&(!state.omni||!state.full))toggleSelect()
  syncMenuPlugins()
  document.body.classList.toggle('motion',state.motion)
@@ -65,15 +78,14 @@ function paint(){
  if(Widgets.visible('clock'))tick()
  document.body.classList.toggle('pure',!state.full&&!Widgets.visible('clock'))
  $('time').hidden=!state.clock;$('#date').hidden=!state.date
- $('#cornerSettings').classList.toggle('pinned',state.pinSettings)
+ $('#cornerSettings')?.classList.toggle('pinned',state.pinSettings)
  renderEngine()
  if(!Core.lite)DesktopWidgets.sync()
  $('#bookmarks').hidden=!state.bookmarks
  $('#multi').hidden=!state.omni
  $('#extras').inert=!state.full
- $('#photo').hidden=!state.bg
- if(state.bg&&$('#photo').getAttribute('src')!==state.bg)$('#photo').src=state.bg
  if(painted!==state.mode){landscape(state.mode);painted=state.mode}
+ PaperMedia.paint()
  Minimal.apply()
  hidePanel()
  if(!Core.lite){PhoneEdit.sync();renderDesk();refreshSelection()}
@@ -82,15 +94,22 @@ function paint(){
 }
 function hidePanel(){closeEngines();Suggestions.close()}
 function suggest(){
+ if(!Core.lite&&PrivacySpace.command(q.value)){
+  hidePanel()
+  if(state.omni&&state.desktopSearch)refreshActions()
+  return
+ }
  closeEngines()
  if(state.full&&state.omni&&state.desktopSearch)refreshActions()
  if(organizing||choosing||dlg.open||studio.open||opened||!q.value.trim())return hidePanel()
  Suggestions.show()
 }
-async function search(id=state.engine){
- const word=q.value.trim();if(!word)return q.focus()
+async function search(id=state.engine,input=q.value){
+ const word=input.trim();if(!word)return q.focus()
+ if(!Core.lite&&PrivacySpace.submit(word))return
  hidePanel()
  try{
+  if(privateHost)return privateHost.search(id,word,id==='browser'?null:Core.query(Engines.find(id).url,word))
   if(id==='browser')await Platform.search(word)
   else location.assign(Core.query(Engines.find(id).url,word))
  }catch(e){msg(e.message)}
@@ -167,7 +186,7 @@ async function restore(raw){
    if(!ready&&data.full)await Promise.all([catalog,siteIcon.prime(data)])
    else await catalog
   }
-  if(ready&&localStorage.getItem(storeKey)!==raw)return
+  if(ready&&readDesktop()!==raw)return
   // Validation only needs the built-in IDs, including sites on hidden desktops.
   state=Core.validate(data,TARGET_INDEX)
   state.page=homeIndex()
@@ -187,11 +206,15 @@ function resumeSync(){
  sync()
 }
 async function boot(){
- for(const [id,key] of Object.entries({cornerSettings:'settings',add:'plus',settings:'settings',go:'lens',folderBack:'left',folderClose:'close',close:'close'})){
+ for(const [id,key] of Object.entries({add:'plus',settings:'settings',go:'lens',folderBack:'left',folderClose:'close',close:'close'})){
   $('#'+id).insertAdjacentHTML('afterbegin',icon(key))
  }
  $('#settings').onclick=()=>settings()
- $('#cornerSettings').onclick=()=>settings()
+ const corner=$('#cornerSettings')
+ if(corner){
+  corner.innerHTML=icon('settings')
+  corner.onclick=()=>settings()
+ }
  if(!Core.lite)$('#multi').onclick=toggleSelect
  engineButton.onclick=picker
  engineButton.oncontextmenu=e=>{
@@ -260,10 +283,15 @@ async function boot(){
  })
  let issue=''
  try{
-  const raw=localStorage.getItem(storeKey)
+  const raw=readDesktop()
+  if(privateHost&&!raw)throw Error('隐私空间已锁定')
+  if(!raw&&Core.via&&state.full){
+   Core.seed(state,byId,groups)
+   state.initialized=true
+  }
   try{await restore(raw)}catch(error){
    // A downgrade must never replace a newer configuration with an old snapshot.
-   if(error.code==='NEWER_CONFIG')throw error
+   if(privateHost||error.code==='NEWER_CONFIG')throw error
    const previous=localStorage.getItem(storeKey+'.previous')
    if(!previous)throw Error()
    await restore(previous);localStorage.setItem(storeKey,previous)
@@ -271,7 +299,8 @@ async function boot(){
   }
   ready=true
  }catch(error){issue=error.code==='NEWER_CONFIG'?error.message:'本地配置读取失败，未覆盖原数据。请先导出或检查存储空间。'}
- if(!Core.lite&&Platform.firefox){
+ if(privateHost&&!ready)return privateHost.fail()
+ if(!Core.lite&&!privateHost&&Platform.firefox){
   await Platform.syncIcons()
   Platform.api.permissions.onRemoved.addListener(revoked=>{
    if(!revoked.data_collection?.includes('bookmarksInfo'))return
@@ -291,13 +320,15 @@ async function boot(){
   setupDesk()
  }else organize(false)
  const closeDeskMenu=setupMenu()
+ if(Core.via)setupViaBack(closeDeskMenu)
  draw()
  if(issue)msg(issue)
  else if(state.barOnly&&!Core.lite)LiveBar.resume()
  dlg.addEventListener('close',resumeSync)
- window.addEventListener('storage',syncTab)
+ if(!Core.lite)PrivacySpace.setup()
+ if(!privateHost)window.addEventListener('storage',syncTab)
  async function syncTab(e){
-  if(e.key!==storeKey||!e.newValue||localStorage.getItem(storeKey)!==e.newValue)return
+  if(e.key!==storeKey||!e.newValue||readDesktop()!==e.newValue)return
   try{
    const next=JSON.parse(e.newValue)
    const changed=Object.keys(Core.pluginKeys).some(id=>Core.installed(state,id)!==Core.installed(next,id)||Core.active(state,id)!==Core.active(next,id))

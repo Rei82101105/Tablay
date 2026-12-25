@@ -17,7 +17,7 @@ def check(ctx, url):
         expect(sheet).to_be_visible()
         assert p.evaluate("""()=>{
             const r=dlg.getBoundingClientRect()
-            return Math.abs(r.bottom-innerHeight)<2&&box.scrollWidth<=box.clientWidth&&
+            return Math.abs(r.top+r.bottom-innerHeight)<2&&Math.abs(r.left+r.right-innerWidth)<2&&box.scrollWidth<=box.clientWidth&&
                 box.querySelectorAll('[data-paper]').length===Core.palettes.size
         }""")
 
@@ -26,6 +26,8 @@ def check(ctx, url):
     expect(sheet).to_be_hidden()
     assert p.evaluate("organizing&&state.mode==='breeze'&&document.body.classList.contains('breezePaper')")
     show()
+    p.locator('#phoneWallBlur').press('End')
+    assert p.evaluate("state.wallBlur===40&&$('#land').style.filter==='blur(40px)'")
     p.locator('#phoneWallShade').focus()
     p.keyboard.press('End')
     assert p.evaluate("JSON.parse(localStorage.getItem(storeKey)).breezeShade===70")
@@ -46,7 +48,7 @@ def check(ctx, url):
     upload(base64.b64decode(p.evaluate("document.createElement('canvas').toDataURL().split(',')[1]")))
     expect(sheet).to_be_hidden()
     expect(p.locator('#photo')).to_be_visible()
-    assert p.evaluate("state.bg.startsWith('data:image/jpeg;base64,')")
+    assert p.evaluate("state.wall&&$('#photo').src.startsWith('blob:')")
     show()
     expect(sheet.locator('#phoneWallLocal')).to_have_attribute('aria-pressed','true')
     sheet.locator('[data-paper="mist"]').click()

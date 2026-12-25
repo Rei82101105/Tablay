@@ -65,7 +65,8 @@
             button('新建搜索组', 'plus', () => edit(), 'btn primary'));
         head.append(heading, actions);
         const labels = el('div', 'g-grid g-labels');
-        const hint = el('span', 'g-hint', '拖动整行排序');
+        const hint = el('span', 'g-hint');
+        hint.hidden = true;
         const column = el('span', 'line', '名称与平台');
         column.append(hint);
         labels.append(column, el('span', '', '在快搜中显示'), el('span', '', '操作'));
@@ -75,7 +76,7 @@
         showGroupFeedback(refresh);
         if (!groups.length) {
             labels.hidden = true;
-            list.append(el('div', 'g-empty muted', '还没有搜索组。浏览预设，或新建一个搜索组。'));
+            list.append(el('div', 'g-empty muted', '暂无搜索组'));
             return;
         }
         const engines = new Map(allEngines().map(engine => [engine.id, engine]));
@@ -95,7 +96,8 @@
                     if (!row.hidden) found++;
                 });
                 empty.hidden = found > 0;
-                hint.textContent = words[0] ? '匹配 '+found+' 个组，清空搜索后可排序' : '拖动整行排序';
+                hint.hidden = !words[0] || !found;
+                hint.textContent = '清空搜索后可排序';
             };
         }
         groups.forEach((group, index) => {
@@ -426,7 +428,7 @@
             renderChoices();
             updateHistory();
             count.textContent = '已选平台 · ' + draft.ids.length;
-            note.textContent = '拖动整行排序 · 搜索时打开 ' + draft.ids.length + ' 个标签页';
+            note.textContent = '搜索时打开 ' + draft.ids.length + ' 个标签页';
             selected.replaceChildren();
             draft.ids.forEach((id, index) => {
                 const engine = byId.get(id);

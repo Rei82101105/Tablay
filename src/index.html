@@ -4,12 +4,12 @@
 <script src="plugins.js"></script>
 <script src="core.js"></script>
 <script src="land.js"></script>
-<link rel="icon" href="128.png"><link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="music.css">
+<link rel="icon" type="image/svg+xml" href="Tablay-Original.svg"><link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="paper-media.css"><link rel="stylesheet" href="wallpaper.css"><link rel="stylesheet" href="music.css">
 <link rel="stylesheet" href="bookmark-settings.css">
 <link rel="stylesheet" href="minimal.css">
 <link rel="stylesheet" href="suggestions.css">
-<link rel="stylesheet" href="overview.css"><link rel="stylesheet" href="batch.css">
+<link rel="stylesheet" href="batch.css"><link rel="stylesheet" href="private.css">
 <link rel="stylesheet" href="phone-edit.css"><link rel="stylesheet" href="widget-picker.css"><link rel="stylesheet" href="phone-wallpaper.css">
 <body>
 <canvas id="land"></canvas><img id="photo" alt="" hidden><div id="shade"></div>
@@ -33,6 +33,7 @@
   <button id="multi" hidden></button>
   <button id="gridMode"></button>
  </div>
+ <button id="restoreIcons" aria-haspopup="dialog" hidden>恢复隐藏图标</button>
  <button id="settings" aria-label="Tablay 设置">设置</button>
 </nav>
 <div id="modeMenu" role="menu" aria-labelledby="deskModes" hidden>
@@ -54,21 +55,22 @@
 <div id="folderLayer" hidden><section id="tray" role="dialog" aria-label="桌面文件夹"><div class="line"><button id="folderBack" title="返回上一级" aria-label="返回上一级" hidden></button><button id="folderTitle"></button><input id="folderRename" type="text" maxlength="80" aria-label="文件夹名称" enterkeyhint="done" autocomplete="off" hidden><button id="folderClose" title="关闭文件夹"></button></div><div class="trayScroll"><div id="inside"></div></div></section></div>
 </div>
 </main>
-<div id="dock"><button id="review" hidden></button><button class="historyButton" id="layoutUndo" hidden aria-label="撤销" title="撤销"></button><button class="historyButton" id="layoutRedo" hidden aria-label="重做" title="重做"></button><button id="deskOverview" hidden>总览</button><button id="editWidgets" aria-label="管理桌面组件" title="管理桌面组件" aria-controls="deskMenu" aria-expanded="false"></button><button id="doneEditing">完成</button></div>
+<div id="dock"><button id="review" hidden></button><button class="historyButton" id="layoutUndo" hidden aria-label="撤销" title="撤销"></button><button class="historyButton" id="layoutRedo" hidden aria-label="重做" title="重做"></button><button id="editWidgets" aria-label="管理桌面组件" title="管理桌面组件" aria-controls="deskMenu" aria-expanded="false"></button><button id="doneEditing">完成</button></div>
 <dialog><div class="line"><h2></h2><i class="spacer"></i><button class="icon" id="close" aria-label="关闭"></button></div><section id="modal"></section></dialog><div id="msg" hidden></div>
 <dialog id="studio" aria-label="Tablay 设置">
  <aside class="studioSide">
-  <div class="studioBrand"><img src="128.png" alt="">Tablay</div>
   <label class="settingFilter"><input type="search" id="findSetting" placeholder="搜索设置" aria-label="搜索设置" autocomplete="off"></label>
   <nav id="studioNav" aria-label="设置分类"></nav>
   <p id="noSetting" role="status" hidden>未找到相关设置</p>
-  <div class="studioVersion">Tablay <span>0.6.4</span></div>
+  <div class="studioVersion">Tablay <span>0.6.8</span></div>
  </aside>
  <div class="studioBody">
   <div class="studioBar"><h2 id="studioTitle"></h2>
     <div class="spacer"></div><span id="savedLabel" role="status"></span><div id="studioPower"></div><button id="studioClose" aria-label="关闭设置"></button>
   </div>
-  <div id="studioContent" tabindex="-1"></div>
+  <div class="studioWorkspace">
+   <div class="studioPane"><div id="studioContent" tabindex="-1"></div></div>
+  </div>
  </div>
 </dialog>
 <div id="nowPlaying" hidden></div>
@@ -78,12 +80,14 @@
 <script src="grid.js"></script>
 <script src="desktop.js"></script>
 <script src="desktop-actions.js"></script>
-<script src="overview.js"></script><script src="batch.js"></script>
+<script src="batch.js"></script>
 <script src="site-icons.js"></script>
 <script src="library.js"></script>
 <script src="omni/bridge.js"></script>
 <script src="engines.js"></script>
 <script src="bookmark-settings.js"></script>
+<script src="paper-media.js"></script>
+<script src="wallpaper.js"></script>
 <script src="plugin-settings.js"></script>
 <script src="desktop-host.js"></script>
 <script src="community.js"></script>
@@ -97,5 +101,6 @@
 <script src="suggestions.js"></script>
 <script src="desktop-widgets.js"></script>
 <script src="phone-edit.js"></script><script src="widget-picker.js"></script><script src="phone-wallpaper.js"></script>
+<script src="private-store.js"></script><script src="private-gesture.js"></script><script src="private-space.js"></script>
 <script src="app.js"></script>
 </body></html>

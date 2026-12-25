@@ -1,10 +1,11 @@
 {
   "name": "tablay",
-  "version": "0.6.4",
+  "version": "0.6.8",
   "private": true,
   "description": "可独立启停增强搜索的新标签页",
   "scripts": {
     "build:example": "node build.cjs --example",
+    "build:via": "node via-build.cjs",
     "build:lite": "node build.cjs --lite",
     "build:full": "node build.cjs --full",
     "build": "node build.cjs",

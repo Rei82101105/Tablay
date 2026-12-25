@@ -22,7 +22,8 @@ function tick(){
 }
 
 const moduleHandlers={
- omni:{settings:omniPage,sync:syncOmni},
+ omni:{settings:omniPage,sync:syncOmni,target:'preferences',paths:[['标签顺序','#suggestTabs input'],['网页侧栏','#omniSidebar'],['输入关键词后点击图标','[name=desktopSearch]:checked','用桌面图标搜索 站内搜索 打开网站']]},
+ wallpaper:{settings:wallpaperPage,sync:Wallpaper.sync,paths:Wallpaper.paths},
  music:{settings:musicPage,sync:syncMusic},
  full:{settings:shortcutPage,render:renderPhone},
  directory:{settings:directoryPage,render:renderNavigation},
@@ -37,7 +38,7 @@ function clockPage(el){
   return row(label+'字体','','<div class="clockFont"><select id="'+id+'Font" aria-label="'+label+'字体">'+options+'</select>'+
    '<input class="field" id="'+id+'Family" maxlength="80" aria-label="'+label+'本机字体名称" placeholder="输入字体名称" value="'+esc(family)+'" '+(value==='custom'?'':'hidden')+'></div>')
  }
- el.innerHTML='<div class="sectionTitle">时间显示</div><div class="surface">'+
+ el.innerHTML='<div class="surface">'+
  flagRow('clock','显示时钟').replace('data-toggle','data-only data-toggle')+
  flagRow('date','显示日期')+choiceRow('use24','时间制式',{'12 小时制':false,'24 小时制':true})+flagRow('seconds','显示秒数')+
  font('time','时间')+font('date','日期')+'</div>'
@@ -59,8 +60,8 @@ function clockPage(el){
  }
 }
 function gridSetting(){
- const toggleRow=choiceRow('limitWidth','图标区域宽度',{居中限宽:true,适应屏幕:false})+
-  choiceRow('snapGrid','图标排列',{对齐网格:true,自由摆放:false})
+ const toggleRow=choiceRow('limitWidth','区域宽度',{居中限宽:true,适应屏幕:false})+
+  choiceRow('snapGrid','排列方式',{对齐网格:true,自由摆放:false})
  if(!state.snapGrid)return toggleRow
  function dimension(id,label,min,max){
   const choices=Array.from({length:max-min+1},(_,i)=>'<option value="'+(i+min)+'">'+(i+min)+'</option>')
@@ -69,7 +70,7 @@ function gridSetting(){
  }
  return toggleRow+'<div id="gridControls">'+
   '<div class="gridInfo"><div class="gridScreen" aria-hidden="true"><div id="gridDiagram"></div></div>'+
-  '<div id="gridSummary" role="status"><b></b><p></p><p id="gridLimit" hidden></p></div></div>'+
+  '<div id="gridSummary" role="status"><b></b><p id="gridLimit" hidden></p></div></div>'+
   '<div class="gridDimensions"><label>图标间距<select id="iconSpacing" aria-label="图标间距">'+
   '<option value="compact">紧凑</option><option value="balanced">适中</option><option value="wide">宽松</option></select></label>'+
   dimension('gridColumns','列数',4,16)+dimension('gridRows','行数',3,10)+'</div></div>'
@@ -79,19 +80,12 @@ function refreshGridSummary(){
  if(!diagram)return
  const grid=desktopGrid()
  const {cols,rows}=grid
- const sheets=DeskGrid.partition(grid,current().items.filter(item=>!Core.tileHidden(item,'tablet')))
- const part=currentPart()
- const index=Math.max(0,sheets.findIndex(sheet=>sheet.part===part))
- const {capacity,blocked}=sheets[index]||grid
- const used=sheets[index]?.items.length||0
+ const {capacity,blocked}=DeskGrid.forPart(grid,currentPart())
  const summary=content.querySelector('#gridSummary')
- summary.querySelector('b').textContent=(state.full&&state.layout==='tablet'?'当前':'手机桌面')+' '+cols+' 列 × '+rows+' 行'+
-  (sheets.length>1?' · 第 '+(index+1)+' / '+sheets.length+' 屏':'')
- summary.querySelector('p').textContent='图标 '+used+' 格'+(blocked.size?' · 组件 '+blocked.size+' 格':'')+
-  ' · 剩余 '+(capacity-used)+' 格'
+ summary.querySelector('b').textContent=cols+' × '+rows
  const note=summary.querySelector('#gridLimit')
  note.hidden=capacity>0&&!(state.gridColumns>cols||state.gridRows>rows)
- note.textContent=capacity?'当前区域放不下所选行列，已临时缩减。':'窗口过小，请放大窗口或移开桌面组件。'
+ note.textContent=note.hidden?'':capacity?'空间不足，已临时缩减行列。':'空间不足，请放大窗口或移开组件。'
  diagram.style.setProperty('--inset',Math.max(0,50-50*grid.width/innerWidth)+'%')
  diagram.style.gridTemplateColumns='repeat('+cols+',1fr)'
  diagram.innerHTML=Array.from({length:cols*rows},(_,i)=>blocked.has(i)?'<i class="reserved"></i>':'<i></i>').join('')
@@ -147,6 +141,9 @@ function restoreTiles(entries,layout=state.layout){
   Core.setTileHidden(item,layout,false)
  }
 }
+function hasHiddenItem(parent,layout){
+ return parent.items.some(item=>Core.tileHidden(item,layout)||item.items&&hasHiddenItem(item,layout))
+}
 function hiddenManager(layout){
  const trigger=$('#unhide'),panel=$('#hiddenPanel'),filter=$('#hiddenFilter'),list=$('#hiddenItems')
  const all=$('#restoreAll'),undo=$('#undoRestore')
@@ -160,8 +157,8 @@ function hiddenManager(layout){
  function refresh(){
   entries=[]
   state.pages.forEach(page=>collect(page,pageLabel(page)))
-  trigger.textContent='查看隐藏项 ('+entries.length+')'
-  trigger.disabled=!entries.length&&!revert
+  trigger.textContent='管理 ('+entries.length+')'
+  trigger.closest('.prefRow').hidden=!entries.length&&!revert
   all.disabled=!entries.length
   undo.hidden=!revert
   if(!panel.hidden)show()
@@ -202,25 +199,31 @@ function hiddenManager(layout){
  }
  refresh()
 }
-const repeatOption=()=>flagRow('allowRepeats','允许重复收藏')
 function hiddenControls(){
- return row('恢复隐藏项','','<button id="unhide" class="soft" aria-expanded="false" aria-controls="hiddenPanel"></button>')+
+ return row('隐藏项','','<button id="unhide" title="管理隐藏项" class="soft" aria-expanded="false" aria-controls="hiddenPanel"></button>')+
  '<div id="hiddenPanel" hidden><div class="line"><input id="hiddenFilter" type="search" aria-label="查找隐藏项" placeholder="搜索名称或文件夹">'+
  '<button id="undoRestore" class="soft" hidden>撤销恢复</button><button id="restoreAll" class="soft">全部恢复</button></div><div id="hiddenItems"></div></div>'
 }
 function shortcutPage(el){
- el.innerHTML='<div class="sectionTitle">桌面翻页</div><div class="surface">'+
+ el.innerHTML='<div class="surface" role="group" aria-label="桌面翻页">'+
  choiceRow('horizontal','翻页方向',{左右翻页:true,上下翻页:false})+
  (state.horizontal?'':choiceRow('dotsLeft','分页圆点位置',{左侧:true,右侧:false}))+'</div>'+
- '<div class="sectionTitle">图标与网格</div><div class="surface">'+gridSetting()+
- choiceRow('large','图标大小',{标准:false,放大:true})+hiddenControls()+repeatOption()+'</div>'
+ '<div class="surface" role="group" aria-label="图标与网格">'+gridSetting()+
+ choiceRow('iconStyle','图标风格',Core.iconStyles)+
+ flagRow('showLabels','显示图标名称')+choiceRow('large','图标大小',{标准:false,放大:true})+hiddenControls()+(privateHost?flagRow('allowRepeats','允许重复网址'):'')+'</div>'
+ if(!privateHost){
+  icons.lock??='M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3'
+  el.lastElementChild.insertAdjacentHTML('beforeend',row('隐私空间','',
+   '<button type="button" id="openPrivateSpace" class="soft" aria-label="打开隐私空间" title="打开隐私空间">'+icon('lock')+'</button>'))
+  el.querySelector('#openPrivateSpace').onclick=()=>PrivacySpace.request()
+ }
  hiddenManager('tablet')
 }
 function directoryPage(el){
- el.innerHTML='<div class="sectionTitle">导航面板</div><div class="surface">'+
+ el.innerHTML='<div class="surface">'+
+ choiceRow('directoryStyle','导航布局',Core.directoryStyles)+
  row('导航宽度','', '<input type="range" id="navWidth" aria-label="导航宽度" min="320" max="'+Math.max(320,innerWidth-32)+'" value="'+(state.directoryWidth||1050)+'"><output id="navWidthValue"></output><button class="soft" id="resetNavWidth">重置</button>')+
- hiddenControls()+repeatOption()+'</div>'+
- (installed('bookmarks')?'<div class="sectionTitle">收藏夹栏</div><div class="surface">'+row('书签管理','','<button data-plugin="bookmarks" class="soft">设置'+icon('right')+'</button>')+'</div>':'')
+ hiddenControls()+'</div>'
  const width=$('#navWidth'),label=$('#navWidthValue')
  label.textContent=state.directoryWidth?width.value+' px':'自动'
  width.oninput=()=>label.textContent=width.value+' px'
@@ -250,8 +253,71 @@ async function openOmni(key){
  try{await TablayOmni.open(key,q.value)}
  catch{statusText('OmniSearch 加载失败，请刷新重试',true)}
 }
+function drawOmniTabs(){
+  function button(parent,style,html,click,label){
+   const b=document.createElement('button')
+   b.className=style;b.type='button'
+   b.innerHTML=html;b.onclick=click;b.setAttribute('aria-label',label)
+   parent.append(b)
+   return b
+  }
+  const titles={words:'搜索联想',engines:'常用引擎',groups:'搜索组'}
+  const root=$('#suggestTabs')
+  let dragging
+  root.replaceChildren()
+  function reorder(id,to,direction){
+   const from=state.suggestTabs.indexOf(id)
+   if(from<0||from===to||to<0||to>=state.suggestTabs.length)return
+   state.suggestTabs.splice(from,1)
+   state.suggestTabs.splice(to,0,id)
+   save();drawOmniTabs()
+   if(direction){
+    const el=root.children[to]
+    el.querySelector('.'+direction+':enabled, input').focus({preventScroll:true})
+   }
+  }
+  for(const [i,id] of state.suggestTabs.entries()){
+   const item=document.createElement('div')
+   item.dataset.id=id
+   item.draggable=true
+   item.innerHTML=icon('grip')+'<span>'+titles[id]+'</span>'
+   const up=button(item,'up',icon('right'),()=>reorder(id,i-1,'up'),'上移'+titles[id])
+   const down=button(item,'down',icon('right'),()=>reorder(id,i+1,'down'),'下移'+titles[id])
+   up.disabled=i===0;down.disabled=i===state.suggestTabs.length-1
+   const control=document.createElement('input')
+   control.type='checkbox';control.setAttribute('role','switch')
+   control.setAttribute('aria-label','显示'+titles[id])
+   control.checked=Suggestions.tabVisible(id)
+   control.onchange=()=>{
+    state.hiddenTabs=state.hiddenTabs.filter(key=>key!==id)
+    if(!control.checked)state.hiddenTabs.push(id)
+    else if(id==='words')state.basicSuggestions=true
+    save()
+   }
+   item.append(control)
+   item.ondragstart=e=>{
+    dragging=id
+    e.dataTransfer.setData('text/plain',id)
+    e.dataTransfer.effectAllowed='move'
+    item.classList.add('sorting')
+   }
+   item.ondragover=e=>{
+    if(!dragging)return
+    e.preventDefault()
+    item.classList.toggle('over',id!==dragging)
+   }
+   item.ondragleave=e=>{if(!item.contains(e.relatedTarget))item.classList.remove('over')}
+   item.ondrop=e=>{
+    if(!dragging)return
+    e.preventDefault()
+    reorder(dragging,i)
+   }
+   item.ondragend=()=>{dragging=null;for(const el of root.children)el.classList.remove('over','sorting')}
+   root.append(item)
+  }
+ }
 function sidebarSetting(){
- return '<div class="prefRow"><div><b>在其他网站显示 OmniSearch 侧栏</b><p id="sidebarNote"></p></div>'+
+ return '<div class="prefRow"><div><b>在网页上显示侧栏</b><p id="sidebarNote"></p></div>'+
   '<input type="checkbox" role="switch" aria-label="网页侧栏" id="omniSidebar" disabled></div>'
 }
 async function omniPage(el,target,keyword){
@@ -259,7 +325,14 @@ async function omniPage(el,target,keyword){
   await TablayOmni.mount(el,target,keyword)
   const host=el.querySelector('#tablay-omnisearch')
   if(!host||host.querySelector('#omniSidebar'))return
-  host.innerHTML=sidebarSetting()
+  host.innerHTML=sidebarSetting()+
+   (hasDesktop()?choiceRow('desktopSearch','输入关键词后点击图标',{照常打开:false,站内搜索:true}):'')+
+   '<div class="tabIntro"><b>标签顺序</b></div><div id="suggestTabs"></div>'
+  drawOmniTabs()
+  for(const input of host.querySelectorAll('[name=desktopSearch]'))input.onchange=()=>{
+   state.desktopSearch=input.value==='1'
+   if(!applyPreference('desktopSearch'))renderStudio()
+  }
   updateSidebar()
  }catch{
   el.textContent='OmniSearch 加载失败，请刷新重试。'
@@ -270,8 +343,8 @@ function updateSidebar(){
  if(!control)return
  control.disabled=true
  control.checked=false
- $('#sidebarNote').textContent=!TablayOmni.canSidebar?'本地预览和 Firefox 仅支持新标签页内的搜索功能。':
-  state.omni?'默认仅在新标签页使用。开启需授权访问网站，显示范围可在 OmniSearch 的外观与交互中调整。':'请先启用 OmniSearch。'
+ $('#sidebarNote').textContent=!TablayOmni.canSidebar?'当前环境仅支持新标签页搜索。':
+  state.omni?'开启需授权访问网站。':'请先启用 OmniSearch。'
  if(TablayOmni.canSidebar&&state.omni){
   TablayOmni.sidebar().then(on=>{if(state.omni){control.checked=on;control.disabled=false}}).catch(()=>statusText('读取侧栏状态失败',true))
   control.onchange=async()=>{
@@ -295,7 +368,7 @@ async function refreshOmni(){
   if(!sug.hidden)Suggestions.refreshOmni()
  }catch{statusText('无法读取增强搜索设置',true)}
 }
-window.addEventListener('tablay-omni-change',refreshOmni)
+if(!Core.via)window.addEventListener('tablay-omni-change',refreshOmni)
 let clockTimer
 function syncClock(on){
  if(on&&!clockTimer){

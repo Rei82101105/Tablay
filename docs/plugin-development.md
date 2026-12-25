@@ -7,7 +7,7 @@
 1. 在仓库根目录执行 `npm run build:example`。在独立浏览器配置中加载 `dist/example/edge` 或 `dist/example/chrome`。
 2. 打开「设置 → 插件管理」，启用「阅读清单」。在「主页外观」顶部选择它，再从右键菜单切回极简模式。未启用的桌面没有切换入口。
 3. 已有 Python 和 Playwright 测试环境时，运行 `python -B -X utf8 tests/community.py edge extension` 验证加载、切换、重载和卸载。
-4. 开发自己的风格时，把 [示例目录](../examples/reading) 复制到 `plugins/community/<id>/`，修改清单和渲染函数。将 ID 加入 [构建列表](../plugins/community/enabled.json)，例如 `["reading"]`。执行 `npm run check`，检查 `dist/edge/plugin-catalog.json` 和实际主页。默认列表为空，示例构建与正式包分开。
+4. 开发自己的风格时，把 [示例目录](../examples/reading) 复制到 `plugins/community/<id>/`，修改清单和渲染函数。将 ID 加入 [构建列表](../plugins/community/enabled.json)，例如 `["reading"]`。执行 `npm run check`，检查 `dist/edge/plugin-catalog.json` 和实际主页。常规构建默认收录 `tiles`，插件默认关闭。示例构建与正式包分开。
 
 ## 清单
 
@@ -29,7 +29,9 @@
 `desktop.js` 定义同步函数 `function render({root, sites, open, signal})`。见 [阅读清单](../examples/reading/desktop.js)。渲染器仅在当前风格挂载时执行。切换、重新绘制或卸载时，宿主会先中止信号，再执行可选的同步清理函数，最后移除容器。
 
 - 仅在 `root` 中创建界面。用 `textContent` 展示站点名，提供空状态、键盘操作和窄屏布局。
-- `sites` 是按桌面及文件夹顺序展开的只读快照，每项含 `uid`、`name`、`url`。同一网址可以出现多次。快照不包含原生书签树。
+- `sites` 是按桌面及文件夹顺序展开的只读快照，每项含 `uid`、`name`、`url`。同一网址可以出现多次。快照不包含原生书签树和已隐藏的项。
+- `tree` 提供只读页面与文件夹层级，`drawIcon(parent, uid)` 渲染本地图标。`data` 为该插件的布局字符串，调用 `change(raw)` 保存，返回 `false` 时恢复上一次布局。请仅保存项目 ID 和布局参数，读取时验证内容。
+- 可选的 `desktop.css` 在桌面挂载时载入，样式须限定在该布局内。`render.settings` 可提供独立设置。设置页可在自行预览时用 `change(raw, {refresh:false})` 保存，避免重建桌面。桌面渲染器可用 `motion()` 检查动效偏好。参见[磁贴桌面](../plugins/community/tiles/desktop.js)。
 - 由用户点击触发 `open(uid)` 在当前标签页打开网站。宿主忽略编辑模式、过期会话及未知标识的请求。
 - 事件监听使用 `{signal}`。计时器和观察器应在返回的清理函数中停止。异步回调先检查 `signal.aborted`。同步渲染失败会退回极简模式。
 - 渲染器和扩展页面共享执行环境。接口约束无法阻止恶意代码。审查时拒绝远程脚本、动态执行、直接读写宿主状态和向外发送用户数据。备份只能携带数据，不能决定加载什么代码。

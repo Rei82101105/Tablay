@@ -65,7 +65,9 @@ def check_page(p, index, position, home=0):
 
 def shortcut_settings(p):
     p.click('#cornerSettings')
-    p.click('#studioNav [data-section=full]')
+    if not p.locator('#pluginNav').is_visible():
+        p.click('#studioNav [data-section=plugins]')
+    p.click('#pluginNav [data-section=full]')
 
 
 def paging_test(p):

@@ -397,7 +397,7 @@ const siteIcon=(()=>{
   wasEnhanced=enabled
  }
  markup.prime=async (data,activePage)=>{
-  if(!Platform.extension||!Array.isArray(data.pages))return
+  if(privateHost||!Platform.extension||!Array.isArray(data.pages))return
   const page=activePage||data.pages.find(p=>p?.uid===data.home?.uid)||data.pages[0]
   if(!Array.isArray(page?.items))return
   const keys=new Set()
@@ -450,6 +450,7 @@ const siteIcon=(()=>{
   const selected=builtin[item.id]
   const known=selected?.icon&&hostOf(selected.url)===hostOf(item.url)
    ?selected:byId[Core.identify(item.url)]||bundled.get(hostOf(item.url))
+  if(privateHost)return known?.icon?img(known):text
   if(known?.icon&&(!item.bookmarkId||known.icon.startsWith('data:image/svg')))return img(known)
   const site=item.bookmarkId&&Platform.extension?origin(item.url):''
   const host=site&&online()?site:''

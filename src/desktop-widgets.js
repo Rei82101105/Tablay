@@ -1,7 +1,8 @@
 // A placement belongs to a desktop, never to "Home". The hosting plugin
 // supplies behavior, but each placement owns its own identity and geometry.
 const DesktopWidgets=(()=>{
- const roots={clock:$('#clock'),search:q.form,brand:Brand.widget,music:null}
+ const roots={clock:$('#clock'),search:q.form,brand:Brand.widget}
+ if(!Core.via)roots.music=null
  const supports=type=>Object.hasOwn(roots,type)
  const active=()=>!Core.lite&&state.full&&state.layout==='tablet'
  const nodes=new Map(),records=new Map(),queries=new Map()
@@ -345,6 +346,7 @@ const DesktopWidgets=(()=>{
   state.placements.push(row)
   if(draw()){
    selection=row.uid
+   Minimal.focusEdit(nodes.get(selection))
    LayoutHistory.record(undo)
   }
  }

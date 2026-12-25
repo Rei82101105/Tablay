@@ -85,11 +85,7 @@ async function importBookmarks(){
    msg(summary,result.links||result.folders?()=>{
     if(state!==result.state||!canCopyBookmarks())return
     closeFolder()
-    state.pages=source.pages
-    state.page=source.page
-    state.full=source.full
-    state.layout=source.layout
-    state.initialized=source.initialized
+    state=source
    }:null)
   }
  }catch{
@@ -324,7 +320,7 @@ async function openLibrary(importOnly=false,panel=null,initialFolderId){
     fields.title=link.name
    }catch{$('#note').textContent='请输入有效网页地址';$('#url').focus();return}
    if(!fields.title)return $('#title').focus()
-   if(repeatBlocked(dirs.find(f=>f.id===parentId)?.children||[],fields.url,n)){
+   if(repeatBlocked(dirs.find(f=>f.id===parentId)?.children||[],fields.url,n,state.bookmarkRepeats)){
     $('#note').textContent='此位置已有该网址';return
    }
    change(async()=>{

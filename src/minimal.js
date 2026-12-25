@@ -172,7 +172,14 @@ const Minimal=(()=>{
   for(const key of sizeKeys(clock))target[key]=state.minimal[key]
   if(draw())LayoutHistory.record(undo)
  }
- let bindWidget
+ let bindWidget,editFocus
+ // Visual focus only. All original resize hit areas remain active on the first press.
+ function focusEdit(el){
+  if(editFocus===el)return
+  editFocus?.classList.remove('editFocus')
+  editFocus=el
+  editFocus?.classList.add('editFocus')
+ }
  function setupWidgets(){
   const clock=$('#clock'),search=q.form
   // A canceled drag may dispatch a click after editing ends.
@@ -182,6 +189,9 @@ const Minimal=(()=>{
   },true)
   window.addEventListener('pointerdown',e=>{
    editPress=organizing
+   if(organizing&&e.isPrimary&&!e.target.closest('dialog,#deskMenu,#modeMenu,#phoneTools,#dock')){
+    focusEdit(e.target.closest('.miniSearch,.miniClock,.miniBrand,.miniPlayer,.app'))
+   }
    if(drag?.id===e.pointerId)finish()
   },true)
   // A release outside the window may not send pointerup.
@@ -290,5 +300,5 @@ const Minimal=(()=>{
   window.addEventListener('storage',e=>{if(e.key===storeKey)finish()})
  }
  window.addEventListener('resize',apply)
- return {apply,desktopWidgets,transition,setupWidgets,bindWidget:(...args)=>bindWidget(...args),syncSize,cancelGesture:()=>finish()}
+ return {apply,desktopWidgets,transition,focusEdit,setupWidgets,bindWidget:(...args)=>bindWidget(...args),syncSize,cancelGesture:()=>finish()}
 })()

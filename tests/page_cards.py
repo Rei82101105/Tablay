@@ -18,6 +18,13 @@ def check(pw,target):
         draw()
     }""")
     expect(p.locator('#phoneTools')).to_be_visible()
+    switch=p.locator('#phoneIconStyle')
+    switch.click()
+    expect(p.locator('body')).to_have_attribute('data-icon-style','soft')
+    p.click('[data-icon-choice=glass]')
+    expect(p.locator('body')).to_have_attribute('data-icon-style','glass')
+    p.keyboard.press('Control+z')
+    expect(p.locator('body')).to_have_attribute('data-icon-style','soft')
     placed=p.evaluate("state.placements")
     assert {row['type'] for row in placed}=={'clock','search'}
     expect(p.locator('#pageGrip,.phonePeek')).to_have_count(0)

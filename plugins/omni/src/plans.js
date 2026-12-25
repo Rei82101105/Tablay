@@ -47,7 +47,6 @@
             input.value = draft[key];
             input.oninput = () => { draft[key] = input.value; error.textContent = ''; };
             const title = el('label','',label);
-            if (key === 'category') title.append(el('span','muted',' · 可直接输入'));
             input.id = 'plan-'+key;
             title.htmlFor = input.id;
             wrap.append(title,input);
@@ -102,7 +101,6 @@
         const row = el('div','line plan-count');
         const create = button('新建组','plus',() => editMember(-1),'text');
         row.append(count,create);
-        const hint = el('small','');
         const queries = new Map();
         let tab = '预设组', lastGroup = tab, limit = 30;
         const isEngine = () => tab === '推荐引擎';
@@ -128,7 +126,7 @@
             input.focus();
         },'text');
         library.append(sourceHead,search,choices);
-        selection.append(row,list,hint);
+        selection.append(row,list);
         panes.append(library,selection);
         const footer = el('div','line plan-footer');
         const status = el('span','grow muted');
@@ -272,9 +270,7 @@
             const items = isEngine() ? draft.ids : draft.groups;
             count.textContent = isEngine() ? '已选推荐引擎' : '已选搜索组';
             create.hidden = isEngine();
-            hint.textContent = isEngine() ? '应用时勾选的引擎才会加入侧栏。' : '拖动整行排序，点「编辑」调整组内平台。';
-            hint.hidden = !items.length;
-            status.textContent = '保存到「我的方案」，应用后才会生效';
+            status.textContent = '应用后生效';
             const rows = items.map((item,i) => {
                 const row = el('div','line plan-item');
                 row.tabIndex = -1;
@@ -308,8 +304,7 @@
             if (!rows.length) {
                 const empty = el('div','plan-placeholder');
                 empty.append(icon(isEngine() ? 'pin' : 'layers'),
-                    el('strong','',isEngine() ? '还没有推荐引擎' : '添加第一个搜索组'),
-                    el('small','',isEngine() ? '点平台旁的加号添加，也可以留空' : '点加号添加搜索组，或自己新建'));
+                    el('strong','',isEngine() ? '还没有推荐引擎' : '暂无搜索组'));
                 rows.push(empty);
             }
             list.replaceChildren(...rows);

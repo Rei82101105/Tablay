@@ -289,7 +289,9 @@ def desktop_flow(p):
 
 def set_dimensions(p):
     studio(p)
-    p.click('#studioNav [data-section=full]')
+    if not p.locator('#pluginNav').is_visible():
+        p.click('#studioNav [data-section=plugins]')
+    p.click('#pluginNav [data-section=full]')
     expect(p.get_by_role('radio',name='对齐网格')).to_be_checked()
     switch = p.get_by_role('radio',name='居中限宽')
     expect(switch).to_be_checked()

@@ -12,7 +12,7 @@ DIST = ROOT / 'dist'
 LITE = DIST / 'lite'
 SUGGEST_HOSTS = {'https://api.bing.com/*', 'https://suggestqueries.google.com/*',
                  'https://suggestion.baidu.com/*'}
-CORE_SCRIPTS = {'app.js', 'basic.js', 'brand.js', 'common.js', 'core.js', 'engines.js',
+CORE_SCRIPTS = {'paper-media.js','app.js', 'basic.js', 'brand.js', 'common.js', 'core.js', 'engines.js',
                 'land.js', 'menu.js', 'minimal.js', 'platform.js', 'plugins.js',
                 'studio.js', 'widgets.js', 'suggestions.js'}
 
@@ -34,6 +34,10 @@ def check_packages():
             if path.suffix in {'.js', '.mjs', '.wasm'}:
                 assert path.relative_to(root).as_posix() in CORE_SCRIPTS, path
         assert not (root / 'omni').exists()
+        assert not list(root.rglob('wallpaper.*'))
+        assert 'paper-media.js' in html and 'paper-media.css' in html
+        assert not any(x in (root/'paper-media.js').read_text(encoding='utf8') for x in ('wikimedia.org','Wallpaper Engine','HPImageArchive'))
+        assert 'wallpaper.js' not in html and 'wallpaper.css' not in html
         assert not (root / 'plugin-catalog.json').exists()
 
 
@@ -91,12 +95,33 @@ def check_minimal(p, lite):
     minimal_only(p)
     studio(p)
     nav = p.eval_on_selector_all('#studioNav [data-section]', 'els=>els.map(e=>e.dataset.section)')
-    expected = ['home', 'search', 'menu'] + ([] if lite else ['plugins']) + ['data']
+    expected = ['home', 'search', 'menu', 'data'] + ([] if lite else ['plugins'])
     assert nav == expected, nav
     p.click('#studioNav [data-section=home]')
     expect(p.locator('[data-section=minimal],#miniPreview')).to_have_count(0)
+    p.click('[data-scene=tide]')
+    p.locator('#wallBlur').press('End')
+    assert p.evaluate("state.wall==='tide'&&state.wallBlur===40")
+    if lite:
+        import subprocess
+        clip = subprocess.check_output(['ffmpeg','-loglevel','error','-f','lavfi','-i',
+            'color=c=blue:s=96x64:r=12','-t','1','-c:v','libvpx','-f','webm','pipe:1'])
+        p.set_input_files('#wallFile',dict(name='test.webm',mimeType='video/webm',buffer=clip))
+        expect(p.locator('#wallMedia video')).to_be_visible()
+        p.reload()
+        expect(p.locator('#wallMedia video')).to_be_visible()
+        expect(p.locator('#wallMedia video')).to_have_js_property('readyState',4)
+        assert p.evaluate("state.wallBlur===40&&!window.Wallpaper&&typeof Wallpaper==='undefined'")
+        p.evaluate("settings('home')")
+    p.click('#wallClear')
+    p.locator('#wallBlur').press('Home')
     expect(p.locator('#layoutStyles, #mini-clock').filter(visible=True)).to_have_count(0)
     p.click('#studioNav [data-section=search]')
+    if lite:
+        for word in ('OmniSearch','壁纸库','Wallpaper Engine','背景音乐','时钟与日期','网页侧栏','插件'):
+            p.fill('#findSetting',word)
+            expect(p.locator('#studioNav [data-section]')).to_have_count(0)
+        p.fill('#findSetting','')
     expect(p.locator('#engineSettings')).to_be_visible()
     expect(p.locator('#suggestSource')).to_be_visible()
     expect(p.locator('#suggestTabs, #omniSidebar, [name=desktopSearch]')).to_have_count(0)

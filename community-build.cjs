@@ -3,13 +3,14 @@ const fs=require('node:fs')
 const path=require('node:path')
 const {Script}=require('node:vm')
 const {registry,plugins}=require('./src/plugins.js')
-module.exports=function community(example){
+module.exports=function community(example,allow){
  const base=path.resolve(__dirname,example?'examples':'plugins/community')
  const ids=example?['reading']:JSON.parse(fs.readFileSync(path.join(base,'enabled.json'),'utf8'))
  if(!Array.isArray(ids)||new Set(ids).size!==ids.length)throw Error('Invalid community plugin list')
  const code=[],manifests=[]
  for(const id of ids){
   if(typeof id!=='string'||!/^[a-z][a-z0-9]{1,31}$/.test(id))throw Error('Invalid plugin folder')
+  if(allow&&!allow.includes(id))continue
   const read=file=>{
    const name=path.join(base,id,file)
    if(fs.realpathSync(name)!==name)throw Error('Plugin files must be local: '+name)
@@ -24,7 +25,8 @@ module.exports=function community(example){
   manifests.push({...spec,community:true,layout:id,defaults:{['addon'+id]:false}})
   const source=read('desktop.js')
   if(!/function\s+render\s*\(/.test(source))throw Error('Missing render: '+id)
-  const entry="registerDesktop("+JSON.stringify(id)+",context=>{ 'use strict';\n"+source+"\nreturn render(context)\n});"
+  const css=fs.existsSync(path.join(base,id,'desktop.css'))?read('desktop.css'):''
+  const entry="(()=>{ 'use strict';\n"+source+"\nregisterDesktop("+JSON.stringify(id)+",render,"+JSON.stringify(css)+")\n})();"
   new Script(entry,{filename:id+'/desktop.js'})
   code.push(entry)
  }

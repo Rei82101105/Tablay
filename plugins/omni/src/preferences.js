@@ -1,4 +1,4 @@
-    function selectSetting(label, note, key, choices, change) {
+    function selectSetting(label, key, choices, change) {
         const row = el('label','line setting');
         const control = el('select','field');
         control.setAttribute('aria-label',label);
@@ -8,7 +8,7 @@
             write(key,control.value);
             change?.(control.value);
         };
-        row.append(caption(label,note),control);
+        row.append(caption(label),control);
         section.append(row);
     }
 
@@ -35,7 +35,7 @@
         }
         section.append(swatches,el('h3','pref-heading','侧栏'));
         if (embedded) section.append(el('slot'));
-        selectSetting('显示范围','预设搜索页与已启用平台的结果页','scope',scopes,() => syncVisibility());
+        selectSetting('显示范围','scope',scopes,() => syncVisibility());
         const pos = el('div','line setting');
         const sides = filters(['左侧','右侧'],label => {
             position = {side:label==='右侧'?'right':'left',center:position?.center ?? 0.5};
@@ -43,27 +43,27 @@
             place(true);
         },'sides');
         [...sides.children].forEach((btn,i) => btn.setAttribute('aria-pressed',String(i === (position?.side==='right'?1:0))));
-        pos.append(caption('停靠位置','拖动顶部放大镜或侧栏空白处可调整高度'),
+        pos.append(caption('停靠位置'),
             button('居中','reset',() => {
                 position = {side:position?.side || 'left', center:.5};
                 write('position',position);
                 place(true);
             },'text'), sides);
         section.append(pos);
-        selectSetting('右侧留白','避开滚动条，可额外留白','rightGap',rightGaps,value => {rightGap = value; place();});
-        function modeRow(title,note,pair) {
+        selectSetting('右侧留白','rightGap',rightGaps,value => {rightGap = value; place();});
+        function modeRow(title,pair) {
             const row = el('div','line setting');
-            row.append(caption(title,note),pair);
+            row.append(caption(title),pair);
             section.append(row);
         }
-        modeRow('侧栏显示方式','自动隐藏时，移到屏幕边缘即可展开',
+        modeRow('侧栏显示方式',
             modePair('侧栏显示方式',['自动隐藏','固定显示'],pinned,setPinned));
         section.append(el('h3','pref-heading','搜索与预设'));
-        selectSetting('快搜排列顺序','调整常用引擎和搜索组的上下位置','quickOrder',quickOrders);
-        modeRow('方案推荐引擎','应用整套方案前仍可修改选择',
+        selectSetting('快搜排列顺序','quickOrder',quickOrders);
+        modeRow('方案推荐引擎',
             modePair('方案推荐引擎',['按需固定','默认固定'],read('pinRecommendations',false),v => write('pinRecommendations',v)));
-        modeRow('单个平台打开位置','搜索组始终在新标签页打开',resultMode());
-        selectSetting('批量搜索提醒','超过数量后先确认本次要搜索的平台','limit',
+        modeRow('单个平台打开位置',resultMode());
+        selectSetting('批量搜索提醒','limit',
             {'3':'超过 3 个标签页','5':'超过 5 个标签页','10':'超过 10 个标签页',off:'不提醒'});
     }
 
@@ -76,7 +76,7 @@
             });
         },'btn'));
         section.append(el('h3','key-title','通用操作'));
-        selectSetting('展开侧栏','按住修饰键显示编号','modifier',modifiers,() => showPage('keys'));
+        selectSetting('展开侧栏','modifier',modifiers,() => showPage('keys'));
         const modifier = read('modifier','alt');
         const keyRow = (name,text) => {
             const row = el('div','line setting');

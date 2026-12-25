@@ -19,7 +19,8 @@ def check(pw, target):
         trigger.tap()
         expect(sheet).to_be_visible()
         bounds = dialog.bounding_box()
-        assert abs(bounds['y']+bounds['height']-p.viewport_size['height']) <= 1, bounds
+        for axis, size in [('x','width'),('y','height')]:
+            assert abs(2*bounds[axis]+bounds[size]-p.viewport_size[size]) <= 2, bounds
         assert p.eval_on_selector('#modal','e=>e.scrollWidth<=e.clientWidth')
         assert sheet.locator('button').evaluate_all("rows=>rows.every(r=>r.offsetHeight>=44)")
 
@@ -61,11 +62,8 @@ def check(pw, target):
     p.locator('#layoutUndo').tap()
     assert p.evaluate(modes)==['google','bing']
 
-    p.locator('#deskOverview').tap()
-    for name in ('google','bing'):
-        expect(p.locator('.overviewWidgets .preview-brand img[src="wordmark-'+name+'.svg"]')).to_have_count(1)
-    expect(p.locator('.overviewWidgets .preview-clock')).to_be_visible()
-    p.keyboard.press('Escape')
+    expect(p.locator('[data-type=brand][data-placement]')).to_have_count(2)
+    expect(clocks).to_have_count(1)
     # A new search field belongs to its own desktop. Restore the session
     # after reordering pages, then undo that restore and verify persistence.
     p.evaluate("""()=>{

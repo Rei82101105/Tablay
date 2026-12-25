@@ -354,7 +354,7 @@
   function panel() {
     if (!sheet?.isConnected) return
     sheet.innerHTML = '<div class="bgm-hero">' + transport() + '</div>' + alertLine +
-      (!enabled ? '<p class="bgm-muted">背景音乐已停用。仍可整理歌单，启用后可播放。</p>' : '') +
+      (!enabled ? '<p class="bgm-muted">启用背景音乐后可播放。</p>' : '') +
       '<div class="bgm-options"><div><b>播放音量</b>' + volume + '</div>' +
       '<div><b>播放模式</b><div class="bgm-modes">' + Object.entries(modes).map(([id, text]) =>
         '<button type="button" data-bgm="mode" data-mode="' + id + '" aria-pressed="' + (prefs.mode === id) + '">' + text + '</button>').join('') +
@@ -366,7 +366,7 @@
       (queue.length ? button('clear','清空本地歌单','trash','清空') : '') +
       button('add','添加本地音乐','plus','添加音乐') + fileInput + '</div>' +
       (queue.length ? '<div class="bgm-list"></div>' : '<div class="bgm-empty">' + symbol('music') + '暂未添加音乐</div>') +
-      '<p class="bgm-muted">音频副本保存在此浏览器，不随配置导出。移出歌单不会修改原文件。打开新标签页时不会自动播放。</p>'
+      '<p class="bgm-muted">音频仅存于本机，不随配置导出。移除不会删除原文件。</p>'
     drawList(sheet)
     bind(sheet)
   }

@@ -7,7 +7,7 @@ from integration import (ROOT, desktop_menu, isolated, leave_studio, plugin_list
                          plugin_nav, studio, toggle, workspace)
 
 
-PLUGINS = ('full', 'directory', 'bookmarks', 'music', 'omni', 'clock')
+PLUGINS = ('full', 'directory', 'bookmarks', 'music', 'omni', 'clock', 'wallpaper')
 
 
 def check(p, url, target):
@@ -22,7 +22,12 @@ def check(p, url, target):
         return p.locator(f'#studioContent [data-module="{key}"]')
 
     def navigate(key):
-        p.click(f'#studioNav [data-section="{key}"]')
+        if key in PLUGINS:
+            if not p.locator('#pluginNav').is_visible():
+                p.click('#studioNav [data-section=plugins]')
+            p.click(f'#pluginNav [data-section="{key}"]')
+        else:
+            p.click(f'#studioNav [data-section="{key}"]')
 
     # Check stopping an installed plugin and restarting it without reinstalling it.
     plugin_list(p)
@@ -36,7 +41,7 @@ def check(p, url, target):
     # Activating plugins alone does not select a desktop style.
     assert not p.evaluate('state.full')
     for key, name in [('full', '手机桌面'), ('directory', '网页导航'), ('bookmarks', '书签管理')]:
-        expect(p.locator(f'#studioNav [data-section={key}]')).to_have_text(name)
+        expect(p.locator(f'#pluginNav [data-section={key}]')).to_have_text(name)
         navigate(key)
         expect(p.locator('#studioTitle')).to_have_text(name)
         expect(p.locator('#studioContent [data-style], #style')).to_have_count(0)
@@ -154,7 +159,8 @@ def check(p, url, target):
     expect(p.locator('#pages .launch').first).to_be_visible()
     leave_studio(p)
     expect(p.locator('#clock')).to_be_visible()
-    expect(p.locator('#nowPlaying')).to_be_visible()
+    # The fixed player is replaced by per-page instances on the phone desktop.
+    expect(p.locator('main .miniPlayer').first).to_be_visible()
     expect(p.locator('#pages .launch').filter(has_text='保留的收藏夹副本')).to_be_visible()
     assert p.evaluate('state.pages') == pages
     assert not errors, errors

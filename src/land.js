@@ -1,21 +1,43 @@
 // This script runs in the head, before the browser can paint the body.
 // Use palette colours only. Never put a stored URL or CSS string into styles.
+// Keep the original silver ID for existing desktops and imported backups.
+function paperGradient(mode){
+ if(mode!=='silver')return ''
+ const [start,end,mint,lilac]=Core.palettes.get(mode).colors
+ return 'radial-gradient(ellipse at 10% 94%,'+mint+',transparent 60%),'+
+  'radial-gradient(ellipse at 88% 5%,'+lilac+',transparent 50%),'+
+  'linear-gradient(145deg,'+start+','+end+')'
+}
+function customPaper(){return !!(state.bg||state.wall)}
+function paperShadeKey(data){
+ if(!data.bg&&!data.wall&&(data.mode==='breeze'||data.mode==='silver'))return data.mode+'Shade'
+ return 'shade'
+}
 let startupPaper
 try{
- const raw=localStorage.getItem('tablay.config.v1')
+ const raw=window.frameElement?.tablaySession?null:localStorage.getItem('tablay.config.v1')
  const data=JSON.parse(raw)
  const palette=Core.palettes.get(data?.mode)
  if(palette){
   const {colors,group}=palette
-  const shade=data.mode==='breeze'?data.breezeShade??0:data.shade
+  const shade=data[paperShadeKey(data)]??0
   const alpha=group==='无壁纸'||!Number.isFinite(shade)?0:Math.min(1,Math.max(0,shade/100))
   const rgb=(colors[1]||colors[0]).slice(1).match(/../g)
    .map((v,i)=>Math.round(parseInt(v,16)*(1-alpha)+[4,16,39][i]*alpha))
-  document.documentElement.style.setProperty('--startup-paper','rgb('+rgb.join(',')+')')
+  const gradient=!data.bg&&!data.wall&&paperGradient(data.mode)
+  const veil='linear-gradient(rgba(4,16,39,'+alpha+'),rgba(4,16,39,'+alpha+'))'
+  document.documentElement.style.setProperty('--startup-paper',gradient?veil+','+gradient:'rgb('+rgb.join(',')+')')
   startupPaper={raw,data}
  }
 }catch{} // Normal validation and recovery still run at boot.
 function landscape(mode,canvas=document.querySelector('#land'),preview=false){
+ // Native gradients follow the viewport, including when a phone rotates.
+ const gradient=paperGradient(mode)
+ canvas.style.backgroundImage=gradient
+ if(gradient){
+  canvas.width=canvas.height=1
+  return
+ }
  const {colors}=Core.palettes.get(mode)
  const flat=colors.length===1
  const w=canvas.width=flat?1:preview?320:1600,h=canvas.height=flat?1:preview?200:1000
@@ -60,13 +82,13 @@ function landscape(mode,canvas=document.querySelector('#land'),preview=false){
   c.fillRect(0,0,w,h)
  }
 }
-const shadeKey=()=>!state.bg&&state.mode==='breeze'?'breezeShade':'shade'
+const shadeKey=()=>paperShadeKey(state)
 function applyWallpaperTone(){
  const shade=state[shadeKey()]??0
  const {group}=Core.palettes.get(state.mode)
- const flat=!state.bg&&group==='无壁纸'
- const light=!state.bg&&(group==='浅色'||group==='明亮')
- document.body.classList.toggle('breezePaper',!state.bg&&state.mode==='breeze')
+ const flat=!customPaper()&&group==='无壁纸'
+ const light=!customPaper()&&(group==='浅色'||group==='明亮')
+ document.body.classList.toggle('breezePaper',!customPaper()&&state.mode==='breeze')
  document.body.classList.toggle('plainPaper',flat)
  document.body.classList.toggle('lightPaper',light)
  document.body.classList.toggle('darkInk',flat?state.mode==='white':light&&shade<(group==='明亮'?30:43))

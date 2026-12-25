@@ -104,3 +104,25 @@
  #suggest .panelFoot{display:none}
  #suggest>div{grid-template-rows:32px minmax(0,1fr)}
 }
+
+/* Match the existing popup direction without moving the form or its drag anchor. */
+main form.miniSearch:has(#suggest:not([hidden]),#engineRow:not([hidden])){
+ background:#fff;box-shadow:0 0 0 1px #2339560a,0 6px 24px #19355316
+}
+main form.miniSearch:has(#suggest:not(.up,[hidden]),#engineBar:not(.up) #engineRow:not([hidden])){
+ border-radius:24px 24px 0 0
+}
+main form.miniSearch:has(#suggest.up:not([hidden]),#engineBar.up #engineRow:not([hidden])){
+ border-radius:0 0 24px 24px
+}
+#suggest,#engineBar{
+ top:100%;border-radius:0 0 23px 23px;
+ box-shadow:inset 0 1px #263e5814,0 14px 24px -8px #19355324
+}
+#suggest.up,#engineBar.up{
+ bottom:100%;border-radius:23px 23px 0 0;
+ box-shadow:inset 0 -1px #263e5814,0 -14px 24px -8px #19355324
+}
+#engineRow button{border-radius:14px}
+#engineBar{padding:7px 4px}
+#suggest .tab[aria-pressed=true],#engineRow button[aria-pressed=true]{background:#e8f1ff;color:var(--blue)}

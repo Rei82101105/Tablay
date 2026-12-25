@@ -3,7 +3,7 @@ const Widgets=(()=>{
  const entries=new Map()
  const key=id=>currentStyleId()+'.'+id
  const hidden=id=>state.hiddenWidgets.includes(key(id))
- const visible=id=>entries.get(id).available()&&(!Core.lite&&DesktopWidgets.active()&&DesktopWidgets.supports(id)?
+ const visible=id=>!!entries.get(id)?.available()&&(!Core.lite&&DesktopWidgets.active()&&DesktopWidgets.supports(id)?
   state.placements?.some(row=>row.type===id):!hidden(id))
  function register({id,name,symbol,selector,available=()=>true,apply}){
   if(!/^[a-z][a-z0-9-]{0,47}$/.test(id)||entries.has(id)||!name||!selector)throw Error('Invalid widget '+id)
@@ -25,7 +25,7 @@ const Widgets=(()=>{
  register({id:'search',name:'搜索框',symbol:'lens',selector:'main form'})
  register({id:'brand',name:'品牌标志',symbol:'globe',selector:'#brand',
   available:()=>!state.full||['tablet','directory'].includes(state.layout),apply:()=>Brand.render()})
- register({id:'music',name:'音乐播放器',symbol:'music',selector:'#nowPlaying',
+ if(!Core.via)register({id:'music',name:'音乐播放器',symbol:'music',selector:'#nowPlaying',
   available:()=>enabled('music'),apply:on=>document.body.classList.toggle('hidePlayer',!on)})
  function change(id,on,mode){
   if(!Core.lite&&DesktopWidgets.active()&&DesktopWidgets.supports(id))return DesktopWidgets.add({type:id,mode})
@@ -54,19 +54,60 @@ const Widgets=(()=>{
    else LayoutHistory.record(undo)
   }
  }
- function missingIcons(){
+ function missingIcons(deep=false){
   if(!state.full||!['tablet','directory'].includes(state.layout))return []
   const native=LiveBar.active()
   const items=[]
   function collect(parent,path){
    for(const item of parent.items){
-    if(native?LiveBar.hidden(item):Core.tileHidden(item,state.layout))items.push({item,path,native})
-    else if(item.items)collect(item,path+' › '+item.name)
+    if(native?LiveBar.hidden(item):Core.tileHidden(item,state.layout)){
+     items.push({item,parent,path,native})
+     if(!deep)continue
+    }
+    if(item.items)collect(item,path+' › '+item.name)
    }
   }
   if(native)collect(LiveBar.rootFolder(),'收藏夹栏')
   else for(const page of state.pages)collect(page,pageName(page))
   return items
+ }
+ function hasMissingIcons(){
+  if(Core.lite||!state.full||!['tablet','directory'].includes(state.layout))return false
+  if(LiveBar.active())return !!missingIcons().length
+  return state.pages.some(page=>hasHiddenItem(page,state.layout))
+ }
+ function restoreIcons(){
+  if(!hasMissingIcons())return
+  const owner=state,layout=state.layout,native=LiveBar.active()
+  const icons=missingIcons()
+  const all=!native&&(icons.length>1||icons.some(({item})=>item.items&&hasHiddenItem(item,layout)))
+  pop('恢复隐藏图标','<div class="shelf" id="restoreList"></div>'+
+   (all?'<button class="btn primary wide" id="restoreEveryIcon">全部恢复</button>':''))
+  const list=$('#restoreList')
+  function restore(entry){
+   if(owner!==state||layout!==state.layout||native!==LiveBar.active())return dlg.close()
+   if(native){
+    dlg.close()
+    changeIcon(entry.item,false,true)
+    return
+   }
+   const undo=snapshot()
+   // Restoring a folder alone keeps its independently hidden children private.
+   restoreTiles(entry?[entry]:missingIcons(true),layout)
+   finish(entry?'已恢复「'+entry.item.name+'」':'已恢复全部图标',undo)
+  }
+  for(const entry of icons){
+   const {item,path}=entry
+   const button=document.createElement('button')
+   button.className='item'
+   button.dataset.restore=item.uid
+   button.setAttribute('aria-label','恢复'+item.name)
+   button.innerHTML=icon(item.items?'folder':'globe')+'<span>'+esc(item.name)+'<small>'+esc(path)+'</small></span><span class="spacer"></span>'+icon('restore')
+   button.onclick=()=>restore(entry)
+   list.append(button)
+  }
+  if(all)$('#restoreEveryIcon').onclick=()=>restore()
+  dlg.addEventListener('close',()=>{if(list.isConnected)box.replaceChildren()},{once:true})
  }
  function actions(target,add,x,y){
   const tablet=!Core.lite&&DesktopWidgets.active()
@@ -111,6 +152,6 @@ const Widgets=(()=>{
    },{next:true})
   }
  }
- return {register,visible,hidden,setVisible,sync,actions,change,
+ return {register,visible,hidden,setVisible,sync,actions,change,hasMissingIcons,restoreIcons,
   available:()=>[...entries.values()].filter(entry=>entry.available())}
 })()

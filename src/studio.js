@@ -1,5 +1,7 @@
 // Installed modules are defined here. Imported settings only supply validated values.
 Object.assign(icons,{
+ searchBar:'M7 6h10a6 6 0 0 1 0 12H7A6 6 0 0 1 7 6Zm0 4v4m4-2h5',
+ omniLens:'M15 9a6 6 0 1 1-12 0 6 6 0 1 1 12 0Zm-1 5 7 7M18 3v6m-3-3h6',
  minimal:'M4 12h16',right:'m9 6 6 6-6 6',left:'m15 6-6 6 6 6',
  layout:'M4 4h16v16H4zM4 10h16M10 10v10',
  music:'M9 17V5l12-2v12M9 17a3 3 0 1 1-3-3h3M21 15a3 3 0 1 1-3-3h3',
@@ -18,11 +20,11 @@ Object.assign(icons,{
 })
 const studio=$('#studio'), content=$('#studioContent')
 let section='home',statusTimer,omniData=null
-const navPages=[
- ['home','主页外观','paint'],['search','基础搜索','lens'],['menu','右键菜单','context'],
- ...(Core.lite?[]:[['plugins','插件管理','plugin']]),['data','数据与备份','archive']
+const navPages=privateHost?[['home','主页外观','paint'],['full','手机桌面','grid'],['clock','时钟与日期','time']]:[
+ ['home','主页外观','paint'],['search','基础搜索','searchBar'],['menu','右键菜单','context'],
+ ['data','数据与备份','archive'],...(Core.lite?[]:[['plugins','插件管理','plugin']])
 ]
-const modules=Core.lite?[]:Core.plugins.map(m=>({...m,...moduleHandlers[m.id]}))
+const modules=Core.lite?[]:Core.plugins.filter(m=>!privateHost||['full','clock'].includes(m.id)).map(m=>({...m,...moduleHandlers[m.id]}))
 const enabled=id=>Object.hasOwn(Core.pluginKeys,id)?Core.active(state,id):state[id]
 const moduleFor=id=>modules.find(m=>m.id===id)
 const badge=m=>'<span class="moduleIcon '+m.tint+'">'+icon(m.symbol)+'</span>'
@@ -35,6 +37,7 @@ function statusText(text,error=false){
 }
 let sectionMotion
 function settings(page='home',target,keyword=q.value){
+ if(privateHost&&!navPages.some(([id])=>id===page))page='home'
  if(moduleFor(page)&&!installed(page)){
   studio.dataset.filter=moduleFor(page).name
   studio.dataset.tab='未安装'
@@ -58,10 +61,10 @@ function settings(page='home',target,keyword=q.value){
  }
  return result
 }
-if(!Core.lite)TablayOmni.connect((target,keyword)=>settings('omni',target,keyword))
+if(moduleFor('omni'))TablayOmni.connect((target,keyword)=>settings('omni',target,keyword))
 const settingsKeywords={
- home:'背景 壁纸 纯色 雾蓝 渐变 纯白 纯黑 无壁纸 浅色 深色 明亮 预设 图片 左下角 设置按钮 常驻 遮罩 极简 日常 效率 切换 动画 动效 过渡',
- search:'默认搜索 搜索引擎 回车 添加 备选 自定义 导入 百度 必应 bing google 联想词 关联词 搜索建议 面板 标签 顺序 搜索组 桌面图标 站内搜索 文件夹 高度 其他网站 侧栏',
+ home:'背景 壁纸 纯色 雾蓝 渐变 纯白 纯黑 无壁纸 浅色 深色 明亮 预设 图片 遮罩 动画 动效 过渡'+(hasDesktop()?' 极简 切换':'')+(Core.via?'':' 左下角 设置按钮 常驻'),
+ search:'默认搜索 搜索引擎 回车 添加 备选 自定义 百度 必应 bing google 联想词 关联词 搜索建议 面板 高度',
  menu:'右键菜单管理 长按 空白处 快捷操作 上下文菜单',
  plugins:'安装 重装 卸载 启用 停用 模块',
  data:'导出 导入 恢复 迁移 配置 备份',
@@ -72,22 +75,37 @@ const compactStudio=matchMedia('(max-width:740px)')
 // Keep a tap on an expanded category over the same button until click.
 // A native mousedown would blur the field and collapse the rail too early.
 $('#studioNav').onmousedown=e=>{
- if(compactStudio.matches&&document.activeElement===findSetting)e.preventDefault()
+ if(document.activeElement===findSetting)e.preventDefault()
 }
-const navLabels={home:'外观',search:'搜索',menu:'菜单',plugins:'插件',data:'备份',
- omni:'Omni',full:'桌面',directory:'导航',clock:'时钟',music:'音乐',bookmarks:'书签'}
+findSetting.setAttribute('aria-label','搜索设置')
+findSetting.parentElement.title='搜索设置'
+$('#studioTitle').title=$('.studioVersion').textContent.trim()
+function placeSettingSearch(){
+ const filter=findSetting.parentElement
+ if(compactStudio.matches)$('#studioNav').before(filter)
+ else $('#studioPower').before(filter)
+}
+placeSettingSearch()
+compactStudio.addEventListener('change',placeSettingSearch)
 findSetting.parentElement.insertAdjacentHTML('afterbegin',icon('lens'))
 // Keep stable control selectors separate from plugin availability. A disabled
 // plugin is represented by its management card, never by a stale settings link.
 const controlPaths={
- home:[['桌面风格','#layoutStyles','切换 主页 手机桌面 网页导航 极简'],['壁纸','.wallGrid [aria-pressed=true]','浅色 深色 明亮 纯色 渐变 无壁纸 '+[...Core.palettes.values()].map(p=>p.name).join(' ')],['壁纸遮罩','#shadeLevel'],['本地图片','#photoPick'],['设置按钮','[name=pinSettings]:checked','常驻 左下角 自动隐藏 始终显示'],['界面动效','[data-toggle=motion]','动画 过渡']],
- directory:[['导航宽度','#navWidth'],['恢复隐藏项','#unhide']],
- search:[['管理备选引擎','#engineSettings button, #engineSettings input','添加 自定义 回车 搜索引擎'],['联想词来源','#suggestSource','搜索建议 关联词'],['面板高度','#suggestRows'],['标签顺序','#suggestTabs input'],['网页侧栏','#omniSidebar'],['输入关键词后点击图标','[name=desktopSearch]:checked','用桌面图标搜索 站内搜索 打开网站']],
+ home:[['桌面风格','#layoutStyles','切换 主页 手机桌面 网页导航 极简'],['壁纸','.wallGrid [aria-pressed=true]','浅色 深色 明亮 纯色 渐变 无壁纸 '+[...Core.palettes.values()].map(p=>p.name).join(' ')],['壁纸遮罩','#shadeLevel'],[privateHost?'本地图片':'图片与视频','#wallPick',privateHost?'':'本地 导入 mp4 webm'],['动态壁纸','[data-scene]','渐变 潮汐 晚霞 极光'],['高斯模糊','#wallBlur'],['设置按钮','[name=pinSettings]:checked','常驻 左下角 自动隐藏 始终显示'],['界面动效','[data-toggle=motion]','动画 过渡']],
+ directory:[['导航布局','[name=directoryStyle]:checked',Object.keys(Core.directoryStyles).join(' ')],['导航宽度','#navWidth'],['恢复隐藏项','#unhide']],
+ search:[['管理备选引擎','#engineSettings button, #engineSettings input','添加 自定义 回车 搜索引擎'],['联想词来源','#suggestSource','搜索建议 关联词'],['面板高度','#suggestRows']],
  data:[['导出配置','#export','备份'],['导入配置','#import','恢复 迁移']],
- full:[['允许重复收藏','[data-toggle=allowRepeats]'],['图标间距','#iconSpacing','紧凑 适中 宽松'],['网格列数','#gridColumns','行列'],['网格行数','#gridRows'],['图标排列','[name=snapGrid]:checked','对齐网格 网格排列 自由摆放 自由拖动 容量'],['图标区域宽度','[name=limitWidth]:checked','限制图标区域宽度 留白 居中 自适应 宽屏'],['翻页方向','[name=horizontal]:checked','左右翻页 上下翻页 横向 纵向 滑动'],['分页圆点位置','[name=dotsLeft]:checked','分页圆点靠左 左侧 右侧 底部'],['图标大小','[name=large]:checked','放大桌面图标 标准'],['恢复隐藏项','#unhide'],],
- bookmarks:[['允许重复收藏','[data-toggle=allowRepeats]'],['自动补全网站图标','[data-toggle=onlineIcons]'],['低清图标增强','[data-toggle=enhanceIcons]'],['导入书签 HTML','#htmlCopy'],['导入收藏夹栏','.barCopy']],
+ full:[['图标间距','#iconSpacing','紧凑 适中 宽松'],['网格列数','#gridColumns','行列'],['网格行数','#gridRows'],['图标排列','[name=snapGrid]:checked','对齐网格 网格排列 自由摆放 自由拖动 容量'],['图标区域宽度','[name=limitWidth]:checked','限制图标区域宽度 留白 居中 自适应 宽屏'],['翻页方向','[name=horizontal]:checked','左右翻页 上下翻页 横向 纵向 滑动'],['分页圆点位置','[name=dotsLeft]:checked','分页圆点靠左 左侧 右侧 底部'],['图标风格','[name=iconStyle]:checked','柔和 磁贴 玻璃 原生'],['图标名称','[data-toggle=showLabels]'],['图标大小','[name=large]:checked','放大桌面图标 标准'],['恢复隐藏项','#unhide'],],
+ bookmarks:[...(Platform.extension?[['允许重复书签','[data-toggle=bookmarkRepeats]']]:[]),['自动补全网站图标','[data-toggle=onlineIcons]'],['低清图标增强','[data-toggle=enhanceIcons]'],['导入书签 HTML','#htmlCopy'],['导入收藏夹栏','.barCopy']],
  clock:[['时间字体','#timeFont'],['日期字体','#dateFont'],['时间制式','[name=use24]:checked','24 小时制 12 小时制 24小时制 12小时制 时间格式'],['显示秒数','[data-toggle=seconds]'],['显示日期','[data-toggle=date]']],
  music:[['播放音量','.bgm-level input'],['本地歌单','[data-bgm=add]','音频'],['播放模式','[data-bgm=mode]'],['播放器样式','[data-bgm=compact][aria-pressed=true]','唱片图标 播放控件']]
+}
+if(!Core.lite)controlPaths[privateHost?'full':'data'].push(['允许重复网址','[data-toggle=allowRepeats]','桌面 导航 收藏'])
+if(!Core.lite&&!privateHost)controlPaths.full.push(['隐私空间','#openPrivateSpace','解锁 密码 暗号'])
+if(Core.via||privateHost)controlPaths.home=controlPaths.home.filter(([,selector])=>!selector.includes('pinSettings'))
+if(Core.via){
+ controlPaths.search=controlPaths.search.filter(([,selector])=>selector!=='#suggestSource')
+ controlPaths.bookmarks=[['打开 Via 书签','#viaOpenBookmarks'],['导入书签 HTML','#viaImport','合并 收藏夹 同步'],['导出书签 HTML','#viaExport','收藏夹 同步']]
 }
 let searchOrigin
 async function locateSetting(page,selector,manage){
@@ -97,10 +115,10 @@ async function locateSetting(page,selector,manage){
   if(section==='plugins')renderStudio()
   selector='[data-module="'+manage.id+'"] '+(installed(manage.id)?'input':'[data-install]')
  }
- await settings(page)
+ await settings(page,selector?moduleFor(page)?.target:undefined)
  if(section!==page||!selector)return
  let control=content.querySelector(selector)
- if(!control&&page==='home'&&selector.startsWith('.wallGrid'))control=$('#photoPick')
+ if(!control&&page==='home'&&selector.startsWith('.wallGrid'))control=$('#wallPick')
  if(!control&&page==='full'){
   if(selector.includes('dotsLeft'))control=content.querySelector('[name=horizontal]:checked')
   if(/^#(gridColumns|gridRows|iconSpacing)$/.test(selector))control=content.querySelector('[name=snapGrid]:checked')
@@ -111,18 +129,21 @@ async function locateSetting(page,selector,manage){
  control.classList.add('settingMatch')
  setTimeout(()=>control.classList.remove('settingMatch'),1500)
 }
+function settingPaths(id){return moduleFor(id)?.paths||controlPaths[id]||[]}
 function searchResults(nav,word){
- const pages=[...navPages,...modules.map(m=>[m.id,m.name,m.symbol])]
+ const pages=privateHost?navPages:[...navPages,...modules.map(m=>[m.id,m.name,m.symbol])]
  for(const [id,label,symbol] of pages){
-  const matches=(controlPaths[id]||[]).filter(([title,,terms=''])=>(title+' '+terms).toLowerCase().includes(word))
+  const matches=settingPaths(id).filter(([title,,terms=''])=>(title+' '+terms).toLowerCase().includes(word))
   if(!matches.length){
    if(!(label+' '+settingsKeywords[id]).toLowerCase().includes(word))continue
    matches.push([''])
   }
   const manage=moduleFor(id)&&!enabled(id)?moduleFor(id):null
   for(const [title,selector] of matches){
-   if(selector==='#layoutStyles'&&!hasDesktop())continue
-   if(!state.omni&&['#suggestTabs input','#omniSidebar','[name=desktopSearch]:checked'].includes(selector))continue
+   if((selector==='#layoutStyles'||selector==='[data-toggle=allowRepeats]')&&!hasDesktop())continue
+   if(selector==='[data-toggle=showLabels]'&&state.iconStyle==='glass')continue
+   if(selector==='#unhide'&&!state.pages.some(page=>hasHiddenItem(page,moduleFor(id).layout)))continue
+   if(selector==='[name=desktopSearch]:checked'&&!hasDesktop())continue
    const page=manage?'plugins':id
    const result=document.createElement('button')
    result.dataset.section=page
@@ -171,39 +192,52 @@ findSetting.onkeydown=e=>{
   e.preventDefault();$('#studioNav button')?.click()
  }
 }
+function sectionLink(id,label,symbol){
+ const b=document.createElement('button')
+ b.dataset.section=id
+ b.title=label
+ b.innerHTML=icon(id==='omni'?'omniLens':symbol)+'<span>'+esc(label)+'</span>'
+ b.setAttribute('aria-label',label)
+ b.onclick=()=>{
+  findSetting.blur()
+  settings(id)
+ }
+ return b
+}
+function highlightSection(nav,id){
+ for(const button of nav.querySelectorAll('button')){
+  const current=button.dataset.section===id?'page':'false'
+  if(button.getAttribute('aria-current')!==current)button.setAttribute('aria-current',current)
+ }
+ nav.querySelector('[aria-current=page]')?.scrollIntoView({block:'nearest',inline:'nearest'})
+}
 function studioNav(){
- const s=$('#studioNav')
- const word=findSetting.value.trim().toLowerCase()
+ const s=$('#studioNav'),word=findSetting.value.trim().toLowerCase()
  s.classList.toggle('results',!!word)
  if(word){
   s.replaceChildren()
+  delete s.dataset.modules
   return searchResults(s,word)
  }
  $('#noSetting').hidden=true
- const active=modules.filter(m=>enabled(m.id))
+ const active=privateHost?[]:modules.filter(m=>enabled(m.id))
  const keys=active.map(m=>m.id).join(' ')
- if(s.dataset.modules!==keys||!s.querySelector('[aria-current]')){
+ if(s.dataset.modules!==keys){
   s.dataset.modules=keys
-  const link=(id,label,symbol)=>'<button data-section="'+id+'">'+icon(symbol)+label+'</button>'
-  s.innerHTML=navPages.map(args=>link(...args)).join('')+
-   (active.length?'<strong>已启用插件</strong>'+active.map(m=>link(m.id,m.name,m.symbol)).join(''):'')
-  for(const b of s.querySelectorAll('button')){
-   b.title=b.textContent
-   b.dataset.short=navLabels[b.dataset.section]||Array.from(b.title).slice(0,3).join('')
-   b.setAttribute('aria-label',b.title)
-   b.onclick=()=>{
-    if(compactStudio.matches)findSetting.blur()
-    settings(b.dataset.section)
-   }
+  s.replaceChildren(...navPages.map(([id,name,symbol])=>sectionLink(id,name,symbol)))
+  if(active.length){
+   const group=document.createElement('div')
+   group.id='pluginNav'
+   group.setAttribute('role','group')
+   group.setAttribute('aria-label','已启用插件')
+   group.append(...active.map(m=>sectionLink(m.id,m.name,m.symbol)))
+   s.append(document.createElement('hr'),group)
   }
  }
- for(const b of s.querySelectorAll('button')){
-  const value=b.dataset.section===section?'page':'false'
-  if(b.getAttribute('aria-current')!==value)b.setAttribute('aria-current',value)
- }
- s.querySelector('[aria-current=page]')?.scrollIntoView({block:'nearest',inline:'nearest'})
+ highlightSection(s,!privateHost&&moduleFor(section)&&!enabled(section)?'plugins':section)
 }
 function renderStudio(target,keyword){
+ studio.classList.remove('wallPeeking')
  if(moduleFor(section)&&!installed(section)){
   section='plugins'
   studio.dataset.filter=''
@@ -235,9 +269,9 @@ function renderStudio(target,keyword){
 function updatePower(){
  const m=moduleFor(section)
  const power=$('#studioPower')
- power.hidden=!m
+ power.hidden=!!privateHost||!m
  if(!m){power.replaceChildren();return}
- power.innerHTML='<label>'+(enabled(m.id)?'已启用':'已停用')+toggle(m.id,m.name)+'</label>'
+ power.innerHTML='<label title="'+esc(m.name)+'">'+toggle(m.id,m.name)+'</label>'
  power.querySelector('input').onchange=e=>changePower(m.id,e.target.checked)
 }
 function changePower(id,on){
@@ -266,6 +300,7 @@ studio.addEventListener('cancel',e=>{
 })
 studio.addEventListener('close',()=>{
  if(studio.open)return
+ if($('#wallFile')){PaperMedia.blur(state.wallBlur);applyWallpaperTone()}
  content.replaceChildren()
  $('#savedLabel').textContent=''
  if(state.full)refreshActions()
@@ -287,10 +322,10 @@ function row(title,desc,action){
 function flagRow(key,title,desc=''){
  return row(title,desc,toggle(key,title,state[key]))
 }
-// Store the existing boolean preferences, but present both alternatives explicitly.
+// Choice values are developer-defined, with existing booleans encoded as 0/1.
 function choiceRow(key,title,choices,desc=''){
  const options=Object.entries(choices).map(([text,value])=>
-  '<label><input type="radio" name="'+key+'" value="'+Number(value)+'"'+(state[key]===value?' checked':'')+'><span>'+text+'</span></label>'
+  '<label><input type="radio" name="'+key+'" value="'+(typeof value==='boolean'?Number(value):esc(value))+'"'+(state[key]===value?' checked':'')+'><span>'+text+'</span></label>'
  ).join('')
  return row(title,desc,'<div class="prefChoices" role="radiogroup" aria-label="'+title+'">'+options+'</div>')
 }
@@ -305,7 +340,6 @@ function menuPage(){
   ['扩展功能',[bar&&installed('directory')&&'connectToolbar',bar&&desktop&&'importToolbar',
     installed('bookmarks')&&'bookmarks',local&&installed('omni')&&'multi']]
  ]
- const hints={gridMode:'手机桌面',tidyDesktop:'手机桌面',multi:'OmniSearch',connectToolbar:'网页导航',bookmarks:enabled('bookmarks')?'':'需启用插件'}
  function saveItems(next){
   const before=state.menuItems
   state.menuItems=next
@@ -340,7 +374,7 @@ function menuPage(){
   for(const id of items){
    const label=document.createElement('label')
    const name=Core.menuItems[id]
-   label.innerHTML='<span>'+name+'</span>'+(hints[id]?'<small>'+hints[id]+'</small>':'')+
+   label.innerHTML='<span>'+name+'</span>'+(id==='bookmarks'&&!enabled('bookmarks')?'<small>需启用插件</small>':'')+
     '<input type="checkbox" role="switch" aria-label="'+name+'" data-menu="'+id+'">'
    const input=label.lastElementChild
    input.checked=state.menuItems.includes(id)
@@ -352,9 +386,11 @@ function menuPage(){
 }
 // A preference without a layout change does not need to rebuild the desktop.
 function applyPreference(key){
+ if(key==='directoryStyle')return commitView(Directory.applyStyle)
+ if(key==='iconStyle'||key==='showLabels')return commitView(applyIconStyle)
  if(key==='motion')return commitView(()=>document.body.classList.toggle('motion',state.motion))
  if(key==='pinSettings')return commitView(()=>$('#cornerSettings').classList.toggle('pinned',state.pinSettings))
- if(['allowRepeats','basicSuggestions','desktopSearch'].includes(key))return commitView(()=>{})
+ if(['allowRepeats','bookmarkRepeats','basicSuggestions','desktopSearch'].includes(key))return commitView(()=>{})
  return draw()
 }
 function bindSettings(){
@@ -377,7 +413,7 @@ function bindSettings(){
  for(const input of content.querySelectorAll('.prefChoices input')){
   input.onchange=()=>{
    const key=input.name,y=content.scrollTop
-   state[key]=input.value==='1'
+   state[key]=key==='iconStyle'||key==='directoryStyle'?input.value:input.value==='1'
    const saved=applyPreference(key)
    if(!saved||key==='horizontal'||key==='snapGrid'){
     renderStudio()
@@ -404,7 +440,10 @@ function bindSettings(){
     ++viewRequest
     requestedFull=undefined
     Core.setEnabled(state,id,on)
-   }else state[id]=on
+   }else{
+    state[id]=on
+    if(id==='basicSuggestions'&&on&&state.omni)state.hiddenTabs=state.hiddenTabs.filter(t=>t!=='words')
+   }
    if(choosing&&!state.omni)toggleSelect()
    if(applyPreference(id)&&!plugin){
     // Preserve keyboard focus, in-progress edits and nested bookmark folders.
@@ -454,7 +493,7 @@ function pluginRow(m){
  const label=present?'<button data-plugin="'+id+'" aria-label="'+name+' 设置">':'<div class="missingPlugin">'
  const deps=m.requires.map(key=>moduleFor(key).name)
  const hint=deps.length?'<small class="dependency">'+(present?'依赖 ':m.requires.some(k=>!installed(k))?'将同时安装 ':'依赖 ')+deps.join('、')+'</small>':''
- const info=label+badge(m)+'<span><b>'+name+'</b><small>'+m.about+'</small>'+hint+'</span>'+
+ const info=label+badge(m)+'<span><b>'+name+'</b>'+hint+'</span>'+
   (present?icon('right')+'</button>':'</div>')
  const actions=present?
   (id==='bookmarks'&&enabled('directory')&&extensionMode?'<button class="barCopy">'+icon('downfile')+(state.linkedBar?'打开收藏夹栏':'同步收藏夹栏')+' · 图标'+bookmarkIconModeLabel()+'</button>':'')+
@@ -465,9 +504,11 @@ function pluginRow(m){
 function pluginsPage(){
  const tabs=['全部','已启用','已停用','未安装']
  content.innerHTML='<div class="filters"><div id="segments">'+tabs.map(s=>'<button>'+s+'</button>').join('')+'</div><label>'+icon('lens')+'<input id="findPlugin" placeholder="查找插件" type="search" aria-label="查找插件"></label></div>'+
- '<div class="pluginGrid">'+modules.map(pluginRow).join('')+'</div><p id="noModule" hidden></p>'+
- '<p class="pluginNote">停用后仍可调整设置。卸载后隐藏相关入口，保留本机数据，可随时重新安装。</p>'
+ '<div class="pluginGrid">'+modules.map(pluginRow).join('')+'</div><p id="noModule" hidden></p>'
  const filter=$('#findPlugin')
+ // Use the same setting names and aliases in both searches.
+ const index=new Map(modules.map(m=>[m.id,[m.name,m.type,m.about,settingsKeywords[m.id],
+  ...settingPaths(m.id).map(([title,,terms=''])=>title+' '+terms)].join(' ').toLowerCase()]))
  filter.value=studio.dataset.filter||''
  const buttons=Array.from($('#segments').children)
  function show(){
@@ -478,7 +519,7 @@ function pluginsPage(){
    const m=moduleFor(card.dataset.module)
    const status=!installed(m.id)?'未安装':enabled(m.id)?'已启用':'已停用'
    card.hidden=!(tab==='全部'||tab===status)||
-     !(m.name+m.type+m.about+settingsKeywords[m.id]).toLowerCase().includes(filter.value.trim().toLowerCase())
+     !index.get(m.id).includes(filter.value.trim().toLowerCase())
    if(!card.hidden)count++
   }
   $('#noModule').hidden=!!count
@@ -499,10 +540,12 @@ function pluginsPage(){
 }
 const wallpaperThumbs=new Map()
 function wallpaperThumb(mode){
+ const gradient=paperGradient(mode)
+ if(gradient)return gradient
  if(!wallpaperThumbs.has(mode)){
   const c=document.createElement('canvas')
   landscape(mode,c,true)
-  wallpaperThumbs.set(mode,c.toDataURL())
+  wallpaperThumbs.set(mode,'url('+c.toDataURL()+')')
  }
  return wallpaperThumbs.get(mode)
 }
@@ -519,20 +562,20 @@ async function wallpaperImage(file){
  if(!data.startsWith('data:image/jpeg;base64,'))throw Error()
  return data
 }
+function selectPaper(mode,photo){
+ return PaperMedia.choose('',mode,photo)
+}
 function homePage(){
- const tile=([id,name])=>'<button data-mode="'+id+'" aria-pressed="'+(!state.bg&&state.mode===id)+'" title="'+esc(name)+'" aria-label="'+esc(name)+'"></button>'
- const shade=state[shadeKey()]??0
- const flat=!state.bg&&Core.palettes.get(state.mode).group==='无壁纸'
+ const tile=([id,name])=>'<button data-mode="'+id+'" aria-pressed="'+(!customPaper()&&state.mode===id)+'" title="'+esc(name)+'" aria-label="'+esc(name)+'"></button>'
+
  const paperRows=Object.entries(Core.wallpapers).map(([group,rows])=>
   '<div class="wallRow" role="group" aria-label="'+group+'"><span>'+group+'</span><div class="wallGrid">'+rows.map(tile).join('')+'</div></div>'
  ).join('')
- const selector=hasDesktop()?'<div id="layoutStyles" class="surface" role="group" aria-label="桌面风格">'+
+ const selector=!privateHost&&hasDesktop()?'<div id="layoutStyles" class="surface" role="group" aria-label="桌面风格">'+
   styles().map(({layout,name,symbol})=>'<button data-style="'+esc(layout)+'" aria-pressed="'+(layout===currentStyleId())+'">'+icon(symbol)+esc(name)+'</button>').join('')+'</div>':''
- content.innerHTML=selector+'<div class="sectionTitle wallTitle">壁纸<button id="photoPick" class="soft" aria-pressed="'+!!state.bg+'">'+icon('plus')+'本地图片</button></div>'+
- '<div class="surface wallPapers">'+paperRows+'<input id="wall" type="file" accept="image/png,image/jpeg,image/webp" hidden>'+
- (flat?'':row('壁纸遮罩','', '<input id="shadeLevel" type="range" aria-label="壁纸遮罩" min="0" max="70" value="'+shade+'"><output id="shadeValue">'+shade+'%</output>'))+'</div>'+
+ content.innerHTML=selector+PaperMedia.settingsHTML(paperRows)+
  '<div class="sectionTitle">桌面显示</div><div class="surface">'+
- (installed('clock')?flagRow('clock','显示时间').replace('data-toggle','data-only data-toggle')+flagRow('date','显示日期'):'')+choiceRow('pinSettings','设置按钮',{[matchMedia('(pointer:coarse)').matches?'隐藏':'悬停显示']:false,始终显示:true})+flagRow('motion','界面动效')+'</div>'
+ (Core.via||privateHost?'':choiceRow('pinSettings','设置按钮',{[matchMedia('(pointer:coarse)').matches?'隐藏':'悬停显示']:false,始终显示:true}))+flagRow('motion','界面动效')+'</div>'
  for(const button of content.querySelectorAll('#layoutStyles button'))button.onclick=async()=>{
   const layout=button.dataset.style
   if(layout===currentStyleId())return
@@ -542,43 +585,30 @@ function homePage(){
  }
  for(const b of content.querySelectorAll('[data-mode]')){
   const mode=b.dataset.mode
-  b.style.backgroundImage='url('+wallpaperThumb(mode)+')'
+  b.style.backgroundImage=wallpaperThumb(mode)
   b.onclick=()=>{
    const scroll=content.scrollTop
-   state.mode=mode;delete state.bg;draw();renderStudio()
+   selectPaper(mode);renderStudio()
    content.scrollTop=scroll
    content.querySelector('[data-mode="'+mode+'"]')?.focus({preventScroll:true})
   }
  }
- if(state.bg)$('#photoPick').style.setProperty('--local-photo','url('+state.bg+')')
- if(!flat)$('#shadeLevel').oninput=e=>{
-  state[shadeKey()]=Number(e.target.value)
-  $('#shadeValue').textContent=e.target.value+'%'
-  applyWallpaperTone()
- }
- if(!flat)$('#shadeLevel').onchange=()=>{
-  if(!draw())renderStudio()
- }
- $('#photoPick').onclick=()=>$('#wall').click()
- $('#wall').onchange=async e=>{
-  const file=e.target.files[0];if(!file)return
-  try{
-   const owner=state,photo=await wallpaperImage(file)
-   if(owner!==state||!e.target.isConnected)return
-   state.bg=photo;draw();renderStudio()
-  }catch{statusText('图片读取失败',true)}
- }
+ PaperMedia.bind()
 }
 function dataPage(){
- content.innerHTML='<div class="sectionTitle">Tablay 配置</div><div class="surface">'+
-  row('导出 JSON',Core.lite?'保存外观、布局和搜索设置。':'保存布局、网址、文件夹、基础搜索和插件状态。OmniSearch 请单独备份。','<button class="soft" id="export">'+icon('downfile')+'导出</button>')+
-  row(Core.lite?'导入配置':'导入配置或搜索组',Core.lite?'选择 Tablay 配置文件。':'支持 Tablay 配置与 OmniSearch 4.0 备份。写入前可预览。','<button class="soft" id="import">'+icon('upload')+'选择文件</button>')+
-  '</div><input type="file" id="backup" accept=".json" hidden>'+(Core.lite?'':'<div class="sectionTitle">插件数据</div><div class="surface">'+
-  (installed('omni')?row('OmniSearch','常用引擎、组和方案单独备份。导入旧版设置请从此处进入。','<button class="soft" id="omniBackup">数据与备份'+icon('right')+'</button>'):'')+
-  row('本机内容','JSON 不包含壁纸文件、音乐、浏览器书签原件和浏览器权限。','')+'</div>')
+ const excluded=Core.lite?'本地壁纸文件':Core.via?'本地壁纸和 Via 书签原件':'本地壁纸、音乐、浏览器书签原件和权限'
+ const legacyGroups=!Core.lite&&!Core.via
+ content.innerHTML=(hasDesktop()?'<div class="surface">'+flagRow('allowRepeats','桌面与导航允许重复网址')+'</div>':'')+
+  '<div class="surface backupActions">'+
+  '<button id="export">'+icon('downfile')+'导出配置（JSON）</button>'+
+  '<button id="import">'+icon('upload')+(legacyGroups?'导入配置或搜索组':'导入配置')+'</button>'+
+  (!Core.lite&&installed('omni')?'<button id="omniBackup">'+icon('omniLens')+'OmniSearch 备份'+icon('right')+'</button>':'')+
+  '</div><input type="file" id="backup" accept=".json" hidden>'+
+  '<p class="backupWarning">配置不包含'+excluded+'。'+(installed('omni')?'OmniSearch 需单独备份。':'')+'</p>'
  if($('#omniBackup'))$('#omniBackup').onclick=()=>openOmni('data')
  $('#export').onclick=()=>{
   const {bg,...data}=state
+  for(const adapter of Core.adapters)adapter.exportConfig?.(data)
   let text
   try{text=Core.backupText(data)}catch(err){statusText(err.message,true);return}
   const a=document.createElement('a')
@@ -594,6 +624,7 @@ function dataPage(){
    if(!Core.lite)await ensureCatalog()
    const data=JSON.parse(await file.text()),old=structuredClone(state)
    const legacy=data.schemaVersion===undefined
+   if(legacy&&Core.via)throw Error('请选择 Tablay 导出的配置文件')
    if(legacy&&file.size>3000000)throw Error('旧版迁移文件超过 3 MB')
    if(legacy&&Core.lite)throw Error('请在完整版中迁移旧版搜索组')
    const change=legacy?Core.migrate(data,state,builtin):{state:Core.validate(data,TARGET_INDEX)}
@@ -605,8 +636,9 @@ function dataPage(){
    next.onlineIcons=next.onlineIcons&&state.onlineIcons
    next.linkedBar=state.linkedBar&&next.linkedBar
    if(state.bg)next.bg=state.bg
+   for(const adapter of Core.adapters)adapter.importConfig?.(next)
    const summary=legacy?'合并 '+change.added+' 个文件夹，跳过 '+change.skipped.length+' 项。仅迁移自定义入口和搜索组，原侧栏设置不变。'+change.skipped.join('、'):'用备份中的 '+next.pages.length+' 页网站和设置替换当前配置。'
-   pop('导入预览','<p>'+esc(summary)+'</p><small>保留本机已卸载状态，不会自动开启图标联网或申请书签权限。导入后可以撤销。</small><button id="apply" class="btn primary wide">确认导入</button>')
+   pop('导入预览','<p>'+esc(summary)+'</p><small>'+(Core.via?'不会修改 Via 书签。':'保留本机已卸载状态，不会自动开启图标联网或申请书签权限。')+'导入后可以撤销。</small><button id="apply" class="btn primary wide">确认导入</button>')
    $('#apply').onclick=()=>{
     state=next
     if(!save()){state=old;return}
@@ -621,18 +653,13 @@ function dataPage(){
 
 function searchPage(){
  content.innerHTML='<div id="engineSettings"></div>'+Suggestions.preferences()+'<div class="sectionTitle">搜索框</div><div class="surface">'+
- row('位置与大小','','<button class="soft" id="editSearch">进入编辑模式'+icon('right')+'</button>')+
- (state.omni&&hasDesktop()?choiceRow('desktopSearch','输入关键词后点击图标',{照常打开:false,站内搜索:true}):'')+
- (installed('omni')?row('OmniSearch','','<button data-plugin="omni" class="soft">插件设置'+icon('right')+'</button>'):'')+'</div>'
+ row('位置与大小','','<button class="soft" id="editSearch" aria-label="进入编辑模式" title="进入编辑模式">'+icon('edit')+'</button>')+
+ '</div>'
  $('#editSearch').onclick=()=>{
   closeStudio()
   if(!studio.open)organize(true)
  }
  Suggestions.bindPreferences()
- if(state.omni&&TablayOmni.canSidebar){
-  content.lastElementChild.insertAdjacentHTML('beforeend',sidebarSetting())
-  updateSidebar()
- }
  Engines.settings($('#engineSettings'))
 }
 // A plugin synchronizes once per state transition, including restores from other tabs.

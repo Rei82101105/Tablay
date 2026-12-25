@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Tablay · 解锁测试</title>
+<link rel="icon" href="48.png">
+<link rel="stylesheet" href="probe.css">
+<main>
+<header><img width="27" height="27" src="48.png" alt="">Tablay <span id="mode"></span></header>
+<section id="pad">
+<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 12Q24 -2 39 12M5 26a19 19 0 0 1 38 0v4M8 37c4-5 3-9 4-14a12.5 12.5 0 0 1 24.5 2q0 7 4 11M14 41q4-5 4-15a6 6 0 0 1 12 0q0 8 5 15M24 25q0 11-4 18M26 37l3 7"/></svg>
+<h1>隐私空间</h1>
+<p id="hint">双指张开，或点下方按钮</p>
+</section>
+<ol aria-live="polite">
+<li>创建通行密钥<b id="make">待测试</b></li>
+<li>系统验证<b id="verify">待测试</b></li>
+<li>本地加密与解锁<b id="decrypt">待测试</b></li>
+</ol>
+<p id="notice" role="status">将创建一条 Tablay 测试通行密钥，可能由系统同步。测试只用随机数据。</p>
+<button id="go" type="button">创建测试密钥</button>
+<small id="env"></small>
+</main>
+<script src="probe.js"></script>
+</html>

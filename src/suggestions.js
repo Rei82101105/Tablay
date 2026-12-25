@@ -11,80 +11,26 @@ const Suggestions=(()=>{
  const access=id=>({origins:[new URL(endpoints[id]).origin+'/*']})
  const source=()=>endpoints[state.suggestSource]&&localStorage.getItem(consent)!==state.suggestSource?'local':state.suggestSource
  const titles={words:'搜索联想',engines:'常用引擎',groups:'搜索组'}
+ const tabVisible=id=>!state.hiddenTabs.includes(id)&&(id!=='words'||state.basicSuggestions)
  function available(){
   if(!state.omni)return state.basicSuggestions?['words']:[]
-  return state.suggestTabs.filter(id=>!state.hiddenTabs.includes(id))
+  return state.suggestTabs.filter(tabVisible)
  }
  function preferences(){
   return '<div class="sectionTitle">搜索面板</div><div class="surface">'+
-   (state.omni?'<div class="tabIntro"><b>标签顺序</b></div>'+
-   '<div id="suggestTabs"></div>':flagRow('basicSuggestions','搜索联想'))+
-   row('联想词来源','默认在本机生成，不记录搜索历史。选择在线来源后，输入中的关键词会发送给该服务。'+(!Platform.extension?' 在线来源需要安装扩展。':''),
+   row('搜索联想','',toggle('basicSuggestions','搜索联想',available().includes('words')))+
+   (Core.via?'':row('联想词来源','本地不记历史，在线服务会收到输入的关键词。'+(!Platform.extension?' 在线来源需要安装扩展。':''),
     '<select id="suggestSource" aria-label="联想词来源">'+Object.entries(labels).map(([id,name])=>
-     '<option value="'+id+'" '+(!Platform.extension&&endpoints[id]?'disabled':'')+'>'+name+(endpoints[id]?' · 在线':'')+'</option>').join('')+'</select>')+
+     '<option value="'+id+'" '+(!Platform.extension&&endpoints[id]?'disabled':'')+'>'+name+(endpoints[id]?' · 在线':'')+'</option>').join('')+'</select>'))+
    row('面板高度','',
     '<select id="suggestRows" aria-label="面板高度"><option value="4">紧凑 · 4 行</option><option value="6">适中 · 6 行</option><option value="8">宽松 · 8 行</option></select>')+'</div>'
  }
- function drawTabs(){
-  const root=$('#suggestTabs')
-  let dragging
-  root.replaceChildren()
-  function reorder(id,to,direction){
-   const from=state.suggestTabs.indexOf(id)
-   if(from<0||from===to||to<0||to>=state.suggestTabs.length)return
-   state.suggestTabs.splice(from,1)
-   state.suggestTabs.splice(to,0,id)
-   save();drawTabs()
-   if(direction){
-    const el=root.children[to]
-    el.querySelector('.'+direction+':enabled, input').focus({preventScroll:true})
-   }
-  }
-  for(const [i,id] of state.suggestTabs.entries()){
-   const item=document.createElement('div')
-   item.dataset.id=id
-   item.draggable=true
-   item.innerHTML=icon('grip')+'<span>'+titles[id]+'</span>'
-   const up=button(item,'up',icon('right'),()=>reorder(id,i-1,'up'),'上移'+titles[id])
-   const down=button(item,'down',icon('right'),()=>reorder(id,i+1,'down'),'下移'+titles[id])
-   up.disabled=i===0;down.disabled=i===state.suggestTabs.length-1
-   const control=document.createElement('input')
-   control.type='checkbox';control.setAttribute('role','switch')
-   control.setAttribute('aria-label','显示'+titles[id])
-   control.checked=!state.hiddenTabs.includes(id)
-   control.onchange=()=>{
-    state.hiddenTabs=state.hiddenTabs.filter(key=>key!==id)
-    if(!control.checked)state.hiddenTabs.push(id)
-    save()
-   }
-   item.append(control)
-   item.ondragstart=e=>{
-    dragging=id
-    e.dataTransfer.setData('text/plain',id)
-    e.dataTransfer.effectAllowed='move'
-    item.classList.add('sorting')
-   }
-   item.ondragover=e=>{
-    if(!dragging)return
-    e.preventDefault()
-    item.classList.toggle('over',id!==dragging)
-   }
-   item.ondragleave=e=>{if(!item.contains(e.relatedTarget))item.classList.remove('over')}
-   item.ondrop=e=>{
-    if(!dragging)return
-    e.preventDefault()
-    reorder(dragging,i)
-   }
-   item.ondragend=()=>{dragging=null;for(const el of root.children)el.classList.remove('over','sorting')}
-   root.append(item)
-  }
- }
  function bindPreferences(){
-  if(state.omni)drawTabs()
   const field=$('#suggestSource'),rows=$('#suggestRows')
-  field.value=source()
   rows.value=state.suggestRows
   rows.onchange=()=>{state.suggestRows=Number(rows.value);save()}
+  if(!field)return
+  field.value=source()
   field.onchange=async()=>{
    const id=field.value
    field.disabled=true
@@ -172,6 +118,7 @@ const Suggestions=(()=>{
   }
  }
  function show(){
+  if(!Core.lite&&PrivacySpace.command(q.value))return close()
   if(Suggestions.composing)return
   const text=q.value.trim(),enabled=available()
   if(!text||!enabled.length)return close()
@@ -278,7 +225,7 @@ const Suggestions=(()=>{
      (detail?'<small>'+highlight(detail)+'</small>':'')+'<em>'+source+'</em>'
     button(rows,'result localHit',html,()=>{
      hidePanel()
-     if(!folder)location.assign(url)
+     if(!folder)privateHost?privateHost.visit(url):location.assign(url)
      else if(kind==='book')openLibrary(false,null,folder.id)
      else locateDesktopFolder(folder,layout)
     }).title=folder?'打开文件夹 · '+[path,name].filter(Boolean).join(' / '):url
@@ -409,7 +356,7 @@ const Suggestions=(()=>{
    b.setAttribute('aria-pressed',String(tab===id))
    b.dataset.tab=id
   }
-  button(head,'panelSettings',icon('sliders'),()=>settings('search'),'设置面板标签和高度').title='调整顺序、显示内容与高度'
+  button(head,'panelSettings',icon('sliders'),()=>state.omni?settings('omni','preferences'):settings('search'),'搜索面板设置').title='搜索面板设置'
   if(tab==='words'){
    list.classList.add('wordList')
    button(foot,'provider','',()=>settings('search')).title='更换联想来源或面板高度'
@@ -465,6 +412,6 @@ const Suggestions=(()=>{
  })
  icons.complete='M18 18 6 6m0 10V6h10'
  window.addEventListener('resize',()=>{if(!sug.hidden)fit()})
- return {show,close,keydown,preferences,bindPreferences,composing:false,
+ return {show,close,tabVisible,keydown,preferences,bindPreferences,composing:false,
   refreshOmni(){if(!sug.hidden&&state.omni&&tab!=='words'&&!sug.contains(document.activeElement))render()}}
 })()

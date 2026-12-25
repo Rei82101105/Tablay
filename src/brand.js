@@ -20,7 +20,7 @@ const Brand=(()=>{
  }
  const current=()=>config().mode
  const visible=()=>Widgets.visible('brand')&&Object.hasOwn(marks,current())
- const source=id=>'wordmark-'+id+'.'+(marks[id][3]||'svg')
+ const source=id=>Core.via?ViaWordmarks[id]:'wordmark-'+id+'.'+(marks[id][3]||'svg')
  function drawLogo(el,id=current()){
   el.hidden=!Object.hasOwn(marks,id)||el===widget&&!Widgets.visible('brand')
   if(el.hidden)return

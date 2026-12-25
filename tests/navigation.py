@@ -11,7 +11,19 @@ def check(ctx,url):
     p.evaluate("settings('home')")
     expect(p.locator('.wallGrid button')).to_have_count(20)
     expect(p.locator('.wallGrid [data-mode=linen]')).to_have_count(0)
+    # Saved cloud-grey selections keep the same ID. Its replacement has
+    # an independent, initially transparent shade and a responsive preview.
+    paper=p.locator('.wallGrid [data-mode=silver]')
+    expect(paper).to_have_attribute('title','青岚')
+    paper.click()
+    expect(p.locator('#shadeLevel')).to_have_value('0')
+    image=p.evaluate("getComputedStyle($('#land')).backgroundImage")
+    assert image.count('radial-gradient')==2 and '145deg' in image
+    assert paper.evaluate("b=>getComputedStyle(b).backgroundImage")==image
+    p.locator('#shadeLevel').press('ArrowRight')
+    assert p.evaluate('Core.validate(state,TARGET_INDEX).silverShade===1 && state.shade===12')
     p.click('.wallGrid [data-mode=breeze]')
+    assert p.evaluate("getComputedStyle($('#land')).backgroundImage")=='none'
     expect(p.locator('#shadeLevel')).to_have_value('0')
     assert p.evaluate("document.body.classList.contains('darkInk')")
     # Keep sampled colours within a couple of channel values across renderers.

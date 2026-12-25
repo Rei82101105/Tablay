@@ -23,7 +23,9 @@ def check(ctx,url):
     assert {w['type'] for w in placements}=={'clock','search'}
     assert {w['page'] for w in placements}=={p.evaluate('current().uid')}
     p.click('#cornerSettings')
-    p.click('#studioNav [data-section=full]')
+    if not p.locator('#pluginNav').is_visible():
+        p.click('#studioNav [data-section=plugins]')
+    p.click('#pluginNav [data-section=full]')
     expect(p.locator('#studioContent input[name$=Everywhere]')).to_have_count(0)
     leave_studio(p)
 

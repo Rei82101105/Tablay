@@ -1,7 +1,7 @@
     const modifiers = { alt: 'Alt', ctrl: 'Ctrl', shiftAlt: 'Shift + Alt' };
     const themes = { auto: '跟随系统', light: '浅色', dark: '深色' };
     const quickOrders = { engines:'常用引擎在上', groups:'搜索组在上' };
-    const scopes = { matched: '仅生效网址', all: '所有网页' };
+    const scopes = { matched: '仅匹配的搜索页', all: '所有网页' };
     const rightGaps = { auto: '自动', gap8: '8 px', gap16: '16 px', gap32: '32 px' };
     const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 

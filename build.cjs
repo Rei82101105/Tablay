@@ -6,7 +6,7 @@ const entries = require('./assets/targets.json')
 const groups = require('./assets/groups.json')
 const core = require('./src/core.js')
 // Fail packaging if a registered plugin has no matching, callable settings entry.
-const studioSource = fs.readdirSync('src').filter(name=>name.endsWith('.js')).map(name=>fs.readFileSync('src/'+name,'utf8')).join('\n')
+const studioSource = fs.readFileSync('plugins/wallpaper/wallpaper.js','utf8')+'\n'+fs.readdirSync('src').filter(name=>name.endsWith('.js')).map(name=>fs.readFileSync('src/'+name,'utf8')).join('\n')
 const bindings = studioSource.match(/const moduleHandlers=\{([\s\S]*?)\n\}/)?.[1] || ''
 const editors = [...bindings.matchAll(/(\w+)\s*:\s*\{\s*settings\s*:\s*(\w+)/g)]
 if (editors.length !== core.plugins.length) throw Error('Plugin settings count mismatch')
@@ -18,11 +18,11 @@ for (const plugin of core.desktops) {
   const row=bindings.split('\n').find(line=>line.trim().startsWith(plugin.id+':'))
   if (!row?.includes('render:')) throw Error('Missing desktop renderer: '+plugin.id)
 }
-const liteFiles = new Set(['index.html','core.js','land.js','style.css','studio.css','minimal.css','suggestions.css',
+const liteFiles = new Set(['paper-media.js','paper-media.css','index.html','core.js','land.js','style.css','studio.css','minimal.css','suggestions.css',
   'platform.js','common.js','engines.js','studio.js','widgets.js','brand.js','minimal.js','menu.js','suggestions.js','app.js'])
 const edition = process.argv[2]
 const example=edition==='--example'
-const community=edition==='--lite'?null:require('./community-build.cjs')(example)
+const community=require('./community-build.cjs')(example)
 if(edition && !['--lite','--full','--example'].includes(edition))throw Error('Unknown edition')
 const {Script}=require('node:vm')
 for(const name of fs.readdirSync('src')){
@@ -57,7 +57,7 @@ for (const browser of ['edge','chrome','firefox']) {
     manifest_version:3, name:'Tablay', version,
     description:'自定义新标签页。用图标打开网站，用文件夹搜索多个站点。',
     permissions:browser==='firefox'?['search']:['search','favicon'], optional_permissions:['bookmarks'],
-    chrome_url_overrides:{newtab:'index.html'}, icons:{128:'128.png'}
+    chrome_url_overrides:{newtab:'index.html'}, icons:{16:'16.png',32:'32.png',48:'48.png',128:'128.png'}
   }
   if (browser === 'firefox') {
     manifest.optional_host_permissions=['https://api.bing.com/*','https://suggestqueries.google.com/*','https://suggestion.baidu.com/*']
@@ -77,19 +77,32 @@ for (const browser of ['edge','chrome','firefox']) {
       manifest.browser_specific_settings.gecko.data_collection_permissions.optional=[]
     }
     // IDs and defaults are needed to round-trip full backups, never load plugin code in Lite.
-    const compat=core.plugins.map(({id,layout,requires,defaults})=>({id,layout,requires,defaults}))
+    const compat=community.plugins.map(({id,layout,requires,defaults})=>({id,layout,requires,defaults}))
     write('plugins.js','const TablayPlugins='+JSON.stringify({plugins:compat}))
   }else{
     require('./omni-build.cjs')(dir,manifest,browser)
     write('plugin-catalog.json',JSON.stringify({apiVersion:1,version,plugins:community.plugins},null,2))
   }
+  if(!lite){
+    const source='plugins/wallpaper/'
+    for(const asset of ['wallpaper.js','wallpaper.css'])write(asset,fs.readFileSync(source+asset))
+    if(!manifest.optional_host_permissions.includes('https://*/*')){
+      manifest.optional_host_permissions.push(...require('./'+source+'origins.json'))
+    }
+  }
   write('manifest.json', JSON.stringify(manifest,null,2))
-  for(const name of ['128.png','icon-license.txt']) write(name,fs.readFileSync('assets/'+name))
+  for(const name of [...Object.values(manifest.icons),'Tablay-Original.svg','icon-license.txt']) write(name,fs.readFileSync('assets/'+name))
   for(const name of fs.readdirSync('assets/wordmarks')){
     if(/^[a-z0-9]+\.(svg|png|txt)$/.test(name))write('wordmark-'+name,fs.readFileSync('assets/wordmarks/'+name))
   }
   for(const name of lite?liteFiles:fs.readdirSync('src')){
-    const data=fs.readFileSync('src/'+name)
+    let data=fs.readFileSync('src/'+name)
+    if(name==='private-space.js'){
+      // Sibling file: documents need not share an origin. An inline frame
+      // inherits the local preview origin without enabling file access.
+      const shell=fs.readFileSync('src/index.html','utf8')
+      data='const previewShell='+JSON.stringify(shell)+'\n'+data
+    }
     write(name,lite&&name==='index.html'?liteHtml(String(data)):data)
   }
   if(!lite){

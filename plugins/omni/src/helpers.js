@@ -1,6 +1,7 @@
     function caption(title, note) {
         const box = el('div','grow');
-        box.append(el('strong','',title),el('small','',note));
+        box.append(el('strong','',title));
+        if (note) box.append(el('small','',note));
         return box;
     }
 

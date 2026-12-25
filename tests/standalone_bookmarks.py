@@ -32,7 +32,9 @@ def check(ctx):
     expect(p.locator('#modal [title="添加到桌面"]')).to_have_count(0)
     p.keyboard.press("Escape")
     studio(p)
-    p.click('#studioNav [data-section=bookmarks]')
+    if not p.locator('#pluginNav').is_visible():
+        p.click('#studioNav [data-section=plugins]')
+    p.click('#pluginNav [data-section=bookmarks]')
     expect(p.locator('#studioContent .copyOnly,#studioContent .barCopy,#htmlCopy')).to_have_count(0)
     panel = p.locator("#bookmarkPanel")
     expect(panel.locator("#lookup")).to_be_visible()
@@ -81,7 +83,7 @@ def check(ctx):
     expect(test_link).to_be_visible()
     test_link.locator("..").locator('[title="编辑原书签"]').click()
     panel.locator("#title").fill("新增测试")
-    p.locator('#studioContent [data-toggle=allowRepeats]').click()
+    p.locator('#studioContent [data-toggle=bookmarkRepeats]').click()
     expect(panel.locator("#title")).to_have_value("新增测试")
     panel.locator("#ok").click()
     expect(item("新增测试")).to_have_count(1)
@@ -104,7 +106,9 @@ def check(ctx):
     for plugin in ("full", "directory"):
         p.click(f"[data-install={plugin}]")
         p.check(f"#studioContent [data-toggle={plugin}]")
-        p.click('#studioNav [data-section=bookmarks]')
+        if not p.locator('#pluginNav').is_visible():
+            p.click('#studioNav [data-section=plugins]')
+        p.click('#pluginNav [data-section=bookmarks]')
         expect(p.locator("#bookmarkPanel #lookup")).to_be_visible()
         expect(p.locator(".copyOnly")).to_be_visible()
         expect(p.locator(".barCopy")).to_have_count(int(plugin == "directory"))

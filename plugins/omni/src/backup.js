@@ -389,7 +389,7 @@
         const controls = el('div', 'line');
         controls.append(button('导入配置', null, () => input.click(), 'btn backup-import'),
             button('导出配置', null, exportConfig, 'btn primary'));
-        full.append(icon('download'), caption('完整配置', '包括引擎、搜索组、个人方案和偏好设置'), controls);
+        full.append(icon('download'), caption('完整配置'), controls);
         const share = el('div', 'line backup-row backup-action');
         const choose = button('选择搜索组', null, () => {
             try { chooseBackupGroups(); }
@@ -397,7 +397,7 @@
         }, 'btn backup-choose');
         choose.append(icon('down'));
         choose.disabled = !config.groups.length;
-        share.append(icon('share'), caption('分享搜索组', choose.disabled ? '添加搜索组后即可分享' : '只导出选中的组和平台'), choose);
+        share.append(icon('share'), caption('分享搜索组', choose.disabled ? '暂无搜索组' : ''), choose);
         const local = el('div', 'line backup-title');
         local.append(el('h3', 'grow', '本地备份'), button('立即备份', 'plus', async () => {
             if (!backupNow()) return notify('备份失败，请检查配置和存储空间');
@@ -410,7 +410,7 @@
             el('h3', 'backup-title', '导入与导出'), full, share, local);
         const history = localBackups();
         if (history.length) section.append(...history.map(backupHistory));
-        else section.append(el('div', 'backup-empty muted', '暂无备份。应用方案、导入或恢复前会自动备份。'));
+        else section.append(el('div', 'backup-empty muted', '暂无备份'));
         const footer = el('div', 'line muted backup-footer');
         footer.append(icon('shield'), '备份仅保存在本机，保留最近 ' + backupCount + ' 份');
         section.append(footer);

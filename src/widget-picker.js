@@ -51,7 +51,7 @@ const WidgetPicker=(()=>{
   function dismiss(event){
    if(event.target!==dlg||!root.isConnected)return
    const rect=dlg.getBoundingClientRect()
-   if(event.clientY<rect.top||event.clientX<rect.left||event.clientX>rect.right)dlg.close()
+   if(event.clientY<rect.top||event.clientY>rect.bottom||event.clientX<rect.left||event.clientX>rect.right)dlg.close()
   }
   dlg.addEventListener('click',dismiss)
   dlg.addEventListener('close',()=>{

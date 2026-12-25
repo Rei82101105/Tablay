@@ -65,7 +65,9 @@ def editor(p):
     plugin_nav(p, 'full', True)
     assert not p.evaluate('state.full')
     expect(p.locator('#miniPreview, [data-section=minimal]')).to_have_count(0)
-    p.click('#studioNav [data-section=clock]')
+    if not p.locator('#pluginNav').is_visible():
+        p.click('#studioNav [data-section=plugins]')
+    p.click('#pluginNav [data-section=clock]')
 
 
 def customize(p):
@@ -150,8 +152,11 @@ def run(ctx, url, target):
     p.click('[data-style=tablet]')
     leave_studio(p)
     start_edit(p)
-    move(p,'#clock',922,162)
-    move(p,'main form',634,324)
+    # The phone editor scales the entire desktop. Aim at the same relative
+    # coordinates in the live card, then verify unscaled positions below.
+    card = p.locator('.editingCurrent').bounding_box()
+    for part, x, y in [('#clock', .64, .18), ('main form', .44, .36)]:
+        move(p, part, card['x'] + card['width']*x, card['y'] + card['height']*y)
     p.click('#doneEditing')
     studio(p)
     p.click('[data-style=minimal]')

@@ -34,6 +34,51 @@ def command(p,name,target=None):
     p.locator('#dirMenu').get_by_text(name,exact=True).click()
 
 
+def layouts(ctx,url):
+    p,errors=open_page(ctx,url)
+    p.evaluate("async()=>{await view(true,'directory')}")
+    panel=p.locator('#directory')
+    expect(panel).to_have_attribute('data-style','rows')
+    before=p.evaluate('state.pages')
+    group=p.locator('.groupLine').first
+    group.locator('.dirFold').click()
+    expect(group.locator('.dirLinks')).to_be_hidden()
+    field=p.locator('.dirControls input')
+    field.fill('github')
+    expect(group.locator('a:visible').first).to_contain_text('GitHub')
+    for title,style in [('分组平铺','groups'),('双栏卡片','cards'),('图标平铺','icons'),('经典横排','rows')]:
+        p.click('.dirStyle')
+        p.locator('#dirMenu').get_by_text(title,exact=True).click()
+        expect(panel).to_have_attribute('data-style',style)
+        expect(field).to_have_value('github')
+        assert p.evaluate('state.pages')==before
+        assert p.evaluate("Core.validate(state,TARGET_INDEX).directoryStyle")==style
+    field.fill('invalid.no-results/')
+    expect(p.locator('.dirEmpty')).to_be_visible()
+    field.press('Escape')
+    expect(group.locator('.dirLinks')).to_be_hidden()
+    group.locator('.dirFold').click()
+    p.locator('.dirFoldAll').click()
+    expect(p.locator('.dirLinks:visible')).to_have_count(0)
+    p.locator('.dirFoldAll').click()
+    expect(group.locator('.dirLinks')).to_be_visible()
+    for style in ['groups','cards','rows','icons']:
+        p.evaluate("settings('directory')")
+        p.locator('[name=directoryStyle][value='+style+']').check()
+        p.click('#studioClose')
+        expect(panel).to_have_attribute('data-style',style)
+        for width in [320,390,740,1024,1440]:
+            p.set_viewport_size(dict(width=width,height=850))
+            assert p.evaluate("""()=>Array.from(document.querySelectorAll('.dirList,.dirBar,.groupLine,.dirLinks'))
+              .every(n=>n.scrollWidth<=n.clientWidth+1)"""),(style,width)
+        assert p.evaluate('state.pages')==before
+    p.reload()
+    expect(panel).to_have_attribute('data-style','icons')
+    assert p.evaluate('state.pages')==before
+    expect(p.locator('.dirHeading').first).to_be_visible()
+    assert not errors,errors
+
+
 def local(ctx,url):
     p,errors=open_page(ctx,url)
     p.evaluate("async()=>{state.layout='directory';await view(true)}")
@@ -71,7 +116,7 @@ def local(ctx,url):
     p.fill('#url','example.org/foo')
     p.press('#url','Enter')
     expect(links.first).to_have_attribute('href','https://example.org/foo')
-    p.evaluate("settings('full')")
+    p.evaluate("settings('data')")
     setting=p.locator('[data-toggle=allowRepeats]')
     expect(setting).to_be_checked()
     setting.uncheck()
@@ -129,11 +174,18 @@ def browser(ctx):
     expect(p.locator('#dirLive.active')).to_be_visible()
     p.click('#dirLive')
     expect(p.locator('#dirLive.active')).to_be_visible()
-    assert tree(p)==start
+    for title in ['分组平铺','双栏卡片','图标平铺','经典横排']:
+        p.click('.dirStyle')
+        p.locator('#dirMenu').get_by_text(title,exact=True).click()
+        expect(p.locator('#dirLive.active')).to_be_visible()
+        assert tree(p)==start
     expect(p.locator('.dirBar nav button')).to_have_count(0)
     command(p,'新建页')
     expect(p.locator('.dirBar nav button')).to_have_text('第 1 页')
     command(p,'删除页面')
+    if p.locator('#confirmPage').is_visible():
+        expect(p.locator('#pageSummary')).to_contain_text('组件')
+        p.click('#confirmPage')
     expect(p.locator('#dirLive.active')).to_be_visible()
     p.reload()
     expect(p.locator('#dirLive.active')).to_be_visible()
@@ -222,7 +274,7 @@ def browser(ctx):
     p.click('#connectToolbar')
     expect(link('A')).to_have_count(3)
     before=tree(p)
-    p.evaluate("()=>{state.allowRepeats=false;draw()}")
+    p.evaluate("()=>{state.bookmarkRepeats=false;draw()}")
     command(p,'添加网址')
     p.fill('#url','example.org/A')
     p.click('#ok')
@@ -246,4 +298,6 @@ if __name__=='__main__':
             else:
                 with isolated(pw,target,ROOT/'dist') as (ctx,url):
                     local(ctx,url)
+                with isolated(pw,target,ROOT/'dist') as (ctx,url):
+                    layouts(ctx,url)
             print(target,'directory OK')

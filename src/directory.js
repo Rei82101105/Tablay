@@ -100,6 +100,7 @@ const Directory=(()=>{
    cancelResize()
   }
  },true)
+ Object.assign(icons,{dirCollapse:'m6 3 6 6 6-6M6 21l6-6 6 6',dirExpand:'m6 9 6-6 6 6M6 15l6 6 6-6'})
  const offsets=new Map()
  const live=LiveBar.active
  const root=()=>live()?LiveBar.currentFolder():current()
@@ -194,7 +195,7 @@ const Directory=(()=>{
   field.oninput();field.focus();update()
   ok.onclick=()=>{
    if(browser)return LiveBar.copy(item,[...chosen],all[0])
-   if(localStorage.getItem(storeKey)!==saved)return reportSaveError('桌面已更改，请重新选择文件夹')
+   if(readDesktop()!==saved)return reportSaveError('桌面已更改，请重新选择文件夹')
    const undo=snapshot()
    for(const target of chosen){
     if(!canPlaceIn(target,item))return reportSaveError('文件夹层级过深')
@@ -230,6 +231,7 @@ const Directory=(()=>{
    !browser&&['从预设添加','group',groupPicker],
    browser&&['刷新收藏夹栏','restore',LiveBar.refresh],
    browser&&['断开同步','close',disconnect],
+   !opened&&Widgets.hasMissingIcons()&&['恢复隐藏图标','restore',Widgets.restoreIcons],
    ['设置','settings',()=>settings('directory')]
   ]
  }
@@ -399,6 +401,113 @@ const Directory=(()=>{
   draggable(b,p,x)
   return b
  }
+ // The four layouts use the same links and drag targets. Only the panel
+ // presentation is saved. Folding and filtering are local to this tab.
+ const folded=new Set()
+ function applyStyle(){
+  region.dataset.style=state.directoryStyle
+  const trigger=region.querySelector('.dirStyle')
+  if(trigger){
+   const name=Object.keys(Core.directoryStyles).find(k=>Core.directoryStyles[k]===state.directoryStyle)
+   trigger.title='导航布局 · '+name
+   trigger.setAttribute('aria-label',trigger.title)
+  }
+ }
+ function toolsFor(header,body,query){
+  const tools=document.createElement('div')
+  tools.className='dirControls'
+  const find=document.createElement('label')
+  find.innerHTML=icon('lens')+'<input type="search" aria-label="筛选本页网站" placeholder="筛选本页网站" autocomplete="off">'
+  const field=find.lastElementChild
+  field.value=query
+  field.oncontextmenu=e=>e.stopPropagation()
+  field.onkeydown=e=>{
+   if(e.key==='Escape'&&!e.isComposing){
+    if(!field.value)return
+    e.preventDefault();field.value='';filter()
+   }
+   e.stopPropagation()
+  }
+  const layout=button('导航布局','layout',e=>show(e,Object.entries(Core.directoryStyles).map(([label,id])=>
+   [label,id===state.directoryStyle?'check':null,()=>{
+    if(state.directoryStyle===id)return
+    state.directoryStyle=id
+    commitView(applyStyle)
+   }]
+  )))
+  layout.className='dirStyle'
+  layout.setAttribute('aria-haspopup','menu')
+  const toggle=button('折叠全部','dirCollapse',()=>{
+   const hide=rows.some(row=>!row.hidden&&!row.toggle.disabled&&!row.links.hidden)
+   for(const row of rows)if(!row.hidden&&!row.toggle.disabled)setFold(row,hide)
+   update()
+  })
+  toggle.className='dirFoldAll'
+  tools.append(find,toggle,layout)
+  header.append(tools)
+  applyStyle()
+  const rows=Array.from(body.children)
+  const empty=document.createElement('p')
+  empty.className='dirEmpty'
+  empty.setAttribute('role','status')
+  empty.textContent='本页没有匹配的网站'
+  body.append(empty)
+  function update(){
+   const available=rows.filter(row=>!row.hidden&&!row.toggle.disabled)
+   const expand=available.length>0&&available.every(row=>row.links.hidden)
+   toggle.disabled=!available.length
+   toggle.title=expand?'展开全部':'折叠全部'
+   toggle.setAttribute('aria-label',toggle.title)
+   toggle.innerHTML=icon(expand?'dirExpand':'dirCollapse')
+  }
+  function setFold(row,hide){
+   if(!field.value.trim()){
+    if(hide)folded.add(row.foldKey)
+    else folded.delete(row.foldKey)
+   }
+   row.links.hidden=hide
+   row.toggle.setAttribute('aria-expanded',String(!hide))
+   row.toggle.title=(hide?'展开':'折叠')+row.label
+   row.toggle.setAttribute('aria-label',row.toggle.title)
+  }
+  for(const row of rows){
+   row.toggle.onclick=()=>{setFold(row,!row.links.hidden);update()}
+  }
+  function filter(){
+   const q=field.value.trim().toLowerCase()
+   let first=true,unpaired=null
+   for(const row of rows){
+    const all=!q||row.label.toLowerCase().includes(q)
+    let count=row.links.childElementCount
+    if(q||row.filtered){
+     for(const link of row.links.children){
+      const x=link.member
+      const hide=!all&&!x.name.toLowerCase().includes(q)&&!x.url?.toLowerCase().includes(q)
+      if(link.hidden!==hide)link.hidden=hide
+      if(hide)count--
+     }
+    }
+    row.filtered=!all
+    row.hidden=!all&&!count
+    if(row.hidden)continue
+    // Pair adjacent short folders only. A lone folder uses the whole row.
+    const wide=first||count>6
+    row.classList.toggle('wideGroup',wide)
+    if(wide&&unpaired)unpaired.classList.add('wideGroup')
+    unpaired=wide||unpaired?null:row
+    first=false
+    row.count.textContent=count
+    row.toggle.disabled=!count
+    setFold(row,!q&&folded.has(row.foldKey))
+   }
+   unpaired?.classList.add('wideGroup')
+   empty.hidden=!first
+   update()
+   body.scrollTop=0
+  }
+  field.oninput=filter
+  filter()
+ }
  function rowFor(p,items,body,top,appendIcon){
   const row=document.createElement('section')
   row.className='groupLine';row.folder=p
@@ -416,6 +525,13 @@ const Directory=(()=>{
   for(const x of items){
    links.append(link(x,p,appendIcon))
   }
+  row.label=p===top?'网址':p.name
+  row.foldKey=body.dataset.key+':'+p.uid
+  row.links=links
+  row.count=document.createElement('small')
+  row.toggle=button('折叠','down')
+  row.toggle.className='dirFold'
+  head.append(row.count,row.toggle)
   row.append(head,links)
   row.oncontextmenu=e=>p===top?context(e,p):context(e,top,p)
   body.append(row)
@@ -431,6 +547,7 @@ const Directory=(()=>{
   if(!LiveBar.available())LiveBar.leave()
   const browser=live(),top=root(),key=(browser?'bar':'page')+top.uid
   const old=region.querySelector('.dirList')
+  const query=old?.dataset.key===key?region.querySelector('.dirControls input')?.value||'':''
   if(old)offsets.set(old.dataset.key,old.scrollTop)
   const appendIcon=siteIcon.renderer(region)
   region.replaceChildren(...handles)
@@ -477,6 +594,7 @@ const Directory=(()=>{
   }
   if(sites.length||!dirs.length)rowFor(top,sites,body,top,appendIcon)
   for(const p of dirs)rowFor(p,p.items.filter(child=>browser?!LiveBar.hidden(child):!Core.tileHidden(child,'directory')),body,top,appendIcon)
+  toolsFor(header,body,query)
   body.scrollTop=offsets.get(key)||0
   header.querySelector('.active')?.setAttribute('aria-current','page')
   const active=tabs.querySelector('.active')
@@ -501,7 +619,7 @@ const Directory=(()=>{
   match?.scrollIntoView({block:'nearest',inline:'nearest'})
  }
  function stepPage(delta){
-  const tabs=[...region.querySelectorAll('.dirBar button')]
+  const tabs=[...region.querySelectorAll('.dirBar :is(nav,.dirBookmarks) button')]
   const index=tabs.findIndex(b=>b.classList.contains('active'))
   if(index>=0)tabs[index+delta]?.click()
  }
@@ -521,6 +639,6 @@ const Directory=(()=>{
    pageRemoval(p)&&[pageRemoval(p),'trash',onPage(()=>deleteDesktop(p)),true]
   ])
  }
- return {render,context,screenMenu,dismiss,reveal,stepPage,cancelResize}
+ return {render,applyStyle,context,screenMenu,dismiss,reveal,stepPage,cancelResize}
 })()
 function renderDirectory(){Directory.render()}

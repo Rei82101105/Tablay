@@ -11,7 +11,7 @@ function bookmarkPage(el){
   '<div class="barWelcome"><b>'+(extensionMode?'收藏夹栏':'导入到桌面')+'</b>'+
   '<button class="soft" id="htmlCopy" title="从本地书签文件导入">导入 HTML</button>'+copies+'</div>':''
  const prefs=(extensionMode?row('自动补全网站图标','可向网站请求图标，仅发送网站域名。',toggle('onlineIcons','自动补全网站图标',state.onlineIcons&&Platform.icons.allowed)):'')+
-  flagRow('enhanceIcons','低清图标增强 · 实验性','增强后保存在本机，关闭时清除增强缓存。')+flagRow('allowRepeats','允许手动重复收藏')
+  flagRow('enhanceIcons','低清图标增强 · 实验性','增强后保存在本机，关闭时清除增强缓存。')+(extensionMode?flagRow('bookmarkRepeats','允许重复书签'):'')
  el.innerHTML=tools+'<div class="surface">'+prefs+'</div>'
  async function library(copy){
   const panel=document.createElement('div')

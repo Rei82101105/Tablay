@@ -169,14 +169,14 @@
                 syncVisibility(true);
                 showPage('favorites');
             },'text'));
-        } else status.append(el('span','muted','拖动整行排序，前 9 个引擎可用快捷键'));
-        section.append(status);
+            section.append(status);
+        }
         const layout = el('div','fav-layout');
         const box = el('div','fav-list');
         const side = el('aside','fav-preview');
         const railView = el('div','surface sample-rail');
         railView.append(icon('mark'),el('div','divider'));
-        side.append(el('div','muted','侧栏预览'),railView,el('small','','点击图标定位'));
+        side.append(el('div','muted','侧栏预览'),railView);
         engines.forEach((engine,i) => {
             const row = el('div','line row');
             row.tabIndex = -1;
@@ -217,8 +217,7 @@
         railView.append(el('div','divider'),icon('settings'),icon('pin'));
         layout.append(box,side);
         const foot = el('div','line');
-        foot.append(el('small','grow','取消星标后仍可在搜索组中使用'),
-            button('恢复顺序','reset',() => {
+        foot.append(button('恢复顺序','reset',() => {
                 write('order',null);
                 renderEngines();
                 changed('已恢复默认顺序',0);

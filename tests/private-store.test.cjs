@@ -1,0 +1,86 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const vm=require('node:vm')
+const crypto=require('node:crypto').webcrypto
+const src=fs.readFileSync(require.resolve('../src/private-store.js'),'utf8')
+const key='tablay.private.v1'
+function tab(data,options={}){
+ const localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}
+ return vm.runInNewContext(src+'\nPrivateStore',{localStorage,crypto,TextEncoder,TextDecoder,btoa,atob,...options})
+}
+
+test('private store: ciphertext only, independent writes, ordered saves and lock barrier',async()=>{
+ const data=new Map([['tablay.config.v1','unchanged']])
+ const store=tab(data),password='demo-测试-🔑',text='文件夹 '.repeat(5000)
+ assert.equal(store.exists(),false)
+ await assert.rejects(store.unlock(password),{code:'MISSING'})
+ await assert.rejects(store.create('',text),{code:'INVALID'})
+ await store.create(password,text)
+ assert.ok(store.exists()&&store.open())
+ const before=JSON.parse(data.get(key))
+ assert.deepEqual([...data.keys()],['tablay.config.v1',key])
+ assert.equal(data.get('tablay.config.v1'),'unchanged')
+ assert.ok(!data.get(key).includes(password)&&!data.get(key).includes('文件夹'))
+ await store.save(text)
+ const after=JSON.parse(data.get(key))
+ assert.notEqual(after.iv,before.iv)
+ assert.notEqual(after.ciphertext,before.ciphertext)
+ const first=store.save('old'),second=store.save(text+'✅')
+ const lock=store.lock()
+ assert.equal(store.open(),false)
+ await assert.rejects(store.save('too late'),{code:'LOCKED'})
+ await Promise.all([first,second,lock])
+ assert.equal(await store.unlock(password),text+'✅')
+ await store.lock()
+})
+
+test('private store: wrong password, corrupt records and unavailable crypto never overwrite',async()=>{
+ const data=new Map(),store=tab(data)
+ await store.create('test','{"ok":true}')
+ await store.lock()
+ const raw=data.get(key)
+ await assert.rejects(tab(data,{crypto:{}}).unlock('test'),{code:'UNAVAILABLE'})
+ await assert.rejects(store.create('other','wrong'),{code:'CONFLICT'})
+ await assert.rejects(store.unlock('other'),{code:'AUTH'})
+ assert.equal(data.get(key),raw)
+ const record=JSON.parse(raw)
+ record.iv=btoa('123456789012')
+ for(const [value,code] of [[JSON.stringify(record),'AUTH'],['{','CORRUPT'],['','CORRUPT']]){
+  data.set(key,value)
+  assert.equal(store.exists(),true)
+  await assert.rejects(store.unlock('test'),{code})
+  await assert.rejects(store.save('wrong'),{code:'LOCKED'})
+  assert.equal(data.get(key),value)
+ }
+})
+
+test('private store: conflicting tabs, interrupted unlock, storage full and retry',async()=>{
+ const data=new Map()
+ let writes=0
+ const navigator={locks:{request(name,fn){assert.equal(name,key);writes++;return fn()}}}
+ const a=tab(data,{navigator}),b=tab(data,{navigator})
+ await a.create('test','a')
+ await b.unlock('test')
+ await b.save('b')
+ await assert.rejects(a.save('stale'),{code:'CONFLICT'})
+ await assert.rejects(a.lock(),{code:'CONFLICT'})
+ assert.ok(!a.open())
+ assert.equal(writes,3)
+ const pending=a.unlock('test')
+ await a.lock()
+ await assert.rejects(pending,{code:'LOCKED'})
+ assert.ok(!a.open())
+ const before=data.get(key)
+ const localStorage={getItem:k=>data.get(k),setItem(){throw Error('quota')}}
+ const c=tab(data,{localStorage})
+ assert.equal(await c.unlock('test'),'b')
+ await assert.rejects(c.save('failed'),{code:'STORAGE'})
+ assert.equal(data.get(key),before)
+ localStorage.setItem=(k,v)=>data.set(k,v)
+ await c.save('retry')
+ await c.lock()
+ assert.equal(await a.unlock('test'),'retry')
+ await a.lock()
+ await b.lock()
+})

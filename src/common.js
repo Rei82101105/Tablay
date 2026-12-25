@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s),q=$('#q'),dlg=$('dialog'),box=$('#modal'),sug=$('#suggest')
-const icons={mini:'M5 12h14',full:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',paint:'M4 3h16q2 0 2 2v14q0 2-2 2H4q-2 0-2-2V5q0-2 2-2ZM2 17l6-6 5 5 4-4 5 5M15 8h.01',arrow:'M4 12h16m-7-7 7 7-7 7',down:'m6 9 6 6 6-6',group:'m2 8 10-5 10 5-10 5ZM2 12l10 5 10-5M2 16l10 5 10-5',folder:'M3 5h7l2 3h9v12H3Z',plus:'M5 12h14M12 5v14',edit:'m4 15 12-12 5 5-12 12-6 1zM14 5l5 5',more:'M4 12h.5M11.8 12h.5M19.5 12h.5',close:'M6 6l12 12M6 18 18 6',star:'m12 2 3 7 7 .5-5 5 1.5 7-6.5-3.4L5.5 21.5l1.5-7-5-5L9 9Z',check:'m4 13 5 5L20 6'}
+const icons={gallery:'M6 3h15v14H6zM6 14l5-5 4 4 2-2 4 4M16 7h.01M2 7v14h15',mini:'M5 12h14',full:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',paint:'M4 3h16q2 0 2 2v14q0 2-2 2H4q-2 0-2-2V5q0-2 2-2ZM2 17l6-6 5 5 4-4 5 5M15 8h.01',arrow:'M4 12h16m-7-7 7 7-7 7',down:'m6 9 6 6 6-6',group:'m2 8 10-5 10 5-10 5ZM2 12l10 5 10-5M2 16l10 5 10-5',folder:'M3 5h7l2 3h9v12H3Z',plus:'M5 12h14M12 5v14',edit:'m4 15 12-12 5 5-12 12-6 1zM14 5l5 5',more:'M4 12h.5M11.8 12h.5M19.5 12h.5',close:'M6 6l12 12M6 18 18 6',star:'m12 2 3 7 7 .5-5 5 1.5 7-6.5-3.4L5.5 21.5l1.5-7-5-5L9 9Z',check:'m4 13 5 5L20 6'}
 function icon(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(k==='more'?3:1.8)+'" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+icons[k]+'"/></svg>'}
 const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 
@@ -12,6 +12,8 @@ Object.assign(icons,{
  grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'
 })
 const storeKey='tablay.config.v1'
+const privateHost=window.frameElement?.tablaySession
+const readDesktop=()=>privateHost?privateHost.read():localStorage.getItem(storeKey)
 const byId=Object.create(null),builtin=Object.create(null)
 let state=Core.initial(),groups=[],loading,notice,ready=false
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -39,8 +41,8 @@ function ensureCatalog(){
  return loading
 }
 // Changing a title or reordering an existing entry never creates a repeat.
-function repeatBlocked(items,url,item){
- return !state.allowRepeats&&!!url&&!(items.includes(item)&&item.url===url)&&items.some(x=>x.url===url)
+function repeatBlocked(items,url,item,allow=state.allowRepeats){
+ return !allow&&!!url&&!(items.includes(item)&&item.url===url)&&items.some(x=>x.url===url)
 }
 function site(name,addr){
  const u=new URL(addr.includes('://')?addr:'https://'+addr)
@@ -55,7 +57,7 @@ function msg(t,undo){
   const version=saved,tracked=LayoutHistory.record(undo)
   b.textContent='撤销'
   b.onclick=()=>{
-   if(saved!==version||localStorage.getItem(storeKey)!==version)return msg('配置已更改，无法撤销旧操作')
+   if(saved!==version||readDesktop()!==version)return msg('配置已更改，无法撤销旧操作')
    if(tracked)return LayoutHistory.step()
    undo()
    if(draw())el.hidden=true
@@ -69,7 +71,7 @@ function pop(title,content){
  if(!dlg.open)dlg.showModal()
  box.scrollTop=0
 }
-function img(e){return e?.icon?'<img draggable="false" class="mini" alt="" loading="lazy" decoding="async" src="'+esc(e.icon)+'">':icon('globe')}
+function img(e){return e?.icon?'<img draggable="false" class="mini'+(e.id==='github'?' darkMark':'')+'" alt="" loading="lazy" decoding="async" src="'+esc(e.icon)+'">':icon('globe')}
 // Keep the trigger and the affected item in place, even inside a scrolled list.
 function actionButton(trigger,label,detail,apply){
  const action=document.createElement('button')
@@ -135,6 +137,7 @@ function organize(on){
  }
  if(organizing!==on)LayoutHistory.editSession(on)
  organizing=on
+ Minimal.focusEdit()
  LayoutHistory.sync()
  if(!Core.lite){PhoneEdit.sync();syncAddSheets();PhoneEdit.sync()}
  if(on){
@@ -164,15 +167,16 @@ function focusSearch(){
 // bookmarks are retained. A write outside this history invalidates the chain.
 const LayoutHistory=(()=>{
  const past=[],future=[]
- const back=$('#layoutUndo'),next=$('#layoutRedo'),overview=$('#deskOverview')
+ const back=$('#layoutUndo'),next=$('#layoutRedo')
  icons.history='M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2'
  back.innerHTML=next.innerHTML=icon('history')
  back.onclick=()=>step()
  next.onclick=()=>step(true)
- overview.onclick=()=>{DeskBatch.clear();DeskOverview.open()}
  let revision=0,latest=0,session
  const pageKeys=['pages','home','barOnly','placements']
  const widgetKeys=['minimal','desktopPosition','desktopStyle','brand','tabletBrand','directoryBrand','hiddenWidgets','placements']
+ const sessionKeys=[...new Set([...pageKeys,...widgetKeys,'iconStyle'])]
+ const historyKeys={pages:pageKeys,widgets:widgetKeys,session:sessionKeys,iconStyle:['iconStyle']}
  // Keep a reference to the last saved version. Opening the editor must
  // not clone or serialize thousands of icons, even for an empty edit.
  function editSession(on){
@@ -184,13 +188,13 @@ const LayoutHistory=(()=>{
  }
  function restoreSession(){
   if(!canRestore()||drag||choosing)return
-  if(localStorage.getItem(storeKey)!==saved)return reportSaveError('其他页面已修改桌面，请重试。')
+  if(readDesktop()!==saved)return reportSaveError('其他页面已修改桌面，请重试。')
   const undo=capture('session',state.page,null,currentPart())
   const original=Core.validate(JSON.parse(session.raw),TARGET_INDEX)
   Minimal.cancelGesture()
   DeskBatch.clear()
   closeFolder()
-  for(const key of [...pageKeys,...widgetKeys]){
+  for(const key of sessionKeys){
    if(key in original)state[key]=original[key]
    else delete state[key]
   }
@@ -199,7 +203,6 @@ const LayoutHistory=(()=>{
   if(draw())msg('已恢复编辑前的布局',undo)
  }
  function sync(){
-  overview.hidden=!organizing||currentStyleId()!=='tablet'
   back.hidden=next.hidden=!organizing||latest!==revision||!(past.length||future.length)
   back.disabled=!past.length
   next.disabled=!future.length
@@ -210,9 +213,9 @@ const LayoutHistory=(()=>{
  }
  function capture(kind='widgets',page=state.page,folder=opened,part=0){
   const data={}
-  const keys=kind==='pages'?pageKeys:kind==='session'?[...new Set([...pageKeys,...widgetKeys])]:widgetKeys
+  const keys=historyKeys[kind]
   for(const k of keys)data[k]=state[k]
-  if(kind!=='widgets'){
+  if(kind==='pages'||kind==='session'){
    rememberFolder()
    data.page=page
    data.part=part
@@ -222,14 +225,15 @@ const LayoutHistory=(()=>{
   return checkpoint(JSON.stringify(data),keys,kind,revision)
  }
  function checkpoint(raw,keys,kind,start){
+  const restorePages=kind==='pages'||kind==='session'
   function restore(){
    const data=JSON.parse(raw)
-   if(kind!=='widgets'){LiveBar.leave();closeFolder()}
+   if(restorePages){LiveBar.leave();closeFolder()}
    for(const k of keys){
     if(k in data)state[k]=data[k]
     else delete state[k]
    }
-   if(kind!=='widgets'){
+   if(restorePages){
     state.page=data.page
     parts.set(current(),data.part)
     if(data.folder){
@@ -257,13 +261,13 @@ const LayoutHistory=(()=>{
  }
  function step(redo=false){
   const from=redo?future:past
-  if(!from.length||drag||choosing||latest!==revision||localStorage.getItem(storeKey)!==saved)return false
+  if(!from.length||drag||choosing||latest!==revision||readDesktop()!==saved)return false
   const action=from.at(-1)
   Minimal.cancelGesture()
   if(!Core.lite)DeskBatch.clear()
-  const inverse=action.kind==='pages'?snapshot():action.kind==='session'?capture('session',state.page,null,currentPart()):capture()
+  const inverse=action.kind==='pages'?snapshot():action.kind==='session'?capture('session',state.page,null,currentPart()):capture(action.kind)
   action()
-  if(draw()){
+  if(action.kind==='iconStyle'?commitView(applyIconStyle):draw()){
    from.pop()
    push(redo?past:future,inverse)
    $('#msg').hidden=true
@@ -279,7 +283,7 @@ const LayoutHistory=(()=>{
  }
  function commit(label,apply,render=paint){
   if(!organizing||drag||currentStyleId()!=='tablet')return false
-  if(localStorage.getItem(storeKey)!==saved)return reportSaveError('其他页面已修改桌面，请重试。')
+  if(readDesktop()!==saved)return reportSaveError('其他页面已修改桌面，请重试。')
   const undo=snapshot()
   apply()
   DeskBatch.clear()

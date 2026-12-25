@@ -6,18 +6,21 @@ const PhoneEdit=(()=>{
  const done=$('#doneEditing'),doneLabel=done.textContent
  done.setAttribute('aria-label',doneLabel)
  done.title=doneLabel
+ icons.widgetAdd='M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 17.5h7M17.5 14v7'
+ icons.palette='M12 21a9 9 0 1 1 9-9c0 2.2-1.8 4-4 4h-2a1.6 1.6 0 0 0-1.4 2.4A1.75 1.75 0 0 1 12 21ZM7 12h.2M9 8h.2M14 7h.2M17 11h.2'
  const controls=document.createElement('div')
  controls.id='phoneEditor'
  controls.hidden=true
  controls.innerHTML=
   '<div id="phoneTools">'+
-  '<button id="phoneWidgets" aria-label="小组件" title="小组件">'+icon('plugin')+'</button>'+
+  '<button id="phoneWidgets" aria-label="小组件" title="小组件">'+icon('widgetAdd')+'</button>'+
   '<button id="phoneWallpaper" aria-label="壁纸" title="壁纸">'+icon('paint')+'</button>'+
+  '<button id="phoneIconStyle" aria-label="切换图标风格">'+icon('palette')+'</button>'+
   '<button id="phoneSettings" aria-label="桌面设置" title="桌面设置">'+icon('settings')+'</button></div>'+
   '<div class="pageTools" id="pageTools"><button id="phoneHome" aria-label="设为主屏" title="设为主屏">'+icon('home')+'</button>'+
   '<button id="phoneDelete" aria-label="删除空白桌面" title="删除空白桌面">'+icon('trash')+'</button></div>'
  body.append(controls)
- const overview=$('#deskOverview'),tools=$('#pageTools'),home=$('#phoneHome'),remove=$('#phoneDelete')
+ const tools=$('#pageTools'),home=$('#phoneHome'),remove=$('#phoneDelete')
  let scale=1,activeSheet,move,landing
  // A scroll event queued by the redraw must not copy the release animation
  // into the permanent widget positions. The sheet and widgets land together.
@@ -56,11 +59,6 @@ const PhoneEdit=(()=>{
   if(active===controls.hidden){
    controls.hidden=!active
    body.classList.toggle('phoneEditing',active)
-   if(active)$('#phoneSettings').before(overview)
-   else $('#editWidgets').before(overview)
-   overview.setAttribute('aria-label','桌面总览')
-   overview.title='桌面总览'
-   overview.innerHTML=active?icon('grid'):'总览'
    done.innerHTML=active?icon('check'):doneLabel
   }
   if(!active){
@@ -109,6 +107,32 @@ const PhoneEdit=(()=>{
   WidgetPicker.open()
  }
  $('#phoneWallpaper').onclick=()=>PhoneWallpaper.open()
+ const styleButton=$('#phoneIconStyle')
+ const styles=Object.entries(Core.iconStyles)
+ function syncIconStyle(){
+  styleButton.title='图标风格 · '+styles.find(([,id])=>id===state.iconStyle)[0]
+  styleButton.setAttribute('aria-label',styleButton.title)
+ }
+ styleButton.setAttribute('aria-haspopup','dialog')
+ styleButton.onclick=()=>{
+  if(!organizing||drag||move||dlg.open||currentStyleId()!=='tablet')return
+  const owner=state
+  pop('图标风格','<div id="phoneStyleSheet">'+styles.map(([name,id])=>
+   '<button data-icon-choice="'+id+'" aria-pressed="'+(id===state.iconStyle)+'"><span><i>'+icon('globe')+'</i></span>'+name+icon('check')+'</button>'
+  ).join('')+'</div>')
+  const sheet=$('#phoneStyleSheet')
+  for(const button of sheet.children)button.onclick=()=>{
+   if(!organizing||!dlg.open||owner!==state)return
+   if(state.iconStyle!==button.dataset.iconChoice){
+    const undo=LayoutHistory.capture('iconStyle')
+    state.iconStyle=button.dataset.iconChoice
+    if(!applyPreference('iconStyle'))return
+    LayoutHistory.record(undo)
+   }
+   dlg.close()
+  }
+  PhoneWallpaper.dismissible(sheet)
+ }
  $('#phoneSettings').onclick=()=>settings('full')
  home.onclick=()=>{if(!drag&&pages.children[sheetIndex]?.page!=null)setCurrentHome()}
  remove.onclick=()=>{const p=editableEmptyPage();if(p)deleteDesktop(p)}
@@ -213,5 +237,5 @@ const PhoneEdit=(()=>{
   }
  }
  window.addEventListener('resize',()=>sync())
- return {sync,rect,height,stride,lift,slide,finish,landing:sheet=>!!landing&&landing.sheet===sheet,sorting:()=>!!move,scale:()=>scale}
+ return {sync,syncIconStyle,rect,height,stride,lift,slide,finish,landing:sheet=>!!landing&&landing.sheet===sheet,sorting:()=>!!move,scale:()=>scale}
 })()

@@ -7,7 +7,7 @@ main .miniClock{
 }
 main .miniClock time{
  display:block;font:var(--time-weight) var(--time-size)/1.04 var(--time-face);
- font-variant-numeric:tabular-nums;letter-spacing:-.018em
+ font-variant-numeric:tabular-nums;letter-spacing:-.032em
 }
 main .miniClock sup{
  font:500 max(12px,.23em)/1 var(--time-face);letter-spacing:.03em;margin-left:.4em
@@ -20,11 +20,11 @@ main .miniSearch{
  position:fixed;left:var(--bar-x);top:var(--bar-y);transform:translate(-50%,-50%);
  display:flex;align-items:center;width:var(--bar-width);height:var(--bar-height);
  border-radius:100px;margin:0;padding:0 8px 0 12px;gap:3px;
- background:#fff;color:#29425c;font-size:var(--field-size);
- box-shadow:0 2px 8px #09182e25
+ background:#ffffffee;color:var(--ink);font-size:var(--field-size);
+ box-shadow:0 6px 24px #2e517117,0 1px 4px #39587810,inset 0 0 0 1px #ffffffcf
 }
 main .miniSearch:focus-within{
- background:#fff;box-shadow:0 0 0 2px #74c8ff,0 3px 12px #07173522
+ background:#fff;box-shadow:0 0 0 1.5px #629efa96,0 6px 22px #19365418
 }
 main .miniSearch :is(#engine,.engineCopy){
  display:flex;align-items:center;gap:4px;padding:0 3px 0 5px;height:100%;border-radius:24px
@@ -33,7 +33,7 @@ main .miniSearch :is(#engine,.engineCopy) :is(img,svg:first-child){width:1.4em;h
 main .miniSearch :is(#engine,.engineCopy) svg:last-child{width:13px;color:#435771}
 body :is(#q,.miniSearch input){flex:1;min-width:0;font-size:inherit;text-align:left;padding:0 4px;height:auto}
 body :is(#q,.miniSearch input){height:100%}
-body :is(#q,.miniSearch input)::placeholder{color:#405976}
+body :is(#q,.miniSearch input)::placeholder{color:#596f84}
 body :is(#go,.goCopy){
  color:#36506a;background:transparent;box-shadow:none;border-radius:50%;margin:0;height:34px;width:34px
 }
@@ -44,12 +44,12 @@ body .compactBar :is(#engine,.engineCopy){padding-inline:0}
 :is(#clock,.miniClock){user-select:none;border-radius:10px}
 :is(:is(#clock,.miniClock),:is(#brand,.miniBrand))[role=button]{cursor:pointer}
 :is(:is(#clock,.miniClock),:is(#brand,.miniBrand)):focus-visible{outline:2px solid white;outline-offset:6px}
-.darkInk main .miniClock,.darkInk .miniClock :is(#date,.dateCopy){color:#14263b;text-shadow:none}
+.darkInk main .miniClock,.darkInk .miniClock :is(#date,.dateCopy){color:var(--ink);text-shadow:none}
 .darkInk :is(:is(#clock,.miniClock),:is(#brand,.miniBrand)):focus-visible{outline-color:#14263b}
 /* The outline and hit targets sit outside the content and never change its metrics. */
-body.managing main :is(.miniClock,.miniSearch,.miniBrand)::after{
+body.managing main :is(.miniClock,.miniSearch,.miniBrand,.miniPlayer).editFocus::after{
  content:"";position:absolute;inset:-6px;pointer-events:none;border-radius:inherit;
- border:1px dashed #307ecf;filter:drop-shadow(0 0 1px white);opacity:.7
+ border:2px solid #4286ef;box-shadow:0 0 0 1px #ffffff8a
 }
 .sizeEdge{position:absolute;touch-action:none;user-select:none;display:grid;place-items:center}
 .sizeEdge:is(.w,.e){top:3px;bottom:3px;width:14px;cursor:ew-resize}
@@ -61,13 +61,12 @@ body.managing main :is(.miniClock,.miniSearch,.miniBrand)::after{
 .sizeEdge:is(.n,.nw,.ne){top:-11px}
 .sizeEdge:is(.s,.sw,.se){bottom:-11px}
 .sizeEdge::before{
- content:"";width:6px;height:6px;border-radius:50%;background:#327ad1;
- box-shadow:0 0 0 1.5px #fff,0 1px 4px #193a6366;opacity:0;z-index:1
+ content:"";width:6px;height:6px;border-radius:50%;background:white;
+ box-shadow:0 0 0 1.5px #3985f6;opacity:0;z-index:1
 }
-body.managing main :is(.miniClock,.miniSearch,.miniBrand):is(.sizing,:has(>.sizeEdge:hover))::after,
-form>.sizeEdge:is(.w,.e,.n,.s)::before,
-:is(:is(#clock,.miniClock),:is(#brand,.miniBrand))>.sizeEdge:is(.nw,.ne,.sw,.se)::before,
-.sizeEdge:hover::before{opacity:1}
+.managing .miniSearch.editFocus>.sizeEdge:is(.w,.e,.n,.s)::before,
+.managing :is(.miniClock,.miniBrand).editFocus>.sizeEdge:is(.nw,.ne,.sw,.se)::before,
+.managing .editFocus>.sizeEdge:hover::before{opacity:1}
 .sizeEdge:hover::before{transform:scale(1.35)}
 
 body.managing :is(:is(#clock,.miniClock),:is(#brand,.miniBrand),main .miniSearch){cursor:grab;touch-action:none;user-select:none}
@@ -110,12 +109,9 @@ main [data-placement]:is(.miniClock,.miniBrand,.miniPlayer){z-index:2;cursor:poi
 body.managing main [data-placement]{cursor:grab;touch-action:none;user-select:none}
 body.managing main [data-placement] > :not(.sizeEdge){pointer-events:none}
 body.managing main [data-placement].movingWidget{cursor:grabbing;z-index:8}
-body.managing main [data-placement]:is(.miniClock,.miniBrand)>.sizeEdge:is(.nw,.ne,.sw,.se)::before,
-body.managing main [data-placement].miniSearch>.sizeEdge:is(.w,.e,.n,.s)::before{opacity:1}
 main .miniPlayer{position:fixed;transform:translate(-50%,-50%);border-radius:50px;width:max-content}
 main .miniPlayer>button{width:46px;height:46px;color:var(--blue);background:white;border-radius:50%}
 main .miniPlayer>button svg{width:23px;height:23px}
-body.managing .miniPlayer::after{content:"";position:absolute;inset:-6px;border:1px dashed #307ecf;border-radius:inherit;pointer-events:none}
 .placedDesktop #nowPlaying .bgm-pill{display:none}
 .placedDesktop #nowPlaying .bgm-panel{position:fixed;bottom:auto}
 body.placedDesktop.managing #nowPlaying{display:none}

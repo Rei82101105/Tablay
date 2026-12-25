@@ -1,5 +1,5 @@
 function syncMenuPlugins(){
- const desktop=hasDesktop()
+ const desktop=hasDesktop()&&!privateHost
  for(const widget of document.querySelectorAll('main .miniClock,main .miniBrand')){
   widget.title=desktop&&!organizing?'切换极简与桌面 · Alt + M':''
   if(desktop&&!organizing){
@@ -12,7 +12,8 @@ function syncMenuPlugins(){
  }
  $('#switchMode').hidden=!desktop
  $('#deskModes').hidden=!desktop
- $('#deskTools').hidden=!desktop||!state.full||Core.desktopFor(state.layout).community||LiveBar.active()
+ $('#editMode').hidden=!!(state.full&&Core.desktopFor(state.layout)?.community&&moduleFor(state.layout)?.selfManaged)
+ $('#deskTools').hidden=!hasDesktop()||!state.full||Core.desktopFor(state.layout).community||LiveBar.active()
  if(!Core.lite)syncImportButton()
  // Keep user preferences separate from plugin availability and edit actions.
  $('#deskMenu').classList.toggle('compactMenu',state.menuItems.every(id=>Core.defaultMenu.includes(id)))
@@ -40,6 +41,9 @@ function setupMenu(){
  }
  if(!Core.lite)$('#switchMode').onclick=()=>switchView()
  $('#editMode').onclick=()=>organize(!organizing)
+ const restore=$('#restoreIcons')
+ restore.insertAdjacentHTML('afterbegin',icon('restore'))
+ restore.onclick=Widgets.restoreIcons
  if(!Core.lite){
   icons.newScreen='M13 4H4v16h16v-9M18 2v8m-4-4h8'
   $('#newPage').insertAdjacentHTML('afterbegin',icon('newScreen'))
@@ -177,6 +181,7 @@ function setupMenu(){
   hideModes()
   hidePanel()
   editActions(target,x,y)
+  restore.hidden=organizing||!Widgets.hasMissingIcons()
   const widget=organizing&&hasDesktop()&&target?.closest('.miniClock,.miniSearch')
   syncSize.hidden=!widget
   if(widget){
@@ -266,13 +271,16 @@ function setupMenu(){
   if(!e.isPrimary||e.pointerType==='mouse'||!Core.lite&&pageSwipe.holding())return
   const folder=opened&&!drag&&!organizing&&e.target.closest('#tray')&&!e.target.closest('button,a,input,.app')?opened:null
   const history=e.target.closest('#layoutUndo')&&LayoutHistory.canRestore()
-  if(!history&&!folder&&(!blank(e.target)||e.target.closest('#directory')))return
+  const directory=e.target.closest('#directory')
+  if(!history&&!folder&&(!blank(e.target)||directory&&(!Core.via||e.target.closest('.dirResize'))))return
   start={x:e.clientX,y:e.clientY}
   hold=setTimeout(()=>{
    if(history&&!LayoutHistory.canRestore())return
    if(folder&&(folder!==opened||drag||dlg.open))return
    swallowUntil=performance.now()+750
-   if(folder)e.target.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:start.x,clientY:start.y}))
+   // WebView may not fire contextmenu on a non-interactive part of the directory.
+   if(directory&&(!$('#dirMenu').hidden||busy()||directory.hidden))return
+   if(folder||directory)(directory||e.target).dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:start.x,clientY:start.y}))
    else show(start.x+6,start.y+6)
   },500)
  })

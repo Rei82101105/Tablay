@@ -87,7 +87,7 @@ const LiveBar=(()=>{
     state.bookmarks=true
     state.linkedBar=true
     state.full=true
-    state.layout='directory'
+    Core.switchLayout(state,'directory')
     if(!state.initialized){
      if(state.pages.length===1&&!state.pages[0].items.length)state.barOnly=true
      state.initialized=true
@@ -166,7 +166,7 @@ const LiveBar=(()=>{
     }catch{return box.querySelector('[data-browser-write]').textContent='请输入有效网址'}
    }
    if(!fields.title)return $('#title').focus()
-   if(repeatBlocked(dest.items,fields.url,item))return box.querySelector('[data-browser-write]').textContent='此位置已有该网址'
+   if(repeatBlocked(dest.items,fields.url,item,state.bookmarkRepeats))return box.querySelector('[data-browser-write]').textContent='此位置已有该网址'
    change(base,item?[item,dest]:[dest],async()=>{
     if(!item)return api.bookmarks.create({...fields,parentId:dest.uid})
     if(dest!==folder)await api.bookmarks.move(item.uid,{parentId:dest.uid})

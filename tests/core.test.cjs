@@ -239,6 +239,18 @@ test('wallpaper palette and legacy backup migration',()=>{
  assert.throws(()=>core.validate({...core.initial(),mode:'toString'},{}))
 })
 
+test('directory layouts share the same data and older backups default to rows',()=>{
+ const {directoryStyle,...old}=C.initial()
+ assert.equal(directoryStyle,'rows')
+ assert.equal(C.validate(old,{}).directoryStyle,'rows')
+ for(const style of ['rows','groups','cards','icons']){
+  const restored=C.validate({...old,directoryStyle:style},{})
+  assert.equal(restored.directoryStyle,style)
+  assert.deepEqual(restored.pages,old.pages)
+ }
+ for(const invalid of ['dark','constructor',false,null])assert.throws(()=>C.validate({...old,directoryStyle:invalid},{}))
+})
+
 test('directory width and pale wallpaper shade survive backup validation',()=>{
  const state={...C.initial(),directoryWidth:1298,breezeShade:7}
  const restored=C.validate(state,{})
@@ -278,4 +290,67 @@ test('hiding in each desktop preserves the other layout and all plugin switches'
  C.setTileHidden(x,'tablet',false)
  assert.equal(x.hidden,undefined)
  assert.throws(()=>C.validate({...saved,hiddenWidgets:['<bad>']},targets))
+})
+
+test('icon styles survive backups and older layouts keep visible labels',()=>{
+ for(const iconStyle of ['soft','glass','native']){
+  const data=C.validate({...C.initial(),iconStyle,showLabels:false,silverShade:19},{})
+  assert.equal(data.iconStyle,iconStyle)
+  assert.equal(data.showLabels,false)
+  assert.equal(data.silverShade,19)
+ }
+ const old=C.initial()
+ delete old.iconStyle
+ delete old.showLabels
+ assert.equal(C.validate(old,{}).iconStyle,'soft')
+ assert.equal(C.validate(old,{}).showLabels,true)
+ assert.throws(()=>C.validate({...old,iconStyle:'bad'},{}))
+})
+
+test('each desktop has its own page order, folder membership, home and widget geometry',()=>{
+ let s=seed()
+ s.initialized=true
+ const [one,two]=s.pages
+ const folder=one.items.find(x=>x.items),site=folder.items[0]
+ const original=structuredClone(s.pages)
+ C.rememberLayout(s)
+ assert.ok(!JSON.stringify(s.otherDesktop).includes('https://'))
+ one.items.reverse()
+ folder.items.shift()
+ two.items.push({...site,anchor:[4,4,1],slot:1,name:'共享名称'})
+ s.desktopPosition.searchY=77
+ s.home={uid:two.uid,part:1}
+ C.placements(s)
+ const positions=structuredClone(s.placements)
+ C.switchLayout(s,'directory')
+ const dir=s.pages[0].items.find(x=>x.uid===folder.uid)
+ assert.equal(dir.items[0].name,'共享名称')
+ assert.equal(dir.items[0].anchor,undefined)
+ assert.deepEqual(s.pages[0].items.map(x=>x.uid),original[0].items.map(x=>x.uid))
+ assert.equal(s.home,undefined)
+ assert.notEqual(s.desktopPosition.searchY,77)
+ dir.name='导航文件夹'
+ C.setTileHidden(dir.items[0],'directory',true)
+ s.pages.reverse()
+ s.desktopPosition.searchY=40
+ s=C.validate(JSON.parse(JSON.stringify(s)),targets)
+ C.switchLayout(s,'tablet')
+ assert.equal(s.pages[0].uid,one.uid)
+ assert.deepEqual(s.placements,positions)
+ assert.equal(s.desktopPosition.searchY,77)
+ assert.deepEqual(s.home,{uid:two.uid,part:1})
+ assert.equal(s.page,1)
+ const phone=s.pages[1].items.at(-1)
+ assert.deepEqual(phone.anchor,[4,4,1])
+ assert.equal(C.tileHidden(phone,'tablet'),false)
+ s.pages[1].items.pop()
+ const added={uid:C.uid(),name:'新增',url:'https://example.org/new'}
+ s.pages[0].items.push(added)
+ C.switchLayout(s,'directory')
+ assert.equal(s.desktopPosition.searchY,40)
+ assert.equal(s.pages[1].items.at(-1).uid,added.uid)
+ assert.equal(s.pages[1].items.find(x=>x.uid===folder.uid).name,'导航文件夹')
+ assert.ok(!JSON.stringify(s.pages).includes(site.uid))
+ C.switchLayout(s,'tablet')
+ assert.ok(!JSON.stringify(s.pages).includes(site.uid))
 })

@@ -36,7 +36,7 @@ const homeGrid=()=>desktopGrid(undefined,state.pages[homeIndex()])
 let layoutKey=''
 const gridKey=m=>[m.width,m.height,m.w,m.h,m.cols,m.rows,...m.blocked].join('/')
 function scheduleDeskLayout(){
- if(!state.full)return
+ if(!state.full||desktopSession?.responsive)return
  clearTimeout(resizeTimer)
  resizeTimer=setTimeout(()=>{
   if(!drag&&(!state.snapGrid||state.layout!=='tablet'||layoutKey!==gridKey(homeGrid())))renderDesk()
@@ -240,10 +240,14 @@ function adapt(el,container){
 function place(el,p){el.style.left=p.x+'px';el.style.top=p.y+'px'}
 // These bundled marks already include the app tile background.
 const edgeIcons=new Set(['zhihu','xiaohongshu','douban','mdn','npm'])
+function fillIcon(face,item,appendIcon){
+ if(edgeIcons.has(item.id))face.classList.add('edgeIcon')
+ appendIcon(face,item)
+}
 function previewCell(item,appendIcon){
  const cell=document.createElement('i')
  cell.previewItem=item
- appendIcon(cell,item)
+ fillIcon(cell,item,appendIcon)
  return cell
 }
 function iconFor(item,appendIcon){
@@ -253,10 +257,7 @@ function iconFor(item,appendIcon){
   glyph.classList.add('stack')
   for(const child of item.items.filter(x=>!Core.tileHidden(x,state.layout)).slice(0,4))glyph.append(previewCell(child,appendIcon))
   if(!glyph.childElementCount)glyph.innerHTML=icon('folder')
- }else{
-  if(edgeIcons.has(item.id))glyph.classList.add('edgeIcon')
-  appendIcon(glyph,item)
- }
+ }else fillIcon(glyph,item,appendIcon)
  return glyph
 }
 function layout(el,container,grid=null,appendIcon=siteIcon.renderer(el)){
@@ -274,17 +275,25 @@ function appendTiles(el,items,appendIcon){
   place(tile,point(x,m));el.append(tile)
  }
 }
+// Via intercepts a long press on an anchor before the tile drag can finish.
+const viaTouchTiles=Core.via&&(navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches)
 function makeTile(el,container,x,appendIcon){
  const tile=document.createElement('div')
  tile.className='app';tile.item=x
  if(el.metrics.size||el.metrics.spots)tile.style.width=el.metrics.w+'px'
- const b=document.createElement(x.url?'a':'button')
+ const b=document.createElement(x.url&&!viaTouchTiles?'a':'button')
+ if(viaTouchTiles&&x.url)b.setAttribute('role','link')
  configure(b,x)
  b.draggable=false;b.className='launch'
+ b.setAttribute('aria-label',x.name)
  const caption=document.createElement('span')
  caption.className='caption';caption.textContent=x.name
  b.append(iconFor(x,appendIcon),caption)
- b.onpointerdown=e=>{if(!choosing)beginDrag(e,tile,el)}
+ b.onpointerdown=e=>{
+  // Suppress compatibility mouse focus, leaving click and pointer tracking intact.
+  if(viaTouchTiles&&e.pointerType==='touch')e.preventDefault()
+  if(!choosing)beginDrag(e,tile,el)
+ }
  b.oncontextmenu=e=>{
   e.preventDefault()
   e.stopPropagation()
@@ -791,7 +800,7 @@ function deleteDesktop(p=current()){
  if(!label||!state.pages.includes(p))return
  const before=state,version=saved,name=pageName(p)
  function apply(){
-  if(state!==before||version!==saved||localStorage.getItem(storeKey)!==version||!state.pages.includes(p))
+  if(state!==before||version!==saved||readDesktop()!==version||!state.pages.includes(p))
    return reportSaveError('其他页面已修改配置，请重试。')
   const oldPages=state.pages,oldIndex=state.page,undo=snapshot()
   const active=current(),removedHome=p===oldPages[homeIndex()]
@@ -1800,5 +1809,5 @@ function syncDesktop(on){
  document.addEventListener('pointercancel',e=>{if(e.pointerId===drag?.id)cancelDrag()},{signal})
  document.addEventListener('dragstart',e=>{if(e.target.closest('.app'))e.preventDefault()},{signal})
  window.addEventListener('blur',()=>cancelDrag(),{signal})
- window.addEventListener('resize',()=>{cancelDrag();clearTimeout(resizeTimer);resizeTimer=setTimeout(renderDesk,100)},{signal})
+ window.addEventListener('resize',()=>{cancelDrag();clearTimeout(resizeTimer);if(!desktopSession?.responsive)resizeTimer=setTimeout(renderDesk,100)},{signal})
 }

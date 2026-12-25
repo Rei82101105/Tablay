@@ -129,8 +129,7 @@
                 if (empty) {
                     const welcome = el('div','plan-welcome');
                     const starters = el('div','line plan-starters');
-                    welcome.append(icon('layers'),el('h3','','把常用的搜索组存成一套方案'),
-                        el('span','muted','保留现在的搭配，或从内置方案中挑一套再定制。'),starters);
+                    welcome.append(icon('layers'),el('h3','','暂无个人方案'),starters);
                     starters.append(button('用当前配置创建','plus',() => editPlan(null,false,true),'btn primary'),
                         button('浏览内置方案','compass',() => {
                             input.value = '';
@@ -259,7 +258,7 @@
                 },'btn');
                 const names = ids => ids.map(id => engines.get(id)?.name || id).join('、');
                 detail.replaceChildren(el('h3','','核对「'+plan.name+'」'),
-                    el('small','','应用前会自动备份。新组采用预设的成员和顺序，默认只在快搜显示。'));
+                    el('small','','新组默认只在快搜显示。'));
                 function review(title,items,warning = false) {
                     detail.append(el('strong',warning ? 'error' : '',title),
                         el('div','bundle-review',items || '无'));
