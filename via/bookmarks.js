@@ -124,7 +124,6 @@ const ViaBookmarks=(()=>{
     const summary=(result.links||result.folders?'新增 '+result.links+' 个网站、'+result.folders+' 个文件夹':'没有新增书签')+
      (ignored?'，跳过 '+ignored+' 项':'')
     if(!result.links&&!result.folders)return report(summary)
-    result.state.layout=source.layout
     if(!apply(result.state))return
     const merged=saved
     setScope()

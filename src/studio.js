@@ -142,7 +142,7 @@ function searchResults(nav,word){
   for(const [title,selector] of matches){
    if((selector==='#layoutStyles'||selector==='[data-toggle=allowRepeats]')&&!hasDesktop())continue
    if(selector==='[data-toggle=showLabels]'&&state.iconStyle==='glass')continue
-   if(selector==='#unhide'&&!state.pages.some(page=>hasHiddenItem(page,moduleFor(id).layout)))continue
+   if(selector==='#unhide'&&!hiddenLayout(moduleFor(id).layout).some(page=>hasHiddenItem(page,moduleFor(id).layout)))continue
    if(selector==='[name=desktopSearch]:checked'&&!hasDesktop())continue
    const page=manage?'plugins':id
    const result=document.createElement('button')

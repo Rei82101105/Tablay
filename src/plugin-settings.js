@@ -144,6 +144,18 @@ function restoreTiles(entries,layout=state.layout){
 function hasHiddenItem(parent,layout){
  return parent.items.some(item=>Core.tileHidden(item,layout)||item.items&&hasHiddenItem(item,layout))
 }
+function hiddenLayout(layout){
+ // The inactive layout has folder metadata but only IDs for leaf nodes.
+ // Editing its visibility must not rewrite positions in the active layout.
+ if(state.otherDesktop?.layout!==layout)return state.pages
+ const sites=new Map()
+ function index(x){if(x.items)x.items.forEach(index);else sites.set(x.uid,x)}
+ state.pages.forEach(index)
+ function materialize(x){
+  return x.items?{...x,items:x.items.map(materialize).filter(Boolean)}:sites.get(x.uid)
+ }
+ return state.otherDesktop.pages.map(materialize)
+}
 function hiddenManager(layout){
  const trigger=$('#unhide'),panel=$('#hiddenPanel'),filter=$('#hiddenFilter'),list=$('#hiddenItems')
  const all=$('#restoreAll'),undo=$('#undoRestore')
@@ -156,7 +168,9 @@ function hiddenManager(layout){
  }
  function refresh(){
   entries=[]
-  state.pages.forEach(page=>collect(page,pageLabel(page)))
+  const pages=hiddenLayout(layout)
+  let number=0
+  for(const page of pages)collect(page,page.toolbar?'收藏夹栏副本':'第 '+(++number)+' 页')
   trigger.textContent='管理 ('+entries.length+')'
   trigger.closest('.prefRow').hidden=!entries.length&&!revert
   all.disabled=!entries.length
@@ -165,8 +179,21 @@ function hiddenManager(layout){
  }
  function restore(items){
   const before=snapshot()
-  restoreTiles(items,layout)
-  if(draw()){revert=before;refreshGridSummary()}
+  const other=state.otherDesktop?.layout===layout
+  const backup=other&&structuredClone(state.otherDesktop)
+  if(other){
+   const ids=new Set(items.map(entry=>entry.item.uid))
+   function reveal(node){
+    if(ids.has(node.uid))Core.setTileHidden(node,layout,false)
+    node.items?.forEach(reveal)
+   }
+   state.otherDesktop.pages.forEach(reveal)
+   for(const {item} of items)if(!item.items)Core.setTileHidden(item,layout,false)
+  }else restoreTiles(items,layout)
+  if(draw()){
+   revert=()=>{before();if(backup)state.otherDesktop=backup}
+   refreshGridSummary()
+  }
   refresh()
  }
  function show(){

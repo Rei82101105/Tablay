@@ -154,8 +154,9 @@ const Core = (() => {
   function layoutSnapshot(s,layout){
     function project(item){
       if(item.items)return {...item,items:item.items.map(project)}
-      const {uid,slot,anchor,pos}=item
-      return {uid,slot,anchor,pos}
+      const ref={uid:item.uid}
+      for(const key of ['slot','anchor','pos'])if(item[key]!==undefined)ref[key]=item[key]
+      return ref
     }
     const {home,desktopPosition,desktopStyle,placements,widgetPages}=s
     return structuredClone({layout,pages:s.pages.map(project),home,desktopPosition,desktopStyle,
@@ -512,7 +513,8 @@ const Core = (() => {
       const ids=new Set()
       function member(x,depth){
         check(depth<12&&x&&idOK(x.uid)&&!ids.has(x.uid)&&ids.size<10000)
-        check(depth?refs&&!x.items||nameOK(x.name):Array.isArray(x.items)&&(x.name===undefined||nameOK(x.name)))
+        if(!depth)check(Array.isArray(x.items)&&(x.name===undefined||nameOK(x.name)))
+        else if(!refs||x.items)check(nameOK(x.name))
         ids.add(x.uid)
         const y={uid:x.uid}
         if(x.name!==undefined&&(!refs||x.items))y.name=x.name
@@ -708,7 +710,6 @@ const Core = (() => {
     append(page,incoming)
     s.initialized=true
     s.page=s.pages.indexOf(page)
-    switchLayout(s,layouts(s)[0].layout)
     s.full=true
     try{validate(s,catalog)}catch{throw Error('书签超过桌面容量或文件夹层数限制。请分批添加。')}
     return {state:s,...stats}
