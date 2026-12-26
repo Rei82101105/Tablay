@@ -4,11 +4,12 @@ $ErrorActionPreference='Stop'
 $program=Get-ChildItem -LiteralPath $Folder -File -Filter '*.exe' | Select-Object -First 1
 [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($program.FullName)) | Out-Null
 $base=Join-Path $Folder 'test-only'
-$extension=Join-Path $Folder 'Tablay'
+$extension=$Folder
 $script:registration=''
 $script:fail=$false
+$script:ignore=$false
 $read=[Func[string]]{return $script:registration}
-$write=[Action[string]]{param($value) if($script:fail){throw 'Simulated failure'} $script:registration=$value}
+$write=[Action[string]]{param($value) if($script:fail){throw 'Simulated failure'} if(!$script:ignore){$script:registration=$value}}
 $installer=[Tablay.Setup.Installer]::new($base,$read,$write)
 $installer.Install($extension)
 $expected=Join-Path $base "$Browser.json"
@@ -42,6 +43,10 @@ $script:fail=$true
 try { $installer.Install($extension); throw 'registered' } catch { if ($_.Exception.Message -eq 'registered') {throw} }
 if((Test-Path -LiteralPath $config.path) -or (Test-Path -LiteralPath $expected)){throw 'Rollback failed'}
 $script:fail=$false
+$script:ignore=$true
+try { $installer.Install($extension); throw 'unverified' } catch { if ($_.Exception.Message -eq 'unverified') {throw} }
+if((Test-Path -LiteralPath $config.path) -or (Test-Path -LiteralPath $expected)){throw 'Unverified install was not rolled back'}
+$script:ignore=$false
 [IO.File]::WriteAllText((Join-Path $extension 'manifest.json'),'{}')
 try { $installer.Install($extension); throw 'invalid' } catch { if ($_.Exception.Message -eq 'invalid') {throw} }
 if($script:registration){throw 'Mismatched folder accepted'}

@@ -7,7 +7,7 @@
 <p align="center">同一批网站，排成图标、目录或磁贴。想专注时，按 <kbd>Alt</kbd> + <kbd>M</kbd> 回到极简搜索。</p>
 
 <p align="center">
-  <a href="https://github.com/Rei82101105/Tablay/releases/tag/v0.7.1"><strong>下载 v0.7.1</strong></a> ·
+  <a href="https://github.com/Rei82101105/Tablay/releases/tag/v0.7.2"><strong>下载 v0.7.2</strong></a> ·
   <a href="#下载与安装">安装</a> ·
   <a href="#磁贴桌面">磁贴</a> ·
   <a href="docs/user-guide.md">手册</a> ·
@@ -22,20 +22,20 @@ Tablay 是 **Edge、Chrome 和 Firefox 的新标签页扩展**，也能作为 Vi
 
 第一次尝试推荐 **Full**。只需要搜索和壁纸，选 **Lite**。两个版本都能解压后直接加载，无需安装 Node.js。
 
-| 版本 | 适合谁 | v0.7.1 安装包 |
+| 版本 | 适合谁 | v0.7.2 安装包 |
 | --- | --- | --- |
-| **Full** 完整版 | 想切换桌面、摆放组件，或使用书签和搜索组 | [Edge](https://github.com/Rei82101105/Tablay/releases/download/v0.7.1/Tablay-Full-0.7.1-edge.zip) · [Chrome](https://github.com/Rei82101105/Tablay/releases/download/v0.7.1/Tablay-Full-0.7.1-chrome.zip) · [Firefox](https://github.com/Rei82101105/Tablay/releases/download/v0.7.1/Tablay-Full-0.7.1-firefox.zip) |
-| **Lite** 精简版 | 只保留基础搜索、联想、壁纸和外观，包内无插件 | [Edge](https://github.com/Rei82101105/Tablay/releases/download/v0.7.1/Tablay-Lite-0.7.1-edge.zip) · [Chrome](https://github.com/Rei82101105/Tablay/releases/download/v0.7.1/Tablay-Lite-0.7.1-chrome.zip) · [Firefox](https://github.com/Rei82101105/Tablay/releases/download/v0.7.1/Tablay-Lite-0.7.1-firefox.zip) |
-| **Via** 安卓主页 | 用本地 HTML 作为 Via 主页 | [标准版](https://github.com/Rei82101105/Tablay/releases/download/v0.7.1/Tablay-Via-0.7.1.zip) · [精简版](https://github.com/Rei82101105/Tablay/releases/download/v0.7.1/Tablay-Core-0.7.1-via.zip) |
-| **Local Kit** 本地工具包 | 按需安装插件或从磁盘卸载插件 | [本地工具包](https://github.com/Rei82101105/Tablay/releases/download/v0.7.1/Tablay-Local-Kit-0.7.1.zip) |
+| **Full** 完整版 | 想切换桌面、摆放组件，或使用书签和搜索组 | [Edge](https://github.com/Rei82101105/Tablay/releases/download/v0.7.2/Tablay-Full-0.7.2-edge.zip) · [Chrome](https://github.com/Rei82101105/Tablay/releases/download/v0.7.2/Tablay-Full-0.7.2-chrome.zip) · [Firefox](https://github.com/Rei82101105/Tablay/releases/download/v0.7.2/Tablay-Full-0.7.2-firefox.zip) |
+| **Lite** 精简版 | 只保留基础搜索、联想、壁纸和外观，包内无插件 | [Edge](https://github.com/Rei82101105/Tablay/releases/download/v0.7.2/Tablay-Lite-0.7.2-edge.zip) · [Chrome](https://github.com/Rei82101105/Tablay/releases/download/v0.7.2/Tablay-Lite-0.7.2-chrome.zip) · [Firefox](https://github.com/Rei82101105/Tablay/releases/download/v0.7.2/Tablay-Lite-0.7.2-firefox.zip) |
+| **Via** 安卓主页 | 用本地 HTML 作为 Via 主页 | [标准版](https://github.com/Rei82101105/Tablay/releases/download/v0.7.2/Tablay-Via-0.7.2.zip) · [精简版](https://github.com/Rei82101105/Tablay/releases/download/v0.7.2/Tablay-Core-0.7.2-via.zip) |
+| **Local Kit** 本地工具包 | 按需安装插件或从磁盘卸载插件 | [本地工具包](https://github.com/Rei82101105/Tablay/releases/download/v0.7.2/Tablay-Local-Kit-0.7.2.zip) |
 
-- **Edge / Chrome**　把 ZIP 解压到长期保留的目录，打开 `edge://extensions/` 或 `chrome://extensions/`，开启开发者模式，点击「加载解压缩的扩展」。Full 请选择里面的 **`Tablay` 子目录**，Lite 请选择包含 `manifest.json` 的目录。
-- **Firefox**　在 `about:debugging#/runtime/this-firefox` 临时载入 Full 的 `Tablay/manifest.json` 或 Lite 的 `manifest.json`。浏览器重启后需重新载入。
+- **Edge / Chrome**　把 ZIP 解压到长期保留的目录，打开 `edge://extensions/` 或 `chrome://extensions/`，开启开发者模式，点击「加载解压缩的扩展」。Full 和 Lite 都直接选择包含 `manifest.json` 的解压目录。
+- **Firefox**　在 `about:debugging#/runtime/this-firefox` 临时载入解压目录中的 `manifest.json`。浏览器重启后需重新载入。
 - **Via**　用 Via 打开 `Tablay.html`，复制地址并设为自定义主页。另附实验性用户脚本。[查看安装和收藏夹说明](via/README.md)
-- **Windows 本地壁纸**　Full 已附带可选的壁纸助手。双击同包的 `一键安装.exe`，点「安装或修复」，再到「设置 → 壁纸引擎 → 连接本机」。其他功能无需运行它。[安装、升级和卸载](docs/wallpaper-engine.md)
+- **Windows 本地壁纸**　Full 已附带可选的壁纸助手。双击同包的 `一键安装.exe`，点「安装或修复」，再到「设置 → 壁纸引擎 → 连接本机」点「允许」。本地项目会直接出现在当前页。其他功能无需运行助手。[安装、升级和卸载](docs/wallpaper-engine.md)
 - **自选安装**　准备 Node.js 22 或更高版本。在 Windows 双击 `Tablay-Manager.cmd`，选浏览器和插件，点击「生成扩展」，再加载工具给出的目录。[管理器操作说明](docs/local-plugin-manager.md)
 
-> **升级前**，先在「设置 → 数据与备份」导出配置。升级旧版 Full 时，将新版 **`Tablay` 文件夹里面的内容** 复制到浏览器已经加载的原目录，在扩展页点「重新加载」。请保持 `manifest.json` 的路径不变，以免扩展 ID 改变。自选版用管理器更新原安装。GitHub 的 Source code 是源码。[查看全部文件和校验值](https://github.com/Rei82101105/Tablay/releases/tag/v0.7.1)
+> **升级前**，先在「设置 → 数据与备份」导出配置。将新版 ZIP 解压后的全部内容复制到浏览器已经加载的原目录，在扩展页点「重新加载」。从 v0.7.1 Full 升级时，原目录通常是旧包里的 `Tablay` 子目录。已有的壁纸连接可以沿用。请保持 `manifest.json` 的路径不变，以免扩展 ID 改变。自选版用管理器更新原安装。GitHub 的 Source code 是源码。[查看全部文件和校验值](https://github.com/Rei82101105/Tablay/releases/tag/v0.7.2)
 
 ## 磁贴桌面
 

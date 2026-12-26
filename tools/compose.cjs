@@ -217,6 +217,7 @@ function build(options){
  if(has('omni'))require('../omni-build.cjs')(dir,manifest,browser,options.installTokens?.omni)
  if(has('wallengine')){
   (manifest.optional_permissions??=[]).push('nativeMessaging')
+  write('plugins/wallengine/channel.html',read('plugins/wallengine/channel.html'))
   if(browser==='chrome'||browser==='edge'){
    const first=manifest.background?.service_worker
    const code=(first?'importScripts('+JSON.stringify(first)+')\n':'')+read('plugins/wallengine/stream-worker.js')

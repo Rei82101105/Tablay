@@ -19,7 +19,7 @@
 | `npm run build:release` | 在临时目录从工具包重建 Full、Lite、Via、Via 极简版和本地工具包，输出到 `dist/release-v<版本号>/` |
 | `npm run build:example` | `dist/example/{浏览器}/`，仅此构建包含示例桌面插件 |
 
-正式 Full ZIP 在 Windows 上生成，需要 .NET Framework 4.8 的 64 位编译器和壁纸助手所用系统组件。扩展位于 `Tablay/`，同级附带可选的 `一键安装.exe` 和说明。Lite、Via 与本地工具包不分发可执行文件。
+正式 Full ZIP 在 Windows 上生成，需要 .NET Framework 4.8 的 64 位编译器和壁纸助手所用系统组件。Full 的 `manifest.json`、可选的 `一键安装.exe` 和使用说明都位于 ZIP 根目录。Lite、Via 与本地工具包不分发可执行文件。
 
 发布前运行 `python -B -X utf8 tests/full_release.py` 校验九个包、内嵌助手、回滚和卸载。运行 `python -B -X utf8 tests/full_package_browser.py` 用临时 Edge 和 Chromium 配置从 ZIP 加载扩展并核对 ID。两项验证都不会注册本机连接。桌面来源及增量更新另有 `tests/bookmark_sources.py`，使用隔离配置中的测试书签。
 
@@ -40,6 +40,8 @@
 输出包含三个浏览器各自的 Full 和 Lite、两种 Via 主页、本地工具包，以及对应的 `SHA256SUMS.txt`。浏览器包解压后应直接看到 `manifest.json`，Via 包中应有 `Tablay.html`，工具包以 `Tablay/` 为根目录。校验文件列出本次构建的交付文件。发布前按该清单核对，避免带上之前手动放入目录的文件。
 
 ## 代码结构与测试
+
+构建 Full 后，运行 `python -B -X utf8 tests/wallpaper_connection.py`。测试在临时 Edge 和 Chromium 配置中模拟已授权但当前页仍缺少本机接口的情况，验证助手缺失时的提示、重试与清理。测试使用不存在的助手名，无需安装 Wallpaper Engine。
 
 新增桌面风格或功能前，先阅读[插件开发规范](plugin-development.md)。示例桌面通过单独的构建和测试验证，不进入常规发行包。所有可执行代码随扩展打包。
 

@@ -23,7 +23,7 @@ const ProjectLibrary=(()=>{
     '<input id="wallFolder" type="file" webkitdirectory multiple hidden>'+
    '</div>'+
    '<div id="weFolders"></div>'+
-   '<div class="weConnect" hidden><span id="weMessage"></span><button class="soft" id="weConnect">连接本机</button>'+
+   '<div class="weConnect" hidden><span id="weMessage" role="status"></span><button class="soft" id="weConnect">连接本机</button>'+
     '<button class="soft" id="weCopy" hidden>复制安装命令</button></div>'+
    '<div class="weFilters" hidden><div id="weKinds" role="group" aria-label="壁纸类型"></div>'+
     '<select id="weSource" aria-label="壁纸来源"><option value="">全部来源</option></select></div>'+
@@ -40,7 +40,7 @@ const ProjectLibrary=(()=>{
   const sort=el('#weOrder'),folderInput=el('#wallFolder'),dirs=el('#weFolders'),empty=el('#weEmpty')
   const count=el('#weCount'),save=el('#weSave'),prev=el('#wePrev'),next=el('#weNext')
   let items=[],shown=[],kind='',scanning=false,chosen='',choice=0,generation=0,skipped=0
-  let port,connected=false,running=false,selected,observer
+  let port,granted=false,connected=false,running=false,selected,observer
   const urls=new Set()
   // Keep usage history local. Only stable project IDs, never paths or URLs.
   const prefKey='tablay.wallpaper.library.v1'
@@ -70,6 +70,7 @@ const ProjectLibrary=(()=>{
   }
   function dispose(){
    generation++
+   window.removeEventListener('focus',retryAfterInstall)
    release()
    interrupt()
    rootWatch.disconnect()
@@ -191,7 +192,7 @@ const ProjectLibrary=(()=>{
    }
    grid.replaceChildren(fragment)
    empty.hidden=!!shown.length||scanning
-   empty.querySelector('strong').textContent=items.length?'没有匹配的壁纸':'添加本地壁纸'
+   empty.querySelector('strong').textContent=items.length?'没有匹配的壁纸':connected?'未扫描到本地项目':'添加本地壁纸'
    empty.querySelector('p').textContent=items.length?'试试其他名称或筛选条件。':
     '选择单个项目，或从 projects、创意工坊 431960 文件夹批量添加。'
    highlight();observe()
@@ -202,13 +203,17 @@ const ProjectLibrary=(()=>{
    if(item.native&&running&&['scene','video','web','application'].includes(item.kind))return true
    return item.kind==='video'&&(!item.native||item.size<=300*1024*1024)
   }
-  function connection(text,problem=false){
+  function connection(text,code=''){
    const box=el('.weConnect')
    box.hidden=!text
-   el('#weMessage').textContent=problem&&TablayBundle.fullEdition?
-    '未连接。请双击 Full 解压目录中的「一键安装.exe」，安装后点「重新扫描」。':text
+   if(TablayBundle.fullEdition){
+    if(code==='missing')text+='请在已加载的扩展目录中运行「一键安装.exe」，完成后重试。'
+    if(code==='forbidden')text='浏览器拒绝了连接。请确认「一键安装.exe」中选择的目录与已加载的扩展一致，并检查浏览器策略。'
+   }
+   el('#weMessage').textContent=text
    el('#weConnect').hidden=!link.supported()||connected
-   el('#weCopy').hidden=!problem||TablayBundle.fullEdition
+   el('#weConnect').textContent=granted?'重试连接':'连接本机'
+   el('#weCopy').hidden=TablayBundle.fullEdition||!['missing','forbidden','install'].includes(code)
   }
   async function roots(){
    const list=[...transient]
@@ -238,7 +243,13 @@ const ProjectLibrary=(()=>{
    forget.title='从列表移除，不删除本地文件'
    line.append(forget);dirs.append(line)
   }
-  async function scan(){
+  // A user may leave this page to run the installer. Retry on return only
+  // once, with an existing grant and no manual selections to interrupt.
+  function retryAfterInstall(){
+   if(valid()&&granted&&!scanning&&!chosen&&!items.length)scan(false)
+  }
+  async function scan(retryOnFocus=true){
+   window.removeEventListener('focus',retryAfterInstall)
    const tag=++generation
    interrupt()
    const now=()=>valid()&&generation===tag
@@ -250,7 +261,10 @@ const ProjectLibrary=(()=>{
    el('#weRescan').disabled=true
    const found=[]
    try{
-    if(await link.allowed()&&now()){
+    const permission=await link.allowed()
+    if(!now())return
+    granted=permission
+    if(granted){
      try{
       port=link.connect()
       const result=await link.scan(port,now)
@@ -261,10 +275,12 @@ const ProjectLibrary=(()=>{
       if(!running)connection('启动 Wallpaper Engine 后重新扫描，即可实时播放场景和网页。')
      }catch(err){
       if(!now())return
-      connection(err.message,true)
+      connection(err.message,err.code)
+      if(retryOnFocus&&['missing','forbidden','start'].includes(err.code))
+       window.addEventListener('focus',retryAfterInstall,{once:true})
      }
-    }else if(now()&&link.supported()){
-     connection(TablayBundle.fullEdition?'在 Windows 中双击 Full 的「一键安装.exe」，再连接本机读取项目。':'连接后自动读取内置壁纸、创意工坊和个人项目。')
+    }else if(link.supported()){
+     connection(TablayBundle.fullEdition?'首次使用请先运行「一键安装.exe」。已安装助手可直接连接并扫描。':'连接后自动读取内置壁纸、创意工坊和个人项目。')
     }
     for(const record of await roots()){
      if(!now())return
@@ -399,20 +415,26 @@ const ProjectLibrary=(()=>{
   }
   sort.onchange=()=>{remember();render()}
   source.onchange=search.oninput=render
-  el('#weRescan').onclick=scan
+  el('#weRescan').onclick=()=>scan()
   el('#weConnect').onclick=async()=>{
+   if(granted)return scan()
+   const button=el('#weConnect')
+   button.disabled=true
    try{
-    if(await link.request()){if(valid())scan()}
+    const ok=await link.request()
+    if(!valid())return
+    if(ok)scan()
     else connection('未开启本机连接，你仍可手动选择目录。')
-   }catch{connection('浏览器未能开启本机连接，可重新加载扩展或选择目录。')}
+   }catch{if(valid())connection('浏览器未能开启本机连接，可重新加载扩展或选择目录。')}
+   finally{button.disabled=false}
   }
   el('#weCopy').onclick=async()=>{
    const browser=Platform.firefox?'firefox':/Edg\//.test(navigator.userAgent)?'edge':'chrome'
    const command='.\\Tablay-Wallpaper.cmd install '+browser+' '+Platform.api.runtime.id
    try{
     await navigator.clipboard.writeText(command)
-    connection('已复制。在 Tablay 工具包目录中运行此命令，再点重新扫描。',true)
-   }catch{connection('在 Tablay 工具包目录中运行 '+command,true)}
+    connection('已复制。在 Tablay 工具包目录中运行此命令，再点重试连接。','install')
+   }catch{connection('在 Tablay 工具包目录中运行 '+command,'install')}
   }
   el('#wallProject').onclick=async()=>{
    if(!canRemember())return folderInput.click()

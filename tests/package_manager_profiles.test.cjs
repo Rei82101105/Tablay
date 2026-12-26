@@ -57,6 +57,7 @@ for (const browser of ['edge','chrome','firefox']) {
       assert.equal(!!manifest.web_accessible_resources, worker)
       assert.equal(exists('omni/worker.js'), worker)
       assert.equal(exists('omni/sites'), enabled('omni'))
+      assert.equal(exists('plugins/wallengine/channel.html'), enabled('wallengine'))
       assert.equal(exists('plugin-catalog.json'), !!plugins.length)
       assert.equal(exists('plugins.js'), !!plugins.length)
       for (const id of catalog) assert.equal(exists('plugins/'+id), enabled(id), id)

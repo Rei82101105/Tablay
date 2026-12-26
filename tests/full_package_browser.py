@@ -20,7 +20,7 @@ def check_browser(pw, folder, version, target):
     path = folder / f'Tablay-Full-{version}-{target}.zip'
     with TemporaryDirectory(prefix='Tablay 发布验证 ') as scratch, zipfile.ZipFile(path) as z:
         z.extractall(scratch)
-        extension = str(Path(scratch) / 'Tablay')
+        extension = str(Path(scratch))
         edge = target == 'edge'
         url = 'edge://newtab/' if edge else 'chrome://newtab/'
         ctx = pw.chromium.launch_persistent_context(
@@ -37,6 +37,7 @@ def check_browser(pw, folder, version, target):
             assert actual == expected and installed == version, (actual, expected, installed)
             # No bookmark access should be silently granted by the new defaults.
             assert not page.evaluate("chrome.permissions.contains({permissions:['bookmarks']})")
+            assert not page.evaluate("chrome.permissions.contains({permissions:['nativeMessaging']})")
             check(ctx, url)
             print(target, 'unpacked Full, native extension ID, optional permissions and Start OK')
         finally:

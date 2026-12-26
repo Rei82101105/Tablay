@@ -105,7 +105,7 @@ def kit_files():
 
 
 def desktop_files(root, src, target):
-    """Keep the optional Windows helper outside the browser extension."""
+    """A loadable extension at the ZIP root, with its optional Windows installer."""
     native = root / "dist/wallpaper-engine"
     compiler = Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
     icon = (src / "128.png").read_bytes()
@@ -117,25 +117,26 @@ def desktop_files(root, src, target):
                     "/resource:TablayWallpaper.exe,helper", rf"/resource:..\{target}\manifest.json,manifest",
                     "/out:Setup.exe", str(root / "tools/wallpaper-engine/Setup.cs")], cwd=native, check=True)
     instructions = native / "guide.txt"
-    load = ("在 about:debugging#/runtime/this-firefox 临时加载 Tablay 文件夹里的 manifest.json。重启后需重新加载。"
-            if target == "firefox" else f"打开 {target}://extensions/，开启开发者模式，加载解压后的 Tablay 文件夹。")
+    load = ("在 about:debugging#/runtime/this-firefox 临时加载本目录中的 manifest.json。重启后需重新加载。"
+            if target == "firefox" else f"打开 {target}://extensions/，开启开发者模式，点「加载解压缩的扩展」，选择本目录。")
     instructions.write_text(
         "Tablay Full  ·  " + target.title() + "\n\n"
-        "请完整解压到固定位置，保留 Tablay 文件夹。\n" + load + "\n"
-        "升级时先导出备份，用 Tablay 里的文件更新原扩展目录，再重新加载扩展。\n\n"
+        "将 ZIP 完整解压到固定目录。在这里就能看到 manifest.json。\n" + load + "\n"
+        "升级时先导出备份，把本目录的全部内容复制到原扩展目录，再重新加载扩展。\n"
+        "从 0.7.1 升级时，原扩展目录通常是原来的 Tablay 子文件夹。保持 manifest.json 的路径不变。\n\n"
         "打开新标签页，点左侧开始图标或按 Ctrl + Win 进入磁贴，再按一次返回。\n"
         "进入「设置 → 书签管理 → 导入收藏夹栏」，勾选需要使用的桌面。\n"
         "可在各桌面设置的「网站来源」切回本地、自动同步或手动副本。\n\n"
         "可选功能 · Wallpaper Engine（Windows 10/11 64 位）\n"
         "双击一键安装.exe，确认扩展目录，点「安装或修复」。旧用户请选已加载的原扩展目录。\n"
-        "进入「设置 → 壁纸引擎」，点「连接本机」并授权。已授权时点「重新扫描」。\n"
+        "进入「设置 → 壁纸引擎」，点「连接本机」并授权，列表会自动加载。已连接的用户无需重装助手。\n"
         "仅为当前用户注册本机助手。再次打开安装程序可移除连接。其他功能不需要运行此程序。\n",
         encoding="utf-8-sig")
     yield program, "一键安装.exe"
     yield instructions, "使用说明.txt"
     for path in src.rglob("*"):
         if path.is_file():
-            yield path, "Tablay/" + path.relative_to(src).as_posix()
+            yield path, path.relative_to(src).as_posix()
 
 
 def full_packages(root, output, version):

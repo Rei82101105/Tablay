@@ -17,12 +17,15 @@ for name, digest in sums.items():
     assert hashlib.sha256(path.read_bytes()).hexdigest()==digest
     with zipfile.ZipFile(path) as z:
         assert not z.testzip()
+        if name.startswith(('Tablay-Full-', 'Tablay-Lite-')):
+            assert 'manifest.json' in z.namelist() and 'index.html' in z.namelist(), name
+            assert not any(n.startswith('Tablay/') for n in z.namelist())
+            assert json.loads(z.read('manifest.json'))['version']==version
         if not name.startswith('Tablay-Full-'):
             assert not any(item.endswith('.exe') for item in z.namelist())
             continue
-        assert {n.split('/')[0] for n in z.namelist()}=={'Tablay','使用说明.txt','一键安装.exe'}
-        assert not any(n.startswith('Tablay/') and n.endswith(('.cmd','.ps1','.exe')) for n in z.namelist())
-        assert json.loads(z.read('Tablay/manifest.json'))['version']==version
+        assert [n for n in z.namelist() if n.lower().endswith(('.cmd','.ps1','.bat','.exe'))]==['一键安装.exe']
+        assert 'plugins/wallengine/channel.html' in z.namelist()
         assert z.read('一键安装.exe')[:2]==b'MZ'
         assert '一键安装.exe' in z.read('使用说明.txt').decode('utf-8-sig')
         browser=path.stem.split('-')[-1]

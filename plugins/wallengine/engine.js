@@ -6,45 +6,109 @@ const WallpaperEngine=(()=>{
  const supported=()=>Platform.extension&&!Core.via&&!privateHost&&!!Platform.api?.runtime?.id
  const allowed=()=>supported()?Platform.api.permissions.contains(permission).catch(()=>false):false
  const request=()=>Platform.api.permissions.request(permission)
- const missing='没有连上本机程序，请安装或更新 Tablay 壁纸连接。'
+ const missing='尚未授权本机连接。'
+ const refresh='已授权，但浏览器还未更新连接权限。请刷新此标签页后重试。'
  const decode=encoded=>Uint8Array.fromBase64?Uint8Array.fromBase64(encoded):Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))
+ function failure(reason=''){
+  const error=(code,message)=>Object.assign(Error(message),{code})
+  if(/not found|no such native/i.test(reason))return error('missing','未找到本机壁纸助手。')
+  if(/forbidden|not allowed|access.*denied|blocked/i.test(reason))return error('forbidden','浏览器拒绝了连接。请核对扩展目录和浏览器策略。')
+  if(/exited|closed/i.test(reason))return error('exited','壁纸助手已退出，请重试连接。')
+  if(/failed to start|could not start/i.test(reason))return error('start','无法启动壁纸助手，请检查程序是否被移动或拦截。')
+  return error('communication','与壁纸助手通信失败，请重试连接。')
+ }
+
+ // Edge can keep the old runtime object after granting nativeMessaging.
+ // Load one inert, same-extension document only after confirming the grant.
+ // Keep that context for the lifetime of its native ports, including video.
+ let channel,epoch=0
+ function dropChannel(){
+  epoch++
+  channel?.dispose()
+  channel=null
+ }
+ async function nativeRuntime(){
+  const api=Platform.api
+  if(typeof api.runtime.connectNative==='function')return api.runtime
+  const current=epoch
+  if(!await allowed()||current!==epoch)throw Error(missing)
+  if(channel)return channel.ready
+  const frame=document.createElement('iframe')
+  frame.hidden=true
+  frame.src=api.runtime.getURL('plugins/wallengine/channel.html')
+  let dispose
+  const ready=new Promise((resolve,reject)=>{
+   const timer=setTimeout(dropChannel,4000)
+   dispose=()=>{
+    clearTimeout(timer)
+    frame.onload=frame.onerror=null
+    frame.remove()
+    reject(Error(refresh))
+   }
+   frame.onerror=dropChannel
+   frame.onload=()=>{
+    try{
+     const other=frame.contentWindow
+     const runtime=(other.browser||other.chrome)?.runtime
+     if(runtime?.id===api.runtime.id&&typeof runtime.connectNative==='function'){
+      clearTimeout(timer)
+      resolve(runtime)
+      return
+     }
+    }catch{}
+    dropChannel()
+   }
+  })
+  channel={ready,dispose}
+  document.body.append(frame)
+  return ready
+ }
+ if(supported())Platform.api.permissions.onRemoved?.addListener(removed=>{
+  if(removed.permissions?.includes('nativeMessaging'))shutdown()
+ })
  function connect(){
   if(!supported())throw Error(missing)
-  let port
-  try{port=Platform.api.runtime.connectNative(name)}catch{throw Error(missing)}
   const waiters=new Map()
-  let seq=0,closed=false,stopping=false
-  function close(){
+  let seq=0,port,closed=false,stopping=false
+  function close(reason=Error('本机连接已关闭。')){
    if(closed)return
    closed=true
    for(const {reject,timer} of waiters.values()){
     clearTimeout(timer)
-    reject(Error(missing))
+    reject(reason)
    }
    waiters.clear()
-   port.disconnect()
+   // Revoking the permission may already have destroyed the owning frame.
+   try{port?.disconnect()}catch{}
   }
-  port.onDisconnect.addListener(()=>{void Platform.api.runtime.lastError;close()})
-  port.onMessage.addListener(message=>{
-   const item=waiters.get(message.seq)
-   if(!item)return
-   // Only complete frames may reach the decoder. Keep the original request
-   // timeout across all parts, and discard late replies after cancellation.
-   if(message.more&&!message.error){
-    (item.parts??=[]).push(message.value)
-    return
+  function bind(runtime){
+   try{port=runtime.connectNative(name)}catch(err){throw failure(err.message)}
+   port.onDisconnect.addListener(()=>close(failure(runtime.lastError?.message||port.error?.message)))
+   port.onMessage.addListener(message=>{
+    const item=waiters.get(message.seq)
+    if(!item)return
+    // Only complete frames may reach the decoder. Keep the original request
+    // timeout across all parts, and discard late replies after cancellation.
+    if(message.more&&!message.error){
+     (item.parts??=[]).push(message.value)
+     return
+    }
+    waiters.delete(message.seq)
+    clearTimeout(item.timer)
+    if(message.error)item.reject(Error(message.error))
+    else if(item.parts){
+     item.parts.push(message.value)
+     item.resolve(item.parts.join(''))
+    }else item.resolve(message.value)
+   })
+  }
+  async function call(op,params={},limit=16000){
+   if(!port&&!closed){
+    const runtime=await nativeRuntime()
+    if(!port&&!closed)bind(runtime)
    }
-   waiters.delete(message.seq)
-   clearTimeout(item.timer)
-   if(message.error)item.reject(Error(message.error))
-   else if(item.parts){
-    item.parts.push(message.value)
-    item.resolve(item.parts.join(''))
-   }else item.resolve(message.value)
-  })
-  function call(op,params={},limit=16000){
+   if(closed)throw Error('本机连接已关闭。')
    return new Promise((resolve,reject)=>{
-    if(closed)return reject(Error(missing))
     const n=++seq
     const timer=setTimeout(()=>{
      waiters.delete(n)
@@ -52,11 +116,12 @@ const WallpaperEngine=(()=>{
      close()
     },limit)
     waiters.set(n,{resolve,reject,timer})
-    try{port.postMessage({op,seq:n,...params})}catch{close()}
+    try{port.postMessage({op,seq:n,...params})}catch(err){close(failure(err.message))}
    })
   }
   function stop(){
    if(closed||stopping)return
+   if(!port)return close()
    stopping=true
    call('stop',{},15000).catch(()=>{}).finally(close)
   }
@@ -267,6 +332,7 @@ const WallpaperEngine=(()=>{
  function shutdown(){
   cancelSelection()
   stopLive()
+  dropChannel()
   status=''
  }
  window.addEventListener('pagehide',shutdown)

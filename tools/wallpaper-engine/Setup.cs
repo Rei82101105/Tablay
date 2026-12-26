@@ -101,7 +101,7 @@ namespace Tablay.Setup {
         }
 
         public void Install(string extension) {
-            if (!Matches(extension)) throw new IOException("请选择此版本 " + Browser + " 包中含有 manifest.json 的 Tablay 文件夹。");
+            if (!Matches(extension)) throw new IOException("请选择此版本 " + Browser + " Full 包中含有 manifest.json 的扩展目录。");
             CheckPaths();
             byte[] exe = Resource("helper"), json = Registration(extension);
             Directory.CreateDirectory(folder);
@@ -111,6 +111,8 @@ namespace Tablay.Setup {
                 Replace(program, exe);
                 Replace(manifest, json);
                 write(manifest);
+                if (!String.Equals(read(), manifest, StringComparison.OrdinalIgnoreCase))
+                    throw new IOException("未能确认当前用户的连接注册，请检查写入权限。");
             } catch {
                 Replace(manifest, oldManifest);
                 Replace(program, oldProgram);
@@ -159,7 +161,7 @@ namespace Tablay.Setup {
                 var hint = new Label { Text = "将壁纸助手安装到当前用户。仅授权下方的 " + Installer.Browser +
                     " 扩展访问，不会启动壁纸引擎。", Left = 24, Top = 59, Width = 446, Height = 44 };
                 var path = new TextBox { Left = 24, Top = 111, Width = 355, ReadOnly = true,
-                    Text = File.Exists(Path.Combine(root, "manifest.json")) ? root : Path.Combine(root, "Tablay") };
+                    Text = root };
                 var select = new Button { Text = "选择目录", Left = 388, Top = 108, Width = 80, Height = 30 };
                 var remove = new Button { Text = "移除连接", Left = 24, Top = 179, Width = 94, Height = 35 };
                 var install = new Button { Text = "安装或修复", Left = 340, Top = 179, Width = 128, Height = 35,
@@ -182,7 +184,7 @@ namespace Tablay.Setup {
                             installer.Remove();
                         } else installer.Install(path.Text);
                         MessageBox.Show(form, uninstall ? "连接已移除。" :
-                            "壁纸助手已安装。请在浏览器加载上方目录，进入「设置 → 壁纸引擎」点「连接本机」。已授权时点「重新扫描」。",
+                            "已为 " + Installer.Browser + " 注册壁纸助手。请确保浏览器已加载上方目录，在「设置 → 壁纸引擎」点「连接本机」并允许访问。已授权时直接重新扫描。",
                             form.Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
                         form.Close();
                     } catch (Exception ex) {

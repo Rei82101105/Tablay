@@ -29,7 +29,7 @@ plugins/omni/src backup.css backup.js base.css engines.js events.js filters.js g
 plugins/omni/src groups.js helpers.js library.js manager.css manager.js model.js plans.css plans.js
 plugins/omni/src preferences.js presets.js quick.js recommendations.js routes.js sidebar.js tablay.css
 plugins/wallpaper manifest.json origins.json settings.js wallpaper.css wallpaper.js
-plugins/wallengine manifest.json settings.js projects.js video.js stream-worker.js engine.js library.js library.css
+plugins/wallengine manifest.json settings.js projects.js video.js stream-worker.js engine.js channel.html library.js library.css
 tools/wallpaper-engine build.ps1 setup.ps1 Host.cs Capture.cs Library.cs VideoSource.cs Player.cs Setup.cs
 examples/reading desktop.js manifest.json
 via README.md bookmarks.css bookmarks.js directory.css folders.css kernel-platform.js kernel-readme.md kernel.cjs
