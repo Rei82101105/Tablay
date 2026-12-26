@@ -1,6 +1,6 @@
 {
   "name": "tablay",
-  "version": "0.7.3",
+  "version": "0.7.4",
   "private": true,
   "description": "可独立使用极简内核、按需安装插件的新标签页",
   "scripts": {

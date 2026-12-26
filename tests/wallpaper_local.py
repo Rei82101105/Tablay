@@ -183,11 +183,16 @@ def check(pw, target, ext):
             expect(p.locator('#wallProject')).to_be_visible()
             expect(p.locator('#weSearch')).to_be_hidden()
             if p.evaluate("TablayBundle.storeEdition===true"):
+                expect(p.locator('#weExtras')).to_be_hidden()
+                p.click('#weManage')
                 p.click('#weGuide')
                 expect(p.locator('#weCode')).to_be_visible()
                 p.click('#weGuide')
+                p.click('#weManage')
             p.set_input_files('#wallFolder',str(root))
             expect(p.locator('#weGrid .weTile')).to_have_count(2)
+            if p.evaluate('SteamWallpapers.supported()'):
+                expect(p.locator('.weToolbar #weAuto')).to_be_visible()
             for label in ('Blue packet','Blue loose'):
                 card=p.locator('#weGrid .weTile').filter(has_text=label)
                 if label=='Blue loose':

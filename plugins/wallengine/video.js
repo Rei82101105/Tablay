@@ -24,6 +24,10 @@ const ProjectVideo=(()=>{
    ])
   }catch{}finally{clearTimeout(timer);channel.port1.close()}
  }
+ function supported(item){
+  return !!(item.ready&&item.kind==='video'&&(item.native?
+   ['video/mp4','video/webm'].includes(item.mime):/\.(webm|mp4|m4v)$/i.test(item.file?.name)))
+ }
  function available(item){
   return !!(item.native&&item.mime&&item.movieSize>0&&Platform.extension&&!Platform.firefox&&
    !privateHost&&navigator.serviceWorker?.controller)
@@ -59,11 +63,10 @@ const ProjectVideo=(()=>{
     async pull(controller){
      if(done||closed)return controller.close()
      try{
-      host??=connect()
       const length=Math.min(end-offset+1,480*1024)
-      const raw=await host.call('stream',{id:item.id,offset:String(offset),length})
+      const chunk=item.readRange?await item.readRange(offset,length):
+       decode(await (host??=connect()).call('stream',{id:item.id,offset:String(offset),length}))
       if(done||closed)return controller.close()
-      const chunk=decode(raw)
       if(!chunk.byteLength||chunk.byteLength>length)throw Error('视频已更改')
       offset+=chunk.byteLength
       controller.enqueue(chunk)
@@ -98,6 +101,12 @@ const ProjectVideo=(()=>{
    URL.revokeObjectURL(url)
   })
  }
+ async function disk(entry,valid){
+  await attach()
+  if(!valid()||!navigator.serviceWorker?.controller)throw Error('无法打开本地视频，请重新载入标签页。')
+  const mime=/\.webm$/i.test(entry.name)?'video/webm':'video/mp4'
+  return create({mime,movieSize:entry.size,readRange:entry.readRange})
+ }
  function playback(el,src,release){
   let abort,done=false
   function stop(){
@@ -128,5 +137,5 @@ const ProjectVideo=(()=>{
   }
   return {el,ready,poster,stop}
  }
- return {create,local,available,range,attach}
+ return {create,local,disk,supported,available,range,attach}
 })()

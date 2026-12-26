@@ -362,6 +362,20 @@ function tileLayout(pins,cols){
 function overlaps(a,b){
  return a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h
 }
+// Remove only horizontal bands with no occupied cells. Track the bottom of
+// the entire band, so a tall tile still protects every row it crosses.
+function closeEmptyRows(cells){
+ let bottom=0,removed=0,result=cells
+ for(const [pin,r] of [...cells].sort((a,b)=>a[1].y-b[1].y)){
+  if(r.y>bottom){
+   if(result===cells)result=new Map(cells)
+   removed+=r.y-bottom
+  }
+  bottom=Math.max(bottom,r.y+r.h)
+  if(removed)result.set(pin,{...r,y:r.y-removed})
+ }
+ return result
+}
 // Try sliding only the colliding chains. A shallow push into a nearby hole
 // wins over shifting a whole row. Downward movement is always available.
 function makeRoom(base,pin,target,cols,insertRow=true){
@@ -455,7 +469,8 @@ function readData(raw){
  }
  const dissolved=Array.isArray(saved?.dissolved)?saved.dissolved.filter(id=>typeof id==='string'):[]
  const imported=Array.isArray(saved?.imported)?saved.imported.filter(id=>typeof id==='string'):[]
- return {searchEngine:typeof saved?.searchEngine==='string'?saved.searchEngine:'',timeCard:saved?.timeCard==='off'?'off':cardStyle('timeCard',saved?.timeCard),searchCard:saved?.searchCard==='off'?'off':cardStyle('searchCard',saved?.searchCard),dissolved,imported,folders:Array.isArray(saved?.folders)?saved.folders:[],lanes:number('lanes',0,128,0),listColumns:number('listColumns',0,10,0),left:saved?.left===true,
+ const names=saved?.names&&typeof saved.names==='object'&&!Array.isArray(saved.names)?saved.names:undefined
+ return {names,searchEngine:typeof saved?.searchEngine==='string'?saved.searchEngine:'',timeCard:saved?.timeCard==='off'?'off':cardStyle('timeCard',saved?.timeCard),searchCard:saved?.searchCard==='off'?'off':cardStyle('searchCard',saved?.searchCard),dissolved,imported,folders:Array.isArray(saved?.folders)?saved.folders:[],lanes:number('lanes',0,128,0),listColumns:number('listColumns',0,10,0),left:saved?.left===true,
   shade:number('shade',0,100,defaultShade),auto:saved?.auto!==false,
   size:number('size',48,150,100),scale:number('scale',70,160,100),
   // Older saves wrote labels:false even when the user never touched the setting.
@@ -671,7 +686,7 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
  const linked=new Set(imported)
  // Pinned folders remember their own membership and order. Resolve every leaf
  // against today's catalog so renames are live and deleted URLs cannot return.
- const seen=new Set()
+ const seen=new Set(),folderCells=new Map(),carriedMarks=new WeakMap()
  function restoreFolder(ref,depth){
   if(typeof ref==='string'){
    const site=items.get(ref)
@@ -683,16 +698,41 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
     seen.has(ref.uid)||items.has(ref.uid)&&!items.get(ref.uid).items)return
   seen.add(ref.uid)
   const live=items.get(ref.uid)
-  if(previous.has(ref.uid)&&!live)return
   const children=ref.items.map(x=>restoreFolder(x,depth+1)).filter(Boolean)
+  // A removed bookmark folder can still hold pins added only in Tiles.
+  // Keep it locally while any of those sites survives in the catalog.
+  if(previous.has(ref.uid)&&!live&&!children.length)return
   if(live)for(const item of live.items)if(incoming.has(item.uid)&&!seen.has(item.uid))children.push(item)
   const folder={uid:ref.uid,name:linked.has(ref.uid)?live.name:ref.name.slice(0,256),items:children}
+  if(Array.isArray(ref.cells)){
+   const saved=new Map()
+   for(const c of ref.cells)if(typeof c?.uid==='string'&&items.has(c.uid)){
+    const cell=restoreCell({uid:c.uid},c)
+    if(cell.x!==undefined)saved.set(cell.uid,cell)
+   }
+   if(saved.size)folderCells.set(folder.uid,saved)
+  }
   items.set(ref.uid,folder)
   return folder
  }
- for(const folder of model.folders)restoreFolder(folder,1)
+ // A website pinned again from All sites can belong to a second independent
+ // tile folder. Deduplicate within each folder tree, never across both.
+ for(const folder of model.folders){
+  seen.clear()
+  restoreFolder(folder,1)
+ }
+ // Local captions follow the item through moves, folder merges and splits.
+ // A blank override goes back to following the original site's live title.
+ const names=new Map(Object.entries(model.names||{}).filter(([uid,name])=>
+  items.has(uid)&&typeof name==='string'&&name.trim()&&name.length<=256))
+ model.names=names.size?Object.fromEntries(names):undefined
+ const tileName=item=>names.get(item.uid)||item.name
  function folderRef(item){
-  return item.items?{uid:item.uid,name:item.name,items:item.items.map(folderRef)}:item.uid
+  if(!item.items)return item.uid
+  const ref={uid:item.uid,name:item.name,items:item.items.map(folderRef)}
+  const cells=folderCells.get(item.uid)
+  if(cells?.size)ref.cells=[...cells.values()]
+  return ref
  }
  function pinnedFolders(list){
   return list.flatMap(g=>g.pins.map(p=>items.get(p.uid)).filter(item=>item?.items).map(folderRef))
@@ -1100,7 +1140,7 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
   if(document.hidden&&outgoing)for(const a of outgoing)a.finish()
  },{signal})
  scroller.addEventListener('pointerdown',stopEntrance,{capture:true})
- scroller.addEventListener('scroll',()=>{dismiss();if(scroller.scrollTop)stopEntrance()})
+ scroller.addEventListener('scroll',()=>{dismiss();root.querySelector('.t-pin-name')?.blur();if(scroller.scrollTop)stopEntrance()})
  signal.addEventListener('abort',stopEntrance,{once:true})
  window.addEventListener('blur',()=>dismiss(),{signal})
  function show(on){
@@ -1124,11 +1164,12 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
   else{headings.clear();results.replaceChildren();paint()}
   if(switching&&motion())enterView()
  }
- function save(keepFolder=false){
+ function save(keepFolder=false,rollback){
   if(!groups.length)model.lanes=0
   const folders=pinnedFolders(groups)
   const saved=change(JSON.stringify({...model,folders}))
   if(!saved){
+   rollback?.()
    groups.splice(0,groups.length,...JSON.parse(committed))
    model.lanes=savedLanes
   }else{
@@ -1155,9 +1196,11 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
   }else drawIcon(el,item.uid)
  }
  function unpin(g,entry){
-  if(g.pins.length>1)storeCells(g,tileLayout(g.pins,model.columns*2))
+  const cells=tileLayout(g.pins,model.columns*2)
+  cells.delete(entry)
   g.pins.splice(g.pins.indexOf(entry),1)
   if(!g.pins.length)groups.splice(groups.indexOf(g),1)
+  else storeCells(g,closeEmptyRows(cells))
  }
  function dissolve(item,g,p){
   if(!p){
@@ -1166,6 +1209,7 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
    if(!change(JSON.stringify({...model,dissolved:next})))return
    model.dissolved=next
    dissolved.add(item.uid)
+   if(expanded)expanded.trigger.refreshPreview=true
    committed=JSON.stringify(groups)
    paint()
    return
@@ -1196,6 +1240,33 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
   }
   storeCells(dest,cells)
   return save(expanded&&expanded.trigger.entry!==entry)?dest:null
+ }
+ function joinFolder(source,entry,target){
+  const site=items.get(entry.uid),other=items.get(target.uid)
+  if(!site||site.items||!other||entry===target)return false
+  const existing=!!other.items
+  const children=existing?[...other.items]:[other]
+  if(!children.some(child=>child.uid===site.uid))children.push(site)
+  const folder=existing?{...other,items:children}:{
+   uid:'tile-folder-'+(crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')),
+   name:'文件夹',items:children
+  }
+  if(source.pins.length===1)rememberLanes()
+  unpin(source,entry)
+  // Replace the target in its own cell. Neither bookmark tree is writable.
+  items.set(folder.uid,folder)
+  target.uid=folder.uid
+  const saved=save(false,()=>{
+   if(existing)items.set(other.uid,other)
+   else items.delete(folder.uid)
+  })
+  // Expand only after persistence has succeeded. The preview is already at
+  // the destination and becomes the trigger for the inline folder.
+  if(saved&&!signal.aborted){
+   const trigger=[...board.querySelectorAll('.t-pin[aria-expanded]')].find(el=>el.entry===target)
+   if(trigger){path=[folder];syncFolder(trigger)}
+  }
+  return saved
  }
  function splitGroup(g,p){
   const cell={x:0,y:0,...footprint(p.size,model.columns*2)}
@@ -1337,39 +1408,89 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
   layoutList()
  }
  search.oninput=()=>{stopEntrance();scroller.scrollTop=0;renderList()}
- function rename(g,head){
-  if(head.querySelector('input'))return
-  const title=head.firstElementChild
-  const input=document.createElement('input')
-  input.maxLength=256;input.value=g.name
-  input.setAttribute('aria-label','分组名称')
-  head.insertBefore(input,head.lastElementChild)
-  title.hidden=true
+ function editName(input,owner,initial,commit){
+  input.maxLength=256;input.value=initial
+  let cancel=false
   input.onkeydown=e=>{
    e.stopPropagation()
    if(e.isComposing||e.keyCode===229)return
    if(e.key==='Enter'||e.key==='Escape'){
     e.preventDefault()
-    if(e.key==='Escape')input.value=g.name
+    cancel=e.key==='Escape'
     input.blur()
-    title.focus({preventScroll:true})
+    owner.focus({preventScroll:true})
    }
   }
   input.onblur=()=>{
    if(signal.aborted||!input.isConnected)return
-   // Do not replace the board on blur. The same click may start another edit or drag.
-   const name=input.value.trim(),previous=g.name
    input.remove()
-   title.hidden=false
+   owner.hidden=false
+   if(!cancel&&input.value!==initial)commit(input.value.trim())
+  }
+  input.focus({preventScroll:true})
+  input.select()
+ }
+ function rename(g,head){
+  if(head.querySelector('input'))return
+  const title=head.firstElementChild
+  const input=document.createElement('input')
+  input.setAttribute('aria-label','分组名称')
+  head.insertBefore(input,head.lastElementChild)
+  title.hidden=true
+  editName(input,title,g.name,name=>{
+   // Keep the board alive. The same click may start another edit or drag.
+   const previous=g.name
    if(name===previous)return
    g.name=name
    if(change(JSON.stringify(model)))committed=JSON.stringify(groups)
    else g.name=previous
    title.setAttribute('aria-label',title.title=g.name||'命名组')
    title.firstChild.textContent=g.name||(editing?'命名组':'')
+  })
+ }
+ function renameTile(b,item){
+  const input=make('input','t-pin-name',root)
+  input.setAttribute('aria-label','磁贴名称')
+  input.placeholder=item.name
+  input.title='留空恢复原名称'
+  const rect=b.getBoundingClientRect()
+  input.style.left=Math.max(4,Math.min(rect.left,innerWidth-input.offsetWidth-4))+'px'
+  input.style.top=Math.max(4,Math.min(rect.bottom,innerHeight-4)-input.offsetHeight)+'px'
+  editName(input,b,tileName(item),name=>setCaption(item,name))
+ }
+ function setCaption(item,name){
+  const next=new Map(names)
+  if(!name||name===item.name)next.delete(item.uid)
+  else next.set(item.uid,name)
+  const values=next.size?Object.fromEntries(next):undefined
+  if(!change(JSON.stringify({...model,names:values})))return
+  model.names=values
+  if(next.has(item.uid))names.set(item.uid,name)
+  else names.delete(item.uid)
+  for(const el of board.querySelectorAll('.t-pin'))if(el.site?.uid===item.uid){
+   el.setAttribute('aria-label',el.title=tileName(el.site))
+   updateName(el)
   }
-  input.focus({preventScroll:true})
-  input.select()
+  if(expanded&&path.length===1&&path[0].uid===item.uid)
+   folderHeading(expanded.panel.firstElementChild,item)
+ }
+ function unnamed(item){
+  return item.uid.startsWith('tile-folder-')&&item.name==='文件夹'&&!names.has(item.uid)
+ }
+ function folderHeading(header,item){
+  const name=unnamed(item)?'命名文件夹':tileName(item)
+  header.textContent=name
+  header.setAttribute('aria-label',name)
+  header.title='重命名文件夹'
+ }
+ function renameFolder(header,item){
+  const field=document.createElement('input')
+  field.className='t-folder-name'
+  field.setAttribute('aria-label','文件夹名称')
+  field.placeholder=unnamed(item)?'命名文件夹':item.name
+  header.after(field)
+  header.hidden=true
+  editName(field,header,unnamed(item)?'':tileName(item),name=>setCaption(item,name))
  }
  const removePin='从“开始”屏幕取消固定'
  function pinAction(pinned,run){
@@ -1397,6 +1518,7 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
    save()
   })
   openActions(pop,site)
+  if(b.classList.contains('t-pin'))action(pop,'重命名','edit',()=>renameTile(b,site))
   present(b,e)
  }
  function openActions(parent,site){
@@ -1408,6 +1530,7 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
    if(!site.items)return siteMenu(b,site,e)
    dismiss()
    action(pop,'解散文件夹','folder',()=>dissolve(site))
+   action(pop,'重命名','edit',()=>renameTile(b,site))
    present(b,e)
   }
   b.setAttribute('aria-haspopup','menu')
@@ -1473,11 +1596,13 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
   if(p.card)action(pop,'卡片样式','paint',()=>cards.previewStyles(p))
   else if(item.items)action(pop,'解散文件夹','folder',()=>dissolve(item,g,p))
   else submenu('更多',panel=>openActions(panel,item))
+  if(!p.card)action(pop,'重命名','edit',()=>renameTile(b,item))
   action(pop,'移到新分组','plus',()=>splitGroup(g,p))
   present(b,e)
  }
  function bindPin(b,g,p){
   b.dataset.size=p.size
+  b.group=g
   b.entry=p
   b.setAttribute('aria-haspopup','menu')
   b.oncontextmenu=e=>{
@@ -1502,7 +1627,7 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
    }
   }
   b.onclick=e=>{
-   if(editing)return menu(b,g,p)
+   if(editing)return menu(b,b.group,p)
    if(!spec.interactive)return spec.activate?spec.activate(b):cards.previewStyles(p)
    if(e.target.closest('input,select,button'))return
    const field=b.querySelector('input')
@@ -1510,6 +1635,8 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
    else cards.openSearch(p)
   }
   bindPin(b,g,p)
+  b.cardStyle=p.style
+  return b
  }
  function updateName(b){
   const label=b.querySelector('.t-label')
@@ -1517,16 +1644,22 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
   const text=label||make('span','t-label',b)
   text.textContent=b.getAttribute('aria-label')
  }
- function tile(grid,item,g,p){
+ function tile(grid,item,g,p,prepared){
   const folder=!!item.items
-  const b=button(grid,item.name,()=>{
-   if(editing&&p)return menu(b,g,p)
+  const b=button(grid,tileName(item),()=>{
+   if(editing&&p)return menu(b,b.group,p)
    if(!folder)return open(item.uid)
    if(p)path=path[0]===item?[]:[item]
    else path.push(item)
    syncFolder(p?b:expanded.trigger)
   },'t-pin')
-  mark(b,item)
+  b.site=item
+  if(p&&carriedMarks.has(p)){
+   prepared=carriedMarks.get(p)
+   carriedMarks.delete(p)
+  }
+  if(prepared)b.append(prepared)
+  else mark(b,item)
   if(p)bindPin(b,g,p)
   else bindItemMenu(b,item)
   updateName(b)
@@ -1539,13 +1672,17 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
  let expanded=null,pitch=0
  const settle='cubic-bezier(.12,.74,.18,1)'
  function stopFold(trigger){
-  for(const a of trigger.getAnimations({subtree:true}))a.cancel()
+  // Keep a concurrent board slide alive when the folder is toggled mid-move.
+  for(const child of trigger.querySelectorAll('.is-folder,.t-fold,.t-label'))
+   for(const a of child.getAnimations())a.cancel()
  }
  function foldMotion(trigger,panel,opening){
   const preview=trigger.querySelector('.is-folder')
+  const label=trigger.querySelector('.t-label')
   if(!opening){
    preview.animate([{transform:'translateY(46%)',opacity:0},{transform:'none',opacity:1}],
-    {duration:230,easing:settle})
+    {duration:205,easing:settle})
+   label?.animate([{opacity:0},{opacity:1}],{duration:120,delay:55,fill:'backwards',easing:settle})
    return
   }
   preview.animate([{transform:'none',opacity:1},{transform:'translateY(120%)',opacity:1}],
@@ -1560,15 +1697,15 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
   const cols=model.columns
   const limit=Math.min(pins.length,cols*Math.ceil(scroller.clientHeight/(2*pitch)))
   for(let i=0;i<limit;i++){
-   const col=i%cols
-   const right=Math.min(cols-1,pins.length-1)
-   const delay=120+(right-col)*16
-   if(i<cols)drop(pins[i],'calc(-100% - 36px)',delay,215)
+   const cell=panel.lastElementChild.cells?.get(pins[i].entry)
+   const col=cell?cell.x/2:i%cols
+   const delay=92+(cols-1-col)*14
+   if(cell?cell.y<2:i<cols)drop(pins[i],'calc(-100% - 36px)',delay,206)
    else pins[i].animate([{opacity:0,transform:'translateY(-30%)'},{opacity:1,transform:'none'}],
-    {duration:180,delay:delay+45,fill:'backwards',easing:settle})
+    {duration:180,delay:delay+36,fill:'backwards',easing:settle})
   }
-  drop(panel.firstElementChild,'-100%',255,140)
-  drop(trigger.querySelector('.t-fold'),'-120%',290,145)
+  drop(panel.firstElementChild,'-100%',218,135)
+  drop(trigger.querySelector('.t-fold'),'-120%',240,130)
  }
  function positionGrid(grid,cells=grid.cells,source){
   let row=Infinity
@@ -1589,6 +1726,7 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
    const r=cells.get(el.entry)
    positionTile(el,r,r.y+(r.y>=row?1:0))
   }
+  return row
  }
  function detachFolder(){
   if(!expanded)return
@@ -1605,6 +1743,20 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
   path.pop()
   syncFolder(expanded.trigger)
  }
+ // The folder view owns its coordinates, even for a read-only bookmark tree.
+ // Temporary entries keep drag previews out of the saved top-level groups.
+ function layoutFolder(grid,folder){
+  const saved=folderCells.get(folder.uid)
+  const buttons=[...grid.children]
+  for(const b of buttons){
+   const uid=b.site.uid
+   const entry=b.entry=restoreCell(pin(uid),saved?.get(uid)||{})
+   if(!b.site.items)bindDrag(b,expanded.trigger.group,entry,grid)
+  }
+  grid.cells=closeEmptyRows(tileLayout(buttons.map(b=>b.entry),model.columns*2))
+  positionGrid(grid)
+  if(saved)arrange(grid,buttons.sort((a,b)=>a.cellY-b.cellY||a.cellX-b.cellX))
+ }
  function syncFolder(trigger,animate=true){
   const top=scroller.scrollTop
   if(expanded&&expanded.trigger!==trigger)detachFolder()
@@ -1618,6 +1770,7 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
   }
   const {panel,animation}=expanded
   const before=panel.getBoundingClientRect().height
+  const opacity=animation?Number(getComputedStyle(panel).opacity):1
   animation?.cancel()
   const current=path.at(-1)
   const toggled=(trigger.getAttribute('aria-expanded')==='true')!==!!current
@@ -1626,11 +1779,17 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
   trigger.setAttribute('aria-expanded',String(!!current))
   if(current){
    panel.replaceChildren()
-   const close=button(panel,current.name,back,'t-header')
-   if(path.length>1)close.innerHTML=icon('left')
-   close.append(current.name)
+   if(path.length>1){
+    const close=button(panel,tileName(current),back,'t-header')
+    close.innerHTML=icon('left')
+    close.append(tileName(current))
+   }else{
+    const title=button(panel,'命名文件夹',()=>renameFolder(title,current),'t-header')
+    folderHeading(title,current)
+   }
    const nested=make('div','t-grid',panel)
    for(const child of children(current))tile(nested,child)
+   layoutFolder(nested,current)
   }else{
    trigger.focus({preventScroll:true})
    panel.inert=true
@@ -1652,10 +1811,12 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
   if(moving&&toggled)foldMotion(trigger,panel,!!current)
   if(moving&&Math.abs(after-before)>1){
    const tween=expanded.animation=panel.animate(
-    [{height:before+'px'},{height:after+'px'}],
-    {duration:current?215:105,delay:current&&toggled?85:0,fill:'backwards',easing:settle})
+    [{height:before+'px',opacity},{height:after+'px',opacity:current?1:0}],
+    {duration:current?215:155,delay:current&&toggled&&before===0?65:0,fill:'both',easing:settle})
    tween.onfinish=()=>{
     if(expanded?.animation!==tween)return
+    expanded.animation=null
+    tween.cancel()
     if(current)reveal()
     else detachFolder()
    }
@@ -1710,7 +1871,7 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
   if(catalog)return
   const count=measure()
   if(count!==board.childElementCount){
-   board.querySelector('.t-head input')?.blur()
+   board.querySelector('.t-head input,.t-folder-name')?.blur()
    const sections=new Map(Array.from(board.querySelectorAll('.t-section'),el=>[el.group,el]))
    const columns=Array.from({length:count},()=>make('div','t-column',board))
    groups.forEach((group,i)=>columns[laneOf(group,i,count)].append(sections.get(group)))
@@ -1731,33 +1892,83 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
   else if(key==='listColumns'||key==='left'){if(catalog)layoutList()}
   else reflow()
  }
+ // Reorder only the children that moved. Recreating the whole board on a
+ // drop would put every asynchronous site icon back into its loading state.
+ function arrange(parent,nodes){
+  let next=parent.firstElementChild
+  for(const el of nodes){
+   if(next===el)next=next.nextElementSibling
+   else parent.insertBefore(el,next)
+  }
+  while(next){
+   const after=next.nextElementSibling
+   next.remove()
+   next=after
+  }
+ }
+ function newSection(g,column){
+  const section=make('section','t-section',column)
+  section.group=g
+  const head=make('div','t-head',section)
+  const title=button(head,g.name||'命名组',()=>rename(g,head),'t-header')
+  make('span','',title)
+  const grip=button(head,'移动分组',()=>rename(g,head),'t-grip')
+  for(const el of [title,grip]){
+   bindDrag(el,g)
+   el.setAttribute('aria-haspopup','menu')
+   el.oncontextmenu=e=>{
+    e.preventDefault()
+    if(dragging)return
+    dismiss()
+    action(pop,'重命名','edit',()=>rename(g,head))
+    present(el,e)
+   }
+  }
+  make('div','t-grid',section)
+  return section
+ }
  function paint(count=measure()){
   if(catalog)return
   const top=scroller.scrollTop
   detachFolder()
-  board.replaceChildren()
+  const sections=new Map(),pins=new Map()
+  for(const section of board.querySelectorAll('.t-section')){
+   sections.set(section.group,section)
+   for(const el of section.lastElementChild.children)if(el.entry)pins.set(el.entry,el)
+  }
   // Stable lanes prevent other groups jumping sideways when a tile changes size.
-  const columns=Array.from({length:count},()=>make('div','t-column',board))
+  const columns=Array.from({length:count},(_,i)=>board.children[i]||make('div','t-column',board))
+  const lanes=columns.map(()=>[])
   let selected
   for(const [index,g] of groups.entries()){
-   const section=make('section','t-section',columns[laneOf(g,index,count)])
-   section.group=g
-   const head=make('div','t-head',section)
-   const title=button(head,g.name||'命名组',()=>rename(g,head),'t-header')
-   make('span','',title).textContent=g.name||(editing?'命名组':'')
-   bindDrag(title,g)
-   const grip=button(head,'移动分组',()=>rename(g,head),'t-grip')
-   bindDrag(grip,g)
-   const grid=make('div','t-grid',section)
-   grid.cells=tileLayout(g.pins,model.columns*2)
+   const lane=laneOf(g,index,count)
+   const section=sections.get(g)||newSection(g,columns[lane])
+   lanes[lane].push(section)
+   const title=section.firstElementChild.firstElementChild.firstElementChild
+   const name=g.name||(editing?'命名组':'')
+   if(title.textContent!==name)title.textContent=name
+   const grid=section.lastElementChild,buttons=[]
+   grid.cells=closeEmptyRows(tileLayout(g.pins,model.columns*2))
    for(const p of g.pins){
-    if(p.card){cardTile(grid,g,p);continue}
     const item=items.get(p.uid)
-    const b=tile(grid,item,g,p)
-    if(path[0]===item)selected=b
+    let b=pins.get(p)
+    if(!b||b.site!==item||b.refreshPreview||p.card&&b.cardStyle!==p.style)
+     b=p.card?cardTile(grid,g,p):tile(grid,item,g,p,b?.folderPreview)
+    else{
+     if(b.group!==g)bindPin(b,g,p)
+     if(b.dataset.size!==p.size){
+      b.dataset.size=p.size
+      if(!p.card)updateName(b)
+     }
+    }
+    buttons.push(b)
+    if(item&&path[0]===item)selected=b
    }
+   arrange(grid,buttons)
    positionGrid(grid)
   }
+  for(const [i,column] of columns.entries())arrange(column,lanes[i])
+  arrange(board,columns)
   cards.tick()
   if(selected)syncFolder(selected,false)
   if(!groups.length)action(columns[0],'固定网站','plus',()=>show(true)).className='t-new'
@@ -1765,6 +1976,12 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
  }
  // Track the actual on-screen positions, including unfinished slides. A
  // new preview can interrupt an old one without snapping back for a frame.
+ function watchedPins(section,watch){
+  const grid=section.lastElementChild
+  if(expanded?.grid===grid&&watch.has(expanded.panel.lastElementChild))
+   return [...grid.children,...expanded.panel.lastElementChild.children]
+  return grid.children
+ }
  function positions(watch){
   if(!motion())return
   const boxes=new Map()
@@ -1773,7 +1990,7 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
    const r=section.getBoundingClientRect()
    boxes.set(section.group,r)
    if(watch.has(section.group)){
-    for(const b of section.lastElementChild.children)if(b.entry)boxes.set(b.entry,b.getBoundingClientRect())
+    for(const b of watchedPins(section,watch))if(b.entry)boxes.set(b.entry,b.getBoundingClientRect())
    }
   }
   return boxes
@@ -1784,28 +2001,44 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
  function slideFrom(boxes,watch){
   if(!boxes)return
   const sections=board.querySelectorAll('.t-section')
-  // Batch reads and writes. A section absorbs the movement of its whole
-  // column. Animate only each pin's remaining offset inside that section.
-  for(const section of sections){
-   section.slide?.cancel()
-   if(watch.has(section.group))for(const b of section.lastElementChild.children)b.slide?.cancel()
+  // Horizontal movement in an open row must not repeatedly restart the
+  // animation moving the next group down. Compare positions without transforms.
+  const continuing=new Set(),cancel=[]
+  function inspect(el){
+   const a=el.slide
+   if(!a||a.playState==='idle'||a.playState==='finished')return
+   if(a.parent===el.parentElement&&a.left===el.offsetLeft&&a.top===el.offsetTop&&
+      a.column===el.parentElement.offsetLeft)continuing.add(el)
+   else cancel.push(a)
   }
+  for(const section of sections){
+   inspect(section)
+   if(watch.has(section.group))for(const b of watchedPins(section,watch))inspect(b)
+  }
+  for(const a of cancel)a.cancel()
+  // A section absorbs the movement of its whole column. Animate only
+  // each pin's remaining offset inside that section. Batch reads and writes.
   const moves=[]
+  function move(el,x,y){
+   if(Math.abs(x)<.5&&Math.abs(y)<.5)return
+   moves.push([el,x,y,{parent:el.parentElement,left:el.offsetLeft,top:el.offsetTop,column:el.parentElement.offsetLeft}])
+  }
   for(const section of sections){
    const r=section.getBoundingClientRect(),prev=boxes.get(section.group)
    const dx=prev?prev.x-r.x:0,dy=prev?prev.y-r.y:0
-   if(prev)moves.push([section,dx,dy])
+   if(prev&&!continuing.has(section))move(section,dx,dy)
    if(!watch.has(section.group))continue
-   for(const b of section.lastElementChild.children){
+   for(const b of watchedPins(section,watch)){
     const from=boxes.get(b.entry)
-    if(!from||b.classList.contains('dragging'))continue
+    if(!from||continuing.has(b)||b.classList.contains('dragging'))continue
     const to=b.getBoundingClientRect()
-    moves.push([b,from.x-to.x-dx,from.y-to.y-dy])
+    move(b,from.x-to.x-dx,from.y-to.y-dy)
    }
   }
-  for(const [el,x,y] of moves){
-   if(Math.abs(x)<.5&&Math.abs(y)<.5)continue
-   el.slide=el.animate([{translate:x+'px '+y+'px'},{translate:'0 0'}],drift)
+  for(const [el,x,y,layout] of moves){
+   const a=el.animate([{translate:x+'px '+y+'px'},{translate:'0 0'}],drift)
+   el.slide=Object.assign(a,layout)
+   a.onfinish=a.oncancel=()=>{if(el.slide===a)el.slide=null}
   }
  }
  function resizePin(g,p,b,size){
@@ -1814,7 +2047,7 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
   const slot=grid.cells.get(p),span=footprint(size,cols)
   const target={x:Math.min(slot.x,cols-span.w),y:slot.y,...span}
   p.size=size
-  storeCells(g,makeRoom(grid.cells,p,target,cols,false))
+  storeCells(g,closeEmptyRows(makeRoom(grid.cells,p,target,cols,false)))
   save()
   slideFrom(before,watch)
   for(const el of board.querySelectorAll('.t-pin'))if(el.entry===p){
@@ -1826,7 +2059,7 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
    }
   }
  }
- function bindDrag(el,g,p){
+ function bindDrag(el,g,p,nested){
   el.onpointerdown=e=>{
    if(!e.isPrimary||e.button!==0||dragging)return
    // Empty search tiles can be grabbed even in the middle. Keep native
@@ -1834,10 +2067,12 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
    if(p?.card&&!editing&&e.target.closest('.t-query button,input:not(:placeholder-shown)'))return
    const touch=e.pointerType==='touch'
    const d=dragging={el,g,p,id:e.pointerId,x:e.clientX,y:e.clientY}
+   if(nested)d.inner={grid:nested,folder:path.at(-1),trigger:expanded.trigger}
    if(touch&&!editing&&p)d.timer=setTimeout(()=>{
     if(dragging!==d)return
     d.hold=true
-    menu(el,g,p)
+    if(nested)siteMenu(el,el.site)
+    else menu(el,g,p)
    },420)
    el.setPointerCapture(d.id)
   }
@@ -1856,13 +2091,24 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
     const rect=grid.getBoundingClientRect()
     const panel=expanded?.grid===grid?expanded.panel.getBoundingClientRect():null
     const fold=panel&&{top:panel.top+scroll,bottom:panel.bottom+scroll,height:panel.height+gap}
-    slots.push({section,grid,top:rect.top+scroll,bottom:rect.bottom+scroll,fold})
+    const rows=Math.round((rect.height+gap-(fold?.height||0))/pitch)
+    const targets=d.p&&!d.inner&&!d.p.card&&!d.source.site?.items?
+     [...grid.children].filter(b=>b.site&&b!==d.source):[]
+    slots.push({section,grid,top:rect.top+scroll,bottom:rect.bottom+scroll,fold,rows,targets})
    }
    return {column,index,x,width,top:y+scroll,slots}
   })
   const count=d.lanes.length
   const more=laneMetrics(count+1)
   d.pitch=pitch
+  if(d.inner){
+   const inner=d.inner,rect=inner.grid.getBoundingClientRect()
+   inner.lane=d.lanes.find(l=>l.column.contains(inner.grid))
+   inner.top=rect.top+scroll;inner.bottom=rect.bottom+scroll
+   inner.rows=Math.round((rect.height+gap)/pitch)
+   // A new row is useful only if the previous row would still contain a tile.
+   inner.extend=[...inner.grid.cells].some(([p,r])=>p!==d.p&&r.y+r.h===inner.rows)
+  }
   if(more.count<=count||count>=128)return
   const {w,space,width}=more
   const origin=board.getBoundingClientRect().left+(width-more.count*w-count*space)/2
@@ -1910,44 +2156,128 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
   const span=footprint(d.p.size,cols)
   const gx=snap((x-d.dx-lane.x)/pitch,prev?.lane===lane?prev.x:undefined)
   const left=Math.max(0,Math.min(cols-span.w,gx))
-  for(const slot of lane.slots){
-   const {grid,section,top,bottom,fold}=slot
-   if(py<top-gap)return {lane,next:section,x:left}
-   // A small band after the final row extends the same group. Further
-   // down, dragging into empty desktop space creates a separate group.
-   const tail=slot===lane.slots.at(-1)?Math.min(pitch*1.5,d.dy+pitch*.5):0
-   if(py>bottom+tail)continue
+  const inner=d.inner
+  const tail=inner?.extend?pitch*1.4+(prev?.inside?5:prev?.grid?-5:0):0
+  if(inner&&lane===inner.lane&&x>=lane.x&&x<lane.x+lane.width&&
+     py>=inner.top-gap&&py<=inner.bottom+tail){
+   const gy=snap((py-inner.top-d.dy)/pitch,prev?.grid===inner.grid?prev.y:undefined)
+   return {lane,grid:inner.grid,x:left,y:Math.max(0,Math.min(inner.rows,gy)),inside:true}
+  }
+  const append=slot=>({lane,grid:slot.grid,x:left,y:slot.rows,append:slot})
+  // Once a row has opened, the old next header is inside the new row. Keep
+  // the row until the pointer really exits its preview, even on a slow drag.
+  const open=prev?.lane===lane&&prev.append
+  if(open&&py>=open.bottom-pitch*.4&&py<open.bottom+Math.min(span.h*pitch,56+pitch*.7))return append(open)
+  // Reserve the + at the right of a header for a deliberate split. The rest
+  // of the gap is usable for inserting into either of the adjacent groups.
+  if(x>=lane.x+lane.width-48&&x<=lane.x+lane.width){
+   const head=lane.slots.find(s=>py>=s.top-48&&py<s.top-gap)
+   if(head)return {lane,next:head.section,x:left}
+  }
+  for(const [i,slot] of lane.slots.entries()){
+   const {grid,section,top,bottom,fold,rows}=slot
+   if(py<top){
+    const above=lane.slots[i-1]
+    if(!above){
+     if(section.group===d.g&&d.g.pins.length===1)return null
+     if(py<top-48)return {lane,next:section,x:left}
+    }else if(py<(above.bottom+top)/2+(prev?.grid===above.grid?6:prev?.grid===grid?-6:0))return append(above)
+    return {lane,grid,x:left,y:0}
+   }
+   if(py>bottom){
+    // At the end of a column the folder can preview an extra internal
+    // row. Leave a full board row beyond it before offering a new group.
+    const extra=inner?.extend&&fold&&Math.abs(bottom-fold.bottom)<1?span.h*pitch:0
+    if(i===lane.slots.length-1&&py<=bottom+extra+Math.min(pitch*1.5,d.dy+pitch*.5))return append(slot)
+    continue
+   }
    if(fold&&py>=fold.top&&py<fold.bottom)return null
    const inGrid=py-top-(fold&&py>=fold.bottom?fold.height:0)
+   if(inner&&grid===inner.trigger.parentElement){
+    const origin=grid.cells.get(inner.trigger.entry)
+    const u=(x-lane.x)/pitch,v=inGrid/pitch
+    if(u>=origin.x&&u<origin.x+origin.w&&v>=origin.y&&v<origin.y+origin.h)return null
+   }
    const gy=snap((inGrid-d.dy)/pitch,prev?.grid===grid?prev.y:undefined)
-   const rows=Math.round((bottom-top+gap-(fold?.height||0))/pitch)
    const row=Math.min(rows,Math.max(0,gy))
-   return {lane,grid,x:left,y:row}
+   if(row===rows||grid!==d.source.parentElement&&py>bottom-Math.min(14,pitch*.3))return append(slot)
+   // Test the original cell, never the moving preview. A short pause in a
+   // site's centre groups it. A quick drop or an edge hit stays a normal move.
+   const center=slot.targets.find(el=>{
+    const r=grid.cells.get(el.entry)
+    const w=r.w*pitch-gap,h=r.h*pitch-gap
+    // Leave an acquired centre a few pixels later than entering it.
+    const margin=el===d.center?Math.min(6,w*.1,h*.1):0
+    return Math.abs(x-lane.x-r.x*pitch-w/2)<Math.min(w*.25,pitch*.65)+margin&&
+           Math.abs(inGrid-r.y*pitch-h/2)<Math.min(h*.25,pitch*.65)+margin
+   })
+   return {lane,grid,x:left,y:row,center}
   }
   return {lane,x:left}
  }
  function restoreDrop(drop){
   if(!drop?.grid)return
-  const grid=drop.grid
-  grid.style.minHeight=''
-  positionGrid(grid)
+  positionGrid(drop.grid)
+ }
+ // Borrow the live icon nodes. A cancelled hover returns exactly those
+ // nodes, and a completed merge hands the prepared mosaic to the folder.
+ function previewFolder(d,button){
+  const base=button.querySelector('.t-mark')
+  const existing=!!button.site.items
+  const icons=existing?[...base.querySelectorAll('i')]:[]
+  const preview=make('span','t-mark t-join-preview',button)
+  preview.setAttribute('aria-hidden','true')
+  if(existing)preview.append(...icons.slice(0,8))
+  else make('i','',preview).append(...base.childNodes)
+  const incoming=make('i','',preview)
+  incoming.append(...d.mark.childNodes)
+  const n=preview.childElementCount,cols=n===1?1:n===2||n===4?2:3
+  preview.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))'
+  preview.style.gridTemplateRows='repeat('+Math.ceil(n/cols)+',minmax(0,1fr))'
+  button.classList.add('t-join')
+  d.closeJoin=keep=>{
+   d.closeJoin=null
+   button.classList.remove('t-join')
+   if(keep){
+    // The regular tile shows the first nine entries, in folder order.
+    if(icons.length>=9)incoming.replaceWith(icons[8])
+    else if(existing&&button.site.items.some(item=>item.uid===d.p.uid))incoming.remove()
+    preview.className='t-mark is-folder'
+    preview.removeAttribute('style')
+    button.folderPreview=preview
+   }else{
+    d.mark.append(...incoming.childNodes)
+    if(existing)base.prepend(...icons)
+    else base.append(...preview.firstElementChild.childNodes)
+    preview.remove()
+   }
+  }
  }
  function previewDrop(d,drop){
   const old=d.drop
+  if(drop?.join&&old?.join===drop.join)return
   if(old===drop||old&&drop&&old.grid===drop.grid&&old.next===drop.next&&
-    old.lane===drop.lane&&old.x===drop.x&&old.y===drop.y)return
+    old.lane===drop.lane&&old.x===drop.x&&old.y===drop.y&&old.join===drop.join)return
   const watch=new Set([old?.grid?.parentElement.group,drop?.grid?.parentElement.group])
+  if(d.inner){watch.add(d.g);watch.add(d.inner.grid)}
   const before=positions(watch)
   d.drop=drop
-  if(old?.grid!==drop?.grid)restoreDrop(old)
+  if(old?.grid!==drop?.grid||drop?.join)restoreDrop(old)
+  d.closeJoin?.()
+  d.ghost.classList.toggle('t-joining',!!drop?.join)
   d.spacer.remove()
+  if(!drop?.grid||drop.join)d.target.remove()
   showEdge(old?.lane,drop?.lane)
-  if(drop?.grid){
+  if(drop?.join){
+   previewFolder(d,drop.join)
+  }else if(drop?.grid){
    const {grid,x,y}=drop,cols=model.columns*2
    const target={x,y,...footprint(d.p.size,cols)}
-   drop.cells=makeRoom(grid.cells,d.p,target,cols)
-   positionGrid(grid,drop.cells,d.source)
-   grid.style.minHeight=((target.y+target.h)*pitch-gap)+'px'
+   drop.cells=closeEmptyRows(makeRoom(grid.cells,d.p,target,cols))
+   const cut=positionGrid(grid,drop.cells,d.source)
+   const cell=drop.cells.get(d.p)
+   positionTile(d.target,cell,cell.y+(cell.y>=cut?1:0))
+   if(d.target.parentElement!==grid)grid.append(d.target)
   }else if(drop){
    drop.lane.column.insertBefore(d.spacer,drop.next||null)
   }
@@ -1955,8 +2285,20 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
  }
  function aim(d,x,y){
   d.px=x;d.py=y
-  d.ghost.style.transform='translate3d('+(x-d.dx)+'px,'+(y-d.dy)+'px,0)'
-  previewDrop(d,findDrop(d,x,y))
+  d.ghost.style.translate=(x-d.dx)+'px '+(y-d.dy)+'px'
+  const drop=findDrop(d,x,y)
+  if(drop?.center!==d.center){
+   clearTimeout(d.hover)
+   d.center=drop?.center
+   d.join=false
+   if(d.center)d.hover=setTimeout(()=>{
+    if(dragging!==d)return
+    d.join=true
+    aim(d,d.px,d.py)
+   },380)
+  }
+  if(d.join&&drop)drop.join=d.center
+  previewDrop(d,drop)
   d.bar.hidden=!d.drop||!!d.drop.grid
   if(d.bar.hidden)return
   const {lane}=d.drop,markerHeight=32
@@ -1978,7 +2320,14 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
   }
   for(const section of board.querySelectorAll('.t-section'))section.slide?.cancel()
   if(d.p){
-   d.ghost=src.cloneNode(true)
+   src.slide?.cancel()
+   d.ghost=src.cloneNode(!!d.p.card)
+   if(!d.p.card){
+    d.mark=src.querySelector('.t-mark')
+    d.ghost.append(d.mark)
+    const label=src.querySelector('.t-label')
+    if(label)d.ghost.append(label.cloneNode(true))
+   }
    if(src===expanded?.trigger)d.ghost.setAttribute('aria-expanded','false')
    d.ghost.classList.add('t-ghost')
    root.append(d.ghost)
@@ -1993,12 +2342,17 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
   d.ghost.inert=true
   d.bar=make('div','t-drop-bar',root)
   d.bar.setAttribute('aria-hidden','true')
+  if(d.p)d.bar.textContent='新建分组'
+  d.target=document.createElement('div')
+  d.target.className='t-target'
+  d.target.setAttribute('aria-hidden','true')
   d.spacer=document.createElement('div')
   d.spacer.className='t-spacer'
   d.spacer.setAttribute('aria-hidden','true')
   board.style.minHeight=board.offsetHeight+'px'
   src.classList.add('dragging')
   board.classList.add('t-moving')
+  board.classList.toggle('t-moving-pin',!!d.p)
   measureDrop(d)
   slideFrom(before,new Set())
  }
@@ -2035,43 +2389,107 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
  scroller.addEventListener('scroll',()=>{
   if(dragging?.ghost)aim(dragging,dragging.px,dragging.py)
  },{signal})
- function restoreColor(d,opacity){
-  if(opacity>=.995)return
-  const scale=1-(1-opacity)*.05/.48
-  for(const section of board.querySelectorAll('.t-section')){
-   const box=section.getBoundingClientRect()
-   if(box.bottom<0||box.top>=innerHeight)continue
-   for(const b of section.lastElementChild.children){
-    if(!b.entry||b.entry===d.p)continue
-    const r=b.getBoundingClientRect()
-    if(r.bottom<0||r.top>=innerHeight)continue
-    const a=b.animate([{opacity,transform:'scale('+scale+')'},{opacity:1,transform:'scale(1)'}],drift)
-    entering.add(a)
-    a.onfinish=()=>entering.delete(a)
+ function folderCoordinates(cells){
+  const coords=new Map()
+  for(const [{uid},{x,y}] of cells)coords.set(uid,{uid,x,y})
+  return coords
+ }
+ function moveInFolder(d,drop){
+  const {grid,folder}=d.inner
+  const original=grid.cells.get(d.p)
+  if(original.x===drop.x&&original.y===drop.y)return
+  const previous=folderCells.get(folder.uid)
+  folderCells.set(folder.uid,folderCoordinates(drop.cells))
+  const folders=pinnedFolders(groups)
+  if(!change(JSON.stringify({...model,folders}))){
+   if(previous)folderCells.set(folder.uid,previous)
+   else folderCells.delete(folder.uid)
+   return
+  }
+  model.folders=folders
+  grid.cells=drop.cells
+  positionGrid(grid)
+  arrange(grid,[...grid.children].sort((a,b)=>a.cellY-b.cellY||a.cellX-b.cellX))
+ }
+ function moveFromFolder(d,drop,dest,lane,next){
+  const {trigger,folder,grid}=d.inner
+  const prior=new Map(),saved=folderCells.get(folder.uid)
+  // Clone only the affected path. The source can be a frozen browser folder
+  // and a visible tile may actually live inside a dissolved subfolder.
+  function take(parent){
+   const kept=parent.items.filter(child=>child.uid!==d.p.uid).map(child=>child.items?take(child):child)
+   if(kept.length===parent.items.length&&kept.every((child,i)=>child===parent.items[i]))return parent
+   const updated={...parent,items:kept}
+   prior.set(parent.uid,parent)
+   items.set(parent.uid,updated)
+   return updated
+  }
+  const root=take(trigger.site)
+  const empty=!root.items.length&&root.uid.startsWith('tile-folder-')
+  if(saved){
+   const remaining=new Map(grid.cells)
+   remaining.delete(d.p)
+   folderCells.set(folder.uid,folderCoordinates(closeEmptyRows(remaining)))
+  }
+  // The same site may also have been pinned from All sites. Moving it out
+  // leaves one standalone pin, at the chosen spot, even after a reload.
+  const previous=groups.find(g=>g.pins.some(p=>p.uid===d.p.uid))
+  const duplicate=previous?.pins.find(p=>p.uid===d.p.uid)
+  if(!dest||empty||duplicate)rememberLanes()
+  if(!dest){
+   dest={name:'',pins:[],lane}
+   const at=groups.indexOf(next)
+   groups.splice(at<0?groups.length:at,0,dest)
+  }
+  const cells=drop.cells?new Map(drop.cells):new Map([[d.p,{x:drop.x,y:0}]])
+  function remove(group,entry){
+   if(group===dest)group.pins.splice(group.pins.indexOf(entry),1)
+   else unpin(group,entry)
+   cells.delete(entry)
+  }
+  if(duplicate)remove(previous,duplicate)
+  if(empty)remove(d.g,trigger.entry)
+  else{
+   const old=children(trigger.site),index=old.findIndex(child=>child.uid===d.p.uid)
+   if(index>=0&&old.length>1&&old.length<=9){
+    const mark=trigger.querySelector('.is-folder')
+    mark.children[index]?.remove()
+    trigger.folderPreview=mark
    }
   }
+  carriedMarks.set(d.p,d.mark)
+  dest.pins.push(d.p)
+  storeCells(dest,closeEmptyRows(cells))
+  return save(false,()=>{
+   for(const [uid,item] of prior)items.set(uid,item)
+   if(saved)folderCells.set(folder.uid,saved)
+  })?dest:null
  }
  function finish(d,commit){
   dragging=null
   clearTimeout(d.timer)
+  clearTimeout(d.hover)
   cancelAnimationFrame(d.frame)
   if(d.el.hasPointerCapture(d.id))d.el.releasePointerCapture(d.id)
   if(d.ghost||d.hold)skip=true
   if(!d.ghost)return
   const drop=d.drop,dest=drop?.grid?.parentElement.group
   const watch=new Set([d.g,dest])
+  if(d.inner)watch.add(d.inner.grid)
   const before=positions(watch)
   before?.set(d.p||d.g,d.ghost.getBoundingClientRect())
-  const sample=before&&board.querySelector('.t-section:not(.dragging)>.t-grid>.t-pin:not(.dragging)')
-  const opacity=sample?Number(getComputedStyle(sample).opacity):1
   restoreDrop(drop)
+  d.closeJoin?.(commit)
+  if(d.mark)d.source.prepend(d.mark)
   d.source.classList.remove('dragging')
   d.ghost.remove()
+  d.target.remove()
   d.spacer.remove()
   showEdge(drop?.lane,null)
   d.bar.remove()
-  board.classList.remove('t-moving')
+  board.classList.remove('t-moving','t-moving-pin')
   board.style.minHeight=''
+  let entry=d.p
   if(commit&&drop){
    const lane=drop.lane.index,next=drop.next?.group
    if(drop.lane.extra){
@@ -2079,7 +2497,13 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
     if(!lane)for(const g of groups)g.lane++
     model.lanes++
    }
-   if(d.p){
+   if(drop.inside)moveInFolder(d,drop)
+   else if(d.inner){
+    const created=moveFromFolder(d,drop,dest,lane,next)
+    if(created)watch.add(created)
+   }else if(drop.join){
+    if(joinFolder(d.g,d.p,drop.join.entry))entry=drop.join.entry
+   }else if(d.p){
     const original=d.source.parentElement.cells.get(d.p)
     // The only tile cannot split into a new group before itself.
     const sameHeader=next===d.g&&d.g.pins.length===1
@@ -2099,7 +2523,7 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
   if(commit&&drop&&!signal.aborted){
    // Crossing from a long lane to a short one can put the destination
    // above the viewport. Keep the released tile (or group title) in view.
-   const landed=d.p?[...board.querySelectorAll('.t-grid > .t-pin')].find(el=>el.entry===d.p):
+   const landed=entry?[...board.querySelectorAll('.t-grid > .t-pin')].find(el=>el.entry===entry):
     [...board.querySelectorAll('.t-section')].find(el=>el.group===d.g)?.firstElementChild
    if(landed){
     const r=landed.getBoundingClientRect()
@@ -2107,10 +2531,7 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
      r.top-d.bounds.top-8:r.bottom-d.bounds.bottom+8
    }
   }
-  if(!signal.aborted&&before){
-   slideFrom(before,watch)
-   if(!d.source.isConnected)restoreColor(d,opacity)
-  }
+  if(!signal.aborted)slideFrom(before,watch)
  }
  function cancel(){
   if(dragging)finish(dragging,false)
@@ -2134,7 +2555,7 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
   skip=false
  },true)
  document.addEventListener('keydown',e=>{
-  if(e.isComposing||e.target.closest('.t-head input')||document.querySelector('dialog[open],#deskMenu:not([hidden])'))return
+  if(e.isComposing||e.target.closest('.t-head input,.t-pin-name,.t-folder-name')||document.querySelector('dialog[open],#deskMenu:not([hidden])'))return
   if(!alphabet.hidden){
    if(e.key==='Escape'){closeIndex();e.preventDefault()}
    else if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&headings.has(e.key.toUpperCase())){
@@ -2163,6 +2584,7 @@ function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,sign
  },{signal,capture:true})
  const resize=new ResizeObserver(()=>{
   dismiss()
+  root.querySelector('.t-pin-name')?.blur()
   if(dragging)cancel()
   if(catalog)return layoutList()
   reflow()

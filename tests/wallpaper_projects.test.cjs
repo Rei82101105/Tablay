@@ -6,7 +6,8 @@ const {runInNewContext}=require('node:vm')
 const {join}=require('node:path')
 const load=(file,name)=>runInNewContext(readFileSync(join(__dirname,'../plugins/wallengine/'+file+'.js'),'utf8')+'\n'+name)
 const Projects=load('projects','WallpaperProjects')
-const {range}=load('video','ProjectVideo')
+const video=load('video','ProjectVideo')
+const {range}=video
 function file(path,text=''){
  return {name:path.split('/').at(-1),webkitRelativePath:path,size:text.length,lastModified:2400,text:async()=>text}
 }
@@ -67,6 +68,15 @@ test('the directory picker reads metadata without eagerly materializing video fi
  assert.equal(opened,0)
  assert.equal((await Projects.fileOf(sources.items[0].file)).name,'clip.webm')
  assert.equal(opened,1)
+})
+test('only browser video formats can be opened directly, before reading their data',async()=>{
+ const names=['clip.MP4','clip.m4v','clip.WebM','clip.avi','clip.mkv','clip.mov','clip.wmv','clip.mpeg','clip.mpg']
+ const {items}=await Projects.files(names.flatMap((file,i)=>project('videos/'+i,{type:'video',file},[file,'preview.png'])))
+ assert.deepEqual(Array.from(items,item=>video.supported(item)),[true,true,true,false,false,false,false,false,false])
+ for(const item of items.slice(3))assert.ok(item.ready&&item.cover)
+ const native={kind:'video',native:true,ready:true,mime:''}
+ assert.equal(video.supported(native),false)
+ assert.equal(video.supported({...native,mime:'video/mp4'}),true)
 })
 test('bounded native video ranges include seeks beyond 2 GiB and suffixes',()=>{
  const size=2691647613

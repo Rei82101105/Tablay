@@ -13,6 +13,7 @@ import zipfile
 
 from playwright.sync_api import sync_playwright
 from full_defaults import check
+from tile_drag_workflow import check as check_tiles
 from integration import ROOT
 
 
@@ -23,10 +24,12 @@ def check_browser(pw, folder, version, target):
         extension = str(Path(scratch))
         edge = target == 'edge'
         url = 'edge://newtab/' if edge else 'chrome://newtab/'
-        ctx = pw.chromium.launch_persistent_context(
-            '', headless=True, offline=True, reduced_motion='reduce',
-            channel='msedge' if edge else 'chromium',
-            args=['--disable-extensions-except=' + extension, '--load-extension=' + extension])
+        def fresh_profile():
+            return pw.chromium.launch_persistent_context(
+                '', headless=True, offline=True, reduced_motion='reduce',
+                channel='msedge' if edge else 'chromium',
+                args=['--disable-extensions-except=' + extension, '--load-extension=' + extension])
+        ctx = fresh_profile()
         try:
             page = ctx.pages[0] if ctx.pages else ctx.new_page()
             page.goto(url)
@@ -38,8 +41,16 @@ def check_browser(pw, folder, version, target):
             # No bookmark access should be silently granted by the new defaults.
             assert not page.evaluate("chrome.permissions.contains({permissions:['bookmarks']})")
             assert not page.evaluate("chrome.permissions.contains({permissions:['nativeMessaging']})")
+            assert not page.evaluate("chrome.permissions.contains({origins:['file:///*']})")
             check(ctx, url)
             print(target, 'unpacked Full, native extension ID, optional permissions and Start OK')
+        finally:
+            ctx.close()
+        # The defaults check disables plugins. Test dragging on a clean installation.
+        ctx = fresh_profile()
+        try:
+            check_tiles(ctx, url)
+            print(target, 'unpacked Full tile dragging and folders OK')
         finally:
             ctx.close()
 

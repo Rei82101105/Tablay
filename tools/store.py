@@ -73,6 +73,8 @@ def package(root, output, version, archive, browser=None, key=None):
                 or {m["id"] for m in catalog["plugins"]} != ids or len(catalog["plugins"]) != len(ids)
                 or '"storeEdition":true' not in files['plugins.js'].read_text(encoding="utf-8")
                 or "nativeMessaging" not in manifest["optional_permissions"]
+                or "file:///*" not in manifest["optional_host_permissions"]
+                or "file:///*" in manifest.get("host_permissions", [])
                 or manifest["sandbox"]["pages"] != ["plugins/wallengine/scene.html"]):
             raise ValueError("Store builds must include all features")
         for name in ("index.html","wallpaper-worker.js","plugins/wallengine/vendor/webwallgl.global.min.js",

@@ -43,10 +43,12 @@ for (const browser of ['edge','chrome','firefox']) {
         ...(enabled('omni') ? ['storage'] : []), ...(worker ? ['scripting'] : [])
       ]))
       assert.deepEqual(manifest.optional_permissions || [], [enabled('bookmarks') && 'bookmarks', enabled('wallengine') && 'nativeMessaging'].filter(Boolean))
-      assert.deepEqual(new Set(manifest.optional_host_permissions), new Set(worker
+      const hosts = new Set(worker
         ? ['http://*/*','https://*/*']
         : ['https://api.bing.com/*','https://suggestqueries.google.com/*','https://suggestion.baidu.com/*',
-            ...(enabled('wallpaper') ? origins : [])]))
+            ...(enabled('wallpaper') ? origins : [])])
+      if (enabled('wallengine') && !firefox) hosts.add('file:///*')
+      assert.deepEqual(new Set(manifest.optional_host_permissions), hosts)
       if (firefox) {
         const gecko = manifest.browser_specific_settings.gecko
         assert.equal(gecko.id, 'tablay@rei82101105.github.io')

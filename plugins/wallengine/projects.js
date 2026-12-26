@@ -1,5 +1,5 @@
 // Read only project descriptors, previews and the selected assets. A handle
-// returned by the picker is the only persistent grant outside the native host.
+// returned by the picker is independent of optional Steam auto-discovery.
 const WallpaperProjects=(()=>{
  const types={scene:'场景',video:'视频',web:'网页',image:'图片',application:'应用',other:'其他'}
  const origins={builtin:'内置',workshop:'创意工坊',local:'我的项目',backup:'备份',picked:'本地目录'}
@@ -124,12 +124,25 @@ const WallpaperProjects=(()=>{
     try{items.push(await project(record.id,folder,await config.getFile(),find,packages.length===1?packages[0]:null))}catch{skipped++}
     return
    }
+   // Only fan out the flat project collections. Keep nested paths sequential
+   // so a deep directory tree cannot multiply concurrent file requests.
+   const folders=[]
    for(const entry of children.values()){
     if(!valid())return
     if(entry.kind!=='directory'||!allowed(dir.name,entry.name))continue
     if(!depth){skipped++;continue}
-    try{await walk(entry,folder+'/'+entry.name,depth-1)}catch{skipped++}
+    folders.push(entry)
    }
+   const flat=record.id?.startsWith('steam:')&&/^(431960|projects\/(defaultprojects|myprojects|backup))$/i.test(folder)
+   let index=0
+   async function next(){
+    while(index<folders.length&&valid()){
+     const entry=folders[index++]
+     try{await walk(entry,folder+'/'+entry.name,depth-1)}catch{skipped++}
+    }
+   }
+   if(flat)await Promise.all(Array.from({length:Math.min(folders.length,4)},next))
+   else await next()
   }
   if(route){
    let folder=record.handle
@@ -150,6 +163,7 @@ const WallpaperProjects=(()=>{
   return items[0]
  }
  async function restore(ref){
+  if(ref?.root?.startsWith('steam:'))return SteamWallpapers.restore(ref)
   const record=await handles('get',ref.root)
   if(await record?.handle?.queryPermission({mode:'read'})!=='granted')throw Error('请重新授权壁纸目录。')
   return resolve(record,ref.route)

@@ -126,6 +126,7 @@ def check_disk(folder, active, flags):
     assert ('background' in manifest) == bool(active & {'omni', 'wallengine'}), 'background worker'
     check('wallpaper-worker.js', 'wallengine' in active)
     assert ('https://*/*' in manifest['optional_host_permissions']) == ('omni' in active)
+    assert ('file:///*' in manifest['optional_host_permissions']) == ('wallengine' in active and 'browser_specific_settings' not in manifest)
     assert not manifest.get('content_scripts'), 'unexpected static scripts'
 
 

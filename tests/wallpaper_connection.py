@@ -46,6 +46,9 @@ def check(pw, browser):
             }""")
             channel = page.locator('iframe[src$="/wallengine/channel.html"]')
             retry = page.locator('#weConnect')
+            expect(page.locator('#weManage')).to_be_visible()
+            expect(page.locator('#weExtras')).to_be_hidden()
+            page.click('#weManage')
             for attempt in range(1, 4):
                 expect(page.locator('#weMessage')).to_contain_text('未找到本机壁纸助手')
                 expect(channel).to_have_count(1)

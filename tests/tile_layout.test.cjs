@@ -4,8 +4,8 @@ const assert=require('node:assert/strict')
 const {readFileSync}=require('node:fs')
 const {runInNewContext}=require('node:vm')
 const code=readFileSync(require.resolve('../plugins/community/tiles/desktop.js'),'utf8')
-const {tileLayout,footprint,makeRoom,storeCells,restoreCell}=runInNewContext(
- code+'\n;({tileLayout,footprint,makeRoom,storeCells,restoreCell})',{})
+const {tileLayout,footprint,makeRoom,closeEmptyRows,storeCells,restoreCell}=runInNewContext(
+ code+'\n;({tileLayout,footprint,makeRoom,closeEmptyRows,storeCells,restoreCell})',{})
 const xy=r=>[r.x,r.y]
 const snapshot=cells=>Array.from(cells,([p,r])=>[p.uid,...xy(r),r.w,r.h]).sort((a,b)=>a[0]-b[0])
 
@@ -33,6 +33,39 @@ test('half steps, deliberate holes, and a small tile inside an occupied row',()=
  for(const p of [a,d,...pins.slice(4)])assert.equal(small.get(p),base.get(p))
  assert.deepEqual(xy(base.get(c)),[4,0])
  valid(small,8)
+})
+
+test('only empty grid tracks collapse, including gaps left by a mixed-height drag',()=>{
+ const pins=[
+  {uid:0,x:6,y:1,size:'s'},{uid:1,x:1,y:2,size:'l'},{uid:2,x:6,y:5,size:'m'},
+  {uid:3,x:0,y:9,size:'m'},{uid:4,x:5,y:9,size:'s'},{uid:5,x:0,y:65530,size:'full'}
+ ]
+ const base=tileLayout(pins,8),original=snapshot(base)
+ const compact=closeEmptyRows(base)
+ assert.deepEqual(snapshot(base),original)
+ assert.deepEqual(snapshot(compact),[
+  [0,6,0,1,1],[1,1,1,4,4],[2,6,4,2,2],[3,0,6,2,2],[4,5,6,1,1],[5,0,8,8,2]
+ ])
+ valid(compact,8)
+ assert.deepEqual(snapshot(closeEmptyRows(compact)),snapshot(compact))
+ storeCells({pins},compact)
+ assert.deepEqual(snapshot(tileLayout(pins,8)),snapshot(compact))
+})
+
+test('moving the only middle tile onto a full row leaves no stripes or overlap',()=>{
+ const pins=Array.from({length:9},(_,uid)=>({uid,size:'m',
+  x:uid<4?uid*2:uid===4?3:(uid-5)*2,y:uid<4?0:uid===4?2:4}))
+ const base=tileLayout(pins,8)
+ const without=new Map(base)
+ without.delete(pins[4])
+ const moved=closeEmptyRows(without)
+ assert.deepEqual(xy(moved.get(pins[8])),[6,2])
+ for(const y of [0,2,4]){
+  const preview=closeEmptyRows(makeRoom(moved,pins[4],{x:3,y,w:2,h:2},8))
+  valid(preview,8)
+  assert.deepEqual(xy(preview.get(pins[4])),[3,y])
+  assert.deepEqual([...new Set([...preview.values()].map(r=>r.y))].sort(),[0,2,4])
+ }
 })
 
 test('malformed imported coordinates cannot overlap or force a giant grid',()=>{

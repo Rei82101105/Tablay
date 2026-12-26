@@ -119,6 +119,9 @@ def desktop_files(root, src, target):
     instructions = native / "guide.txt"
     load = ("在 about:debugging#/runtime/this-firefox 临时加载本目录中的 manifest.json。重启后需重新加载。"
             if target == "firefox" else f"打开 {target}://extensions/，开启开发者模式，点「加载解压缩的扩展」，选择本目录。")
+    discover = ("" if target == "firefox" else
+                "Windows 中可点「自动查找壁纸」并授权。若提示打开扩展详情，先开启「允许访问文件 URL」。\n"
+                "允许访问本地文件后只查找 Steam 库配置和壁纸项目。可以通过「目录与连接 → 关闭自动查找」撤销。\n")
     instructions.write_text(
         "Tablay Full  ·  " + target.title() + "\n\n"
         "将 ZIP 完整解压到固定目录。在这里就能看到 manifest.json。\n" + load + "\n"
@@ -127,12 +130,12 @@ def desktop_files(root, src, target):
         "打开新标签页，点左侧开始图标或按 Ctrl + Win 进入磁贴，再按一次返回。\n"
         "进入「设置 → 书签管理 → 导入收藏夹栏」，勾选需要使用的桌面。\n"
         "可在各桌面设置的「网站来源」切回本地、自动同步或手动副本。\n\n"
-        "壁纸引擎 · 在「设置 → 壁纸引擎」选择 Steam 库、431960 或项目目录。\n"
-        "图片、视频和兼容场景可以直接播放。建议选择「允许以后访问」，以便下次自动恢复。\n\n"
-        "可选连接 · 自动发现 Steam 库和原引擎播放（Windows 10/11 64 位）\n"
+        "壁纸引擎 · 打开「设置 → 壁纸引擎」。\n" + discover +
+        "手动选择 Steam 库、431960 或项目目录也可以直接播放图片、视频和兼容场景。\n\n"
+        "可选连接 · 用原引擎播放网页、应用和特殊场景（Windows 10/11 64 位）\n"
         "双击一键安装.exe，确认扩展目录，点「安装或修复」。旧用户请选已加载的原扩展目录。\n"
         + ("" if target == "firefox" else "商店或 CRX 用户请勾选对应选项，粘贴从 Tablay 壁纸引擎页复制的扩展 ID。\n") +
-        "进入「设置 → 壁纸引擎」，点「连接本机」并授权，列表会自动加载。旧助手可继续使用，升级后支持直接读取兼容场景包。\n"
+        "进入「设置 → 壁纸引擎 → 目录与连接」，点「连接本机」并授权，列表会自动加载。\n"
         "仅为当前用户注册本机助手。再次打开安装程序可移除连接。其他功能不需要运行此程序。\n",
         encoding="utf-8-sig")
     yield program, "一键安装.exe"

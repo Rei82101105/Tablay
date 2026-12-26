@@ -51,21 +51,43 @@
 .bookmark .name small{color:#687a92;font-size:12px;max-width:42%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
 :is(#modal,#bookmarkPanel) .crumb .icon{width:28px;height:28px;flex:none;margin-left:auto}
 .crumb .icon svg{width:16px;height:16px;stroke-width:var(--small-stroke)}
-/* Reserve the settings first. Only the list grows with the available space. */
+/* The editor owns the available height. More sources or wrapped options
+   may scroll beside it, but never reduce the list to a handful of rows. */
 #studioContent.view-bookmarks{padding-bottom:16px}
-.view-bookmarks #moduleBody:has(>.surface>.shelf){
- display:flex;flex-direction:column;gap:10px;height:100%
+.view-bookmarks #moduleBody:has(>.bookmarkWorkspace){display:flex;flex-direction:column;height:100%;gap:14px}
+.bookmarkWorkspace,.bookmarkOptions{display:flex;flex-direction:column;min-width:0;gap:10px}
+.bookmarkWorkspace{flex:1 0 auto}
+.bookmarkOptions{flex:none}
+#studioContent .bookmarkOptions>:is(.sourcePanel,.surface,.barWelcome),
+#studioContent .bookmarkWorkspace>:is(#originalList,#bookmarkPanel){margin-block:0;flex:none}
+#studioContent .bookmarkWorkspace>#bookmarkPanel:has(>.shelf){flex:1 1 0;min-height:270px}
+#studioContent .bookmarkWorkspace>#originalList{align-self:flex-start}
+#studioContent .bookmarkWorkspace .sectionTitle{padding:2px 4px}
+@container studio-body (min-width:820px){
+ .view-bookmarks #moduleBody:has(.bookmarkWorkspace #bookmarkPanel){
+  display:grid;grid-template-columns:minmax(0,1fr) clamp(293px,32%,356px);grid-template-rows:minmax(315px,1fr);gap:16px
+ }
+ .view-bookmarks .bookmarkWorkspace:has(#bookmarkPanel){min-height:0}
+ .bookmarkWorkspace:has(#bookmarkPanel)+.bookmarkOptions{overflow-y:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin}
+ #studioContent .bookmarkOptions .barWelcome{gap:7px;padding:14px 16px}
+ #studioContent .bookmarkOptions .barWelcome b{flex-basis:100%}
+ #studioContent .bookmarkOptions .barWelcome .soft{flex:1 0 auto;padding-inline:10px;white-space:nowrap}
+ #studioContent .bookmarkOptions .barWelcome .barCopy{gap:5px}
+ #studioContent .bookmarkOptions .sourceActions{max-width:100%;flex-wrap:wrap}
+ #studioContent .bookmarkOptions .sourcePanel .prefRow:has([data-check-source]){flex-wrap:wrap;row-gap:2px}
+ #studioContent .bookmarkOptions .sourcePanel .prefRow:has([data-check-source]) .sourceActions{width:100%;justify-content:space-between}
 }
-.view-bookmarks #moduleBody:has(>.surface>.shelf)>*{flex:none;margin-block:0}
-.view-bookmarks #moduleBody #bookmarkPanel:has(>.shelf){flex:1 0 auto}
+@container studio-body (width < 820px){
+ #studioContent .bookmarkWorkspace:has(+.bookmarkOptions .sourcePanel) #bookmarkPanel:has(>.shelf){min-height:clamp(364px,57vh,580px)}
+ #studioContent #bookmarkPanel .shelf{overscroll-behavior:auto}
+}
 #modal:has(>.bookmarkTools){height:calc(46vh + 90px)}
 :is(#modal,#bookmarkPanel):has(>.bookmarkTools){display:flex;flex-direction:column}
 :is(#modal,#bookmarkPanel) :is(.bookmarkTools,.crumb){flex:none}
 :is(#modal,#bookmarkPanel) .shelf{overscroll-behavior:contain;scrollbar-gutter:stable}
-:is(#modal,#bookmarkPanel) .bookmarkTools~.shelf{height:78px;flex:1 0 auto;max-height:none}
+:is(#modal,#bookmarkPanel) .bookmarkTools~.shelf{min-height:0;flex:1 1 0;max-height:none}
 /* Keep several usable rows even if the remaining controls need scrolling. */
 @container studio-body (max-width:540px){
- .view-bookmarks #moduleBody #bookmarkPanel:has(>.shelf){min-height:390px}
  #studioContent.view-bookmarks .barWelcome{gap:8px;padding:12px}
  #studioContent.view-bookmarks .barWelcome b{width:100%}
  #studioContent.view-bookmarks .barWelcome .soft{flex:1;padding-inline:7px;white-space:nowrap}

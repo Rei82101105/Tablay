@@ -94,6 +94,14 @@ const ProjectPlayer=(()=>{
   if(!nativeOnly||pending?.native)cancel()
   if(!nativeOnly||active?.native)clear()
  }
+ function stopSteam(){
+  if(warm?.steam)cool()
+  if(pending?.steam)cancel()
+  if(active?.steam){
+   active.revoked?.()
+   clear()
+  }
+ }
  function check(slot){if(slot.stopped)throw Error('已切换项目。')}
  async function mount(slot,media){
   check(slot)
@@ -109,6 +117,7 @@ const ProjectPlayer=(()=>{
  }
  async function open(slot,item){
   const valid=()=>!slot.stopped
+  if(item.file?.readRange&&item.kind==='video')return mount(slot,await ProjectVideo.disk(item.file,valid))
   if(item.stream){
    if(!ProjectVideo.available(item)){
     await ProjectVideo.attach()
@@ -122,7 +131,8 @@ const ProjectPlayer=(()=>{
   if(item.native){
    if(!await WallpaperEngine.allowed())throw Error('请重新连接本机。')
    file=await WallpaperEngine.read(item.id,valid,()=>{},false,true)
-  }else file=await WallpaperProjects.fileOf(item.file)
+  }else if(item.file?.readRange&&item.file.size>512*1024*1024)file=item.file
+  else file=await WallpaperProjects.fileOf(item.file)
   check(slot)
   if(item.kind==='video')return mount(slot,ProjectVideo.local(file))
   const pkg=/\.pkg$/i.test(item.entry||file?.name||'')
@@ -131,7 +141,7 @@ const ProjectPlayer=(()=>{
    const video=await ProjectClip.find(file,valid)
    check(slot)
    if(!video)return false
-   await mount(slot,ProjectVideo.local(video))
+   await mount(slot,video.readRange?await ProjectVideo.disk(video,valid):ProjectVideo.local(video))
    slot.clip=true
    return true
   }
@@ -148,7 +158,7 @@ const ProjectPlayer=(()=>{
   }
  }
  function create(item){
-  const slot={id:item.id,stopped:false,native:!!item.native}
+  const slot={id:item.id,stopped:false,native:!!item.native,steam:!!item.file?.readRange}
   slot.ready=open(slot,item)
   return slot
  }
@@ -156,7 +166,7 @@ const ProjectPlayer=(()=>{
   return item.kind==='video'&&ProjectVideo.available(item)
  }
  function direct(item){
-  return item.kind==='video'&&item.ready&&!item.native&&item.root!=='files'&&/\.(webm|mp4|m4v)$/i.test(item.file.name)
+  return !item.native&&item.root!=='files'&&ProjectVideo.supported(item)
  }
  function preheat(item){
   // Keep at most one muted decoder. Never launch the original engine, run
@@ -164,7 +174,7 @@ const ProjectPlayer=(()=>{
   if(warm?.id===item.id||active?.id===item.id||pending||document.hidden)return
   cool()
   const scene=supported(item)&&!reducedMotion.matches&&!state.wallPaused&&
-   (!item.native||item.size<=32*1024*1024)
+   (!item.native||item.size<=32*1024*1024)&&(!item.file?.readRange||item.file.size<=32*1024*1024)
   if(!direct(item)&&!streaming(item)&&!scene)return
   const slot=warm=create({...item,stream:streaming(item)})
   slot.ready.then(()=>{
@@ -218,11 +228,12 @@ const ProjectPlayer=(()=>{
   const project=item.project
   const prepared=(project.ref?.id||project.id)===pending?.id
   if(!prepared&&document.hidden){report(item,'已暂停');return}
-  const slot=active=prepared?pending:{id:project.id,native:!!project.native}
+  const slot=active=prepared?pending:{id:project.id,native:!!project.native,steam:project.ref?.root?.startsWith('steam:')}
   if(prepared){pending=null;clearTimeout(slot.timer)}
   slot.item=item
   const current=()=>active===slot&&PaperMedia.record===item
   const announce=text=>{if(current())report(item,text)}
+  slot.revoked=()=>announce('静态预览，自动查找已关闭')
   slot.failure=()=>{
    if(!current())return
    announce('静态预览，请重新选择项目')
@@ -266,5 +277,5 @@ const ProjectPlayer=(()=>{
   // forever. Returning to it restores from the saved frame and reference.
   hiddenTimer=setTimeout(()=>{if(document.hidden)clear()},30000)
  })
- return {supported,direct,preheat,cool,prepare,playback,effects,clear,cancel,shutdown}
+ return {supported,direct,preheat,cool,prepare,playback,effects,clear,cancel,shutdown,stopSteam}
 })()

@@ -37,6 +37,7 @@ registerPlugin('wallengine',(()=>{
  }})
  return {paperShortcut:'phoneWallEngine',settings:page,homeTools,sync,paths:[
   ['本地壁纸项目','#wallProject','Wallpaper Engine 创意工坊 视频 场景 网页 搜索'],
-  ['选择项目目录','#wallProject','本地文件夹 Steam 扫描']
+  ['选择项目目录','#wallProject','本地文件夹 Steam 扫描'],
+  ['自动查找壁纸','#weAuto','自动扫描 本地授权 Steam 文件访问']
  ]}
 })())

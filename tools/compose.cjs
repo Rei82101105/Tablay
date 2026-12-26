@@ -139,7 +139,7 @@ function assemble({plugins:request,version,example=false,via=false,installTokens
  own('bookmarks','editor.js',via?'via/bookmarks.js':'plugins/bookmarks/editor.js')
  js('paper-media.js',null,()=>read('kernel/paper-media.js')+'\n'+read('src/paper-media.js'))
  own('wallpaper','wallpaper.js')
- for(const name of ['projects','clip','video','browser','engine','library'])own('wallengine',name+'.js')
+ for(const name of ['projects','discovery','clip','video','browser','engine','library'])own('wallengine',name+'.js')
  js('hidden-settings.js','workspace')
  js('desktop-host.js','community')
  js('live-bar.js','bar','plugins/bookmarks/live-bar.js')
@@ -225,6 +225,7 @@ function build(options){
    write(file,fs.readFileSync(path.join(root,file)))
   }
   if(browser==='chrome'||browser==='edge'){
+   manifest.optional_host_permissions.push('file:///*')
    manifest.sandbox={pages:['plugins/wallengine/scene.html']}
    manifest.content_security_policy={...manifest.content_security_policy,
     sandbox:"sandbox allow-scripts; default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob: data:; font-src blob: data:; connect-src blob: data:; base-uri 'none'; form-action 'none'"}

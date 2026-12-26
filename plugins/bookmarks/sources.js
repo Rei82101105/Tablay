@@ -81,7 +81,9 @@ const BookmarkSources=(()=>{
     choose(mode,selected(mode),true)
    }
   }
-  el.prepend(panel)
+  const options=!layout&&el.querySelector('.bookmarkOptions')
+  if(options)options.prepend(panel)
+  else el.prepend(panel)
  }
  function choose(mode='auto',targets,refresh=false){
   if(!available())return
@@ -180,7 +182,7 @@ const BookmarkSources=(()=>{
  }
  const wanted=()=>available()&&state.bookmarks&&selected('auto').some(layout=>Core.canView(state,layout))
  const editing=()=>!ready||document.hidden||drag||dlg.open||organizing||choosing||opened||
-  document.querySelector('.tileHome :is(.t-moving,.t-head input),.tileHome .t-menu:not([hidden])')||requestedFull!==undefined
+  document.querySelector('.tileHome :is(.t-moving,.t-head input,.t-pin-name,.t-folder-name,.t-menu:not([hidden]))')||requestedFull!==undefined
  async function update(){
   if(!wanted()||pending||document.hidden||studio.open)return
   if(editing())return schedule(550)

@@ -20,14 +20,20 @@ for name, digest in sums.items():
         if name.startswith(('Tablay-Full-', 'Tablay-Lite-')):
             assert 'manifest.json' in z.namelist() and 'index.html' in z.namelist(), name
             assert not any(n.startswith('Tablay/') for n in z.namelist())
-            assert json.loads(z.read('manifest.json'))['version']==version
+            manifest=json.loads(z.read('manifest.json'))
+            assert manifest['version']==version
+            assert 'file:///*' not in manifest.get('host_permissions',[])
+            auto=name.startswith('Tablay-Full-') and not name.endswith('-firefox.zip')
+            assert ('file:///*' in manifest.get('optional_host_permissions',[]))==auto
         if not name.startswith('Tablay-Full-'):
             assert not any(item.endswith('.exe') for item in z.namelist())
             continue
         assert [n for n in z.namelist() if n.lower().endswith(('.cmd','.ps1','.bat','.exe'))]==['一键安装.exe']
         assert 'plugins/wallengine/channel.html' in z.namelist()
         assert z.read('一键安装.exe')[:2]==b'MZ'
-        assert '一键安装.exe' in z.read('使用说明.txt').decode('utf-8-sig')
+        guide=z.read('使用说明.txt').decode('utf-8-sig')
+        assert '一键安装.exe' in guide and '目录与连接' in guide
+        assert ('自动查找壁纸' in guide)==auto
         browser=path.stem.split('-')[-1]
         with TemporaryDirectory(prefix='Tablay 测试 ') as scratch:
             z.extractall(scratch)

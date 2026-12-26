@@ -1,7 +1,8 @@
 // Locate an uncompressed MP4 in a WE package. Only read the table and box
 // headers. Blob.slice keeps even multi-gigabyte clips backed by the file.
 const ProjectClip=(()=>{
- const bytes=async(file,pos,n)=>new Uint8Array(await file.slice(pos,pos+n).arrayBuffer())
+ const bytes=async(file,pos,n)=>file.readRange?file.readRange(pos,Math.min(n,file.size-pos)):
+  new Uint8Array(await file.slice(pos,pos+n).arrayBuffer())
  async function mp4(file,pos,limit,valid){
   const start=pos
   let video=false,metadata=false
@@ -21,7 +22,12 @@ const ProjectClip=(()=>{
    if(type==='moov')metadata=true
    pos+=size
   }
-  return video&&metadata&&valid()?file.slice(start,pos,'video/mp4'):null
+  if(!video||!metadata||!valid())return null
+  if(!file.readRange)return file.slice(start,pos,'video/mp4')
+  return {name:'clip.mp4',size:pos-start,readRange(offset,length){
+   if(offset<0||offset+length>pos-start)throw Error('所选片段已更改。')
+   return file.readRange(start+offset,length)
+  }}
  }
  async function find(file,valid=()=>true){
   if(!valid()||file.size<16)return null

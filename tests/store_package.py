@@ -22,6 +22,7 @@ for browser in ('edge','chrome'):
         manifest=json.loads(z.read('manifest.json'))
         assert manifest['version']==version and manifest['manifest_version']==3
         assert 'nativeMessaging' in manifest['optional_permissions'] and 'nativeMessaging' not in manifest['permissions']
+        assert 'file:///*' in manifest['optional_host_permissions'] and 'file:///*' not in manifest.get('host_permissions', [])
         assert manifest['sandbox']['pages']==['plugins/wallengine/scene.html']
         csp=manifest['content_security_policy']['sandbox']
         assert 'allow-same-origin' not in csp and "'unsafe-eval'" not in csp and "default-src 'none'" in csp

@@ -36,6 +36,9 @@ def folder_motion(p):
       tile.click()
       seek(70)
       check(top(preview)>y+1,'preview should rise back')
+      const panel=header().parentElement
+      check(panel.inert&&getComputedStyle(panel).visibility!=='hidden','close should keep the contents in motion')
+      check(+getComputedStyle(panel).opacity>0&&+getComputedStyle(panel).opacity<1,'content should fade while closing')
       tile.click()
       tile.click()
       tile.click()

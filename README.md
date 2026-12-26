@@ -7,7 +7,7 @@
 <p align="center">同一批网站，排成图标、目录或磁贴。想专注时，按 <kbd>Alt</kbd> + <kbd>M</kbd> 回到极简搜索。</p>
 
 <p align="center">
-  <a href="https://github.com/Rei82101105/Tablay/releases/tag/v0.7.3"><strong>下载 v0.7.3</strong></a> ·
+  <a href="https://github.com/Rei82101105/Tablay/releases/tag/v0.7.4"><strong>下载 v0.7.4</strong></a> ·
   <a href="#下载与安装">安装</a> ·
   <a href="#磁贴桌面">磁贴</a> ·
   <a href="docs/user-guide.md">手册</a> ·
@@ -22,20 +22,20 @@ Tablay 是 **Edge、Chrome 和 Firefox 的新标签页扩展**，也能作为 Vi
 
 第一次尝试推荐 **Full**。只需要搜索和壁纸，选 **Lite**。两个版本都能解压后直接加载，无需安装 Node.js。
 
-| 版本 | 适合谁 | v0.7.3 安装包 |
+| 版本 | 适合谁 | v0.7.4 安装包 |
 | --- | --- | --- |
-| **Full** 完整版 | 想切换桌面、摆放组件，或使用书签和搜索组 | [Edge](https://github.com/Rei82101105/Tablay/releases/download/v0.7.3/Tablay-Full-0.7.3-edge.zip) · [Chrome](https://github.com/Rei82101105/Tablay/releases/download/v0.7.3/Tablay-Full-0.7.3-chrome.zip) · [Firefox](https://github.com/Rei82101105/Tablay/releases/download/v0.7.3/Tablay-Full-0.7.3-firefox.zip) |
-| **Lite** 精简版 | 只保留基础搜索、联想、壁纸和外观，包内无插件 | [Edge](https://github.com/Rei82101105/Tablay/releases/download/v0.7.3/Tablay-Lite-0.7.3-edge.zip) · [Chrome](https://github.com/Rei82101105/Tablay/releases/download/v0.7.3/Tablay-Lite-0.7.3-chrome.zip) · [Firefox](https://github.com/Rei82101105/Tablay/releases/download/v0.7.3/Tablay-Lite-0.7.3-firefox.zip) |
-| **Via** 安卓主页 | 用本地 HTML 作为 Via 主页 | [标准版](https://github.com/Rei82101105/Tablay/releases/download/v0.7.3/Tablay-Via-0.7.3.zip) · [精简版](https://github.com/Rei82101105/Tablay/releases/download/v0.7.3/Tablay-Core-0.7.3-via.zip) |
-| **Local Kit** 本地工具包 | 按需安装插件或从磁盘卸载插件 | [本地工具包](https://github.com/Rei82101105/Tablay/releases/download/v0.7.3/Tablay-Local-Kit-0.7.3.zip) |
+| **Full** 完整版 | 想切换桌面、摆放组件，或使用书签和搜索组 | [Edge](https://github.com/Rei82101105/Tablay/releases/download/v0.7.4/Tablay-Full-0.7.4-edge.zip) · [Chrome](https://github.com/Rei82101105/Tablay/releases/download/v0.7.4/Tablay-Full-0.7.4-chrome.zip) · [Firefox](https://github.com/Rei82101105/Tablay/releases/download/v0.7.4/Tablay-Full-0.7.4-firefox.zip) |
+| **Lite** 精简版 | 只保留基础搜索、联想、壁纸和外观，包内无插件 | [Edge](https://github.com/Rei82101105/Tablay/releases/download/v0.7.4/Tablay-Lite-0.7.4-edge.zip) · [Chrome](https://github.com/Rei82101105/Tablay/releases/download/v0.7.4/Tablay-Lite-0.7.4-chrome.zip) · [Firefox](https://github.com/Rei82101105/Tablay/releases/download/v0.7.4/Tablay-Lite-0.7.4-firefox.zip) |
+| **Via** 安卓主页 | 用本地 HTML 作为 Via 主页 | [标准版](https://github.com/Rei82101105/Tablay/releases/download/v0.7.4/Tablay-Via-0.7.4.zip) · [精简版](https://github.com/Rei82101105/Tablay/releases/download/v0.7.4/Tablay-Core-0.7.4-via.zip) |
+| **Local Kit** 本地工具包 | 按需安装插件或从磁盘卸载插件 | [本地工具包](https://github.com/Rei82101105/Tablay/releases/download/v0.7.4/Tablay-Local-Kit-0.7.4.zip) |
 
 - **Edge / Chrome**　把 ZIP 解压到长期保留的目录，打开 `edge://extensions/` 或 `chrome://extensions/`，开启开发者模式，点击「加载解压缩的扩展」。Full 和 Lite 都直接选择包含 `manifest.json` 的解压目录。
 - **Firefox**　在 `about:debugging#/runtime/this-firefox` 临时载入解压目录中的 `manifest.json`。浏览器重启后需重新载入。
 - **Via**　用 Via 打开 `Tablay.html`，复制地址并设为自定义主页。另附实验性用户脚本。[查看安装和收藏夹说明](via/README.md)
-- **本地壁纸**　在「设置 → 壁纸引擎」选择 Steam 库、`431960` 或单个项目目录。图片、视频和兼容场景可以直接播放。自动扫描和调用原引擎可选用 Windows 助手。[选择目录与连接助手](docs/wallpaper-engine.md)
+- **本地壁纸**　Windows 版 Edge 和 Chrome 打开「设置 → 壁纸引擎 → 自动查找壁纸」，按提示授权即可扫描常见 Steam 库。也可以手动选目录。[自动查找与播放条件](docs/wallpaper-engine.md)
 - **自选安装**　准备 Node.js 22 或更高版本。在 Windows 双击 `Tablay-Manager.cmd`，选浏览器和插件，点击「生成扩展」，再加载工具给出的目录。[管理器操作说明](docs/local-plugin-manager.md)
 
-> **升级前**，先在「设置 → 数据与备份」导出配置。将新版 ZIP 解压后的全部内容复制到浏览器已经加载的原目录，在扩展页点「重新加载」。从 v0.7.1 Full 升级时，原目录通常是旧包里的 `Tablay` 子目录。已有的壁纸连接可以沿用。请保持 `manifest.json` 的路径不变，以免扩展 ID 改变。自选版用管理器更新原安装。GitHub 的 Source code 是源码。[查看全部文件和校验值](https://github.com/Rei82101105/Tablay/releases/tag/v0.7.3)
+> **升级前**，先在「设置 → 数据与备份」导出配置。将新版 ZIP 解压后的全部内容复制到浏览器已经加载的原目录，在扩展页点「重新加载」。从 v0.7.1 Full 升级时，原目录通常是旧包里的 `Tablay` 子目录。已有的壁纸连接可以沿用。请保持 `manifest.json` 的路径不变，以免扩展 ID 改变。自选版用管理器更新原安装。GitHub 的 Source code 是源码。[查看全部文件和校验值](https://github.com/Rei82101105/Tablay/releases/tag/v0.7.4)
 
 ## 磁贴桌面
 
@@ -45,9 +45,10 @@ Tablay 是 **Edge、Chrome 和 Firefox 的新标签页扩展**，也能作为 Vi
 
 这 40 个网站原本放在 **8 个文件夹** 里。在左下角打开 **设置 → 磁贴桌面 → 将文件夹转为分组**，核对数量后确认，网站就会按原文件夹名铺开。手机桌面仍保留文件夹。转换后两边各自保存排列，再次转换会按手机桌面重新分组。
 
-- 拖动一块磁贴，旁边的磁贴会让位。留出半格空位、跨列移动都可以。
-- 拖到两组之间或某一列的下方，看到主题色横条后松手，新分组就建好了。拖组名移动整组，按 **Esc** 取消。
-- 右键改大小。小磁贴只显示图标，中号及以上默认在左下角显示名称。[更多磁贴操作](docs/user-guide.md#磁贴桌面)
+- **移动**　拖到组内的空位或磁贴边缘即可插入。满行时把磁贴拖到末行下方，看到新位置再松手。移走磁贴后，整行留空会自动收起。
+- **合并**　把网站拖到另一块磁贴中央，看到两个图标并排后松手，文件夹会就地展开。点「命名文件夹」输入名称。可以在里面换位置，也可以直接拖回分组。
+- **新建组**　把磁贴拖到组间右侧的 **＋** 或列底空白处。
+- **命名**　右键网站磁贴、文件夹或组名即可重命名。磁贴上的名字只在这个桌面生效。小磁贴只显示图标。[大小、分组和快捷键](docs/user-guide.md#磁贴桌面)
 
 ## 给每个桌面选网站来源
 
@@ -59,7 +60,7 @@ Tablay 是 **Edge、Chrome 和 Firefox 的新标签页扩展**，也能作为 Vi
 | 自动同步 | 在 Tablay 打开时跟随浏览器收藏夹栏的新增、改名、改网址和删除，离开期间的变化会在下次打开时补齐 |
 | 手动副本 | 点「检查更新」查看差异，点「应用更新」后才更新 |
 
-| 按桌面选择来源 | 先检查，再导入 |
+| 左侧管理书签，右侧选择来源 | 先检查，再导入 |
 | --- | --- |
 | ![书签管理中三个桌面各自的网站来源](docs/images/bookmarks.png) | ![导入收藏夹栏时多选目标并预览更改](docs/images/bookmark-sources.png) |
 
@@ -105,7 +106,7 @@ Tablay 是 **Edge、Chrome 和 Firefox 的新标签页扩展**，也能作为 Vi
 | 让插件不再加载 | 点「⋯ → 移除插件」，之后可在「已移除」恢复 |
 | 真正删除插件文件 | 在本地管理器取消勾选并应用，重新加载扩展。选「纯内核」可移除全部插件 |
 
-**壁纸库**提供在线图库和必应每日图片。**壁纸引擎**是独立插件，随 Full 提供。选择或拖入目录即可浏览本地 Wallpaper Engine 项目。视频可预加载，兼容场景用内置的 [WebWallGL](https://github.com/oneincase/webwallgl) 渲染。网页、应用和部分特殊效果仍需原引擎。[播放条件与卸载](docs/wallpaper-engine.md)
+**壁纸库**提供在线图库和必应每日图片。**壁纸引擎**是独立插件，随 Full 提供。授权后可自动列出本机 Steam 壁纸，点击缩略图切换。视频按需读取，兼容场景用内置的 [WebWallGL](https://github.com/oneincase/webwallgl) 渲染。网页、应用和部分特殊效果需要连接 Windows 助手和原引擎。[播放条件与卸载](docs/wallpaper-engine.md)
 
 <details>
 <summary><strong>查看更多设置截图</strong> · 外观、时钟、桌面来源与搜索预设</summary>

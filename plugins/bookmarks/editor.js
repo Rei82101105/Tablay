@@ -7,17 +7,19 @@ function bookmarkPage(el){
  const copies=extensionMode?
   sync:''
  const tools=hasDesktop()?
-  '<div class="barWelcome"><b>'+(extensionMode?'书签工具':'导入到桌面')+'</b>'+
+  '<div class="barWelcome surface"><b>'+(extensionMode?'书签工具':'导入到桌面')+'</b>'+
   '<button class="soft" id="htmlCopy" title="从本地书签文件导入">导入 HTML</button>'+copies+'</div>':''
  const prefs=(extensionMode?row('自动补全网站图标','向网站请求缺少的图标，只发送域名。',toggle('onlineIcons','自动补全网站图标',state.onlineIcons&&Platform.icons.allowed)):'')+
   flagRow('enhanceIcons','增强低清图标','实验性功能。增强后的图标缓存在本机，关闭后清除。')+(extensionMode?flagRow('bookmarkRepeats','允许重复书签'):'')
- el.innerHTML=tools+'<div class="surface">'+prefs+'</div>'
+ el.innerHTML='<div class="bookmarkWorkspace"></div><aside class="bookmarkOptions" aria-label="书签设置">'+
+  tools+'<div class="surface">'+prefs+'</div></aside>'
+ const workspace=el.querySelector('.bookmarkWorkspace')
  async function library(copy){
   const panel=document.createElement('div')
   panel.id='bookmarkPanel';panel.className='surface'
   el.querySelector('#bookmarkPanel')?.remove()
   el.querySelector('#originalList')?.remove()
-  el.append(panel)
+  workspace.append(panel)
   await openLibrary(copy,panel)
   if(!copy&&panel.isConnected){
    const label=document.createElement('div')
@@ -39,7 +41,7 @@ function bookmarkPage(el){
   panel.querySelector('#import')?.click()
  }
  if(active)library(false)
- else if(extensionMode)el.insertAdjacentHTML('afterbegin','<p>启用后可直接管理浏览器书签。</p>')
- else el.insertAdjacentHTML('afterbegin','<p>管理浏览器书签需要扩展版。</p>')
+ else if(extensionMode)workspace.innerHTML='<p>启用后可直接管理浏览器书签。</p>'
+ else workspace.innerHTML='<p>管理浏览器书签需要扩展版。</p>'
  if($('#htmlCopy'))$('#htmlCopy').onclick=()=>library(true)
 }

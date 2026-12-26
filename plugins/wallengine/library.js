@@ -2,9 +2,16 @@
 const ProjectLibrary=(()=>{
  const {types,origins,fileOf}=WallpaperProjects
  const link=WallpaperEngine
+ const steam=SteamWallpapers
  const sortName=new Intl.Collator('zh-CN',{numeric:true,sensitivity:'base'})
  const canRemember=()=>typeof showDirectoryPicker==='function'&&!!globalThis.indexedDB
  let session,manual=[],transient=[],epoch=0
+ if(steam.supported())Platform.api.permissions.onRemoved?.addListener(change=>{
+  if(!change.origins?.includes('file:///*'))return
+  steam.revoke()
+  ProjectPlayer.stopSteam()
+  session?.scan()
+ })
  function close(){session?.dispose();session=null}
  function reset(){
   epoch++
@@ -24,7 +31,7 @@ const ProjectLibrary=(()=>{
     '<button class="soft" id="weManage" aria-expanded="false" aria-controls="weExtras" title="管理目录和本机连接" aria-label="管理目录和本机连接">'+icon('more')+'<span>目录与连接</span></button>'+
     '<input id="wallFolder" type="file" webkitdirectory multiple hidden>'+
    '</div>'+
-   '<div id="weExtras" hidden><div id="weFolders"></div>'+
+   '<div id="weExtras" hidden><div id="weAutomatic" hidden><span></span><button class="soft" id="weDisable" hidden>关闭自动查找</button></div><div id="weFolders"></div>'+
    '<div class="weConnect" hidden><span id="weMessage" role="status"></span><button class="soft" id="weConnect">连接本机</button>'+
     '<button id="weGuide" aria-expanded="false" aria-controls="weInstructions" hidden>安装说明</button>'+
     '<button class="soft" id="weCopy" hidden>复制安装命令</button>'+
@@ -36,6 +43,7 @@ const ProjectLibrary=(()=>{
     '<button id="weNext" title="下一张" aria-label="下一张">'+icon('right')+'</button></div>'+
    '<div id="weGrid" role="group" aria-label="本地壁纸项目"></div>'+
    '<div id="weEmpty" hidden><div class="weArt" aria-hidden="true">'+icon('gallery')+'</div><strong></strong><p></p>'+
+    '<div id="weActions"><button class="soft" id="weAuto" hidden></button></div>'+
     '<button class="soft" id="weClear" hidden>清除筛选</button><button id="weAgain" hidden>重新扫描</button></div></div>'
  }
  function mount(root){
@@ -46,12 +54,13 @@ const ProjectLibrary=(()=>{
   const count=el('#weCount'),save=el('#weSave'),prev=el('#wePrev'),next=el('#weNext')
   const pick=el('#wallProject'),tools=el('.weToolbar'),manage=el('#weManage'),extras=el('#weExtras')
   const canDrop=canRemember()&&typeof globalThis.DataTransferItem?.prototype?.getAsFileSystemHandle==='function'
-  let expanded=false,needGrant=false,problem=false
+  let expanded=false,needGrant=false,access='unsupported',waiting=false
+  const auto=el('#weAuto'),automatic=el('#weAutomatic'),actions=el('#weActions')
   function sources(){
-   manage.hidden=!dirs.childElementCount&&el('.weConnect').hidden
-   extras.hidden=!!items.length&&!expanded
+   manage.hidden=!dirs.childElementCount&&el('.weConnect').hidden&&access==='unsupported'
+   extras.hidden=!expanded
    manage.setAttribute('aria-expanded',String(!extras.hidden))
-   manage.classList.toggle('weWarn',needGrant||problem)
+   manage.classList.toggle('weWarn',needGrant)
   }
   manage.onclick=()=>{expanded=!expanded;sources()}
   el('#weClear').onclick=()=>{kind='';source.value='';search.value='';render();search.focus()}
@@ -99,6 +108,7 @@ const ProjectLibrary=(()=>{
   function dispose(){
    generation++
    window.removeEventListener('focus',retryAfterInstall)
+   window.removeEventListener('focus',returnFromDetails)
    release()
    // Dismissing Settings after a click must not cancel that selection.
    // A new selection, rescan or plugin shutdown still supersedes it.
@@ -110,7 +120,7 @@ const ProjectLibrary=(()=>{
   const rootWatch=new MutationObserver(()=>{if(!root.isConnected)dispose()})
   rootWatch.observe(content,{childList:true,subtree:true})
   studio.addEventListener('close',dispose,{once:true})
-  session={root,dispose,highlight}
+  session={root,dispose,highlight,scan}
   function button(text,action){
    const b=document.createElement('button')
    b.textContent=text;b.onclick=action
@@ -150,7 +160,7 @@ const ProjectLibrary=(()=>{
    if(item.native){
     const raw=await port.call('thumb',{id:item.id})
     if(raw&&revision===generation)item.thumb='data:image/jpeg;base64,'+raw
-   }else if(item.preview){
+   }else if(item.preview&&!(item.preview.size>40*1024*1024)){
     const file=await fileOf(item.preview)
     if(valid()&&revision===generation&&file.size<=40*1024*1024)item.thumb=cacheUrl(file)
    }
@@ -237,24 +247,49 @@ const ProjectLibrary=(()=>{
    grid.replaceChildren(fragment)
    tools.hidden=!items.length
    root.classList.toggle('weIntro',!items.length)
+   const discover=access!=='unsupported'
+   automatic.hidden=!discover||!items.length&&access!=='allowed'
+   automatic.querySelector('span').textContent=access==='allowed'?'已开启 Steam 自动查找':
+    access==='details'?'在扩展详情中开启「允许访问文件 URL」后返回。':'授权后自动查找 Steam 壁纸。'
+   el('#weDisable').hidden=access!=='allowed'
+   auto.hidden=!discover||access==='allowed'&&!!items.length
+   auto.textContent=access==='details'?'打开扩展详情':access==='allowed'?'重新查找':'自动查找壁纸'
+   actions.hidden=!!items.length
    if(items.length){
-    if(pick.parentNode!==tools)tools.insertBefore(pick,manage)
-   }else if(pick.parentNode!==empty)empty.append(pick)
+    if(pick.parentNode!==tools)tools.insertBefore(pick,folderInput)
+    if(manage.parentNode!==tools)tools.insertBefore(manage,folderInput)
+    if(auto.parentNode!==tools)tools.insertBefore(auto,pick)
+   }else{
+    if(auto.parentNode!==actions)actions.prepend(auto)
+    if(pick.parentNode!==actions)actions.append(pick)
+    if(manage.parentNode!==empty)empty.append(manage)
+   }
+   manualLabel(!items.length&&discover)
    sources()
    empty.hidden=!!shown.length||scanning
    el('#weClear').hidden=!items.length
-   el('#weAgain').hidden=!!items.length||!connected&&!dirs.childElementCount
-   empty.querySelector('strong').textContent=items.length?'没有匹配的壁纸':connected||dirs.childElementCount?'未找到可用项目':'添加本地壁纸'
+   el('#weAgain').hidden=!!items.length||discover||!connected&&!dirs.childElementCount
+   empty.querySelector('strong').textContent=items.length?'没有匹配的壁纸':needGrant?'重新授权壁纸目录':
+    access==='allowed'||connected||dirs.childElementCount?'未找到可用项目':discover?'查找 Steam 壁纸':'添加本地壁纸'
    empty.querySelector('p').textContent=items.length?'试试其他名称或筛选条件。':
     needGrant?'请为下方目录重新授权，或选择其他目录。':
+    access==='details'?'请在扩展详情中开启「允许访问文件 URL」，然后回到这里。':
+    access==='prompt'?'允许访问本地文件后，自动查找已下载的壁纸。\n只读取 Steam 库配置和壁纸项目。':
+    access==='allowed'?'可以重新查找，或选择存放壁纸的文件夹。':
      (canDrop?'选择或拖入':'选择')+' Steam 库、431960 文件夹或单个项目。\n图片、视频和兼容场景可直接播放。'
    highlight();observe()
+  }
+  function manualLabel(secondary){
+   pick.classList.toggle('weSecondary',secondary)
+   const label=secondary?'手动选择':'选择壁纸目录'
+   if(pick.lastChild?.nodeType===3)pick.lastChild.textContent=label
+   else pick.append(label)
   }
   function canPlay(item){
    if(!item.ready)return false
    if(item.kind==='image'||ProjectVideo.available(item)||ProjectPlayer.supported(item)||item.local&&canPlay(item.local))return true
    if(item.native&&running&&['scene','video','web','application'].includes(item.kind))return true
-   return item.kind==='video'&&(!item.native||item.size<=300*1024*1024)
+   return ProjectVideo.supported(item)&&(!item.native||item.size<=300*1024*1024)
   }
   function connection(text,code=''){
    const box=el('.weConnect')
@@ -267,8 +302,6 @@ const ProjectLibrary=(()=>{
     if(code==='missing')text+='请在已加载的扩展目录中运行「一键安装.exe」，完成后重试。'
     if(code==='forbidden')text='浏览器拒绝了连接。请确认「一键安装.exe」中选择的目录与已加载的扩展一致，并检查浏览器策略。'
    }
-   problem=!!code
-   if(problem)expanded=true
    el('#weMessage').textContent=text
    el('#weConnect').hidden=!link.supported()||connected
    el('#weConnect').textContent=granted?'重试连接':'连接本机'
@@ -283,7 +316,7 @@ const ProjectLibrary=(()=>{
     guide.textContent=help.hidden?'安装说明':'收起说明'
    }
    guide.onclick=()=>showHelp(help.hidden)
-   showHelp(store&&problem)
+   showHelp(false)
    el('#weCode').hidden=!store
    el('#weCopy').hidden=TablayBundle.fullEdition||!['missing','forbidden','install'].includes(code)
    sources()
@@ -322,7 +355,7 @@ const ProjectLibrary=(()=>{
   function retryAfterInstall(){
    if(valid()&&granted&&!scanning&&!chosen&&!items.length)scan(false)
   }
-  async function scan(retryOnFocus=true){
+  async function scan(retryOnFocus=true,refresh=false){
    window.removeEventListener('focus',retryAfterInstall)
    const tag=++generation
    interrupt()
@@ -335,6 +368,14 @@ const ProjectLibrary=(()=>{
    el('#weRescan').disabled=true
    const found=[]
    try{
+    access=await steam.access()
+    if(!now())return
+    if(access==='allowed'){
+     const result=await steam.scan(now,refresh)
+     if(!now())return
+     found.push(...result.items)
+     skipped+=result.skipped
+    }
     const permission=await link.allowed()
     if(!now())return
     granted=permission
@@ -355,7 +396,7 @@ const ProjectLibrary=(()=>{
        window.addEventListener('focus',retryAfterInstall,{once:true})
      }
     }else if(link.supported()){
-     connection('连接 Windows 助手后，可自动扫描 Steam 库并使用原引擎。')
+     connection('如需调用原引擎播放，可连接 Windows 助手。')
     }
     for(const record of await roots()){
      if(!now())return
@@ -377,7 +418,9 @@ const ProjectLibrary=(()=>{
     // streaming it through native messages. The original engine stays available.
     const key=p=>JSON.stringify([p.folder,p.kind,p.title])
     const native=new Map(found.filter(p=>p.native).map(p=>[key(p),p]))
+    const picked=new Set(found.filter(p=>!p.native&&!p.file?.readRange&&p.ready).map(key))
     items=found.filter(p=>{
+     if(p.file?.readRange&&picked.has(key(p)))return false
      if(p.native||!native.has(key(p)))return true
      if(p.ready)native.get(key(p)).local=p
      return false
@@ -452,7 +495,7 @@ const ProjectLibrary=(()=>{
        else throw err
       }
      }
-    }else if(item.kind==='image'||item.kind==='video'&&(!item.native||!running||item.size<24*1024*1024)){
+    }else if(item.kind==='image'||ProjectVideo.supported(local)&&(!item.native||!running||item.size<24*1024*1024)){
      try{await direct()}catch(err){
       if(!item.native||!running||item.kind!=='video')throw err
      }
@@ -492,6 +535,33 @@ const ProjectLibrary=(()=>{
   }
   prev.onclick=()=>step(-1);next.onclick=()=>step(1)
   el('#weOriginal').onclick=()=>choose(selected,true)
+  // Keep the picker in the original click gesture. Use the same bounded
+  // reads as playback so exporting a long movie never loads it into RAM.
+  async function saveStream(item){
+   const owner=epoch
+   const current=()=>owner===epoch&&enabled('wallengine')
+   const scene=item.kind==='scene'
+   const suggestedName=scene?item.folder.slice(0,160)+'.mp4':item.file.name
+   const target=await showSaveFilePicker({suggestedName})
+   const file=scene?await ProjectClip.find(item.file,current):item.file
+   if(!current())return
+   if(!file?.readRange||!file.size)throw Error('未找到可导出的视频。')
+   const writer=await target.createWritable()
+   try{
+    for(let offset=0;offset<file.size;){
+     if(!current())throw new DOMException('已停止保存','AbortError')
+     const bytes=await file.readRange(offset,Math.min(2*1024*1024,file.size-offset))
+     await writer.write(bytes)
+     offset+=bytes.length
+    }
+    if(!current())throw new DOMException('已停止保存','AbortError')
+    await writer.close()
+   }catch(err){
+    await writer.abort().catch(()=>{})
+    throw err
+   }
+   if(valid())PaperMedia.note('视频已另存。')
+  }
   save.onclick=async()=>{
    const item=selected
    if(!item||save.hidden)return
@@ -500,6 +570,8 @@ const ProjectLibrary=(()=>{
     if(item.native){
      const ok=await link.exportVideo(item.id)
      if(valid()&&ok)PaperMedia.note('视频已另存。')
+    }else if(item.file?.readRange&&typeof showSaveFilePicker==='function'){
+     await saveStream(item)
     }else{
      const raw=await fileOf(item.file)
      const file=item.kind==='scene'?await ProjectClip.find(raw,valid):raw
@@ -509,12 +581,43 @@ const ProjectLibrary=(()=>{
      a.click()
      setTimeout(()=>URL.revokeObjectURL(a.href),60000)
     }
-   }catch(err){if(valid())PaperMedia.fail(err)}
+   }catch(err){if(valid()&&err.name!=='AbortError')PaperMedia.fail(err)}
    finally{save.disabled=false}
   }
   sort.onchange=()=>{remember();render()}
   source.onchange=search.oninput=render
-  el('#weRescan').onclick=()=>scan()
+  el('#weRescan').onclick=()=>scan(true,true)
+  async function returnFromDetails(){
+   if(!waiting||!valid())return
+   waiting=false
+   await scan()
+   if(valid()&&access==='prompt')PaperMedia.note('文件访问已开启，请点「自动查找壁纸」授权。')
+  }
+  auto.onclick=async()=>{
+   if(scanning||auto.disabled)return
+   auto.disabled=true
+   try{
+    if(access==='details'){
+     waiting=true
+     window.addEventListener('focus',returnFromDetails,{once:true})
+     await steam.details()
+     return
+    }
+    if(access!=='allowed'&&!await steam.request()){
+     if(valid())PaperMedia.note('没有获得文件访问权限，也可以手动选择目录。')
+     return
+    }
+    if(!valid())return
+    expanded=false
+    await scan(true,access==='allowed')
+   }catch{
+    if(valid())PaperMedia.note('请在扩展详情中允许访问文件网址，或手动选择目录。',true)
+   }finally{auto.disabled=false}
+  }
+  el('#weDisable').onclick=async()=>{
+   try{await steam.remove();if(valid()&&!scanning)scan()}
+   catch{if(valid())PaperMedia.note('请在扩展详情中关闭本地文件访问。',true)}
+  }
   el('#weConnect').onclick=async()=>{
    if(granted)return scan()
    const button=el('#weConnect')

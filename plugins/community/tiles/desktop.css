@@ -215,6 +215,11 @@ body.full:has(.tileHome) #extras{inset:0;padding:0;transition:none}
  border:0;border-radius:0;outline:0;box-shadow:none;text-shadow:none;user-select:text
 }
 .t-head input::placeholder{opacity:0}
+#extras .tileHome .t-pin-name{
+ position:fixed;z-index:6;box-sizing:border-box;width:min(232px,calc(100vw - 8px));height:32px;
+ padding:0 7px;background:white;color:#111;font-size:14px;border:2px solid var(--tile-accent);
+ border-radius:0;outline:0;box-shadow:0 2px 6px #0002;user-select:text
+}
 .t-catalog input{background:#ffffffad;border:1px solid #5557;min-width:0;padding:7px 9px;width:100%;outline-color:#0078d4}
 .t-grid{position:relative;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:var(--step);gap:var(--gap);grid-auto-flow:row}
 .tileHome .t-pin{display:flex;position:relative;overflow:hidden;background:var(--paper);cursor:pointer;touch-action:pan-y;grid-area:span 2/span 2;min-width:0}
@@ -277,9 +282,15 @@ body.full:has(.tileHome) #extras{inset:0;padding:0;transition:none}
 .t-pin[aria-expanded=true]>.t-fold{opacity:1}
 .t-pin[aria-expanded=true]>:is(.is-folder,.t-label){opacity:0}
 .t-grid .t-content{grid-column:1/-1;min-width:0;overflow:clip;min-height:0}
-.t-grid .t-content[inert]{visibility:hidden}
+.t-grid .t-content[inert]{pointer-events:none}
 .tileHome .t-content .t-header{height:36px;display:flex;overflow:hidden;text-overflow:ellipsis;cursor:pointer;font-size:1em;width:100%}
 .tileHome .t-content .t-header svg{margin-left:6px}
+.tileHome .t-content .t-header[hidden]{display:none}
+#extras .tileHome .t-content>.t-folder-name{
+ display:block;box-sizing:border-box;width:100%;height:36px;padding:0 7px;user-select:text;
+ font:inherit;font-size:1em;background:white;color:#111;caret-color:#111;border:2px solid var(--tile-accent);
+ border-radius:0;outline:0;box-shadow:none
+}
 .tileHome .t-content .t-pin:hover{background:#ffffff94}
 .tileHome .t-scroll:has(.t-catalog:not([hidden])){padding-top:24px}
 .t-tools{display:flex;justify-content:center;margin-bottom:24px}
@@ -349,15 +360,34 @@ body:has(.tileHome) #modeMenu{width:min(192px,calc(100vw - 16px))}
 }
 .tileHome .t-group-ghost span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tileHome .t-group-ghost .t-grip{display:grid;place-items:center;flex:none}
-.tileHome .t-moving .t-pin{opacity:.52;transform:scale(.95);box-shadow:none;outline:none}
+.tileHome .t-moving .t-pin:not(.dragging){opacity:.52;transform:scale(.95);box-shadow:none;outline:none}
 .tileHome .t-moving .t-section.dragging{position:absolute;inset:0 0 auto;visibility:hidden;pointer-events:none}
-.tileHome .t-moving .t-pin.dragging{opacity:0;pointer-events:none}
+.tileHome .t-moving .t-pin.dragging{visibility:hidden;pointer-events:none}
+.tileHome .t-moving .t-target{pointer-events:none;background:#ffffff28;box-shadow:inset 0 0 0 1px #ffffff70}
+.tileHome .t-moving .t-pin.t-join:not(.dragging){
+ opacity:1;transform:scale(1.025);box-shadow:inset 0 0 0 2px #ffffffed; background:#ffffffc7
+}
+.tileHome .t-pin.t-ghost.t-joining,.tileHome .t-pin.t-join>:not(.t-join-preview){visibility:hidden}
+#extras .tileHome .t-join>.t-join-preview{
+ position:absolute;inset:0;margin:auto;width:82%;height:82%;gap:4%;
+ max-width:calc(2 * var(--step) + var(--gap));max-height:calc(2 * var(--step) + var(--gap))
+}
+.tileHome .t-join-preview i{width:min(88%,var(--unit-t));height:min(88%,var(--unit-t));aspect-ratio:1}
+.tileHome .t-join-preview i svg{height:100%;width:100%}
+.tileHome .t-join-preview i .siteLetter{font-size:calc(.56 * var(--unit-t))}
+.tileHome .t-pin[data-size=s] .t-join-preview i .siteLetter{font-size:calc(.32 * var(--unit-t))}
+.tileHome .t-moving-pin .t-head .t-grip{opacity:.8}
+.tileHome .t-moving-pin .t-head .t-grip::before{
+ content:'+';height:24px;width:24px;margin:0;border:0;font-size:20px;line-height:24px;
+ background:#ffffff88;color:var(--tile-accent)
+}
 .tileHome .t-moving .t-spacer{height:44px;pointer-events:none}
 .tileHome .t-moving{cursor:grabbing;user-select:none}
 .tileHome .t-scroll:has(.t-moving)::after{content:"";display:block;height:calc(2 * var(--step) + 40px)}
 .tileHome .t-drop-bar{
  position:fixed;z-index:5;pointer-events:none;height:32px;background:var(--tile-accent);opacity:.52
 }
+.tileHome .t-drop-bar:not(:empty){line-height:32px;text-align:center;color:white;font-size:13px;opacity:.78}
 @media(prefers-reduced-motion:no-preference){
  .motion .tileHome .t-board .t-pin{transition:opacity .3s,transform .3s cubic-bezier(.2,.65,.3,1)}
 }

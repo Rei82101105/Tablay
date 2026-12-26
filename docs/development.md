@@ -53,6 +53,10 @@ python -B -X utf8 tests/store_package.py
 
 验证会核对 RSA 签名、扩展 ID、两份 ZIP 内的每个文件、插件清单和可选权限。本地签名不保证浏览器允许从商店外直接安装。在商店发布后，用实际扩展 ID 为本机助手授权。
 
+构建商店版后，运行 `python -B -X utf8 tests/wallpaper_discovery.py edge chrome`。测试使用临时配置和生成的素材，覆盖拒绝授权、Steam 库扫描、原视频按需读取、另存、重载和撤销。Windows 上的 Edge 和 Chrome 仅在包含壁纸引擎时声明可选的 `file:///*` 权限。Firefox、纯内核和未安装该插件的自选版均不申请这项权限。
+
+构建 Full 后，运行 `python -B -X utf8 tests/tile_drag_workflow.py` 验证转移、合并、重命名和图标复用。`python -B -X utf8 tests/bookmark_tile_folders.py` 使用临时书签核对合并和同步互不干扰。`python -B -X utf8 tests/desktop_bookmark_layout.py` 验证两种设置风格下的书签可见行数和搜索。
+
 ## 代码结构与测试
 
 运行 `python -B -X utf8 tests/wallpaper_local.py`，用临时 Edge 和 Chromium 配置验证打包场景、散装项目、125% 显示缩放、切换、暂停、权限恢复和停用清理。需要 Playwright、浏览器和可用的 FFmpeg。所有测试素材均在临时目录生成，不连接个人壁纸库。内置渲染库采用 [WebWallGL 3.5.1](https://www.npmjs.com/package/webwallgl/v/3.5.1) 原始浏览器构建，授权文件在 `plugins/wallengine/vendor/`。
