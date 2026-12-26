@@ -22,7 +22,7 @@ button:hover { background:var(--wash); color:var(--accent) }
 button:active:not(:disabled,.primary) { background:var(--tint) }
 button:disabled { cursor:default; opacity:.32; background:none; color:var(--sub) }
 :focus-visible { outline:2px solid var(--accent); outline-offset:2px }
-svg,img { display:block; width:19px; height:19px; flex:none; pointer-events:none }
+svg,img { display:block; width:20px; height:20px; flex:none; pointer-events:none }
 .surface, dialog { border:1px solid var(--line); box-shadow:var(--shadow); background:var(--paper); border-radius:12px }
 .line { display:flex; gap:10px; align-items:center; min-width:0 }
 .grow { flex:1; min-width:0 }
@@ -30,7 +30,7 @@ svg,img { display:block; width:19px; height:19px; flex:none; pointer-events:none
 .muted, small { color:var(--sub); font-size:12px }
 small { display:block; margin-top:2px }
 .tool { width:32px; height:32px; color:var(--sub) }
-.tool svg { width:17px; height:17px }
+.tool svg { width:16px; height:16px }
 .brand { gap:8px; font-size:16px; letter-spacing:-.25px; font-weight:600 }
 .mark { color:var(--accent); display:grid; place-items:center }
 .mark svg { width:22px; height:22px }
@@ -92,8 +92,12 @@ kbd { font:12px/20px "Segoe UI",sans-serif; color:var(--sub); white-space:nowrap
 #dock.dragging #rail, #dock.dragging button { cursor:grabbing }
 #preview { position:absolute; width:var(--rail-width); border:1px dashed var(--blue);
     border-radius:12px; background:color-mix(in srgb,var(--tint) 68%,transparent); transition:left .18s ease-out }
-#tooltip,#toast { position:absolute; background:#303134; color:#fff; font-size:12px; border-radius:6px;
-    padding:5px 9px; box-shadow:var(--shadow); max-width:calc(100vw - 20px); overflow-wrap:anywhere }
+#tooltip,#toast {
+    position:absolute; color:#284354; font-size:12px; line-height:18px; border-radius:15px;
+    background:linear-gradient(114deg,#e0f7f3f5,#f4fafff7 55%,#eaedfff5); border:1px solid #ffffffdb;
+    padding:5px 11px; box-shadow:0 2px 13px #20486021,0 0 0 1px #2145630a; backdrop-filter:blur(14px);
+    max-width:min(380px,calc(100% - 20px)); overflow-wrap:anywhere
+}
 #tooltip { white-space:pre; overflow:hidden; text-overflow:ellipsis }
 #toast { left:50%; transform:translateX(-50%); bottom:22px; width:max-content; pointer-events:none; z-index:2 }
 .enter,dialog[open] { animation:enter .19s ease-out }

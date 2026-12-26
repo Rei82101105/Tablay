@@ -1,0 +1,12 @@
+#studioContent.view-omni{overflow:hidden;padding-bottom:30px}
+.view-omni #moduleBody{height:100%;min-height:0}
+#studioContent #tablay-omnisearch .prefRow{padding:10px 14px;border-radius:11px;background:var(--panel);color:var(--ink);margin-bottom:7px}
+#studioContent #sidebarNote{color:var(--sub,#666e80);line-height:1.4;font-size:12px}
+@media(max-width:740px){
+ #studioContent.view-omni{padding:0 10px 10px}
+ #studioContent #tablay-omnisearch .prefRow{padding:10px}
+}
+@container studio-body (max-width:540px){
+ #suggestTabs button{min-height:38px;min-width:34px}
+}
+#omniBackup svg:last-child{margin-left:auto}

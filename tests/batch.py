@@ -73,7 +73,7 @@ def check(ctx, url):
     undo()
 
     screen(0)
-    pick('folder')
+    p.locator('.editingCurrent .folderSelect').first.click()
     screen(1)
     pick('C')
     expect(bar.locator('button').first).to_have_text('2')
@@ -99,7 +99,7 @@ def check(ctx, url):
 
     screen(0)
     pick('A')
-    pick('folder')
+    p.locator('.editingCurrent .folderSelect').first.click()
     bar.get_by_role('button',name='移动').click()
     p.locator('[data-sheet="-1"]').click()
     assert p.evaluate("state.page===3&&current().items.length===2&&current().items[1].items[0].name==='child'")

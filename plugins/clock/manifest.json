@@ -1,0 +1,18 @@
+{
+  "apiVersion": 1,
+  "version": "1.0.0",
+  "author": "Tablay",
+  "id": "clock",
+  "name": "时钟与日期",
+  "symbol": "time",
+  "tint": "slate",
+  "type": "界面",
+  "about": "选择时间和日期的显示方式，在不同桌面统一字号和字体。",
+  "defaults": {
+    "clock": true,
+    "date": true
+  },
+  "keywords": "时间 24 小时 秒数 日期 字号 字体 同步",
+  "removal": "主页将隐藏时间和日期。保留格式、字体和位置。",
+  "requires": []
+}

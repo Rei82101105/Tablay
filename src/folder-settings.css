@@ -1,0 +1,14 @@
+.darkInk :is(.plane .caption,#dragItem .caption){color:#14263b;text-shadow:0 1px 2px #fff4}
+body.large{--unit:115px;--tile:122px;--glyph:79px}
+#hiddenPanel{padding:6px 0 14px}
+#hiddenPanel .line{flex-wrap:wrap}
+#hiddenFilter{min-width:110px;flex:1;padding:9px 12px;border-radius:8px;background:#f0f3f8}
+#hiddenItems{max-height:36vh;overflow:auto;overscroll-behavior:contain;margin-top:10px;scrollbar-width:thin}
+#hiddenItems .prefRow{overflow-wrap:anywhere}
+#hiddenItems button{flex:none}
+@media(max-width:740px){
+ body.large{--tile:88px;--unit:94px;--glyph:60px}
+ .app .caption{font-size:12px}
+}
+#deskTools:not(:has(>button:not([hidden],[data-menu-off]))){display:none}
+#deskTools:not(:has(>button:not([hidden],[data-menu-off])~button:not([hidden],[data-menu-off]))){border:0;padding:0;margin:0}

@@ -69,6 +69,7 @@ def check(ctx, url):
             expect(p.locator('#importToolbar')).to_be_visible()
         p.keyboard.press('Escape')
         p.evaluate("()=>{Core.setInstalled(state,'bookmarks',false);Core.setInstalled(state,'full',false);draw()}")
+        p.wait_for_function("typeof ready!=='undefined' && ready && !feature('full') && !feature('bookmarks')")
         p.evaluate("()=>view(true,'directory')")
         ids = open_menu()
         assert 'gridMode' not in ids and 'importToolbar' not in ids and 'bookmarkIconMode' not in ids

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN" data-edition="{{edition}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{name}} · 新标签页</title>
+<script src="base.js"></script>
+<script src="core.js"></script>
+<script src="land.js"></script>
+<link rel="icon" type="image/svg+xml" href="Tablay-Original.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="paper-media.css">
+<link rel="stylesheet" href="minimal.css">
+<link rel="stylesheet" href="suggestions.css">
+</head>
+<body>
+<canvas id="land"></canvas><img id="photo" alt="" hidden><div id="shade"></div>
+<button id="cornerSettings" title="设置" aria-label="打开 Tablay 设置"></button>
+<nav id="deskMenu" class="compactMenu" aria-label="桌面操作" hidden>
+ <div id="layoutActions" hidden></div>
+ <button id="editMode" aria-pressed="false">编辑模式</button>
+ <button id="settings" aria-label="Tablay 设置">设置</button>
+</nav>
+<main>
+<div id="brand" class="miniBrand" hidden><span></span></div>
+<form class="miniSearch">
+<button type="button" id="engine" aria-controls="engineBar" aria-expanded="false" title="选择搜索目标"></button>
+<div id="engineBar">
+ <div id="engineRow" role="group" aria-label="默认搜索引擎" hidden></div>
+ <button id="manageEngines" type="button" aria-label="管理备选引擎" aria-haspopup="dialog" title="管理备选引擎"></button>
+</div>
+<input type="search" id="q" aria-controls="suggest" aria-expanded="false" role="combobox" aria-autocomplete="list" aria-haspopup="dialog" aria-label="搜索" autocomplete="off" maxlength="2048" placeholder="输入关键词搜索">
+<button id="go" aria-label="搜索"></button>
+<div id="suggest" role="dialog" aria-label="搜索建议" hidden></div>
+</form>
+</main>
+<div id="dock">
+ <button class="historyButton" id="layoutUndo" hidden aria-label="撤销" title="撤销"></button>
+ <button class="historyButton" id="layoutRedo" hidden aria-label="重做" title="重做"></button>
+ <button id="editWidgets" aria-label="管理桌面组件" title="管理桌面组件" aria-controls="deskMenu" aria-expanded="false"></button>
+ <button id="doneEditing">完成</button>
+</div>
+<dialog><div class="line"><h2></h2><i class="spacer"></i><button class="icon" id="close" aria-label="关闭"></button></div><section id="modal"></section></dialog><div id="msg" role="status" aria-atomic="true" hidden></div>
+<dialog id="studio" aria-label="Tablay 设置">
+ <aside class="studioSide">
+  <label class="settingFilter"><input type="search" id="findSetting" placeholder="搜索设置" aria-label="搜索设置" autocomplete="off"></label>
+  <nav id="studioNav" aria-label="设置分类"></nav>
+  <p id="noSetting" role="status" hidden>未找到相关设置</p>
+  <div class="studioVersion">{{name}} <span>{{version}}</span></div>
+ </aside>
+ <div class="studioBody">
+  <div class="studioBar"><h2 id="studioTitle"></h2>
+    <div class="spacer"></div><span id="savedLabel" role="status"></span><button id="studioClose" aria-label="关闭设置"></button>
+  </div>
+  <div class="studioWorkspace">
+   <div class="studioPane"><div id="studioContent" tabindex="-1"></div></div>
+  </div>
+ </div>
+</dialog>
+<script src="basic.js"></script>
+<script src="platform.js"></script>
+<script src="common.js"></script>
+<script src="engines.js"></script>
+<script src="paper-media.js"></script>
+<script src="controls.js"></script>
+<script src="studio.js"></script>
+<script src="brand.js"></script>
+<script src="minimal.js"></script>
+<script src="menu.js"></script>
+<script src="completion.js"></script>
+<script src="suggestions.js"></script>
+<script src="app.js"></script>
+</body></html>

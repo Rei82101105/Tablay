@@ -11,11 +11,11 @@
 .wallGallery button:hover img{transform:scale(1.06)}
 .wallLinks,.wallQuery,#wallWEPanel{margin:12px 0;flex-wrap:wrap}
 .wallQuery input{border-radius:9px;background:#f1f4f9;flex:1;min-width:82px;padding:9px 12px}
-#wallProject,.wallDaily{margin-top:10px}
+.wallDaily{margin-top:10px}
 #wallResults:not(:empty){margin:10px 0}
 @media(max-width:740px){
  .wallGallery{grid-template-columns:repeat(2,minmax(0,1fr))}
- .wallTabs{grid-template-columns:repeat(auto-fit,minmax(55px,1fr))}
+ .wallTabs{grid-template-columns:1fr 1fr 1.45fr}
  .wallTabs button{font-size:12px}
  .wallGallery{gap:8px}
  .wallGallery span{padding:14px 6px 7px;font-size:12px}
@@ -25,7 +25,8 @@
 #studioContent .wallTools .wallQuery input{min-width:100px}
 @container studio-body (max-width:355px){
  .wallTabs:has(:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
- .wallTabs:not(:has(:nth-child(4))){grid-template-columns:repeat(3,minmax(0,1fr))}
+ .wallTabs:has(:nth-child(3)){grid-template-columns:1fr 1fr}
+ .wallTabs:has(:nth-child(3)) [data-source=we]{grid-column:1/-1}
  .wallTools .wallTabs button{font-size:12px;padding:8px 1px}
 }
 

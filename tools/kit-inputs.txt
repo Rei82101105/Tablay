@@ -1,0 +1,38 @@
+# Paths relative to the project root. Only release inputs belong in this list.
+. package.json Tablay-Manager.cmd Tablay-Plugins.cmd Tablay-Wallpaper.cmd build.cjs community-build.cjs omni-build.cjs via-build.cjs
+tools README.md compose.cjs styles.cjs plugin-manager.cjs plugin-ui.cjs plugin-ui.ps1 plugin-ui.xaml kit-inputs.txt package-kit.py
+docs local-plugin-manager.md plugin-development.md wallpaper-engine.md
+kernel output.cjs app.js base.js basic.json brand.js build.cjs common.js completion.js core.js
+kernel engines.js index.html land.js menu.js minimal.css minimal.js paper-media.css paper-media.js
+kernel symbols.js controls.js platform.js studio.css studio.js style.css suggestions.css suggestions.js
+src site-ids.json app.js boot.js brand.js common.js community-desktop.css core.js desk-context.js desktop-actions.js
+src desktop-host.js desktop-layout.css desktop-shortcut.js desktop.js folder-settings.css folders.css hidden-settings.js host-model.js
+src index.html installation.css lifecycle.js load-styles.js local-results.css local-results.js menu.js minimal.css
+src minimal.js paper-media.js platform.js plugin-settings.js plugins.js profile-features.js site-icons.js startup.js
+src studio.css studio.js style.css suggestions.css suggestions.js widget-editor.css widget-editor.js widgets.js
+src workspace-settings.css workspace.css
+plugins builtins.json
+plugins/bookmarks access.js editor.js icon-cache.js library-settings.css library.css library.js live-bar.js live-toolbar-settings.css
+plugins/bookmarks live-toolbar.css manifest.json matches.js model.js settings.css settings.js
+plugins/clock clock-face.css clock-settings.css desktop-time.css manifest.json settings.js widget.css widget.js
+plugins/community enabled.json
+plugins/community/tiles desktop.css desktop.js manifest.json start-button.css start-settings.css start.js
+plugins/directory directory.js manifest.json navigation-settings.css navigation.css settings.js
+plugins/full batch.css batch.js calendar.js desktop-widgets.js grid.js manifest.json model.js phone-edit.css
+plugins/full phone-edit.js phone-grid.css phone-settings.css phone-wallpaper.css phone-wallpaper.js phone-widgets.css phone.js private-gesture.js
+plugins/full private-space.js private-store.js private.css settings.js widget-picker.css widget-picker.js
+plugins/music manifest.json music.css player-menu.css player-widget.css player.js settings.js widget.css widget.js
+plugins/omni bridge.js controller.js desktop-search.css engines.js group-results.css manifest.json metadata.json model.js
+plugins/omni multi-search.js omni-settings.css settings.js suggestions.js tabs.js
+plugins/omni/extension actions.js client.js content.js gate.js manager.js storage.js worker.js
+plugins/omni/src backup.css backup.js base.css engines.js events.js filters.js group-history.js groups.css
+plugins/omni/src groups.js helpers.js library.js manager.css manager.js model.js plans.css plans.js
+plugins/omni/src preferences.js presets.js quick.js recommendations.js routes.js sidebar.js tablay.css
+plugins/wallpaper manifest.json origins.json settings.js wallpaper.css wallpaper.js
+plugins/wallengine manifest.json settings.js projects.js video.js stream-worker.js engine.js library.js library.css
+tools/wallpaper-engine build.ps1 setup.ps1 Host.cs Capture.cs Library.cs VideoSource.cs Player.cs
+examples/reading desktop.js manifest.json
+via README.md bookmarks.css bookmarks.js directory.css folders.css kernel-platform.js kernel-readme.md kernel.cjs
+via library.js mobile.js userscript.template.js
+assets 128.png 16.png 32.png 48.png Tablay-Original.svg groups.json icon-license.txt targets.json
+assets/wordmarks baidu.png bing.svg duckduckgo.svg google.svg so360.svg sogou.png sources.txt yahoo.svg

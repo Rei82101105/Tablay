@@ -1,0 +1,17 @@
+{
+  "apiVersion": 1,
+  "version": "1.0.0",
+  "author": "Tablay",
+  "id": "music",
+  "name": "背景音乐",
+  "symbol": "music",
+  "tint": "purple",
+  "type": "功能",
+  "about": "用本地音频创建歌单，在桌面角落控制播放。",
+  "defaults": {
+    "music": false
+  },
+  "keywords": "bgm 音量 歌单 音频 播放",
+  "removal": "将停止播放。保留本机歌单和播放偏好。",
+  "requires": []
+}

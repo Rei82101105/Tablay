@@ -1,0 +1,4 @@
+body:has(#nowPlaying:not([hidden])) #cornerSettings{bottom:76px}
+body:has(#nowPlaying .bgm-panel:not([hidden])) #cornerSettings{display:none}
+body.hidePlayer #nowPlaying{display:none!important}
+body.managing #nowPlaying>*{pointer-events:none}

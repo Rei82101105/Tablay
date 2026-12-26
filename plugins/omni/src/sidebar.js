@@ -21,7 +21,7 @@
         share:'M12 16V2M7 7l5-5 5 5M5 10H3v11h18V10h-2',
         launch:'M6 18L18 6M6 6h12v12', check:'M4 13l5 5L20 6',
         mark: 'M17.6 11a7.4 7.4 0 1 1-6.8-7.4 M15.4 15.4l5.2 5.2',
-        search: 'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5',
+        search: 'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM15.7 15.7l6 6',
         grip: 'M9 5h.1M15 5h.1M9 12h.1M15 12h.1M9 19h.1M15 19h.1',
         pin: 'M8 3h8l-1 7 4 4v1H5v-1l4-4-1-7ZM12 15v6',
         pinOff: 'M3 3l18 18M9 3h7l-1 7 3 3M8 11l-3 3v1h10M12 15v6',
@@ -53,7 +53,7 @@
         svg.setAttribute('stroke', 'currentColor');
         svg.setAttribute('stroke-linecap', 'round');
         svg.setAttribute('stroke-linejoin', 'round');
-        svg.setAttribute('stroke-width', key === 'grip' || key === 'more' ? '3.2' : '1.9');
+        svg.setAttribute('stroke-width', key === 'grip' || key === 'more' ? '3.2' : '2.1');
         svg.setAttribute('aria-hidden', 'true');
         path.setAttribute('d', paths[key]);
         svg.append(path);

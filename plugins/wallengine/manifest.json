@@ -1,0 +1,17 @@
+{
+  "apiVersion": 1,
+  "version": "1.0.0",
+  "author": "Tablay",
+  "id": "wallengine",
+  "name": "壁纸引擎",
+  "symbol": "wallMonitor",
+  "tint": "indigo",
+  "type": "界面",
+  "defaults": {
+    "wallengine": true
+  },
+  "about": "浏览本地 Wallpaper Engine 项目，切换视频、场景和网页壁纸。",
+  "keywords": "Wallpaper Engine 本地壁纸 创意工坊 视频 场景 网页 应用 项目 连接 Steam",
+  "removal": "停止本机实时播放，保留已导入的壁纸或静态预览。",
+  "requires": []
+}

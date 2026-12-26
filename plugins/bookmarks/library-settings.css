@@ -1,0 +1,19 @@
+#originalList{margin-top:14px}
+#studioContent #bookmarkPanel{padding:16px}
+.barWelcome{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:white;border-radius:12px;padding:20px 16px}
+.barWelcome>div{flex:1;min-width:min(245px,100%)}
+.barWelcome>svg{width:36px;height:36px;padding:8px;border-radius:10px;color:#087cc1;background:#e4f5ff}
+#bookmarkPanel #lookup{background:#f1f3f8;border-radius:8px;padding:10px 12px}
+#bookmarkPanel #grant{padding:8px 12px}
+#bookmarkPanel .bookmark .icon{width:32px;height:32px}
+#bookmarkPanel .bookmark .icon:hover{background:#e5f4ff}
+#studioContent.view-bookmarks .surface:first-child{margin-top:0}
+#bookmarkPanel #lookup:focus{box-shadow:none}
+#bookmarkPanel .shelf{overflow:auto;scrollbar-width:thin}
+#bookmarkPanel .line{flex-wrap:wrap}
+#bookmarkPanel small{color:#5b708c}
+#bookmarkPanel .btn{margin:6px 5px 0 0}
+#bookmarkPanel .bookmark:hover{background:#f2f6fc;border-radius:10px}
+@media(max-width:740px){
+ #studioContent #bookmarkPanel{padding:12px}
+}

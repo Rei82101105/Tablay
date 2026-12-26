@@ -1,7 +1,7 @@
 // 后台只执行固定的本地脚本，消息不能指定文件、目标标签或任意扩展页面。
 let sidebarRevision = 0;
 chrome.storage.local.onChanged.addListener(changes => {
-    if (changes['tablay.omni.sidebar'] && changes['tablay.omni.sidebar'].newValue !== true) sidebarRevision++;
+    if (changes['tablay.omni.sidebar'] && changes['tablay.omni.sidebar'].newValue !== sidebarConsent) sidebarRevision++;
 });
 async function showManager(target, page, revision) {
     const [frame] = await chrome.scripting.executeScript({target, files:['omni/options.js']});
@@ -17,7 +17,7 @@ async function showManager(target, page, revision) {
 
 async function dispatch(message, sender) {
     const revision = sidebarRevision;
-    if ((await chrome.storage.local.get('tablay.omni.sidebar'))['tablay.omni.sidebar'] !== true ||
+    if ((await chrome.storage.local.get('tablay.omni.sidebar'))['tablay.omni.sidebar'] !== sidebarConsent ||
         revision !== sidebarRevision) throw Error('侧栏已关闭');
     const tab = sender.tab;
     if (message.type === 'mount' || message.type === 'settings') {

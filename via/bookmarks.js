@@ -103,8 +103,8 @@ const ViaBookmarks=(()=>{
    scope.value=imported()?'bar':'current'
   }
   setScope()
-  button.disabled=!hasDesktop()
-  report(button.disabled?'请先启用手机桌面或网页导航。':'仅补充缺少的书签，不会删除或覆盖原件。')
+  button.disabled=!Core.canView(state,state.layout)
+  report(button.disabled?'请先启用桌面插件，再合并书签。':'仅补充缺少的书签，不会删除或覆盖原件。')
   find('viaOpenBookmarks').onclick=()=>location.assign('via://bookmarks')
   button.onclick=()=>input.click()
   input.onchange=async()=>{
@@ -117,7 +117,7 @@ const ViaBookmarks=(()=>{
    try{
     const [text]=await Promise.all([file.text(),ensureCatalog()])
     if(!el.isConnected||!studio.open)return
-    if(state!==source||saved!==version||localStorage.getItem(storeKey)!==version)return report('桌面已更改，请重新选择文件。')
+    if(state!==source||saved!==version||readDesktop()!==version)return report('桌面已更改，请重新选择文件。')
     const {tree,skipped}=readHTML(text,imported())
     const result=Core.importToolbar(source,tree,builtin)
     const ignored=skipped+result.skipped
@@ -130,7 +130,7 @@ const ViaBookmarks=(()=>{
     report(summary)
     find('viaResult').hidden=false
     find('viaUndo').onclick=()=>{
-     if(saved!==merged||localStorage.getItem(storeKey)!==merged)return report('桌面已更改，无法撤销。')
+     if(saved!==merged||readDesktop()!==merged)return report('桌面已更改，无法撤销。')
      if(!apply(source))return
      setScope()
      find('viaResult').hidden=true
@@ -138,7 +138,7 @@ const ViaBookmarks=(()=>{
      report('已撤销合并。')
     }
    }catch(e){report(e.message||'无法读取书签文件。')}
-   finally{button.disabled=!hasDesktop()}
+   finally{button.disabled=!Core.canView(state,state.layout)}
   }
   function apply(next){
    const previous=state

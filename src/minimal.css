@@ -1,21 +1,4 @@
 main .miniSearch{z-index:5}
-main .miniClock{
- position:fixed;left:var(--clock-x);top:var(--clock-y);margin:0;
- width:max-content;display:block;text-align:center;color:#fff;
- white-space:nowrap;transform:translate(-50%,-50%) scale(var(--clock-scale));
- text-shadow:0 1px 5px #071b3777;transition:none;line-height:1
-}
-main .miniClock time{
- display:block;font:var(--time-weight) var(--time-size)/1.04 var(--time-face);
- font-variant-numeric:tabular-nums;letter-spacing:-.032em
-}
-main .miniClock sup{
- font:500 max(12px,.23em)/1 var(--time-face);letter-spacing:.03em;margin-left:.4em
-}
-main .miniClock :is(#date,.dateCopy){
- display:block;margin-top:5px;color:#f7faff;letter-spacing:.04em;
- font:var(--date-weight) var(--date-size)/1.38 var(--date-face)
-}
 main .miniSearch{
  position:fixed;left:var(--bar-x);top:var(--bar-y);transform:translate(-50%,-50%);
  display:flex;align-items:center;width:var(--bar-width);height:var(--bar-height);
@@ -29,8 +12,8 @@ main .miniSearch:focus-within{
 main .miniSearch :is(#engine,.engineCopy){
  display:flex;align-items:center;gap:4px;padding:0 3px 0 5px;height:100%;border-radius:24px
 }
-main .miniSearch :is(#engine,.engineCopy) :is(img,svg:first-child){width:1.4em;height:1.4em;color:#355374}
-main .miniSearch :is(#engine,.engineCopy) svg:last-child{width:13px;color:#435771}
+main .miniSearch :is(#engine,.engineCopy) :is(img,svg:first-child){width:1.4em;width:round(nearest,1.4em,4px);height:auto;aspect-ratio:1;color:#355374}
+main .miniSearch :is(#engine,.engineCopy) svg:last-child{width:14px;height:14px;color:#435771}
 body :is(#q,.miniSearch input){flex:1;min-width:0;font-size:inherit;text-align:left;padding:0 4px;height:auto}
 body :is(#q,.miniSearch input){height:100%}
 body :is(#q,.miniSearch input)::placeholder{color:#596f84}
@@ -38,16 +21,14 @@ body :is(#go,.goCopy){
  color:#36506a;background:transparent;box-shadow:none;border-radius:50%;margin:0;height:34px;width:34px
 }
 body :is(#go,.goCopy):hover{color:#0b59cc;background:#4277ad16}
-body :is(#go,.goCopy) svg{width:1.38em;height:1.38em}
+body :is(#go,.goCopy) svg{width:1.38em;width:round(nearest,1.38em,4px);height:auto;aspect-ratio:1}
 body .compactBar :is(#q,.miniSearch input){font-size:14px}
 body .compactBar :is(#engine,.engineCopy){padding-inline:0}
-:is(#clock,.miniClock){user-select:none;border-radius:10px}
-:is(:is(#clock,.miniClock),:is(#brand,.miniBrand))[role=button]{cursor:pointer}
-:is(:is(#clock,.miniClock),:is(#brand,.miniBrand)):focus-visible{outline:2px solid white;outline-offset:6px}
-.darkInk main .miniClock,.darkInk .miniClock :is(#date,.dateCopy){color:var(--ink);text-shadow:none}
-.darkInk :is(:is(#clock,.miniClock),:is(#brand,.miniBrand)):focus-visible{outline-color:#14263b}
+:is(#brand,.miniBrand)[role=button]{cursor:pointer}
+:is(#brand,.miniBrand):focus-visible{outline:2px solid white;outline-offset:6px}
+.darkInk :is(#brand,.miniBrand):focus-visible{outline-color:#14263b}
 /* The outline and hit targets sit outside the content and never change its metrics. */
-body.managing main :is(.miniClock,.miniSearch,.miniBrand,.miniPlayer).editFocus::after{
+body.managing main :is(.miniSearch,.miniBrand).editFocus::after{
  content:"";position:absolute;inset:-6px;pointer-events:none;border-radius:inherit;
  border:2px solid #4286ef;box-shadow:0 0 0 1px #ffffff8a
 }
@@ -65,13 +46,13 @@ body.managing main :is(.miniClock,.miniSearch,.miniBrand,.miniPlayer).editFocus:
  box-shadow:0 0 0 1.5px #3985f6;opacity:0;z-index:1
 }
 .managing .miniSearch.editFocus>.sizeEdge:is(.w,.e,.n,.s)::before,
-.managing :is(.miniClock,.miniBrand).editFocus>.sizeEdge:is(.nw,.ne,.sw,.se)::before,
+.managing .miniBrand.editFocus>.sizeEdge:is(.nw,.ne,.sw,.se)::before,
 .managing .editFocus>.sizeEdge:hover::before{opacity:1}
 .sizeEdge:hover::before{transform:scale(1.35)}
 
-body.managing :is(:is(#clock,.miniClock),:is(#brand,.miniBrand),main .miniSearch){cursor:grab;touch-action:none;user-select:none}
-body.managing :is(:is(#clock,.miniClock),:is(#brand,.miniBrand),main .miniSearch) > :not(.sizeEdge){pointer-events:none}
-body.managing :is(:is(#clock,.miniClock),:is(#brand,.miniBrand),main .miniSearch).movingWidget{cursor:grabbing}
+body.managing :is(:is(#brand,.miniBrand),main .miniSearch){cursor:grab;touch-action:none;user-select:none}
+body.managing :is(:is(#brand,.miniBrand),main .miniSearch) > :not(.sizeEdge){pointer-events:none}
+body.managing :is(:is(#brand,.miniBrand),main .miniSearch).movingWidget{cursor:grabbing}
 main.snapCenter::before{
  content:"";position:fixed;inset:0 auto 0 50%;width:1px;z-index:2;
  background:#68caff;box-shadow:0 0 2px #1a5caa88;pointer-events:none
@@ -83,7 +64,7 @@ main .miniBrand{
  background:transparent;user-select:none;color:white
 }
 .darkInk .miniBrand{color:#173051}
-body:not(.managing) :is(#brand,.miniBrand):not([role=button]){pointer-events:none}
+body:not(.managing) :is(#brand,.miniBrand):not([role=button]){cursor:default}
 .miniBrand>span:first-child,.miniBrand>span:first-child :is(img.mini,svg){
  display:block;margin:0;padding:0;width:100%;height:100%;object-fit:contain;border-radius:0
 }
@@ -103,20 +84,14 @@ body:not(.darkInk) .miniBrand:is([data-mark=bing],[data-mark=so360],[data-mark=s
 body:not(.darkInk) .miniBrand[data-mark=sogou]>span:first-child::after{
  background-size:170% auto;background-position:45.17% 48.3%
 }
-
-main [data-placement][inert]{visibility:hidden}
-main [data-placement]:is(.miniClock,.miniBrand,.miniPlayer){z-index:2;cursor:pointer;user-select:none}
-body.managing main [data-placement]{cursor:grab;touch-action:none;user-select:none}
-body.managing main [data-placement] > :not(.sizeEdge){pointer-events:none}
-body.managing main [data-placement].movingWidget{cursor:grabbing;z-index:8}
-main .miniPlayer{position:fixed;transform:translate(-50%,-50%);border-radius:50px;width:max-content}
-main .miniPlayer>button{width:46px;height:46px;color:var(--blue);background:white;border-radius:50%}
-main .miniPlayer>button svg{width:23px;height:23px}
-.placedDesktop #nowPlaying .bgm-pill{display:none}
-.placedDesktop #nowPlaying .bgm-panel{position:fixed;bottom:auto}
-body.placedDesktop.managing #nowPlaying{display:none}
-.placedDesktop .miniSearch:focus-within{z-index:9}
-
-body.phoneEditing main [data-placement].movingWidget{visibility:visible!important;pointer-events:auto}
-body.managing main [data-placement] :is(input,button){pointer-events:none}
-body.placedDesktop main [data-placement].miniSearch:has(#suggest:not([hidden]),#engineRow:not([hidden])){z-index:10}
+/* Widget actions are independent of the desktop background menu. */
+body #deskMenu[data-widget-kind],body:not(.managing) #deskMenu.compactMenu[data-widget-kind]{
+ width:min(240px,calc(100vw - 16px));max-width:calc(100vw - 16px)
+}
+#deskMenu[data-widget-kind]>:not(#layoutActions,#syncSize,#editMode),
+#deskMenu[data-submenu]>:not(#layoutActions){display:none!important}
+#deskMenu[data-submenu] #layoutActions{border:0;margin:0;padding:0}
+#deskMenu [data-back]{margin-bottom:4px;color:#4d647d}
+#layoutActions button small+svg{color:#086bb6}
+#layoutActions [data-mark=sogou] .markPreview{transform:scale(1.55);transform-origin:30% center}
+#deskMenu #layoutActions button:disabled{opacity:.52;cursor:default;background:none;color:inherit}

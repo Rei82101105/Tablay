@@ -1,0 +1,17 @@
+{
+  "apiVersion": 1,
+  "version": "1.0.0",
+  "author": "Tablay",
+  "id": "omni",
+  "name": "OmniSearch",
+  "symbol": "lens",
+  "tint": "blue",
+  "type": "功能",
+  "about": "常用引擎、搜索组、平台库和预设。输入一次，在多个网站搜索。",
+  "defaults": {
+    "omni": false
+  },
+  "keywords": "搜索组 多站 快搜 搜索引擎 预设 平台库 快捷键 侧栏",
+  "removal": "将关闭搜索组、快捷键和网页侧栏。保留引擎、分组和预设。",
+  "requires": []
+}

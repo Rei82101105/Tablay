@@ -147,7 +147,7 @@
     }
     function restorePage(){syncVisibility(true)}
     function onSidebarState(changes) {
-        if (!changes['tablay.omni.sidebar'] || changes['tablay.omni.sidebar'].newValue === true) return;
+        if (!changes['tablay.omni.sidebar'] || changes['tablay.omni.sidebar'].newValue === sidebarConsent) return;
         chrome.storage.local.onChanged.removeListener(onSidebarState);
         window.navigation?.removeEventListener('currententrychange',routeChanged);
         window.removeEventListener('popstate',routeChanged);
@@ -165,7 +165,7 @@
         chrome.storage.local.onChanged.addListener(onSidebarState);
         const flags = await chrome.storage.local.get('tablay.omni.sidebar');
         if (disposed) return false;
-        if (flags['tablay.omni.sidebar'] !== true) {
+        if (flags['tablay.omni.sidebar'] !== sidebarConsent) {
             onSidebarState({'tablay.omni.sidebar':{newValue:false}});
             return false;
         }

@@ -1,85 +1,81 @@
-// Single document for Android WebView. No extension APIs, injected scripts or network bootstrap.
+'use strict'
+// Offline Android WebView bundle. Standalone HTML and user scripts use the
+// exact same selected inputs and load order as the desktop extension.
 const fs=require('node:fs')
 const path=require('node:path')
 const {Script}=require('node:vm')
-const root=__dirname
-const read=file=>fs.readFileSync(path.join(root,file),'utf8')
-const version=require('./package.json').version
-const entries=require('./assets/targets.json')
-const groups=require('./assets/groups.json')
-const basic=entries.filter(e=>['google','bing','baidu','bilibili','github'].includes(e.id))
-const ids=Object.fromEntries(entries.map(e=>[e.id,1]))
-if(Object.keys(ids).length!==entries.length||entries.some(e=>!e.icon.startsWith('data:image/'))||
-   groups.some(g=>g.ids.some(id=>!ids[id])))throw Error('Invalid offline catalog')
-function asset(file){
- const mime=file.endsWith('.svg')?'svg+xml':'png'
- return 'data:image/'+mime+';base64,'+fs.readFileSync(path.join(root,'assets',file)).toString('base64')
-}
-const marks={}
-for(const file of fs.readdirSync(path.join(root,'assets/wordmarks'))){
- if(/^[a-z0-9]+\.(svg|png)$/.test(file))marks[file.split('.')[0]]=asset('wordmarks/'+file)
-}
-const community=require('./community-build.cjs')(false,['tiles'])
-const omit=new Set(['music.css','omni/bridge.js','live-bar.js'])
-const viaFiles={'library.js':'via/library.js','bookmark-settings.js':'via/bookmarks.js'}
-function inline(name){
- if(omit.has(name))return ''
- if(name==='wallpaper.css')return '<style>'+read('plugins/wallpaper/'+name)+'</style>'
- if(name==='wallpaper.js')return '<script>'+read('plugins/wallpaper/'+name)+'</script>'
- if(name.endsWith('.css'))return '<style>'+read(name.startsWith('via/')?name:'src/'+name)+'</style>'
- let code
- if(name==='community.js')code=community.code
- else if(name==='plugins.js')code='const CommunityManifests='+JSON.stringify(community.manifests)+'\n'+read('src/plugins.js')
- else if(name==='basic.js'){
-  code='const BASIC='+JSON.stringify(basic)+'\nconst TARGET_INDEX='+JSON.stringify(ids)+
-    '\nconst ViaWordmarks='+JSON.stringify(marks)
- }else{
-  code=read(viaFiles[name]||'src/'+name)
-  if(name==='app.js')code=read('via/mobile.js')+'\n'+code
-  if(name==='common.js')code+='\nloadCatalog('+JSON.stringify(entries)+','+JSON.stringify(groups)+')'
- }
- new Script(code,{filename:name})
+const {version}=require('./package.json')
+const supported=['full','directory','clock','bookmarks','wallpaper','wallengine','tiles']
+const read=file=>fs.readFileSync(path.join(__dirname,file),'utf8')
+const separator='\n;\n'
+function inline(code){
  return '<script>'+code.replace(/<\/script/gi,'<\\/script')+'\n</script>'
 }
-const html=read('src/index.html')
- .replace('<html lang="zh-CN">','<html lang="zh-CN" data-edition="via">')
- .replace(/<button id="cornerSettings"[^>]*><\/button>/,'')
- .replace('<body>',()=>inline('via/mobile.css')+'<body>')
- .replace(/<title>[^<]*<\/title>/,'<title>Tablay · Via</title><meta name="referrer" content="no-referrer">')
- .replace('href="Tablay-Original.svg"','href="'+asset('Tablay-Original.svg')+'"')
- .replace(/<script src="([^"]+)"><\/script>|<link rel="stylesheet" href="([^"]+)">/g,
-    (_,js,css)=>inline(js||css))
-if(!html.includes('data-edition="via"')||/<script src=|<link rel="stylesheet"/.test(html)||
-   !html.includes('Tablay <span>'+version+'</span>'))throw Error('Check the Via template and version')
-const out=path.join(root,'dist','via')
-fs.mkdirSync(out,{recursive:true})
-// Recreate an isolated copy only on unlock. Reuse the two bundled scripts and
-// styles, never serialize the live desktop, user content or password dialog.
-const combined=html.replace(/<\/script>\s*<script>/g,'\n;\n')
-let part=0
-const frameShell=combined.replace(/<(script|style)>([\s\S]*?)<\/\1>/g,()=>'<@'+part+++'@>')
-let index=0
-const standalone=combined.replace(/<(script|style)>/g,(_,tag)=>{
- const id=index++
- return '<'+tag+' data-bundle="'+id+'">'+(id===0?'const viaFrameShell='+JSON.stringify(frameShell)+';\n':'')
-})
-fs.writeFileSync(path.join(out,'Tablay.html'),standalone)
-for(const [from,to] of [['assets/icon-license.txt','icon-license.txt'],['assets/wordmarks/sources.txt','wordmark-sources.txt'],['via/README.md','README.md']]){
- fs.copyFileSync(path.join(root,from),path.join(out,to))
-}
-console.log('Tablay Via',version,'· dist/via/Tablay.html ·',Buffer.byteLength(html),'bytes')
 
-// Keep scripts in their shared lexical scope, including the private storage adapter.
-const scripts=[]
-const shell=html.replace(/<script>([\s\S]*?)<\/script>/g,(_,code)=>{
- scripts.push(code)
- return ''
-})
-if(!scripts.length||/<script\b/i.test(shell))throw Error('Unexpected Via script markup')
-const userscript=read('via/userscript.template.js')
- .replace('__VERSION__',version)
- .replace('__SHELL__',()=>JSON.stringify(shell))
- .replace('__APP__',()=>scripts.join('\n;\n'))
-new Script(userscript,{filename:'Tablay.user.js'})
-fs.writeFileSync(path.join(out,'Tablay.user.js'),userscript)
-console.log('Via userscript · dist/via/Tablay.user.js ·',Buffer.byteLength(userscript),'bytes')
+// Classic scripts normally share declarations without a bundler. In the
+// single-file form the reviewed optional pieces need conditional blocks.
+// Hoist shared mutable bindings, and publish block-local functions explicitly
+// so strict user-script wrappers behave just like classic HTML scripts.
+function guarded({file,when},code){
+ if(!when)return code
+ let body=code
+ const render=file.endsWith('/desktop.js')
+ const names=render?[]:[...code.matchAll(/^(?:async )?function (\w+)\(/gm)].map(m=>m[1])
+ if(!render)body=body.replace(/^(const|let) /gm,'var ')
+ const exported=names.join(',')
+ return (exported?'let '+exported+'\n':'')+
+  'if(RuntimeProfile.needs('+JSON.stringify(when)+')){\n'+
+  (exported?'let bindings\n{\n':'')+body+
+  (exported?'\nbindings={'+exported+'}\n}\n;({'+exported+'}=bindings)':'')+'\n}'
+}
+
+function selectedPage(plugins){
+ const {assemble,imageData}=require('./tools/compose.cjs')
+ const {files,head,scripts,styles,html,has}=assemble({plugins,version,via:true})
+ if(has('omni')||has('music'))throw Error('该插件不支持 Via')
+ const css=styles.map(({file,when})=>{
+  const add='document.head.appendChild(document.createElement("style")).textContent='+JSON.stringify(files.get(file))
+  return when?'if(RuntimeProfile.needs('+JSON.stringify(when)+'))'+add:add
+ })
+ const header=[...head.map(file=>files.get(file)),...css].join(separator)
+ const app=['RuntimeProfile.prepare()',...scripts.map(entry=>guarded(entry,files.get(entry.file)))].join(separator)
+ const shell=html.replace('<html lang="zh-CN">','<html lang="zh-CN" data-edition="via">')
+  .replace(/<button id="cornerSettings"[^>]*><\/button>/,'')
+  .replace(/<title>[^<]*<\/title>/,'<title>Tablay · Via</title><meta name="referrer" content="no-referrer">')
+  .replace('href="Tablay-Original.svg"','href="'+imageData('Tablay-Original.svg')+'"')
+ if(/<script\b|<link rel="stylesheet"/.test(shell))throw Error('Unexpected Via template resource')
+ return {shell,header,app}
+}
+
+function buildVia({dir,plugins=supported}){
+ if(!Array.isArray(plugins)||plugins.some(key=>!supported.includes(key))||
+    new Set(plugins).size!==plugins.length)throw Error('Via 插件选择无效')
+ const {shell,header,app}=plugins.length?selectedPage(plugins):require('./via/kernel.cjs')(version)
+ const frame=shell.replace('{{head}}','<@0@>').replace('{{scripts}}','<@1@>')
+ const prelude=plugins.length?'const viaFrameShell='+JSON.stringify(frame)+separator:''
+ const standalone=shell
+  .replace('{{head}}',()=>inline(prelude+header).replace('<script>','<script data-bundle="0">'))
+  .replace('{{scripts}}',()=>inline(app).replace('<script>','<script data-bundle="1">'))
+ const userscript=read('via/userscript.template.js')
+  .replace('__VERSION__',version)
+  .replace('__SHELL__',()=>JSON.stringify(shell.replace('{{head}}','').replace('{{scripts}}','')))
+  .replace('__APP__',()=>header+separator+app)
+ new Script(userscript,{filename:'Tablay.user.js'})
+ fs.mkdirSync(dir,{recursive:true})
+ fs.writeFileSync(path.join(dir,'Tablay.html'),standalone)
+ fs.writeFileSync(path.join(dir,'Tablay.user.js'),userscript)
+ for(const [from,to] of [['assets/icon-license.txt','icon-license.txt'],['assets/wordmarks/sources.txt','wordmark-sources.txt'],[plugins.length?'via/README.md':'via/kernel-readme.md','README.md']]){
+  fs.copyFileSync(path.join(__dirname,from),path.join(dir,to))
+ }
+}
+module.exports={buildVia,supported}
+if(require.main===module){
+ const plugins=process.argv.slice(2)
+ const core=plugins.length===1&&plugins[0]==='--core'
+ const name=core?'via-core':plugins.length?'via-selected':'via'
+ const backup=require('./kernel/output.cjs').publish(__dirname,[name],
+  dir=>buildVia({dir,plugins:core?[]:plugins.length?plugins:supported}),
+  dir=>fs.existsSync(path.join(dir,'Tablay.user.js'))&&fs.readFileSync(path.join(dir,'Tablay.html'),'utf8').includes('<title>Tablay'))
+ if(backup)console.log('旧版目录已完整备份到 '+backup)
+ console.log('Tablay Via',version,'·',path.join(__dirname,'dist',name))
+}

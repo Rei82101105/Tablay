@@ -1,0 +1,13 @@
+.dirPath{display:flex;align-items:center;min-width:0}
+.dirPath button{font-weight:500;flex:none;border-radius:9px;height:33px;min-width:32px;gap:6px}
+.dirPath svg{width:16px;height:16px;stroke-width:var(--small-stroke)}
+.dirBookmarks #dirLive.active{color:#12664f}
+.dirPath{gap:10px;padding:6px 10px;color:#346286}
+.dirPath button{min-width:0;flex:0 1 auto;overflow:hidden;justify-content:start}
+#directory[data-style=cards] .dirPath{
+ background:var(--dirPaper);backdrop-filter:blur(22px) saturate(125%);border:1px solid #ffffffa6;border-radius:15px
+}
+#directory[data-style=cards] .dirPath{padding-inline:10px;margin-right:6px}
+@container (max-width:700px){
+ #directory[data-style=cards] .dirPath{margin-right:3px}
+}

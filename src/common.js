@@ -1,16 +1,17 @@
 const $=s=>document.querySelector(s),q=$('#q'),dlg=$('dialog'),box=$('#modal'),sug=$('#suggest')
-const icons={gallery:'M6 3h15v14H6zM6 14l5-5 4 4 2-2 4 4M16 7h.01M2 7v14h15',mini:'M5 12h14',full:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',paint:'M4 3h16q2 0 2 2v14q0 2-2 2H4q-2 0-2-2V5q0-2 2-2ZM2 17l6-6 5 5 4-4 5 5M15 8h.01',arrow:'M4 12h16m-7-7 7 7-7 7',down:'m6 9 6 6 6-6',group:'m2 8 10-5 10 5-10 5ZM2 12l10 5 10-5M2 16l10 5 10-5',folder:'M3 5h7l2 3h9v12H3Z',plus:'M5 12h14M12 5v14',edit:'m4 15 12-12 5 5-12 12-6 1zM14 5l5 5',more:'M4 12h.5M11.8 12h.5M19.5 12h.5',close:'M6 6l12 12M6 18 18 6',star:'m12 2 3 7 7 .5-5 5 1.5 7-6.5-3.4L5.5 21.5l1.5-7-5-5L9 9Z',check:'m4 13 5 5L20 6'}
-function icon(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(k==='more'?3:1.8)+'" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+icons[k]+'"/></svg>'}
 const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-
 Object.assign(icons,{
- trash:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
- settings:'M4 6h3m4 0h9M4 12h9m4 0h3M4 18h3m4 0h9 M11 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M17 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M11 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
- book:'M2 5q5-2 10 0 5-2 10 0v15q-5-2-10 0-5-2-10 0ZM12 5v15',
- lens:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0Zm-2 6 6 6',
- globe:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20',
- grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'
+ gallery:symbol20('M6.4 2.4h10.4q1.6 0 1.6 1.6v9.6q0 1.6-1.6 1.6H6.4q-1.6 0-1.6-1.6V4q0-1.6 1.6-1.6ZM4.8 12.8l3.8-3.9 3 3 2.6-2.6 4.2 4.2M13.2 6.1h.25M1.6 6.4v10.4q0 1.6 1.6 1.6h11.2'),
+ mini:symbol20('M4 10h12'),
+ arrow:symbol20('M2.4 10h15.2M12 4.4l5.6 5.6-5.6 5.6'),
+ group:symbol20('m1.6 6 8.4-4 8.4 4-8.4 4ZM1.6 10l8.4 4 8.4-4M1.6 14l8.4 4 8.4-4'),
+ folder:symbol20('M1.6 4h6.8l2.4 2.4h7.6V16H1.6Z'),
+ more:symbol20('M3.6 10h.1M10 10h.1M16.4 10h.1',3),
+ star:symbol20('m10 1.6 2.6 5.6 5.8.6-4.2 4.2 1 6-5.2-2.8L4.8 18l1-6-4.2-4.2 5.8-.6Z'),
+ book:symbol20('M10 4C7.7 2.6 4 2.4 1.6 3.2v13.6C4 16 7.7 16.2 10 17.6c2.3-1.4 6-1.6 8.4-.8V3.2C16 2.4 12.3 2.6 10 4v13.6'),
+ grid:symbol20('M2.4 2.4h5.6V8H2.4zM12 2.4h5.6V8H12zM2.4 12H8v5.6H2.4zM12 12h5.6v5.6H12z')
 })
+icons.full=icons.grid
 const storeKey='tablay.config.v1'
 const privateHost=window.frameElement?.tablaySession
 const readDesktop=()=>privateHost?privateHost.read():localStorage.getItem(storeKey)
@@ -32,7 +33,7 @@ function register(entries){
 register(BASIC)
 function loadCatalog(entries,templates){register(entries);groups=templates}
 function ensureCatalog(){
- if(groups.length)return Promise.resolve()
+ if(groups.length||!RuntimeProfile.needs('catalog'))return Promise.resolve()
  if(!loading)loading=new Promise((resolve,reject)=>{
   const s=document.createElement('script')
   s.src='catalog.js';s.onload=()=>resolve();s.onerror=()=>{loading=null;reject(Error('平台库加载失败，请重载标签页'))}
@@ -129,24 +130,25 @@ function organize(on){
  if(on&&choosing)toggleSelect()
  if(!on&&organizing){
   Minimal.cancelGesture()
-  if(!Core.lite){
-   DeskBatch.clear()
+  if(workspace){
+   deskBatch()?.clear()
    if(drag)cancelDrag()
-   Directory.cancelResize()
+   if(feature('directory'))Directory.cancelResize()
   }
  }
  if(organizing!==on)LayoutHistory.editSession(on)
  organizing=on
  Minimal.focusEdit()
  LayoutHistory.sync()
- if(!Core.lite){PhoneEdit.sync();syncAddSheets();PhoneEdit.sync()}
+ if(feature('full')){PhoneEdit.sync();syncAddSheets();PhoneEdit.sync()}
  if(on){
   hidePanel()
-  if(!Core.lite)Directory.dismiss()
+  if(workspace)DeskContext.dismiss()
  }
  document.body.classList.toggle('managing',on)
- for(const el of [q,$('#go'),$('#engine'),$('#cornerSettings'),$('#folderTitle'),$('#folderRename')])if(el)el.inert=on
- for(const child of $('#nowPlaying').children)child.inert=on
+ for(const el of [q,$('#go'),$('#engine'),$('#cornerSettings')])if(el)el.inert=on
+ for(const el of [$('#folderTitle'),$('#folderRename')])if(el)el.inert=on&&currentStyleId()!=='tablet'
+ for(const child of $('#nowPlaying')?.children||[])child.inert=on
  for(const child of document.querySelectorAll('main .miniSearch:not(form)>:not(.sizeEdge),main .miniPlayer>button'))child.inert=on
  syncMenuPlugins()
  const toggle=$('#editMode')
@@ -155,7 +157,7 @@ function organize(on){
 }
 function focusSearch(){
  if(q.form.hidden)return
- if(!Core.lite&&DesktopWidgets.active()){
+ if(feature('full')&&DesktopWidgets.active()){
   const sheet=DesktopWidgets.focusLocal()
   const rect=q.form.getBoundingClientRect()
   if(sheet&&(pages.children[sheetIndex]!==sheet||rect.bottom<=0||rect.top>=innerHeight))goPage([...pages.children].indexOf(sheet),false)
@@ -168,13 +170,12 @@ function focusSearch(){
 const LayoutHistory=(()=>{
  const past=[],future=[]
  const back=$('#layoutUndo'),next=$('#layoutRedo')
- icons.history='M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2'
  back.innerHTML=next.innerHTML=icon('history')
  back.onclick=()=>step()
  next.onclick=()=>step(true)
  let revision=0,latest=0,session
  const pageKeys=['pages','home','barOnly','placements']
- const widgetKeys=['minimal','desktopPosition','desktopStyle','brand','tabletBrand','directoryBrand','hiddenWidgets','placements']
+ const widgetKeys=['minimal','desktopPosition','desktopStyle','sharedClockStyle','brand','tabletBrand','directoryBrand','hiddenWidgets','placements','widgetTargets']
  const sessionKeys=[...new Set([...pageKeys,...widgetKeys,'iconStyle'])]
  const historyKeys={pages:pageKeys,widgets:widgetKeys,session:sessionKeys,iconStyle:['iconStyle']}
  // Keep a reference to the last saved version. Opening the editor must
@@ -228,7 +229,7 @@ const LayoutHistory=(()=>{
   const restorePages=kind==='pages'||kind==='session'
   function restore(){
    const data=JSON.parse(raw)
-   if(restorePages){LiveBar.leave();closeFolder()}
+   if(restorePages){deskBar()?.leave();closeFolder()}
    for(const k of keys){
     if(k in data)state[k]=data[k]
     else delete state[k]
@@ -264,7 +265,7 @@ const LayoutHistory=(()=>{
   if(!from.length||drag||choosing||latest!==revision||readDesktop()!==saved)return false
   const action=from.at(-1)
   Minimal.cancelGesture()
-  if(!Core.lite)DeskBatch.clear()
+  if(workspace)deskBatch()?.clear()
   const inverse=action.kind==='pages'?snapshot():action.kind==='session'?capture('session',state.page,null,currentPart()):capture(action.kind)
   action()
   if(action.kind==='iconStyle'?commitView(applyIconStyle):draw()){

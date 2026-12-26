@@ -1,0 +1,3 @@
+@media(max-width:740px){
+ #directory:not([hidden]){margin-bottom:env(safe-area-inset-bottom,0px)}
+}

@@ -34,7 +34,7 @@ def resize(p, part, edge, dx, dy, cancel=False):
     expect(p.locator('.sizing')).to_have_count(0)
     if cancel:
         assert p.evaluate("localStorage.getItem(storeKey)") == before
-    return p.locator(part).evaluate("el=>DesktopWidgets.item(el)||(state.full?state.desktopStyle:state.minimal)")
+    return p.locator(part).evaluate("el=>(!Core.lite&&DesktopWidgets.item(el))||(state.full?state.desktopStyle:state.minimal)")
 
 
 def center(p, selector):
@@ -92,9 +92,13 @@ def check_move(p):
     assert p.evaluate('state.desktopPosition') == desktop
     expect(p.locator('.app .edit')).to_have_count(0)
     pages = p.evaluate('state.pages')
-    for selector in ['#pages a.launch','#pages button.launch']:
-        p.locator(selector).first.click()
-        expect(p.locator('dialog[open],#folderLayer:visible')).to_have_count(0)
+    p.locator('#pages a.launch').first.click()
+    expect(p.locator('dialog[open],#folderLayer:visible')).to_have_count(0)
+    p.locator('#pages .app:has(.folderSelect) button.launch').first.click()
+    expect(p.locator('#folderLayer')).to_be_visible()
+    p.locator('#folderClose').click()
+    expect(p.locator('#folderLayer')).to_be_hidden()
+    assert p.evaluate('organizing')
     assert p.evaluate('state.pages') == pages
     p.locator('#pages a.launch').first.click(button='right')
     expect(p.locator('#deskMenu button:visible')).to_have_text(['复制','从桌面移除','退出编辑模式'])
@@ -105,7 +109,7 @@ def check_move(p):
     start_edit(p)
     p.locator('.dirLinks a').first.click()
     expect(p.locator('dialog[open]')).to_have_count(0)
-    assert p.evaluate("[state.desktopPosition,state.placements]") == [desktop,tablet]
+    assert p.evaluate("[state.otherDesktop.desktopPosition,state.otherDesktop.placements]") == [desktop,tablet]
     p.click('#doneEditing')
 
 

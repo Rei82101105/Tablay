@@ -1,0 +1,14 @@
+.widgetFields .widgetLinkNote{display:block;color:#596b80;font-size:13px;line-height:1.5}
+.widgetPreview[data-preview=clock]{
+ flex-direction:column;gap:5px;color:#fff;white-space:nowrap;
+ background:
+  radial-gradient(ellipse 100% 52% at 12% 120%,#2744a7 0 88%,transparent 89%),
+  radial-gradient(ellipse 105% 59% at 105% 118%,#4066c8 0 86%,transparent 87%),
+  linear-gradient(156deg,#244cb3 3%,#6a92ea 56%,#ffc7ac 103%)
+}
+.widgetPreview time{
+ font:var(--time-weight) min(var(--time-limit),var(--preview-time),52cqh)/1.06 var(--time-face);
+ font-variant-numeric:tabular-nums;letter-spacing:-.032em;text-shadow:0 2px 8px #0e25551a
+}
+.widgetPreview sup{margin-left:.35em;font-size:.27em;letter-spacing:.01em}
+.widgetPreview .dateCopy{font:var(--date-weight) min(8.3cqi,var(--preview-date),20cqh)/1.4 var(--date-face)}

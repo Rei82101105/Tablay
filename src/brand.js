@@ -5,7 +5,7 @@ const Brand=(()=>{
  widget.className='miniBrand'
  widget.hidden=true
  widget.append(document.createElement('span'))
- $('#clock').before(widget)
+ ;($('#clock')||q.form).before(widget)
  const ranges={x:[0,100,50],y:[0,100,20],size:[24,200,72]}
  // Width and height at the original 72 px widget scale, in CSS pixels.
  const marks={

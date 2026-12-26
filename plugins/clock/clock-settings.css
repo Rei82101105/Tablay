@@ -1,0 +1,37 @@
+#studioContent #clockPreview{
+ display:grid;justify-items:center;align-content:center;gap:6px;min-height:138px;
+ border-radius:var(--card-radius);color:#1e3544;overflow:hidden;
+ background:radial-gradient(ellipse 75% 145% at 3% 115%,#d3f3eceb,transparent),
+  radial-gradient(ellipse 79% 162% at 98% -25%,#dde2fceb,transparent),
+  linear-gradient(130deg,#f6fbff,#fdfcf6);
+ box-shadow:inset 0 0 0 1px #2e466008
+}
+#clockPreview .clockDigits{
+ font:var(--time-weight) min(calc(15px + var(--time-size)*.46),28cqi)/1.08 var(--time-face);
+ font-variant-numeric:tabular-nums;letter-spacing:-.025em
+}
+#clockPreview .clockDigits,#clockPreview .dateCopy{white-space:nowrap}
+#clockPreview.longTime .clockDigits{font-size:min(calc(15px + var(--time-size)*.46),16cqi)}
+#clockPreview sup{margin-left:.35em;font-size:.36em;letter-spacing:0}
+#clockPreview .dateCopy{font:var(--date-weight) min(calc(6px + var(--date-size)*.58),7cqi)/1.38 var(--date-face);color:#4a6072}
+#studioContent .clockSize label{margin-right:auto;flex:none;cursor:pointer;font:inherit;color:inherit}
+#studioContent .clockSize input[type=range]{width:var(--range-width,248px);min-width:44px;max-width:50%}
+#studioContent .clockSize output{font-size:14px;min-width:46px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;color:var(--value)}
+@container studio-body (max-width:340px){
+ #studioContent .clockSize input[type=range]{flex:1}
+ #studioContent .clockSize output{font-size:13px;min-width:40px}
+}
+#studioContent .prefRow:has(.clockFont){align-items:baseline}
+#studioContent .clockFont{
+ display:grid;gap:8px;flex:0 0 180px;max-width:100%;min-width:0;margin-left:auto
+}
+#studioContent .clockFont :is(select,.field){width:100%;margin:0}
+#studioContent .clockFont .field{
+ border-radius:var(--control-radius);background:var(--well);color:var(--text);
+ font-size:13px;min-height:36px;padding:7px 13px
+}
+@container studio-body (max-width:340px){
+ #studioContent .prefRow:has(.clockFont){flex-wrap:wrap;gap:7px}
+ #studioContent .clockFont{flex:1 1 108px;min-width:0}
+ #studioContent .clockFont .field{min-height:42px}
+}

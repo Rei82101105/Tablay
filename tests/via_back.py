@@ -12,7 +12,7 @@ with sync_playwright() as pw:
     p,errors=open_page(ctx,(ROOT/'dist/via/Tablay.html').as_uri())
     def back():
         p.wait_for_function("!!window.lastWatcher")
-        p.evaluate("window.lastWatcher.onclose()")
+        p.evaluate("()=>{const w=window.lastWatcher;window.lastWatcher=null;w.onclose()}")
     p.locator('#pages .launch:has(.stack)').first.tap()
     back()
     expect(p.locator('#folderLayer')).to_be_hidden()
@@ -36,6 +36,43 @@ with sync_playwright() as pw:
     cdp.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
     p.locator('#settings').tap()
     expect(p.locator('#studio')).to_be_visible()
+    # The close stack must also work with just the directory, with a
+    # standalone bookmark panel, and without any desktop-specific elements.
+    def uninstall(key):
+        p.locator(f'[data-uninstall="{key}"]').tap()
+        p.locator(f'[data-confirm-remove="{key}"]').tap()
+        expect(p.locator(f'[data-install="{key}"]')).to_be_visible()
+        assert p.evaluate('key=>!feature(key)', key)
+
+    p.evaluate("settings('plugins')")
+    uninstall('full')
+    p.locator('#studioClose').tap()
+    p.evaluate("()=>view(true,'directory')")
+    heading=p.locator('.dirHeading').first
+    heading.click(button='right')
+    expect(p.locator('#dirMenu')).to_be_visible()
+    back()
+    expect(p.locator('#dirMenu')).to_be_hidden()
+    heading.tap()
+    expect(p.locator('#folderLayer')).to_be_visible()
+    back()
+    expect(p.locator('#folderLayer')).to_be_hidden()
+    expect(p.locator('#pages,#pager')).to_have_count(0)
+    assert p.evaluate("typeof LiveBar==='undefined' && typeof DeskBatch==='undefined'")
+    p.evaluate("settings('plugins')")
+    for key in p.evaluate("Core.plugins.map(m=>m.id).filter(id=>feature(id)&&id!=='bookmarks')"):
+        uninstall(key)
+    expect(p.locator('#directory,#folderLayer')).to_have_count(0)
+    p.evaluate("ViaBookmarks.open()")
+    expect(p.locator('#viaOpenBookmarks')).to_be_visible()
+    expect(p.locator('#viaImport')).to_be_disabled()
+    p.evaluate("settings('plugins')")
+    uninstall('bookmarks')
+    p.locator('#studioClose').tap()
+    expect(p.locator('#dirMenu,#bookmarks')).to_have_count(0)
+    p.locator('#engine').tap()
+    back()
+    expect(p.locator('#engineRow')).to_be_hidden()
     assert not errors,errors
     browser.close()
-    print('Via close requests and directory safe area OK')
+    print('Via close requests, directory safe area and plugin removal OK')

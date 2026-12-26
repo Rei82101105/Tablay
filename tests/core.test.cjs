@@ -5,6 +5,75 @@ const list=require('../assets/targets.json'),groups=require('../assets/groups.js
 const targets=Object.fromEntries(list.map(t=>[t.id,t]))
 const seed=()=>{const s=C.initial();C.seed(s,targets,groups);return s}
 const group=()=>seed().pages[0].items.find(x=>x.name==='编程开发')
+test('per-desktop Start visibility and shortcut-only choice survive a backup without changing defaults',()=>{
+ const s=C.initial()
+ assert.equal(C.validate(s,targets).tileStartModes,undefined)
+ const modes={minimal:'edge',tablet:'fade',directory:'show',tiles:'off','custom-view':'hide'}
+ const restored=C.validate(JSON.parse(C.backupText({...s,tileStartModes:modes,tileStartDisabled:true})),targets)
+ assert.equal(restored.tileStartDisabled,true)
+ assert.throws(()=>C.validate({...s,tileStartDisabled:'true'},targets))
+ assert.deepEqual(restored.tileStartModes,modes)
+ assert.deepEqual(C.validate(restored,targets).tileStartModes,modes)
+ for(const tileStartModes of [null,false,[],{constructor:'hide'},{'<unsafe>':'show'},{tablet:true},{minimal:'always'}]){
+  assert.throws(()=>C.validate({...s,tileStartModes},targets))
+ }
+})
+test('desktop shortcut keeps both endpoints, arbitrary keys and an explicit off state',()=>{
+ const s=C.initial()
+ assert.equal(C.validate(s,targets).desktopShortcut,undefined)
+ for(const keys of [[],['Control','Meta'],['Alt','Shift','Digit3'],['F8']]){
+  const desktopShortcut={from:'minimal',to:'tiles',keys}
+  const saved=C.validate({...s,desktopShortcut},targets).desktopShortcut
+  assert.deepEqual(saved,desktopShortcut)
+  assert.notEqual(saved.keys,keys)
+ }
+ const cfg={from:'minimal',to:'tiles',keys:['Control','Meta']}
+ for(const returnToPrevious of [true,false]){
+  const desktopShortcut={...cfg,returnToPrevious}
+  assert.deepEqual(C.validate({...s,desktopShortcut},targets).desktopShortcut,desktopShortcut)
+ }
+ for(const bad of [{returnToPrevious:'false'},{from:'tiles'},{to:'<button>'},{keys:'Meta'},{keys:['Shift']},
+  {keys:['Meta','Meta']},{keys:['KeyA','KeyB']},{keys:[null]}]){
+  assert.throws(()=>C.validate({...s,desktopShortcut:{...cfg,...bad}},targets))
+ }
+})
+test('widget targets survive backups, optional desktops and independent phone copies',()=>{
+ const s=C.initial()
+ assert.equal(C.validate(s,targets).widgetTargets,undefined)
+ s.initialized=true
+ s.widgetTargets={'minimal.google':'directory','minimal.baidu':'tablet','minimal.clock':'tiles','directory.google':false}
+ const rows=C.placements(s)
+ rows.find(r=>r.type==='clock').widgetTargets={clock:'directory'}
+ const logo={uid:C.uid(),type:'brand',mode:'google',x:40,y:45,page:s.pages[0].uid,part:0,widgetTargets:{google:'tiles',baidu:'directory'}}
+ rows.push(logo,{...logo,uid:C.uid(),widgetTargets:{google:false}})
+ C.switchLayout(s,'directory')
+ const restore=s=>C.validate(JSON.parse(C.backupText(s)),targets)
+ const saved=restore(s)
+ assert.deepEqual(saved.widgetTargets,s.widgetTargets)
+ assert.deepEqual(saved.otherDesktop.placements,rows)
+ C.setInstalled(saved,'full',false)
+ const disabled=restore(saved)
+ assert.equal(disabled.widgetTargets['minimal.baidu'],'tablet')
+ assert.equal(C.canView(disabled,'tablet'),false)
+ C.setInstalled(disabled,'full',true)
+ C.setEnabled(disabled,'full',true)
+ C.switchLayout(disabled,'tablet')
+ assert.deepEqual(restore(disabled).placements,rows)
+})
+test('only valid desktop ids and matching widget sources can bind a switch',()=>{
+ const s=C.initial()
+ for(const widgetTargets of [null,[],0,{'minimal.search':'tablet'},{'tablet.clock':'directory'},
+  {'minimal.google':'minimal'},{'directory.google':'directory'},{'minimal.baidu':'constructor'},
+  {'minimal.google':'<html>'},{'minimal.clock':true},{'minimal.clock':null},{'minimal.clock':{}},
+  {constructor:'tablet'},{'minimal.clock.extra':'tiles'}]){
+  assert.throws(()=>C.validate({...s,widgetTargets},targets))
+ }
+ const [clock,search]=C.placements(s)
+ for(const row of [{...clock,widgetTargets:{google:'directory'}},{...clock,widgetTargets:{clock:'tablet'}},
+  {...search,widgetTargets:{clock:'directory'}},{...clock,type:'brand',mode:'google',widgetTargets:{clock:'minimal'}}]){
+  assert.throws(()=>C.validate({...s,placements:[row]},targets))
+ }
+})
 test('templates and preset references',()=>{
  assert.equal(list.length,579);assert.equal(groups.length,200)
  for(const e of list)assert.ok(C.template(e.url))
@@ -231,7 +300,15 @@ test('backups cannot register plugins or silently restore removed capabilities',
 
 test('wallpaper palette and legacy backup migration',()=>{
  const core=require('../src/core.js')
- assert.equal(core.initial().mode,'mist')
+ for(const model of [core,require('../kernel/core.js')]){
+  const fresh=model.initial()
+  assert.equal(fresh.mode,'silver')
+  assert.deepEqual(model.wallpapers['浅色'][0].slice(0,2),['silver','青岚'])
+  assert.equal(fresh.silverShade??0,0)
+  const saved=model.validate({...fresh,mode:'mist',shade:19},{})
+  assert.equal(saved.mode,'mist')
+  assert.equal(saved.shade,19)
+ }
  assert.equal(core.palettes.size,20)
  for(const id of core.palettes.keys())assert.equal(core.validate({...core.initial(),mode:id},{}).mode,id)
  for(const [old,id] of Object.entries({coast:'mist',sky:'ice',dawn:'coral',night:'ink',linen:'breeze'}))
@@ -353,4 +430,28 @@ test('each desktop has its own page order, folder membership, home and widget ge
  assert.ok(!JSON.stringify(s.pages).includes(site.uid))
  C.switchLayout(s,'tablet')
  assert.ok(!JSON.stringify(s.pages).includes(site.uid))
+})
+
+test('adding a desktop to a fresh core restores its menu without resetting saved choices',()=>{
+ const Kernel=require('../kernel/core.js')
+ const clean=Kernel.initial()
+ const first=C.validate(clean,targets)
+ assert.deepEqual(first.menuItems,C.initial().menuItems)
+ assert.deepEqual(clean.menuItems,['editMode'])
+ clean.menuItems=[]
+ assert.deepEqual(C.validate(clean,targets).menuItems,C.defaultMenu.filter(key=>key!=='editMode'))
+
+ const local=seed()
+ local.menuItems=['switchMode','multi','editMode']
+ local.hiddenWidgets=['tablet.brand','minimal.clock','minimal.brand']
+ clean.hiddenWidgets=['minimal.search']
+ const imported=C.validate(clean,targets,local)
+ assert.deepEqual(imported.menuItems,['switchMode','multi'])
+ assert.deepEqual(imported.hiddenWidgets,['tablet.brand','minimal.clock','minimal.search'])
+ assert.deepEqual(local.menuItems,['switchMode','multi','editMode'])
+
+ // The minimal controls from a full backup carry the user's deliberate exclusions.
+ local.menuItems=['editMode']
+ const archived=Kernel.exportConfig(Kernel.validate(local))
+ assert.deepEqual(C.validate(archived,targets).menuItems,['editMode'])
 })

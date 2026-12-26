@@ -1,6 +1,6 @@
 const folders=()=>state.pages.flatMap(function walk(p){return [p,...foldersOn(p).flatMap(walk)]})
 const parentOf=x=>folders().find(p=>p.items.includes(x))
-const enhanced=()=>state.omni&&state.desktopSearch&&!q.form.hidden&&!PrivacySpace.command(q.value)&&q.value.trim()
+const enhanced=()=>feature('omni')&&state.omni&&state.desktopSearch&&!q.form.hidden&&!(feature('full')&&PrivacySpace.command(q.value))&&q.value.trim()
 function configure(button,item){
  button.member=item
  const url=enhanced()&&!item.items&&Core.query(byId[item.id]?.url,q.value)
@@ -11,20 +11,8 @@ function configure(button,item){
  button.classList.toggle('chosen',selection.has(item))
 }
 function refreshActions(){
- for(const b of document.querySelectorAll('.launch,.siteLink'))if(b.member&&!b.nativeEntry)configure(b,b.member)
- refreshSelection()
-}
-function refreshSelection(){
- $('#review').hidden=!choosing
- if(choosing)$('#review').textContent='预览所选网站 · '+selection.size
- $('body').classList.toggle('searching',!!enhanced())
-}
-function toggleSelect(){
- choosing=!choosing;selection.clear()
- if(organizing)organize(false)
- $('#multi').innerHTML=icon('check')+(choosing?'取消多选':'多选搜索')
- document.body.classList.toggle('selecting',choosing)
- refreshActions()
+ for(const b of document.querySelectorAll('.launch,.siteLink,.folderQuick>*'))if(b.member&&!b.nativeEntry)configure(b,b.member)
+ if(feature('omni'))refreshSelection()
 }
 function activate(e,b,item,container){
  hidePanel()
@@ -53,34 +41,11 @@ function activate(e,b,item,container){
   else msg('此入口没有主页，请编辑补充网址，或将点击图标的操作设为站内搜索。')
  }
 }
-function preview(name,items,targets=byId){
- const word=q.value.trim(),excluded=new Set()
- let deep=false
- function show(){
-  const {results,skipped}=Core.plan(items,word,targets,deep)
-  pop(name,'<div class="query">'+icon('lens')+'<span>'+esc(word)+'</span></div>'+
-   (items.some(t=>t.items)?'<label class="option"><input id="deep" type="checkbox" '+(deep?'checked':'')+'>包含子文件夹</label>':'')+
-   '<div id="choices">'+results.map(({item,host},i)=>'<label class="choice"><input type="checkbox" data-i="'+i+'" '+(excluded.has(item)?'':'checked')+'>'+img(targets[item.id])+'<span>'+esc(item.name)+'</span><small>'+esc(host)+'</small></label>').join('')+
-   skipped.map(({item,why})=>'<div class="skip">'+esc(item.name)+' · '+why+'</div>').join('')+'</div><small>本次勾选不会改动文件夹。结果在后台标签页中打开。</small><button class="btn primary wide" id="run"></button><small id="report" role="status"></small>')
-  const run=$('#run'),report=$('#report')
-  if($('#deep'))$('#deep').onchange=e=>{deep=e.target.checked;show()}
-  const selected=()=>results.filter(r=>!excluded.has(r.item))
-  function label(){run.textContent='搜索这 '+selected().length+' 个网站';run.disabled=!selected().length}
-  label()
-  box.querySelectorAll('[data-i]').forEach(c=>c.onchange=()=>{const x=results[c.dataset.i].item;if(c.checked)excluded.delete(x);else excluded.add(x);label()})
-  let failures=null
-  run.onclick=async()=>{
-   const list=failures||selected()
-   if(omniData?.limit!=='off'&&list.length>(Number(omniData?.limit)||5)&&!confirm('将打开 '+list.length+' 个标签页，继续吗？'))return
-   run.disabled=true;box.querySelectorAll('input').forEach(i=>i.disabled=true)
-   failures=await Core.execute(list,Platform.open)
-   report.textContent='本次已打开 '+(list.length-failures.length)+' 个标签页'+(failures.length?'。未打开 '+failures.map(f=>f.item.name).join('、'):'')
-   run.textContent=failures.length?'仅重试失败的 '+failures.length+' 项':'完成'
-   run.disabled=false
-   if(!failures.length)run.onclick=()=>dlg.close()
-  }
- }
- show()
+// Reverse an in-flight switch from the requested destination, even when
+// the outgoing desktop is still visible for a few frames.
+let requestedLayout
+function requestedStyleId(){
+ return requestedFull===undefined?currentStyleId():requestedLayout
 }
 function switchView(){return view(!(requestedFull??state.full))}
 async function view(full,layout){
@@ -89,19 +54,33 @@ async function view(full,layout){
  if(full&&!Core.canView(state,layout))return
  const request=++viewRequest
  requestedFull=full
+ const next=requestedLayout=full?layout:'minimal'
  try{
-  const warm=layout==='tablet'&&parkedPhone?.model===state&&parkedPhone.hiddenVersion===saved&&
+  if(currentStyleId()===next&&RuntimeProfile.needs('community')&&desktopSession?.reopen?.())return true
+  const warm=feature('full')&&layout==='tablet'&&parkedPhone?.model===state&&parkedPhone.hiddenVersion===saved&&
    parkedPhone.width===innerWidth&&parkedPhone.height===innerHeight
   if(full&&!state.full&&!warm&&state.enhanceIcons&&state.bookmarks){
-   await Promise.all([ensureCatalog(),siteIcon.prime(state,current())])
+   await Promise.all([ensureCatalog(),siteIcon.prime?.(state,current())])
   }else if(full&&!groups.length)await ensureCatalog()
+  if(request===viewRequest&&currentStyleId()!==next&&!studio.open&&motionEnabled()){
+   const closing=RuntimeProfile.needs('community')&&desktopSession?.leave?.()
+   if(closing)await closing
+  }
  }finally{
   if(request===viewRequest)requestedFull=undefined
  }
  if(request!==viewRequest||full&&!Core.canView(state,layout))return
  if(drag)cancelDrag()
  closeFolder();if(choosing)toggleSelect();organize(false)
- if(!full)parkPhone()
+ const previous=currentStyleId()
+ const reveal=!full&&previous==='tiles'
+ // Keep the return target with the current desktop so a reload or another
+ // synchronized tab can close Start in exactly the same way.
+ if(previous!==next){
+  if(next==='tiles'&&previous!=='minimal')state.returnLayout=previous
+  else delete state.returnLayout
+ }
+ if(!full&&feature('full'))parkPhone()
  if(full&&layout)Core.switchLayout(state,layout)
  state.full=full
  if(full&&!state.initialized){Core.seed(state,byId,groups);state.initialized=true}
@@ -109,8 +88,9 @@ async function view(full,layout){
  document.body.classList.add('switching')
  Minimal.transition($('main'),()=>{
   committed=draw()
-  if(committed&&LiveBar.available()&&state.barOnly&&!LiveBar.active())LiveBar.resume()
- })
+  if(committed&&deskBar()?.available()&&state.barOnly&&!LiveBar.active())LiveBar.resume()
+ },reveal)
+ if(committed&&full&&layout!==previous&&!studio.open&&RuntimeProfile.needs('community'))desktopSession?.enter?.()
  return committed
 }
 function addMenu(){
@@ -290,7 +270,7 @@ function editItem(parent,item,isFolder=!!item?.items){
 async function locateDesktopFolder(folder,layout){
  if(!Core.canView(state,layout)||!deskPathTo(folder).length)return
  hidePanel();q.value='';q.blur()
- LiveBar.leave()
+ deskBar()?.leave()
  if(currentStyleId()!==layout){
   if(!await view(true,layout))return
  }else refreshActions()

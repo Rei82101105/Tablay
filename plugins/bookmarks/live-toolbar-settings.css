@@ -1,0 +1,12 @@
+.pluginGrid .barCopy{color:#066ca3;padding:8px 12px;background:#e6f4ff;border-radius:8px}
+.pluginGrid .barCopy:hover{background:#d4ecff}
+.barWelcome .barCopy{background:#087cc1;color:white;border-radius:8px;padding:9px 14px}
+.barWelcome .barCopy:hover{background:#086da6}
+
+#studioContent .barCopy svg{width:16px;height:16px;stroke-width:var(--small-stroke)}
+@media(max-width:740px){
+ .pluginGrid .barCopy{grid-row:2;grid-column:1/-1;justify-self:start;margin:0 0 12px 12px}
+}
+@container studio-body (max-width:345px){
+ #studioContent .pluginGrid .barCopy{max-width:calc(100% - 16px);white-space:normal}
+}

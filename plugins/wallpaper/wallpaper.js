@@ -1,6 +1,26 @@
 // Optional sources. Playback, effects and local media belong to the core.
 const Wallpaper=(()=>{
- const {note,fail,apply,still}=PaperMedia
+ const {note,apply,still}=PaperMedia
+ function fail(err){
+  if(err.name==='TypeError'||err.name==='TimeoutError')note('网络不可用或请求超时，已保留当前壁纸。',true)
+  else PaperMedia.fail(err)
+ }
+ function describe(item){
+  const stop=$('#wallStop')
+  if(stop)stop.hidden=!item?.daily
+  $('#wallCredit')?.remove()
+  if(Core.web(item?.link)){
+   const link=document.createElement('a')
+   link.id='wallCredit'
+   link.href=item.link
+   link.target='_blank'
+   link.rel='noopener noreferrer'
+   link.textContent=' 作品来源 ↗'
+   $('#wallKind').after(link)
+  }
+  return item?.daily?'必应 · 每日更新':''
+ }
+ const provider={schedule,describe}
  let active=false,lifetime,updateTimer,fetching=false
  const today=()=>new Date().toLocaleDateString('sv-SE')
  const inSettings=()=>studio.open&&section==='wallpaper'&&enabled('wallpaper')
@@ -9,27 +29,10 @@ const Wallpaper=(()=>{
   active=on
   if(on){
    lifetime=new AbortController()
-   PaperMedia.watch({schedule,describe:item=>item?.daily?'必应 · 每日更新':''})
   }else{
    lifetime.abort();clearTimeout(updateTimer);gallery++
-   PaperMedia.watch(null)
   }
- }
- async function project(files,valid){
-  if(!files.length)return
-  const token=PaperMedia.begin()
-  try{
-    const config=files.find(f=>/^[^/]+\/project\.json$/i.test(f.webkitRelativePath))
-    if(!config||config.size>2097152)throw Error('请选择包含 project.json 的单个项目目录。')
-    let p
-    try{p=JSON.parse((await config.text()).replace(/^\uFEFF/,''))}catch{throw Error('无法解析 project.json。')}
-    if(String(p?.type).toLowerCase()!=='video')throw Error('仅支持 Wallpaper Engine 视频项目。实时场景和网页项目需用原引擎播放。')
-    const path=String(p.file).replaceAll('\\','/').replace(/^\.\//,'').toLowerCase()
-    const file=files.find(f=>f.webkitRelativePath.split('/').slice(1).join('/').toLowerCase()===path)
-    if(!file||!(/\.(mp4|webm|m4v)$/i.test(file.name)))throw Error('找不到该项目引用的 MP4 或 WebM 文件。')
-    const label=String(p.title||file.name)
-    if(valid()&&token===PaperMedia.job)await PaperMedia.local(file,valid,'Wallpaper Engine',label,token)
-  }catch(err){if(valid()&&token===PaperMedia.job)fail(err)}
+  PaperMedia.watch(provider,on)
  }
  const bing=['www.bing.com','cn.bing.com'],commons=['commons.wikimedia.org','upload.wikimedia.org','thumb.wikimedia.org']
  async function allow(hosts,ask=true){
@@ -46,7 +49,7 @@ const Wallpaper=(()=>{
  async function get(src,hosts,json=false){
   if(!active)throw Error('壁纸库已停用')
   const r=await fetch(trusted(src,hosts),{credentials:'omit',referrerPolicy:'no-referrer',
-   signal:AbortSignal.any([lifetime.signal,AbortSignal.timeout(18000)])})
+   signal:AbortSignal.any([lifetime.signal,AbortSignal.timeout(json?18000:60000)])})
   if(!r.ok)throw Error('图源暂时不可用（'+r.status+'），请稍后再试。')
   trusted(r.url,hosts)
   if(json)return r.json()
@@ -57,14 +60,16 @@ const Wallpaper=(()=>{
  async function archive(){
   const data=await get('https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=8&mkt=zh-CN',bing,true)
   const items=(data.images||[]).filter(i=>i.wp!==false&&/^\/th\?id=OHR\./.test(i.url)).map(i=>({
-   src:trusted('https://www.bing.com'+i.url,bing),thumb:trusted('https://www.bing.com'+i.urlbase+'_400x240.jpg',bing),
+   src:trusted('https://www.bing.com'+i.url,bing),
+   original:/^\/th\?id=OHR\./.test(i.urlbase)?trusted('https://www.bing.com'+i.urlbase+'_UHD.jpg',bing):'',
+   thumb:trusted('https://www.bing.com'+i.urlbase+'_400x240.jpg',bing),
    title:String(i.enddate).slice(4,6)+' / '+String(i.enddate).slice(6,8),label:i.copyright||i.title,
    link:i.copyrightlink?.startsWith('https://www.bing.com/')?i.copyrightlink:'https://www.bing.com/',source:'必应精选'}))
   if(!items.length)throw Error('必应暂无可用壁纸。')
   return items
  }
  async function wiki(params,width){
-  const query=new URLSearchParams({action:'query',...params,prop:'imageinfo',iiprop:'url|size',iiurlwidth:width,format:'json',origin:'*'})
+  const query=new URLSearchParams({action:'query',...params,prop:'imageinfo',iiprop:'url|size',...(width?{iiurlwidth:width}:{}),format:'json',origin:'*'})
   const data=await get('https://commons.wikimedia.org/w/api.php?'+query,commons,true)
   if(data.error)throw Object.assign(Error('图库暂时无法检索，请稍后重试。'),{code:data.error.code})
   const pages=Object.values(data.query?.pages||{}).sort((a,b)=>a.index-b.index)
@@ -120,13 +125,21 @@ const Wallpaper=(()=>{
   return {items,cursor:result.cursor,fallback:result.fallback}
  }
  async function download(item,daily,token,valid){
-  let src=item.src
+  let blob
   if(item.page){
-   const {pages:[page]}=await wiki({pageids:item.page},1920)
-   src=page?.imageinfo?.[0]?.thumburl
-   if(!src)throw Error('找不到该图片的高清版本。')
+   const {pages:[page]}=await wiki({pageids:item.page})
+   const original=page?.imageinfo?.[0]?.url
+   if(!original)throw Error('找不到该图片的原图。')
+   if(!valid()||token!==PaperMedia.job)return
+   blob=await still(await get(original,commons))
+  }else{
+   // Archive links may be smaller than the UHD asset. Never save the gallery thumbnail.
+   if(item.original&&item.original!==item.src){
+    try{blob=await still(await get(item.original,bing))}
+    catch(err){if(!active||!valid()||token!==PaperMedia.job)return}
+   }
+   if(!blob)blob=await still(await get(item.src,bing))
   }
-  const blob=await still(await get(src,item.page?commons:bing))
   await apply({blob,label:item.label,source:item.source,link:item.link,daily,day:today()},token,valid)
  }
  // Once per local day on a visible page, with one refresh across tabs.
@@ -214,10 +227,10 @@ const Wallpaper=(()=>{
   }finally{if(valid())area.inert=false}
  }
  function settingsHTML(){
-  const sources=[['lib','在线图库'],...(Platform.extension?[['bing','必应每日']]:[]),['we','视频项目']]
+  const sources=[['lib','在线图库'],...(Platform.extension?[['bing','必应每日']]:[])]
   return `<div class="surface wallTools">
    ${PaperMedia.currentHTML('<button id="wallStop" hidden>固定此图</button>')}
-   <div class="wallTabs">${sources.map(([id,name])=>'<button id="wall'+(id==='we'?'WE':id[0].toUpperCase()+id.slice(1))+'" data-source="'+id+'">'+name+'</button>').join('')}</div>
+   <div class="wallTabs">${sources.map(([id,name])=>'<button id="wall'+id[0].toUpperCase()+id.slice(1)+'" data-source="'+id+'">'+name+'</button>').join('')}</div>
    <div id="wallLibPanel" hidden>
     <div class="wallQuery"><input id="wallTerm" type="search" placeholder="搜索维基共享资源" maxlength="64" aria-label="搜索维基共享资源"><button class="soft" id="wallFind">搜索</button></div>
     <div id="wallCategories" role="group" aria-label="图库分类">
@@ -225,11 +238,9 @@ const Wallpaper=(()=>{
      ${[...categories].map(([id,name])=>'<button data-category="'+id+'" aria-pressed="false">'+name+'</button>').join('')}
     </div>
    </div>
-   <div id="wallWEPanel" hidden><p>Wallpaper Engine 仅支持视频项目。</p>
-    <button class="soft" id="wallProject">选择项目文件夹</button></div>
-   <p id="wallNote" role="status"></p><div id="wallResults"></div>
+   <p id="wallNote" role="status"></p>
+   <div id="wallResults"></div>
     <div class="wallLinks"><a href="https://unsplash.com/wallpapers" target="_blank" rel="noreferrer">Unsplash ↗</a><a href="https://www.pexels.com/search/wallpaper/" target="_blank" rel="noreferrer">Pexels ↗</a><a href="https://pixabay.com/videos/search/wallpaper/" target="_blank" rel="noreferrer">Pixabay 视频 ↗</a></div>
-   <input id="wallFolder" type="file" webkitdirectory multiple hidden>
   </div>`
  }
  function bind(){
@@ -238,18 +249,11 @@ const Wallpaper=(()=>{
    const item=PaperMedia.record
    if(item)apply({...item,daily:false},PaperMedia.begin(),()=>active).catch(fail)
   }
-  const picker=$('#wallFolder')
-  $('#wallProject').onclick=()=>picker.click()
-  picker.onchange=()=>{
-   const files=[...picker.files];picker.value=''
-   project(files,()=>picker.isConnected&&inSettings())
-  }
   function tab(id,load){
    gallery++;$('#wallResults').inert=false;$('#wallResults').replaceChildren();note()
    for(const b of content.querySelectorAll('.wallTabs button'))b.setAttribute('aria-pressed',b.dataset.source===id)
    $('#wallLibPanel').hidden=id!=='lib'
    $('.wallLinks').hidden=id!=='lib'
-   $('#wallWEPanel').hidden=id!=='we'
    if(load&&id==='bing')loadGallery(id)
   }
   tab('lib')
@@ -269,18 +273,9 @@ const Wallpaper=(()=>{
   input.onsearch=()=>{if(!input.value)search()}
  }
  const paths=[...(Platform.extension?[['必应每日壁纸','#wallBing','bing']]:[]),
-  ['在线图库','#wallLib','免费 维基 Wikimedia'],['Wallpaper Engine','#wallWE','壁纸引擎 创意工坊']]
+  ['在线图库','#wallLib','免费 维基 Wikimedia']]
  Core.adapters.push({importConfig(next){
   if(PaperMedia.record?.daily||state.wall&&!PaperMedia.scene(state.wall)&&!PaperMedia.record)next.wallpaper=state.wallpaper&&next.wallpaper
  }})
  return {sync,settingsHTML,bind,paths}
 })()
-function wallpaperPage(el){
- if(!enabled('wallpaper')){
-  el.innerHTML='<button class="soft" id="enableWallpaper">启用壁纸库</button>'
-  $('#enableWallpaper').onclick=()=>changePower('wallpaper',true)
-  return
- }
- el.innerHTML=Wallpaper.settingsHTML()
- Wallpaper.bind()
-}

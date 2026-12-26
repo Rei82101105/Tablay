@@ -1,5 +1,13 @@
 # Tablay · Via 安卓版
 
+## 构建与选择版本
+
+- 运行 `node via-build.cjs` 会在 `dist/via` 生成包含所有支持功能的版本。也可以指定需要的功能，例如运行 `node via-build.cjs clock wallpaper` 会在 `dist/via-selected` 生成时钟和壁纸库组合。要导入本地 Wallpaper Engine 项目，可单独选配 `wallengine`。Via 版不能使用 Windows 本机连接程序。
+- 运行 `node via-build.cjs --core` 会在 `dist/via-core` 生成独立极简主页，包含 `Tablay.html` 和 `Tablay.user.js`。这个版本使用基础搜索、本地联想、品牌标志和壁纸，支持长按空白处进行设置，构建时不需要插件目录或大型站点库。
+- 也可以调用 `buildVia({dir, plugins: []})` 生成极简主页。脚本版的本地壁纸支持图片，HTML 版在设备支持本地存储时还可以使用视频。详见极简版随附的 `README.md`。
+
+普通版和极简版使用相同主页地址和脚本标识。请一次只启用一个 Tablay 脚本。下方的手机桌面和收藏夹说明仅适用于包含对应功能的版本。
+
 ## 直接导入脚本（实验性，和 HTML 版二选一）
 
 1. 在 Via 设置 → 脚本 → ＋ → 导入脚本，选择 Tablay.user.js 并启用。

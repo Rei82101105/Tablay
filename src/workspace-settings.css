@@ -1,0 +1,46 @@
+#studioContent #desktopShortcut{flex-wrap:wrap;gap:6px 12px}
+#studioContent #desktopShortcut>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;max-width:100%}
+#studioContent #desktopShortcut .shortcutKeys{margin-left:auto}
+#desktopShortcut .shortcutFields span{display:flex;gap:6px;align-items:center;min-width:0;max-width:100%}
+#studioContent #desktopShortcut .shortcutFields{gap:8px 16px}
+#studioContent #desktopShortcut select{min-width:0;flex:1 1 auto}
+@container studio-body (max-width:540px){
+ #studioContent #desktopShortcut .shortcutFields{width:100%}
+ #desktopShortcut .shortcutFields span{flex:1 1 322px}
+ #studioContent #desktopShortcut select{padding-inline:10px 26px;background-position:right 8px center}
+ #studioContent #desktopShortcut .shortcutKeys{margin:2px 0;gap:6px 12px}
+}
+@container studio-body (max-width:348px){
+ #studioContent #desktopShortcut .shortcutFields span{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px;color:var(--muted)}
+ #studioContent #desktopShortcut select{width:100%;font-size:13px;padding-inline:0 18px;background-position:right center}
+ #studioContent #desktopShortcut select:first-child{justify-content:start;text-align-last:left;text-align:left}
+ #studioContent #desktopShortcut .shortcutKeys{width:100%;justify-content:space-between;gap:4px}
+ #studioContent #desktopShortcut .shortcutKeys span{margin-left:auto;gap:2px}
+ #studioContent #desktopShortcut .shortcutKeys button{padding-inline:4px;font-size:12px;min-height:38px}
+ #studioContent #desktopShortcut #recordShortcut{padding-inline:9px;min-width:0;white-space:normal;text-align:left}
+}
+#desktopShortcut .shortcutKeys span{display:flex;gap:6px}
+#desktopShortcut button{font-size:13px;min-height:33px;padding:0 6px;color:var(--action)}
+#desktopShortcut button:disabled{color:#848c9b;cursor:default;background:transparent}
+#studioContent #recordShortcut{overflow-wrap:anywhere;min-width:112px;max-width:100%}
+#studioContent #recordShortcut[aria-pressed=true]{background:var(--blue);color:white}
+#studioContent #shortcutHint{width:100%;margin:0}
+@media(max-width:740px){
+ body.full #extras{--foot:14px;padding-bottom:var(--foot)}
+}
+@media(max-width:365px){
+ #modeMenu{width:min(149px,calc(100vw - 16px))}
+ #modeMenu button{gap:6px;padding-inline:8px}
+}
+#studio.winSettings #studioContent :is(#layoutStyles,#layoutStyles button){border-radius:var(--control-radius)}
+#studioContent #layoutStyles{display:flex;gap:4px;flex-wrap:wrap;padding:4px;background:#e6ecf3;border-radius:20px;box-shadow:none}
+#layoutStyles button{flex:1 1 auto;min-height:36px;padding:0 10px;color:#53606f;border-radius:16px;font-size:14px}
+#layoutStyles button[aria-pressed=true]{background:#fff;color:var(--action);font-weight:600;box-shadow:var(--control-shadow)}
+@container studio-body (max-width:540px){
+ #layoutStyles button{flex:1 1 70px;min-height:44px;padding:0 3px;font-size:12px;gap:4px}
+ #layoutStyles button svg{width:16px;height:16px;stroke-width:var(--small-stroke)}
+}
+@container studio-body (max-width:295px){
+ #layoutStyles button{flex-basis:54px}
+ #layoutStyles button svg{display:none}
+}

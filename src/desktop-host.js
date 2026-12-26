@@ -75,7 +75,7 @@ function registerDesktop(id,render,css=''){
     if(desktopSession===session&&!organizing&&urls.has(uid))location.assign(urls.get(uid))
    }
    try{
-    const cleanup=render({root,sites:Object.freeze(sites),open,signal:controller.signal,tree,drawIcon,icon,motion:motionEnabled,
+    const hooks=render({root,sites:Object.freeze(sites),open,signal:controller.signal,tree,drawIcon,icon,motion:motionEnabled,
      clock:{use24:state.use24,seconds:state.seconds},
      webSearch:{engine:state.engine,engines:Engines.list().map(({id,name})=>({id,name})),
       submit:(id,text)=>{
@@ -83,7 +83,12 @@ function registerDesktop(id,render,css=''){
       }},
      data:data(),change:raw=>desktopSession===session&&write(raw),
      preferences:()=>settings(id),exit:()=>view(false)})
-    if(typeof cleanup==='function')session.cleanup=cleanup
+    // Existing desktops return just a cleanup function. Animated desktops
+    // may additionally settle or reverse a switch without rebuilding it.
+    if(typeof hooks==='function')session.cleanup=hooks
+    else if(hooks)for(const key of ['enter','leave','reopen','cleanup']){
+     if(typeof hooks[key]==='function')session[key]=hooks[key]
+    }
    }catch(error){
     console.error(error)
     unmountStyle()

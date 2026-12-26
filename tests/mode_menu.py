@@ -73,6 +73,7 @@ def check(ctx, url):
     expect(modes).to_be_hidden()
     p.keyboard.press('Escape')
     p.evaluate("()=>{Core.setInstalled(state,'full',false);draw()}")
+    p.wait_for_function("typeof ready!=='undefined' && ready && !feature('full')")
     desktop_menu(p)
     trigger.click()
     expect(tablet).to_have_count(0)

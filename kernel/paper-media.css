@@ -1,0 +1,127 @@
+#wallMedia{position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden}
+#wallMedia video,.paperSample{display:block;width:100%;height:100%;object-fit:cover}
+#wallMedia:empty:not(.wallArt){display:none}
+.wallArt{overflow:hidden;position:relative;isolation:isolate;background:var(--sky)}
+.wallArt.tide{--sky:linear-gradient(145deg,#08294c,#10657c 46%,#64c4bc);--a:#7fffdc;--b:#1164b7;--c:#d5ffdd}
+.wallArt.dusk{--sky:linear-gradient(150deg,#322454,#ab527e 54%,#fba980);--a:#ffc584;--b:#673baa;--c:#fe6e5e}
+.wallArt.aurora{--sky:linear-gradient(145deg,#0a143c,#153666 60%,#386cb4);--a:#56ffcb;--b:#a668ff;--c:#04c7b5}
+.wallArt::before,.wallArt::after{content:"";position:absolute;inset:-15%;z-index:-1;pointer-events:none}
+.wallArt::before{background:radial-gradient(ellipse 30% 37% at 70% 37%,var(--b),transparent 100%),radial-gradient(ellipse 34% 37% at 34% 63%,var(--a),transparent 100%);transform:rotate(-12deg)}
+.wallArt::after{background:radial-gradient(ellipse 44% 18% at 56% 64%,var(--c),transparent 100%),radial-gradient(ellipse 34% 24% at 34% 73%,var(--b),transparent 100%);transform:rotate(-25deg);opacity:.74}
+#wallMedia.wallArt::before{animation:tl-swell 18s ease-in-out infinite alternate}
+#wallMedia.wallArt::after{animation:tl-drift 13s ease-in-out infinite alternate}
+#wallMedia.still::before,#wallMedia.still::after{animation-play-state:paused}
+@keyframes tl-swell{from{transform:translate(-6%,0) rotate(-12deg)}to{transform:translate(14%,-12%) rotate(16deg) scale(1.2)}}
+@keyframes tl-drift{from{transform:translate(0,4%) rotate(-25deg)}to{transform:translate(-12%,-19%) rotate(12deg) scale(1.18)}}
+.wallCurrent,.wallActions{display:flex;align-items:center;gap:12px}
+.wallCurrent{padding:14px 0}
+#wallSample{flex:none;position:relative;width:96px;aspect-ratio:1.7;overflow:hidden;border-radius:9px}
+#wallSample::after{content:"";position:absolute;inset:0;background:var(--wall-overlay)}
+.paperSample{filter:blur(var(--sample-blur,0px));transform:scale(1.06)}
+#wallSample .paperSample{transform:scale(1.24)}
+.wallInfo{flex:1;min-width:0}
+#wallName{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wallTools a,.wallActions button{color:#0969b1}
+.wallTools a:hover{text-decoration:underline}
+.wallActions{flex-wrap:wrap;justify-content:flex-end}
+.wallActions button{padding:6px 4px}
+#wallClear{color:#a04459}
+.wallScenes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
+.wallScenes button{height:clamp(48px,7vh,66px);align-items:end;justify-content:start;border-radius:10px;color:white}
+.wallScenes button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:2px}
+.wallScenes span{display:block;position:relative;width:100%;font-size:13px;text-align:left;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #12243b70;background:linear-gradient(transparent,#081c3d6b);padding:18px 12px 9px}
+.wallScenes span::before{content:'';display:inline-block;border:5px solid transparent;border-left:7px solid white;margin-right:3px}
+#studioContent #wallNote:not(:empty){margin:10px 0}
+#studioContent #wallNote.bad{color:#ad3150}
+.wallTools>.prefRow{border-top:1px solid #ecedf3}
+.wallTools output{width:45px;text-align:right;font-variant-numeric:tabular-nums;color:#536580}
+.wallTools input[type=range]{accent-color:#087cc1;width:42%}
+@media(max-width:740px){
+ .wallCurrent{flex-wrap:wrap;gap:8px;padding:6px 0 12px}
+ #wallSample{width:66px}
+ .wallInfo{min-width:95px}
+ .wallActions{margin-left:auto;gap:5px}
+ .wallActions:has(button:not([hidden])){max-width:100%}
+ .wallActions:not(:has(button:not([hidden]))){display:none}
+ .wallScenes{gap:8px}
+ .wallScenes span{padding:14px 6px 7px;font-size:12px}
+ .wallScenes button{height:62px}
+ .wallTools output{width:36px;font-size:12px}
+ .wallTitle{flex-wrap:wrap;gap:5px}
+ .wallTools .prefRow b{white-space:nowrap}
+ #studio .studioBar #savedLabel.error{max-height:45px;overflow:auto}
+}
+.wallScenes button:hover{background:var(--sky);box-shadow:0 4px 12px #142e4e26}
+
+#wallSample{padding:0;isolation:isolate}
+#wallSample .paperSample{position:absolute;inset:0}
+#wallSample .wallView{position:absolute;inset:0;z-index:1;display:grid;place-items:center;background:#071c351a;font-size:12px;color:white;text-shadow:0 1px 3px #0006}
+#wallSample:hover .wallView{background:#071c356e}
+#studio.wallPeeking{opacity:0;animation:none;pointer-events:none}
+#studio.wallPeeking::backdrop{background:transparent}
+#wallSample{touch-action:none;user-select:none;-webkit-touch-callout:none}
+#wallSample .wallView svg{width:17px;height:17px;filter:drop-shadow(0 1px 3px #0007)}
+#studioContent .wallTools input[type=range]{min-width:0;width:42%;max-width:270px;height:28px;cursor:pointer}
+#studioContent .wallTools .wallActions:empty{display:none}
+@container studio-body (max-width:355px){
+ .wallScenes span::before{display:none}
+}
+
+
+/* Put the selected wallpaper in context. Keep every swatch one click away. */
+.wallPicker{padding-block:16px;display:grid;gap:16px;align-items:center}
+.wallPicker .wallCurrent{padding:0;min-width:0}
+.wallPicker .wallActions:not(:has(button:not([hidden]))){display:none}
+.wallPicker .wallInfo{max-width:100%}
+.wallPicker .wallOptions{display:grid;gap:10px;min-width:0}
+.wallPicker .wallRow{margin:0}
+.wallPicker .wallGrid,.wallPicker .wallScenes{gap:10px}
+.wallPicker .wallGrid button{height:38px;border-radius:10px;box-shadow:inset 0 0 0 1px #1b39570b}
+.wallPicker .wallGrid [data-mode=white]{box-shadow:inset 0 0 0 1px #1b39571e}
+.wallPicker .wallGrid button:hover{box-shadow:inset 0 0 0 2px #fff9,0 2px 9px #28496524}
+.wallPicker .wallGrid button[aria-pressed=true]::after{
+ top:50%;right:50%;width:5px;height:10px;transform:translate(50%,-60%) rotate(45deg)
+}
+.wallPicker .wallScenes button{height:48px}
+.wallPicker #wallSample{box-shadow:0 0 0 1px #24395212,0 2px 5px #162e460a}
+.wallPicker #wallSample .paperSample{transform:none}
+.wallPicker #wallSample .wallView{background:transparent;transition:background .15s}
+.wallPicker #wallSample .wallView svg{opacity:0;transition:opacity .15s}
+.wallPicker #wallSample:is(:hover,:focus-visible) .wallView{background:#11243840}
+.wallPicker #wallSample:is(:hover,:focus-visible) .wallView svg{opacity:1}
+@container studio-body (min-width:780px){
+ .wallPicker{grid-template-columns:minmax(0,30%) minmax(0,1fr);gap:clamp(24px,3.5cqi,44px);padding-block:20px}
+ .wallPicker .wallCurrent{flex-direction:column;align-items:stretch;gap:11px}
+ .wallPicker #wallSample{width:100%;aspect-ratio:1.75;border-radius:14px}
+ .wallPicker .wallInfo{text-align:center}
+ .wallPicker .wallActions{justify-content:center;margin-top:-8px}
+ .wallPicker .wallGrid button{height:clamp(32px,4.3vh,46px)}
+ .wallPicker .wallRow[aria-label="无壁纸"] button{height:30px}
+}
+@container studio-body (max-width:779px){
+ .wallPicker .wallRow{grid-template-columns:44px minmax(0,1fr);gap:6px}
+ .wallPicker .wallGrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+ .wallPicker .wallScenes{gap:8px}
+ .wallPicker .wallGrid button{height:36px;border-radius:9px}
+ .wallPicker .wallScenes span{padding-inline:5px;text-align:center}
+}
+@container studio-body (max-width:450px){
+ .wallPicker .wallRow{grid-template-columns:minmax(0,1fr)}
+ .wallPicker .wallOptions{gap:12px}
+ .wallPicker .wallGrid button{height:clamp(30px,10cqi,44px)}
+ .wallPicker .wallGrid,.wallPicker .wallScenes{gap:7px}
+ .wallPicker .wallScenes button{height:46px}
+ .wallPicker .wallRow>span{font-size:12px}
+ .wallPicker .wallActions{margin-left:0}
+ .wallPicker .wallActions button{padding:8px}
+ .wallPicker .wallRow[aria-label="无壁纸"]{grid-template-columns:auto 1fr;gap:12px}
+ .wallPicker .wallRow[aria-label="无壁纸"] .wallGrid{grid-template-columns:repeat(2,1fr)}
+}
+@container studio-body (max-width:265px){
+ .wallPicker .wallGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .wallPicker .wallGrid button{height:35px}
+}
+.paperEffects{display:grid;gap:0 32px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));border-top:1px solid var(--line)}
+#studioContent .paperEffects .prefRow{border:0}
+#studioContent .paperEffects .prefRow input[type=range]{width:54%;flex:0 1 54%;max-width:300px}
+#studioContent .paperEffects .prefRow output{flex:none;color:var(--muted);font-size:13px}

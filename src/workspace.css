@@ -1,0 +1,3 @@
+.pendingIcon{position:relative}
+.pendingIcon>img.mini{position:absolute;inset:0;opacity:0}
+.siteLetter,.pendingIcon{display:inline-grid;place-items:center;color:#36628a;font-size:inherit;font-weight:600;line-height:1}

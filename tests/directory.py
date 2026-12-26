@@ -22,7 +22,8 @@ def open_page(ctx,url):
     errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
     p.goto(url)
-    p.wait_for_function('ready')
+    expect(p.locator('body.painted')).to_be_attached()
+    assert p.evaluate('ready')
     return p,errors
 
 
@@ -282,8 +283,9 @@ def browser(ctx):
     p.keyboard.press('Escape')
     assert tree(p)==before
     p.evaluate("()=>{Core.setInstalled(state,'bookmarks',false);draw()}")
+    p.wait_for_function("typeof ready!=='undefined' && ready && !feature('bookmarks')")
     expect(p.locator('#dirLive')).to_have_count(0)
-    assert p.evaluate('!LiveBar.active()')
+    assert p.evaluate("typeof LiveBar==='undefined'")
     assert tree(p)==before
     assert not errors,errors
 

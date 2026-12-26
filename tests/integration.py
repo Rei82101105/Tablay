@@ -38,9 +38,11 @@ def isolated(pw, target, dist):
         browser = pw.firefox.launch(headless=True, executable_path=exe)
     else:
         browser = pw.chromium.launch(
-            channel='msedge' if target == 'edge' else target, headless=True)
+            channel='msedge' if target in ('edge', 'via') else target, headless=True)
+    # Via is a standalone page. Use Edge for pointer tests on its HTML build.
+    page = dist / target / ('Tablay.html' if target == 'via' else 'index.html')
     try:
-        yield browser.new_context(**opts), (dist / target / 'index.html').as_uri()
+        yield browser.new_context(**opts), page.as_uri()
     finally:
         browser.close()
 
@@ -140,11 +142,11 @@ def free_positioning(p):
     if not p.locator('#pluginNav').is_visible():
         p.click('#studioNav [data-section=plugins]')
     p.click('#pluginNav [data-section=full]')
-    grid = p.get_by_role('radio', name='对齐网格')
+    grid = p.get_by_role('combobox',name='排列方式')
     expect(grid).to_be_visible()
-    if grid.is_checked():
-        p.get_by_role('radio', name='自由摆放').click()
-    expect(grid).not_to_be_checked()
+    if grid.input_value()=='1':
+        grid.select_option(label='自由摆放')
+    expect(grid).to_have_value('0')
     leave_studio(p)
 
 
@@ -456,8 +458,8 @@ def folder_test(p):
     studio(p)
     p.fill('#findSetting','站内搜索')
     p.press('#findSetting','Enter')
-    expect(p.get_by_role('radio',name='照常打开')).to_be_checked()
-    p.get_by_role('radio',name='站内搜索').check()
+    expect(p.locator('[name=desktopSearch] option:checked')).to_have_text('照常打开')
+    p.select_option('[name=desktopSearch]', label='站内搜索')
     leave_studio(p)
     p.reload()
     p.fill('#q', TERM)

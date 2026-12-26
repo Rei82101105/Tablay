@@ -31,6 +31,8 @@ def check(ctx,url):
     plugin_list(p)
     card.locator('[data-uninstall]').click()
     card.locator('[data-confirm-remove]').click()
+    expect(card.locator('[data-install]')).to_be_visible()
+    assert p.evaluate("!feature('reading') && ready && !PluginLifecycle.pending")
     expect(p.locator('.communityDesktop')).to_have_count(0)
     assert p.evaluate('!state.full && !installed("reading")')
     assert p.evaluate('state.pages')==before

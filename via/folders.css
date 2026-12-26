@@ -1,0 +1,5 @@
+/* Keep the launcher press animation without the Android WebView tap overlay. */
+.launch,.siteLink{-webkit-tap-highlight-color:transparent}
+/* One hit target for the tile, including folder previews and deferred images. */
+.launch,.launch *{-webkit-user-drag:none;-webkit-user-select:none;user-select:none}
+.launch *{pointer-events:none}

@@ -1,0 +1,39 @@
+.darkInk #pager b{background:#182b474d;box-shadow:none}
+.darkInk #pager b.homeMark{background:#166ba6}
+.darkInk #pager button.current b{background:#172944}
+.darkInk #pager button:is(:hover,.over) b{background:#1776c2}
+#studioContent #gridLink{white-space:normal;min-width:0;max-width:72%;padding-block:6px}
+body[data-icon-style=glass] #studioContent .prefRow:has([data-toggle=showLabels]){display:none}
+/* Keep sizing details available without three adjacent pickers in the default view. */
+#gridControls{border-top:1px solid var(--line)}
+#studioContent #gridControls summary{
+ cursor:pointer;list-style:none;gap:0;justify-content:flex-end;font-size:14px;color:var(--value)
+}
+#gridControls summary::-webkit-details-marker{display:none}
+#gridControls summary b{margin-right:auto}
+#gridSummary{font-variant-numeric:tabular-nums}
+#gridSpacing{white-space:pre}
+#gridControls summary svg,#openPrivateSpace>svg{margin:0 1px 0 8px;color:#8996a3;width:15px;height:15px;stroke-width:2.3}
+#gridControls[open] summary svg{transform:rotate(90deg)}
+#studioContent #gridControls summary:hover,#studioContent #gridControls summary:hover svg,#studioContent #openPrivateSpace:hover svg{color:var(--action)}
+.gridSetup{display:grid;grid-template-columns:minmax(180px,42%) 1fr;align-items:center;gap:16px;padding-bottom:12px}
+.gridInfo{min-width:0;text-align:center;background:#f3f6fa;border-radius:var(--control-radius);padding:16px 8px 12px}
+.gridScreen{width:min(164px,100%);height:82px;margin:0 auto 8px}
+#gridDiagram{display:grid;gap:2.5px;height:100%;margin-inline:var(--inset,0);grid-auto-rows:1fr}
+#gridDiagram i{background:#d5dfec;border-radius:2.5px}
+#gridDiagram .reserved{background:#588edc}
+#studioContent #gridLimit{color:#96520c}
+.gridDimensions label{display:flex;justify-content:space-between;align-items:center;min-height:48px;cursor:pointer}
+.gridDimensions label+label{border-top:1px solid var(--line)}
+#studioContent .gridDimensions select{width:min(120px,58%)}
+#studioContent .privateAction{margin-top:22px}
+#studioContent #openPrivateSpace{width:100%;text-align:left;justify-content:space-between;white-space:normal;padding-block:15px}
+#studioContent #privateHint{display:block;margin-top:3px;color:var(--muted);font-size:13px;line-height:1.55}
+@media(prefers-reduced-motion:no-preference){
+ .motion #gridControls summary svg{transition:transform .18s var(--ease)}
+}
+@container studio-body (max-width:540px){
+ .gridSetup{grid-template-columns:1fr;gap:6px}
+ .gridScreen{height:68px;width:148px}
+ #studioContent.view-full .surface{padding-inline:16px}
+}

@@ -20,6 +20,7 @@ def check(ctx):
     for plugin in ("directory", "full"):
         p.click(f'[data-uninstall={plugin}]')
         p.click(f'[data-confirm-remove={plugin}]')
+        expect(p.locator(f'[data-install={plugin}]')).to_be_visible()
         assert p.evaluate("enabled('bookmarks')")
     p.reload()
     p.wait_for_function("ready")
@@ -116,6 +117,7 @@ def check(ctx):
         plugin_list(p)
     p.click('[data-uninstall=bookmarks]')
     p.click('[data-confirm-remove=bookmarks]')
+    expect(p.locator('[data-install=bookmarks]')).to_be_visible()
     leave_studio(p)
     desktop_menu(p)
     for item in ("#bookmarks", "#importToolbar", "#connectToolbar"):

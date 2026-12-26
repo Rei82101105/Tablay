@@ -1,0 +1,3 @@
+#suggest .localHit small{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:38%;color:#627791}
+#suggest .localHit em{margin-left:auto;font:normal 12px system-ui;color:#627791;flex:none}
+#suggest .localHit svg{flex:none}

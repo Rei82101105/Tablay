@@ -1,0 +1,436 @@
+// A project browser owns the current scan, selections and preview URLs.
+const ProjectLibrary=(()=>{
+ const {types,origins,fileOf}=WallpaperProjects
+ const link=WallpaperEngine
+ const sortName=new Intl.Collator('zh-CN',{numeric:true,sensitivity:'base'})
+ const canRemember=()=>typeof showDirectoryPicker==='function'&&!!globalThis.indexedDB
+ let session,manual=[],transient=[]
+ function close(){session?.dispose();session=null}
+ function reset(){
+  close()
+  manual=[];transient=[]
+  link.shutdown()
+ }
+ function changed(){session?.highlight()}
+ function html(){
+  const refresh='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg>'
+  return '<div id="wallWEPanel">'+
+   '<div class="weToolbar">'+
+    '<label>'+icon('lens')+'<input type="search" id="weSearch" placeholder="搜索本地壁纸" aria-label="搜索本地壁纸" maxlength="120"></label>'+
+    '<select id="weOrder" aria-label="壁纸排序"><option value="name">名称</option><option value="used">最近使用</option><option value="recent">最近更新</option></select>'+
+    '<button class="soft" id="weRescan" title="重新扫描" aria-label="重新扫描">'+refresh+'</button>'+
+    '<button class="soft" id="wallProject">'+icon('folder')+'选择目录</button>'+
+    '<input id="wallFolder" type="file" webkitdirectory multiple hidden>'+
+   '</div>'+
+   '<div id="weFolders"></div>'+
+   '<div class="weConnect" hidden><span id="weMessage"></span><button class="soft" id="weConnect">连接本机</button>'+
+    '<button class="soft" id="weCopy" hidden>复制安装命令</button></div>'+
+   '<div class="weFilters" hidden><div id="weKinds" role="group" aria-label="壁纸类型"></div>'+
+    '<select id="weSource" aria-label="壁纸来源"><option value="">全部来源</option></select></div>'+
+   '<div class="weSummary"><span id="weCount" role="status"></span><button id="weSave" hidden>'+icon('downfile')+'另存视频</button>'+
+    '<button id="wePrev" title="上一张" aria-label="上一张">'+icon('left')+'</button>'+
+    '<button id="weNext" title="下一张" aria-label="下一张">'+icon('right')+'</button></div>'+
+   '<div id="weGrid" role="group" aria-label="本地壁纸项目"></div>'+
+   '<div id="weEmpty" hidden>'+icon('gallery')+'<strong></strong><p></p></div></div>'
+ }
+ function mount(root){
+  close()
+  const el=selector=>root.querySelector(selector)
+  const grid=el('#weGrid'),search=el('#weSearch'),typesBox=el('#weKinds'),source=el('#weSource')
+  const sort=el('#weOrder'),folderInput=el('#wallFolder'),dirs=el('#weFolders'),empty=el('#weEmpty')
+  const count=el('#weCount'),save=el('#weSave'),prev=el('#wePrev'),next=el('#weNext')
+  let items=[],shown=[],kind='',scanning=false,chosen='',choice=0,generation=0,skipped=0
+  let port,connected=false,running=false,selected,observer
+  const urls=new Set()
+  // Keep usage history local. Only stable project IDs, never paths or URLs.
+  const prefKey='tablay.wallpaper.library.v1'
+  let recent=[]
+  if(!privateHost)try{
+   const prefs=JSON.parse(localStorage.getItem(prefKey))
+   if(['name','used','recent'].includes(prefs?.sort))sort.value=prefs.sort
+   if(Array.isArray(prefs?.recent))recent=prefs.recent.filter(id=>/^[a-f0-9]{32}$/.test(id)).slice(0,40)
+  }catch{}
+  function remember(item){
+   if(privateHost)return
+   if(item?.native)recent=[item.id,...recent.filter(id=>id!==item.id)].slice(0,40)
+   try{localStorage.setItem(prefKey,JSON.stringify({sort:sort.value,recent}))}catch{}
+  }
+  const valid=()=>root.isConnected&&!root.hidden&&studio.open&&session?.root===root&&enabled('wallengine')
+  const activeId=()=>chosen||PaperMedia.record?.project?.id
+  const release=()=>{
+   observer?.disconnect()
+   port?.close();port=null
+   for(const url of urls)URL.revokeObjectURL(url)
+   urls.clear()
+  }
+  function interrupt(){
+   choice++
+   if(chosen)link.cancelSelection()
+   chosen=''
+  }
+  function dispose(){
+   generation++
+   release()
+   interrupt()
+   rootWatch.disconnect()
+   studio.removeEventListener('close',dispose)
+   if(session?.root===root)session=null
+  }
+  const rootWatch=new MutationObserver(()=>{if(!root.isConnected)dispose()})
+  rootWatch.observe(content,{childList:true,subtree:true})
+  studio.addEventListener('close',dispose,{once:true})
+  session={root,dispose,highlight}
+  function button(text,action){
+   const b=document.createElement('button')
+   b.textContent=text;b.onclick=action
+   return b
+  }
+  function highlight(){
+   const id=activeId()
+   selected=items.find(p=>p.id===id)
+   for(const card of grid.children){
+    const active=id===card.dataset.id
+    card.setAttribute('aria-pressed',String(active))
+    card.classList.toggle('weLoading',active&&!!chosen)
+   }
+   save.hidden=!selected||(selected.kind!=='video'&&!selected.clip)||!selected.ready||!!chosen
+   prev.disabled=next.disabled=scanning||!shown.some(item=>item!==selected&&canStep(item))
+   if(selected)save.title=(selected.clip?'另存场景内嵌视频 · ':'另存原视频 · ')+selected.title
+   info()
+  }
+  function info(){
+   const summary=shown.length===items.length?'共 '+items.length+' 个项目':shown.length+' / '+items.length+' 个项目'
+   const caption=selected?(chosen?'加载中 · ':'当前 · ')+selected.title:summary
+   count.textContent=scanning?'正在扫描本地项目…':caption+(skipped?' · '+skipped+' 个目录无法读取':'')
+   count.title=summary+(selected?' · '+selected.title:'')
+   el('.weSummary').hidden=!items.length&&!scanning&&!skipped
+  }
+  function cacheUrl(file){
+   const url=URL.createObjectURL(file)
+   urls.add(url)
+   return url
+  }
+  async function preview(item){
+   if(item.thumb)return item.thumb
+   const revision=generation
+   if(item.native){
+    const raw=await port.call('thumb',{id:item.id})
+    if(raw&&revision===generation)item.thumb='data:image/jpeg;base64,'+raw
+   }else if(item.preview){
+    const file=await fileOf(item.preview)
+    if(valid()&&revision===generation&&file.size<=40*1024*1024)item.thumb=cacheUrl(file)
+   }
+   return item.thumb
+  }
+  function observe(){
+   observer?.disconnect()
+   // Limit decodes and requests, including on a library with thousands of
+   // projects. Cards are reused only while their query is current.
+   const queue=[]
+   const epoch=generation
+   let busy=0
+   function pump(){
+    while(valid()&&epoch===generation&&busy<3&&queue.length){
+     const card=queue.shift()
+     if(!card.isConnected)continue
+     busy++
+     preview(card.project).then(url=>{
+      if(url&&valid()&&epoch===generation&&card.isConnected){
+       const img=new Image()
+       img.alt='';img.decoding='async';img.onerror=()=>img.remove()
+       img.src=url;card.prepend(img)
+      }
+     }).catch(()=>{}).finally(()=>{busy--;pump()})
+    }
+   }
+   observer=new IntersectionObserver(entries=>{
+    for(const entry of entries)if(entry.isIntersecting){
+     observer.unobserve(entry.target)
+     queue.push(entry.target)
+    }
+    pump()
+   },{root:content,rootMargin:'260px 0px'})
+   for(const card of grid.children)if(card.project.cover)observer.observe(card)
+  }
+  function render(){
+   const query=search.value.trim().toLocaleLowerCase()
+   const pool=items.filter(p=>(!source.value||source.value===p.source)&&
+    (!query||[p.title,p.folder,types[p.kind],origins[p.source]].some(s=>s?.toLocaleLowerCase().includes(query))))
+   const kinds=['',...Object.keys(types).filter(key=>items.some(p=>p.kind===key))]
+   if(!kinds.includes(kind))kind=''
+   if(typesBox.children.length!==kinds.length||kinds.some((k,i)=>typesBox.children[i]?.dataset.kind!==k)){
+    typesBox.replaceChildren(...kinds.map(key=>{
+     const b=button('',()=>{kind=key;render()})
+     b.dataset.kind=key
+     return b
+    }))
+   }
+   for(const b of typesBox.children){
+    const key=b.dataset.kind
+    b.textContent=(types[key]||'全部')+' '+(key?pool.filter(p=>p.kind===key).length:pool.length)
+    b.setAttribute('aria-pressed',String(kind===key))
+   }
+   el('.weFilters').hidden=!items.length
+   shown=pool.filter(p=>!kind||p.kind===kind)
+   const ranks=new Map(recent.map((id,index)=>[id,recent.length-index]))
+   const rank=p=>sort.value==='used'?ranks.get(p.id)||0:sort.value==='recent'?Number(p.stamp)||0:0
+   shown.sort((a,b)=>rank(b)-rank(a)||sortName.compare(a.title,b.title))
+   const fragment=document.createDocumentFragment()
+   for(const item of shown){
+    const card=button('',()=>choose(item))
+    card.dataset.id=item.id;card.className='weTile';card.project=item
+    const type=types[item.kind],origin=origins[item.source]
+    const poster=!canPlay(item)
+    card.title=item.title+' · '+origin+' · '+type+(poster?' · '+(item.cover?'仅可用封面':'缺少可播放的文件'):'')
+    card.setAttribute('aria-label','使用 '+item.title+' · '+type)
+    card.innerHTML=icon('gallery')+'<span class="weTag"></span><span class="weTitle"><span></span></span><span class="weMark">'+icon('check')+'</span>'
+    card.querySelector('.weTag').textContent=(item.clip?'场景 · 视频':type)+(poster?(item.cover?' · 封面':' · 缺失'):'')
+    card.querySelector('.weTitle span').textContent=item.title
+    card.disabled=poster&&!item.cover
+    fragment.append(card)
+   }
+   grid.replaceChildren(fragment)
+   empty.hidden=!!shown.length||scanning
+   empty.querySelector('strong').textContent=items.length?'没有匹配的壁纸':'添加本地壁纸'
+   empty.querySelector('p').textContent=items.length?'试试其他名称或筛选条件。':
+    '选择单个项目，或从 projects、创意工坊 431960 文件夹批量添加。'
+   highlight();observe()
+  }
+  function canPlay(item){
+   if(!item.ready)return false
+   if(item.kind==='image'||ProjectVideo.available(item))return true
+   if(item.native&&running&&['scene','video','web','application'].includes(item.kind))return true
+   return item.kind==='video'&&(!item.native||item.size<=300*1024*1024)
+  }
+  function connection(text,problem=false){
+   const box=el('.weConnect')
+   box.hidden=!text
+   el('#weMessage').textContent=text
+   el('#weConnect').hidden=!link.supported()||connected
+   el('#weCopy').hidden=!problem
+  }
+  async function roots(){
+   const list=[...transient]
+   if(canRemember())try{list.push(...await WallpaperProjects.handles())}catch{}
+   return list
+  }
+  function location(record,access){
+   const line=document.createElement('div')
+   const label=document.createElement('span')
+   label.textContent=record.handle?.name||'本次选择的文件夹'
+   line.append(label)
+   if(!access)line.append(button('重新授权',async()=>{
+    try{
+     if(await record.handle.requestPermission({mode:'read'})==='granted')scan()
+     else PaperMedia.note('没有获得读取权限。',true)
+    }catch{PaperMedia.note('无法打开此目录，请重新选择。',true)}
+   }))
+   const forget=button('移除',async()=>{
+    try{
+     if(record.handle){
+      if(transient.includes(record))transient=transient.filter(r=>r!==record)
+      else await WallpaperProjects.handles('delete',record.id)
+     }else manual=[]
+     if(valid())scan()
+    }catch{PaperMedia.note('无法移除，请重试。',true)}
+   })
+   forget.title='从列表移除，不删除本地文件'
+   line.append(forget);dirs.append(line)
+  }
+  async function scan(){
+   const tag=++generation
+   interrupt()
+   const now=()=>valid()&&generation===tag
+   release()
+   scanning=true;connected=running=false;skipped=0
+   dirs.replaceChildren()
+   connection('');PaperMedia.note();highlight()
+   grid.inert=true
+   el('#weRescan').disabled=true
+   const found=[]
+   try{
+    if(await link.allowed()&&now()){
+     try{
+      port=link.connect()
+      const result=await link.scan(port,now)
+      if(!now())return
+      found.push(...result.items)
+      skipped+=result.skipped
+      connected=true;running=result.running
+      if(!running)connection('启动 Wallpaper Engine 后重新扫描，即可实时播放场景和网页。')
+     }catch(err){
+      if(!now())return
+      connection(err.message,true)
+     }
+    }else if(now()&&link.supported()){
+     connection('连接后自动读取内置壁纸、创意工坊和个人项目。')
+    }
+    for(const record of await roots()){
+     if(!now())return
+     try{
+      const access=await record.handle.queryPermission({mode:'read'})==='granted'
+      if(!access){location(record,false);continue}
+      const result=await WallpaperProjects.directory(record,now)
+      location(record,true)
+      found.push(...result.items);skipped+=result.skipped
+     }catch{location(record,false);skipped++}
+    }
+    if(manual.length){
+     location({},true)
+     const result=await WallpaperProjects.files(manual,now)
+     found.push(...result.items);skipped+=result.skipped
+    }
+    if(!now())return
+    // The same Steam folder can be picked manually and also be reported
+    // by the host. Keep the live version ahead of its manual copy.
+    const native=new Set(found.filter(p=>p.native).map(p=>JSON.stringify([p.folder,p.kind,p.title])))
+    items=found.filter(p=>p.native||!native.has(JSON.stringify([p.folder,p.kind,p.title])))
+    const old=source.value
+    source.replaceChildren(new Option('全部来源',''))
+    for(const [id,label] of Object.entries(origins))if(items.some(p=>p.source===id))source.add(new Option(label,id))
+    if([...source.options].some(o=>o.value===old))source.value=old
+    source.hidden=source.options.length<=2
+   }finally{
+    if(now()){
+     scanning=false;grid.inert=false
+     el('#weRescan').disabled=false;render()
+    }
+   }
+  }
+  async function choose(item){
+   if(scanning||!valid()||!item||(!canPlay(item)&&!item.cover))return
+   const token=PaperMedia.begin(),tag=generation,action=++choice
+   const current=()=>valid()&&action===choice&&token===PaperMedia.job&&tag===generation
+   link.cancelSelection()
+   chosen=item.id;highlight();PaperMedia.note('正在加载「'+item.title+'」…')
+   const project={id:item.id,kind:item.kind}
+   const data={label:item.title,source:'Wallpaper Engine',project}
+   let message=''
+   try{
+    const direct=async()=>{
+     const file=item.native?await link.read(item.id,current,n=>{
+      if(current())PaperMedia.note('正在读取原文件 · '+n+'%')
+     }):await fileOf(item.file)
+     if(!current())return
+     if(item.kind==='video'){
+      if(!/\.(mp4|m4v|webm)$/i.test(file.name))throw Error('请连接原引擎播放此格式。')
+      if(file.size>300*1024*1024)throw Error('请连接原引擎播放超过 300 MB 的视频。')
+      await PaperMedia.checkVideo(file)
+      data.blob=new Blob([file],{type:/\.webm$/i.test(file.name)?'video/webm':'video/mp4'})
+      data.video=true
+     }else data.blob=await PaperMedia.still(file)
+    }
+    const fallback=async()=>{
+     // A project card is a small thumbnail. Request the full cover for the desktop.
+     const file=item.native?await link.read(item.id,current,()=>{},true):await fileOf(item.preview)
+     if(!current())return
+     if(!file)throw Error('缺少封面，请连接原引擎后重试。')
+     data.blob=await PaperMedia.still(file)
+     project.poster=true
+     message='已使用项目封面。连接并启动 Wallpaper Engine 可实时播放受支持的项目。'
+    }
+    const stream=async()=>{
+     data.blob=await link.prepareVideo(item,current)
+     if(data.blob)Object.assign(project,{live:true,stream:true,clip:!!item.clip,mime:item.mime,movieSize:item.movieSize})
+    }
+    if(!canPlay(item))await fallback()
+    else if(item.kind==='video'&&ProjectVideo.available(item)){
+     try{await stream()}catch(err){
+      if(!current())return
+      if(!running){
+       if(item.size<=300*1024*1024)await direct()
+       else throw err
+      }
+     }
+    }else if(item.kind==='image'||item.kind==='video'&&(!item.native||!running||item.size<24*1024*1024)){
+     try{await direct()}catch(err){
+      if(!item.native||!running||item.kind!=='video')throw err
+     }
+    }
+    if(!current())return
+    if(!data.blob){
+     try{
+      if(!running&&item.clip)await stream()
+      else{data.blob=await link.prepare(item,current);project.live=true}
+     }catch(err){
+      if(!current())return
+      if(running&&item.clip&&ProjectVideo.available(item))await stream()
+      else if(!running&&item.clip&&item.cover)await fallback()
+      else throw err
+     }
+    }
+    if(!current()||!data.blob)return
+    if(await PaperMedia.apply(data,token,current)&&valid()){remember(item);PaperMedia.note(message)}
+   }catch(err){
+    if(current())PaperMedia.fail(err)
+   }finally{
+    if(valid()&&choice===action){chosen='';highlight()}
+   }
+  }
+  function canStep(item){return item.kind!=='application'&&(canPlay(item)||item.cover)}
+  function step(delta){
+   const playable=shown.filter(canStep)
+   if(!playable.length)return
+   const i=playable.indexOf(selected)
+   const item=playable[i<0?(delta>0?0:playable.length-1):(i+delta+playable.length)%playable.length]
+   const card=grid.children[shown.indexOf(item)]
+   if(card)card.scrollIntoView({block:'nearest',inline:'nearest'})
+   choose(item)
+  }
+  prev.onclick=()=>step(-1);next.onclick=()=>step(1)
+  save.onclick=async()=>{
+   const item=selected
+   if(!item||item.kind!=='video'&&!item.clip)return
+   save.disabled=true
+   try{
+    if(item.native){
+     const ok=await link.exportVideo(item.id)
+     if(valid()&&ok)PaperMedia.note('视频已另存。')
+    }else{
+     const file=await fileOf(item.file)
+     const a=document.createElement('a')
+     a.href=URL.createObjectURL(file);a.download=file.name
+     a.click()
+     setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+    }
+   }catch(err){if(valid())PaperMedia.fail(err)}
+   finally{save.disabled=false}
+  }
+  sort.onchange=()=>{remember();render()}
+  source.onchange=search.oninput=render
+  el('#weRescan').onclick=scan
+  el('#weConnect').onclick=async()=>{
+   try{
+    if(await link.request()){if(valid())scan()}
+    else connection('未开启本机连接，你仍可手动选择目录。')
+   }catch{connection('浏览器未能开启本机连接，可重新加载扩展或选择目录。')}
+  }
+  el('#weCopy').onclick=async()=>{
+   const browser=Platform.firefox?'firefox':/Edg\//.test(navigator.userAgent)?'edge':'chrome'
+   const command='.\\Tablay-Wallpaper.cmd install '+browser+' '+Platform.api.runtime.id
+   try{
+    await navigator.clipboard.writeText(command)
+    connection('已复制。在 Tablay 工具包目录中运行此命令，再点重新扫描。',true)
+   }catch{connection('在 Tablay 工具包目录中运行 '+command,true)}
+  }
+  el('#wallProject').onclick=async()=>{
+   if(!canRemember())return folderInput.click()
+   try{
+    const handle=await showDirectoryPicker({id:'tablay-wallpapers',mode:'read'})
+    for(const record of await roots())if(await handle.isSameEntry(record.handle))return scan()
+    const record={id:Core.uid(),handle}
+    try{await WallpaperProjects.handles('put',record)}catch{transient.push(record)}
+    if(valid())scan()
+   }catch(err){
+    if(err.name!=='AbortError')folderInput.click()
+   }
+  }
+  folderInput.onchange=()=>{
+   if(folderInput.files.length)manual=[...folderInput.files]
+   folderInput.value=''
+   scan()
+  }
+  scan()
+ }
+ return {html,mount,close,reset,changed}
+})()

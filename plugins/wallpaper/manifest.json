@@ -1,0 +1,17 @@
+{
+  "apiVersion": 1,
+  "version": "1.0.0",
+  "author": "Tablay",
+  "id": "wallpaper",
+  "name": "壁纸库",
+  "symbol": "gallery",
+  "tint": "blue",
+  "type": "界面",
+  "defaults": {
+    "wallpaper": true
+  },
+  "about": "浏览在线图库，或让必应每天更换壁纸。",
+  "keywords": "壁纸库 图片 图源 推荐 必应 每日 维基 Wikimedia",
+  "removal": "停止每日更新，保留当前壁纸。",
+  "requires": []
+}

@@ -1,0 +1,115 @@
+*{box-sizing:border-box}
+/* Relative to the SVG viewport so 16px controls keep a 1.48px line on either grid. */
+body{--small-stroke:9.25%;margin:0;color:#182639;font:14px "Segoe UI","Microsoft YaHei",sans-serif;background:var(--startup-paper,#f1f9ff);--blue:#065fd5;--ease:cubic-bezier(.25,.85,.33,1);overflow-x:hidden}
+#land,#photo,#shade{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-3}
+body.breezePaper #land{object-fit:fill}
+#photo{z-index:-2}#shade{z-index:-1}
+button,input,select{font:inherit;color:inherit;border:0;outline:0;background:none}button,a{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0;text-decoration:none;color:inherit;white-space:nowrap}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #60b8ff;outline-offset:2px}
+svg{width:20px;height:20px;flex:none}img{object-fit:contain}button{border-radius:11px;transition:background .15s,box-shadow .2s}button:hover{background:#19579c0c}
+[hidden]{display:none!important}
+.spacer{flex:1}.line{display:flex;gap:8px;align-items:center}
+/* Keep the launcher clear until an action is requested. */
+body:not(.painted) :is(main,#shade,#cornerSettings){visibility:hidden}
+body{height:100dvh;overflow:hidden;-webkit-touch-callout:none}
+input,textarea{-webkit-touch-callout:default}
+main{position:fixed;inset:0;text-align:center}
+#cornerSettings{
+ position:fixed;left:0;bottom:0;z-index:6;width:60px;height:60px;opacity:0;
+ color:white;filter:drop-shadow(0 1px 3px #091833aa)
+}
+#cornerSettings svg{width:24px;height:24px}
+#cornerSettings:is(:hover,:focus-visible,.pinned){opacity:1}
+#cornerSettings:hover{background:transparent}
+#cornerSettings:focus-visible{outline-offset:-6px}
+@media(pointer:coarse){#cornerSettings:not(.pinned){display:none}}
+#deskMenu{
+ position:fixed;z-index:40;max-height:calc(100dvh - 16px);overflow:auto;
+ background:#fffffffa;color:var(--ink);padding:6px;border-radius:17px;
+ box-shadow:var(--float-shadow);
+ width:min(218px,calc(100vw - 16px));font-size:13px;user-select:none
+}
+#deskMenu{overscroll-behavior:contain;scrollbar-width:thin}
+#deskMenu button{width:100%;gap:10px;justify-content:flex-start;padding:0 11px;min-height:36px;border-radius:10px}
+#deskMenu button:is(:hover,:focus-visible,[aria-expanded=true]){background:#e9f4ff;color:#0067a7;outline:none}
+#deskMenu svg{width:16px;height:16px;color:#455971;stroke-width:var(--small-stroke)}
+@media(pointer:coarse){#deskMenu button{min-height:43px}}
+dialog{border:0;padding:24px;background:#f8faff;font-size:13px;width:min(490px,94vw);max-height:90dvh}
+dialog section{margin-top:17px}
+dialog label{font-size:13px;color:#405875}
+dialog .btn{height:38px;padding:0 12px}
+#modal .primary{color:white;background:#0a66d9}
+#modal .btn:hover{filter:brightness(.96)}
+#modal [data-write-error]{color:#ba243d}
+h2{font-size:20px;margin:0;font-weight:650}
+select{background:#eaf0f8;padding:12px 14px;width:100%;border-radius:12px;min-width:0;margin:6px 0 13px;color:#25405e}
+dialog small{display:block;margin:6px 0;line-height:1.7}
+#dock{display:none}
+.managing #dock{display:flex;position:fixed;inset:clamp(4px,2vh,16px) 16px auto auto;z-index:6;gap:7px}
+#doneEditing{background:white;color:#086bb6;border-radius:22px;height:38px;padding:0 24px;box-shadow:0 2px 10px #0b1e4426}
+.managing #deskMenu{width:max-content;max-width:calc(100vw - 16px)}
+#layoutActions .markPreview{height:23px;width:80px;object-fit:contain;object-position:left}
+.managing #deskMenu>:not(#editMode,#layoutActions),.managing #cornerSettings{display:none!important}
+.historyButton,#editWidgets{width:38px;height:38px;background:white;color:#086bb6;border-radius:50%;box-shadow:0 2px 10px #0b1e4426}
+#layoutRedo svg{transform:scaleX(-1)}
+#dock .historyButton:disabled{color:#8492a9;cursor:default}
+.historyButton:hover:enabled,#editWidgets:is(:hover,[aria-expanded=true]){background:#e8f4ff}
+#layoutActions{min-width:164px;max-width:min(280px,calc(100vw - 26px))}
+#layoutActions button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#layoutActions button span+svg{margin-left:auto;color:#086bb6}
+#layoutActions button[data-remove]{color:#b22c42}
+#layoutActions button[data-remove]:hover{background:#fff0f2}
+#layoutActions:not(:empty){border-bottom:1px solid #e3eaf3;margin-bottom:4px;padding-bottom:4px}
+body.managing :is(#brand,.miniBrand){z-index:4}
+.mini{width:22px;height:22px;flex:none;object-fit:contain}
+.icon{width:36px;height:36px;color:#486081;flex:none}
+small{font-size:12px;font-weight:400;color:#63758e}
+button:disabled{cursor:default;opacity:.45}
+#modal{overflow-y:auto;overflow-x:hidden;max-height:calc(90dvh - 108px);scrollbar-width:thin}
+input[type=checkbox]{accent-color:var(--blue);width:17px;height:17px;cursor:pointer;flex:none}
+input[role=switch]{appearance:none;background:#98a7bc;border-radius:22px;width:36px;height:21px;padding:3px;margin:0}
+input[role=switch]:checked{background:#146adf}
+input[role=switch]:before{content:'';display:block;width:15px;height:15px;border-radius:50%;background:white;transition:transform .14s}
+input[role=switch]:checked:before{transform:translateX(15px)}
+input:focus-visible:not(#q){outline:2px solid #69b2fb}
+.wide{width:100%;margin-top:8px;height:44px!important}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes revealSurface{from{opacity:0;translate:0 var(--rise,4px)}}
+ .motion :is(#cornerSettings,.miniSearch){transition:opacity 120ms,box-shadow 130ms}
+ .motion :is(#deskMenu,dialog[open],#dock){animation:revealSurface 155ms var(--ease)}
+ .motion :is(#engineBar,#suggest){animation:surfaceFade 145ms ease-out}
+ .motion :is(#dock,.studioBar) button,.motion #close{
+  transition:scale 115ms var(--ease),background-color 135ms,opacity 125ms
+ }
+ .motion :is(#dock,.studioBar) button:enabled:active,.motion #close:active{scale:.95}
+ .motion :is(#deskMenu,#studioNav,#engineRow) button,
+ .motion #studio[open]{animation-duration:155ms}
+ .motion #msg:not([hidden]){animation:surfaceFade 115ms ease-out}
+ @keyframes surfaceFade{from{opacity:0}}
+ .motion #deskMenu{--rise:2px}
+ .motion #studioNav button:active{background:#d7e8fa}
+}
+body:not(.motion) *{transition:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+button.localAction:not(:popover-open){display:none}
+button.localAction:popover-open{
+ position:fixed;inset:auto;margin:0;padding:10px 12px;min-height:39px;gap:6px;
+ display:grid;grid-template-columns:16px minmax(0,1fr);text-align:left;white-space:normal;
+ width:min(148px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;
+ border:0;border-radius:10px;background:white;color:#b2293b;
+ font:500 13px "Segoe UI",system-ui,"Microsoft YaHei UI",sans-serif;
+ box-shadow:0 3px 18px #1d2a4729,0 1px 4px #1d2a471c;
+}
+button.localAction:popover-open:hover{background:#fff1f2}
+button.localAction:popover-open small{display:block;grid-column:1/-1;margin:0;font-size:12px;font-weight:400;line-height:1.45;color:#5b6475;overflow-wrap:anywhere}
+button.localAction svg{width:16px;height:16px;stroke-width:var(--small-stroke);stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:370px){
+ .managing #dock{right:6px;gap:4px}
+ .managing #dock #doneEditing{padding:0 9px;width:auto}
+}
+/* Retain the full 60px corner target, including its outermost pixels. */
+#cornerSettings:is(.pinned,:hover,:focus-visible){color:var(--ink);filter:none}
+#cornerSettings::before{
+ content:"";position:absolute;inset:8px;border-radius:50%;z-index:-1;
+ color:var(--ink);filter:none;background:#ffffffdf;box-shadow:0 2px 12px #16334d13
+}

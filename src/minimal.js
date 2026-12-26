@@ -17,6 +17,11 @@ const Minimal=(()=>{
  }
  const position=desktop=>desktop?state.desktopPosition:state.minimal
  const styleFor=desktop=>desktop?state.desktopStyle:state.minimal
+ function sizeSource(widget,placement){
+  if(widget===Brand.widget)return placement||Brand.config()
+  if(widget.classList.contains('miniClock')&&state.sharedClockStyle)return state.sharedClockStyle
+  return placement||styleFor(state.full)
+ }
  function geometry(clock,desktop,style=styleFor(desktop),p=position(desktop)){
   const w=innerWidth,h=innerHeight,edge=Math.min(16,w*.035)
   const display=Widgets.visible('clock'),showSearch=Widgets.visible('search')
@@ -26,8 +31,8 @@ const Minimal=(()=>{
   const gap=Math.min(18,h*.035)
   const shared=showSearch
   const room=Math.max(1,h-top-bottom-(shared?barHeight+gap:0))
-  const scale=Math.min(1,(w-edge*2)/Math.max(1,clock.offsetWidth),room/Math.max(1,clock.offsetHeight))
-  const cw=clock.offsetWidth*scale,ch=clock.offsetHeight*scale
+  const scale=Math.min(1,(w-edge*2)/Math.max(1,(clock?.offsetWidth||0)),room/Math.max(1,(clock?.offsetHeight||0)))
+  const cw=(clock?.offsetWidth||0)*scale,ch=(clock?.offsetHeight||0)*scale
   const cx=clamp(w*p.clockX/100,edge+cw/2,w-edge-cw/2)
   let cy=clamp(h*p.clockY/100,top+ch/2,h-bottom-ch/2)
   const sx=clamp(w*p.searchX/100,edge+barWidth/2,w-edge-barWidth/2)
@@ -48,7 +53,7 @@ const Minimal=(()=>{
  }
  // Measure target coordinates, never the in-flight animation.
  function desktopWidgets(layout){
-  if(!Core.lite&&DesktopWidgets.active())return DesktopWidgets.regions()
+  if(feature('full')&&DesktopWidgets.active())return DesktopWidgets.regions()
   if(!layout){
    layout=geometry($('#clock'),true)
    if(state.full)Brand.place(null,layout)
@@ -64,14 +69,13 @@ const Minimal=(()=>{
  }
  function arrange(root,clock,search,desktop,style=styleFor(desktop),coords){
   // Widget properties must not invalidate the entire icon grid on each move.
-  typography(clock,style,'time')
-  typography(clock,style,'date')
+  if(clock){typography(clock,style,'time');typography(clock,style,'date')}
   const layout=geometry(clock,desktop,style,coords)
   Brand.place(root,layout,root===$('main')&&drag?.widget===Brand.widget?drag.draft:null)
   const {cx,cy,ch,sx,sy,barWidth,barHeight,scale}=layout,h=innerHeight
-  clock.style.setProperty('--clock-x',cx+'px')
-  clock.style.setProperty('--clock-y',cy+'px')
-  clock.style.setProperty('--clock-scale',scale)
+  clock?.style.setProperty('--clock-x',cx+'px')
+  clock?.style.setProperty('--clock-y',cy+'px')
+  clock?.style.setProperty('--clock-scale',scale)
   for(const [k,v] of Object.entries({'bar-x':sx,'bar-y':sy,
    'bar-width':barWidth,'bar-height':barHeight,'field-size':clamp(barHeight*.31,14,26)})){
    search.style.setProperty('--'+k,v+'px')
@@ -97,14 +101,14 @@ const Minimal=(()=>{
   return {top:Math.max(0,best[0]),bottom:Math.max(0,h-best[1])}
  }
  function apply(){
-  if(!Core.lite&&DesktopWidgets.active()){
+  if(feature('full')&&DesktopWidgets.active()){
    $('main').style.removeProperty('--desk-top')
    $('main').style.removeProperty('--desk-bottom')
    DesktopWidgets.arrange(drag,typography)
    return
   }
   const draft=drag?.widget===Brand.widget?null:drag?.draft
-  const currentStyle=styleFor(state.full)
+  const currentStyle=state.sharedClockStyle?{...styleFor(state.full),...state.sharedClockStyle}:styleFor(state.full)
   const style=draft&&!drag.moving?{...currentStyle,...draft}:currentStyle
   const coords=draft&&drag.moving?{...position(state.full),...draft}:position(state.full)
   arrange($('main'),$('#clock'),$('main form'),state.full,style,coords)
@@ -112,14 +116,21 @@ const Minimal=(()=>{
  const ranges={...Core.minimalRanges,...Brand.ranges}
  const axisKey=(part,axis)=>part==='brand'?axis.toLowerCase():part+axis
  const motions=new WeakMap()
- function transition(root,render){
+ function transition(root,render,reveal=false){
   const animate=motionEnabled()&&(!studio.open||root!==$('main'))
   const nodes=[...root.querySelectorAll('.miniClock,.miniSearch,.miniBrand')].filter(el=>!el.hidden&&!el.inert)
   // Measure the visible frame before cancelling, including a half-finished reversal.
-  const before=animate?nodes.map(el=>({rect:el.getBoundingClientRect(),font:getComputedStyle(el).fontSize})):[]
+  const before=animate&&!reveal?nodes.map(el=>({rect:el.getBoundingClientRect(),font:getComputedStyle(el).fontSize})):[]
   for(const el of nodes)motions.get(el)?.cancel()
   render()
   if(!animate)return
+  // Self-managed tiles have no shared widget positions to interpolate.
+  if(reveal){
+   for(const el of root.querySelectorAll(':scope>:is(.miniClock,.miniSearch,.miniBrand):not([hidden],[inert])')){
+    motions.set(el,el.animate([{opacity:0},{opacity:1}],{duration:155,easing:motionEase}))
+   }
+   return
+  }
   const zoom=root.getBoundingClientRect().width/innerWidth||1
   const after=nodes.map(el=>el.getBoundingClientRect())
   nodes.forEach((el,i)=>{
@@ -152,13 +163,13 @@ const Minimal=(()=>{
   widget.classList.remove('sizing','movingWidget')
   $('main').classList.remove('snapCenter')
   if(handle.hasPointerCapture(id))handle.releasePointerCapture(id)
-  const placement=!Core.lite&&DesktopWidgets.item(widget)
+  const placement=feature('full')&&DesktopWidgets.item(widget)
   if(placement){
    if(!DesktopWidgets.settle(gesture,commit))apply()
    return
   }
   const logo=widget===Brand.widget
-  if(commit&&organizing&&initial===(logo?Brand.config():styleFor(state.full))&&draft){
+  if(commit&&organizing&&initial===sizeSource(widget)&&draft){
    const undo=LayoutHistory.capture()
    Object.assign(!logo&&moving?position(state.full):initial,draft)
    if(draw())LayoutHistory.record(undo)
@@ -166,9 +177,9 @@ const Minimal=(()=>{
  }
  const sizeKeys=clock=>clock?['timeSize','dateSize']:['searchWidth','searchHeight']
  function syncSize(clock,widget){
-  if(!organizing||drag||!hasDesktop())return
+  if(!organizing||drag||!hasDesktop()||clock&&state.sharedClockStyle)return
   const undo=LayoutHistory.capture()
-  const target=(!Core.lite&&DesktopWidgets.item(widget))||state.desktopStyle
+  const target=(feature('full')&&DesktopWidgets.item(widget))||state.desktopStyle
   for(const key of sizeKeys(clock))target[key]=state.minimal[key]
   if(draw())LayoutHistory.record(undo)
  }
@@ -184,13 +195,10 @@ const Minimal=(()=>{
   const clock=$('#clock'),search=q.form
   // A canceled drag may dispatch a click after editing ends.
   let editPress=false
-  for(const widget of [clock,Brand.widget])widget.addEventListener('click',e=>{
-   if(editPress&&e.detail)e.stopImmediatePropagation()
-  },true)
   window.addEventListener('pointerdown',e=>{
    editPress=organizing
    if(organizing&&e.isPrimary&&!e.target.closest('dialog,#deskMenu,#modeMenu,#phoneTools,#dock')){
-    focusEdit(e.target.closest('.miniSearch,.miniClock,.miniBrand,.miniPlayer,.app'))
+    focusEdit(e.target.closest('.miniSearch,.miniClock,.miniBrand,.miniPlayer,.miniCalendar,.app'))
    }
    if(drag?.id===e.pointerId)finish()
   },true)
@@ -201,7 +209,7 @@ const Minimal=(()=>{
   function preview(e){
    if(drag?.id!==e.pointerId)return
    const {widget,x,y,rect,startX,startY,initial,moving}=drag
-   const scale=Core.lite?1:PhoneEdit.scale()
+   const scale=feature('full')?PhoneEdit.scale():1
    const dx=x*(e.clientX-startX)/scale,dy=y*(e.clientY-startY)/scale
    if(!drag.draft&&Math.hypot(dx,dy)<3)return
    const draft={}
@@ -229,8 +237,9 @@ const Minimal=(()=>{
     // Project a corner drag onto the diagonal to preserve the type proportions.
     const w=x?rect.width:0,h=y?rect.height:0
     const factor=drag.scale*Math.max(0,1+2*(dx*w+dy*h)/(w*w+h*h))
-    if(state.clock)set('timeSize',initial.timeSize*factor)
-    if(state.date)set('dateSize',initial.dateSize*factor)
+    const visible=feature('full')&&widget.dataset.placement?clockSettings(initial):state
+    if(visible.clock)set('timeSize',initial.timeSize*factor)
+    if(visible.date)set('dateSize',initial.dateSize*factor)
    }else{
     if(x)set('searchWidth',rect.width+2*dx,innerWidth-2*Math.min(16,innerWidth*.035))
     if(y)set('searchHeight',rect.height+2*dy,innerHeight*.25)
@@ -243,7 +252,10 @@ const Minimal=(()=>{
    })
   }
   bindWidget=(widget,type)=>{
-   if(type!=='music')
+   if(type==='clock'||type==='brand')widget.addEventListener('click',e=>{
+    if(editPress&&e.detail)e.stopImmediatePropagation()
+   },true)
+   if(type!=='music'&&type!=='calendar')
    for(const side of ['w','e','n','s','nw','ne','sw','se']){
     const edge=document.createElement('span')
     edge.className='sizeEdge '+side
@@ -254,9 +266,9 @@ const Minimal=(()=>{
      e.stopPropagation()
      if(!organizing)return
      const undo=LayoutHistory.capture()
-     const instance=!Core.lite&&DesktopWidgets.item(widget)
+     const instance=feature('full')&&DesktopWidgets.item(widget)
      if(type==='brand')(instance||Brand.config()).size=Brand.ranges.size[2]
-     else for(const key of sizeKeys(type==='clock'))(instance||styleFor(state.full))[key]=Core.minimalRanges[key][2]
+     else for(const key of sizeKeys(type==='clock'))sizeSource(widget,instance)[key]=Core.minimalRanges[key][2]
      if(draw())LayoutHistory.record(undo)
     }
     widget.append(edge)
@@ -268,12 +280,13 @@ const Minimal=(()=>{
     const handle=e.target.closest('.sizeEdge')||widget
     const side=handle.dataset.side||'',moving=!side
     for(const el of [clock,search])motions.get(el)?.cancel()
-    const placement=!Core.lite&&DesktopWidgets.item(widget)
+    const placement=feature('full')&&DesktopWidgets.item(widget)
     handle.setPointerCapture(e.pointerId)
     drag={handle,widget,moving,id:e.pointerId,startX:e.clientX,startY:e.clientY,
      x:moving||side.includes('e')?1:side.includes('w')?-1:0,
      y:moving||side.includes('s')?1:side.includes('n')?-1:0,
-     rect:Core.lite?widget.getBoundingClientRect():PhoneEdit.rect(widget),initial:placement?{...state.desktopStyle,size:72,...placement}:widget===Brand.widget?Brand.config():styleFor(state.full),
+     rect:feature('full')?PhoneEdit.rect(widget):widget.getBoundingClientRect(),
+     initial:placement?{...state.desktopStyle,size:72,...placement,...(type==='clock'&&state.sharedClockStyle)}:sizeSource(widget),
      scale:Number(widget.style.getPropertyValue('--clock-scale'))||1}
     if(placement&&moving){
      drag.startSheet=pages.children[sheetIndex]
@@ -290,7 +303,7 @@ const Minimal=(()=>{
    }
    widget.onlostpointercapture=widget.onpointercancel=e=>{if(drag?.id===e.pointerId)finish()}
   }
-  bindWidget(clock,'clock')
+  if(clock)bindWidget(clock,'clock')
   bindWidget(search,'search')
   bindWidget(Brand.widget,'brand')
   window.addEventListener('keydown',e=>{
@@ -300,5 +313,5 @@ const Minimal=(()=>{
   window.addEventListener('storage',e=>{if(e.key===storeKey)finish()})
  }
  window.addEventListener('resize',apply)
- return {apply,desktopWidgets,transition,focusEdit,setupWidgets,bindWidget:(...args)=>bindWidget(...args),syncSize,cancelGesture:()=>finish()}
+ return {apply,desktopWidgets,typography,transition,focusEdit,setupWidgets,bindWidget:(...args)=>bindWidget(...args),syncSize,cancelGesture:()=>finish()}
 })()

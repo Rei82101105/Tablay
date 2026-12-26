@@ -7,7 +7,7 @@ from integration import (ROOT, desktop_menu, isolated, leave_studio, plugin_list
                          plugin_nav, studio, toggle, workspace)
 
 
-PLUGINS = ('full', 'directory', 'bookmarks', 'music', 'omni', 'clock', 'wallpaper')
+PLUGINS = ('tiles', 'full', 'directory', 'bookmarks', 'music', 'omni', 'clock', 'wallpaper', 'wallengine')
 
 
 def check(p, url, target):
@@ -183,15 +183,19 @@ def cross_tab(ctx, url):
     for key in ('full', 'omni'):
         a.click(f'[data-uninstall={key}]')
         a.click(f'[data-confirm-remove={key}]')
+        expect(a.locator(f'[data-install={key}]')).to_be_visible()
+        b.wait_for_function("id => typeof ready==='boolean' && ready && !feature(id) && !installed(id)",arg=key)
         if key == 'full':
-            expect(b.locator('#pages .launch')).to_have_count(0)
+            expect(b.locator('#pages')).to_have_count(0)
         else:
             expect(b.locator('#tablay-omnisearch')).to_have_count(0)
         assert b.evaluate("id=>!installed(id)",key)
     expect(b.locator('dialog[open]')).to_have_count(0)
     expect(b.locator('#tablay-omnisearch')).to_have_count(0)
     assert not b.evaluate('state.full')
-    assert not b.evaluate('TablayOmni.get()')
+    assert b.evaluate("typeof TablayOmni === 'undefined' && typeof PhoneEdit === 'undefined'")
+    for page in (a,b):
+        assert not page.locator('script[src^="omni/"],script[src^="plugins/omni/"],script[src^="plugins/full/"]').count()
     b.keyboard.press('Alt+m')
     expect(b.locator('#directory')).to_be_visible()
     a.wait_for_function("state.full && state.layout==='directory'")
@@ -199,7 +203,7 @@ def cross_tab(ctx, url):
     expect(a.locator('#studioContent [data-style=tablet]')).to_have_count(0)
     expect(a.locator('#studioContent [data-style=directory]')).to_have_attribute('aria-pressed', 'true')
     a.click('#studioNav [data-section=plugins]')
-    a.locator('#segments button').filter(has_text='未安装').click()
+    a.locator('#segments button').filter(has_text='已移除').click()
     expect(a.locator('.pluginGrid article:visible')).to_have_count(2)
     a.click('[data-section=data]')
     a.set_input_files('#backup',dict(name='old.json', mimeType='application/json',buffer=old.encode()))
@@ -215,7 +219,8 @@ def cross_tab(ctx, url):
                 if(present)Core.setEnabled(state,id,enabled)
                 if(!draw())throw Error('write failed')
             }""",[key,present,enabled])
-            b.wait_for_function("""([id,present,on])=>installed(id)===present&&
+            a.wait_for_function("([id,present])=>typeof ready==='boolean'&&ready&&!PluginLifecycle.pending&&feature(id)===present",arg=[key,present])
+            b.wait_for_function("""([id,present,on])=>typeof ready==='boolean'&&ready&&feature(id)===present&&installed(id)===present&&
                 Core.active(state,id)===on&&saved===localStorage.getItem(storeKey)""",arg=[key,present,enabled],timeout=6000)
             assert b.evaluate("state.pages") == a.evaluate("state.pages")
     assert not errors,errors

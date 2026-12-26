@@ -1,0 +1,19 @@
+.selecting #dock{display:flex;position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:6}
+#review{background:#0865cf;color:white;border-radius:22px;padding:0 17px;margin-right:8px;font-size:13px}
+.choice span,.query span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.searching .launch .glyph{position:relative}
+.searching .launch .glyph:after{content:'↗';display:grid;place-items:center;position:absolute;right:-4px;bottom:-3px;width:20px;height:20px;background:#0865dc;color:white;border-radius:50%;font-size:13px}
+.searching .launch[data-hint="仅可打开"] .glyph:after{content:'↗';background:#5d718b}
+.searching .launch[data-hint="展开文件夹"] .glyph:after{content:'+'}
+.selecting .launch .glyph{outline:2px dashed #fff9;outline-offset:3px}
+.selecting .chosen .glyph{outline:4px solid #1f77ee;outline-offset:2px}
+.selecting .chosen.siteLink{background:#d7eaff}
+.query,.choice{background:#e8f2ff;color:#0762c8;padding:14px;border-radius:14px;display:flex;align-items:center;gap:10px;margin-bottom:8px}
+#choices{margin:14px 0;max-height:43vh;overflow:auto;scrollbar-width:thin}
+.choice{background:white;cursor:pointer;padding:12px 10px;font-size:13px}
+.choice:hover{background:#eaf1fc}
+.choice small{margin-left:auto}
+.skip{padding:5px 12px;color:#697e96}
+.choice{color:#20334c}
+.choice:has(input:not(:checked)){color:#758199}
+.searching .launch[data-hint="仅可打开"] .caption::after{content:" · 打开";font-size:11px}

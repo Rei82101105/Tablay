@@ -86,7 +86,7 @@ async function sidebar(){
     if(!canSidebar || !enabled)return false
     const request=sidebarRequest
     const flags=await api.storage.local.get([sidebarKey])
-    return flags[sidebarKey]===true && await api.permissions.contains(originAccess) &&
+    return flags[sidebarKey]===sidebarConsent && await api.permissions.contains(originAccess) &&
         request===sidebarRequest && enabled
 }
 async function setSidebar(on){
@@ -96,7 +96,7 @@ async function setSidebar(on){
     // even if the user accepts this prompt after reinstalling the plugin.
     if(on && !await api.permissions.request(originAccess))return false
     if(request!==sidebarRequest)return false
-    await api.storage.local.set({[sidebarKey]:!!on})
+    await api.storage.local.set({[sidebarKey]:on?sidebarConsent:false})
     return !!on && enabled && request===sidebarRequest
 }
 async function enable(on, present=installed){
@@ -110,7 +110,7 @@ async function enable(on, present=installed){
     }else controller?.enable(enabled)
     if(!enabled){
         const request=++sidebarRequest
-        if(canSidebar && (wasEnabled || (await api.storage.local.get([sidebarKey]))[sidebarKey]===true)
+        if(canSidebar && (wasEnabled || (await api.storage.local.get([sidebarKey]))[sidebarKey]===sidebarConsent)
             && request===sidebarRequest)await setSidebar(false)
         return
     }

@@ -147,7 +147,7 @@ function desktopCards(board,model,clock,webSearch,icon,apply,signal,motion){
    input.focus()
    if(input.value.trim())webSearch.submit(webSearch.engines.find(e=>e.id===p.engine)?.id||webSearch.engine,input.value)
   }
-  const glyph='<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>'
+  const glyph=icon('lens')
   button(box,'搜索',submit).innerHTML=glyph
   if(preview)return
   if(row.dataset.card){
@@ -321,6 +321,130 @@ function desktopCards(board,model,clock,webSearch,icon,apply,signal,motion){
  }
  return {fill,tick,previewStyles,market,openSearch}
 }
+// Coordinates are in small tiles (a medium tile covers 2 x 2). Automatic
+// layouts and old saves need no coordinates. Explicit holes belong to the user.
+function footprint(size,cols){
+ const w=size==='s'?1:size==='m'?2:size==='full'?cols:4
+ return {w,h:size==='s'?1:size==='l'?4:2}
+}
+function restoreCell(pin,raw){
+ if(Number.isInteger(raw.x)&&raw.x>=0&&raw.x<8&&Number.isInteger(raw.y)&&raw.y>=0&&raw.y<65536){
+  pin.x=raw.x;pin.y=raw.y
+ }
+ return pin
+}
+function tileLayout(pins,cols){
+ const cells=new Map(),rows=[]
+ function place(p,x,y,w,h){
+  const mask=((1<<w)-1)<<x
+  for(let i=y;i<y+h;i++)if(rows[i]&mask)return false
+  for(let i=y;i<y+h;i++)rows[i]=(rows[i]||0)|mask
+  cells.set(p,{x,y,w,h})
+  return true
+ }
+ // Reserve positions first. An added bookmark must not take a saved spot.
+ for(const p of pins)if(p.x!==undefined){
+  const {w,h}=footprint(p.size,cols)
+  if(p.x+w<=cols)place(p,p.x,p.y,w,h)
+ }
+ let x=0,y=0
+ for(const p of pins)if(!cells.has(p)){
+  const {w,h}=footprint(p.size,cols)
+  while(true){
+   if(x+w>cols){x=0;y++}
+   if(place(p,x,y,w,h))break
+   x++
+  }
+  x+=w
+ }
+ return cells
+}
+function overlaps(a,b){
+ return a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h
+}
+// Try sliding only the colliding chains. A shallow push into a nearby hole
+// wins over shifting a whole row. Downward movement is always available.
+function makeRoom(base,pin,target,cols,insertRow=true){
+ const result=new Map(base)
+ result.set(pin,target)
+ const tiles=[]
+ let collision=false
+ for(const [p,r] of base)if(p!==pin){
+  tiles.push(p)
+  if(overlaps(target,r))collision=true
+ }
+ if(!collision)return result
+ let best=Infinity,solution
+ function slide(axis,sign){
+  const horizontal=axis==='x'
+  const len=horizontal?'w':'h',cross=horizontal?'y':'x',breadth=horizontal?'h':'w'
+  // Sweep from the dragged tile outwards. Track the furthest occupied
+  // edge separately on every row/column so mixed-size chains stay disjoint.
+  const edge=new Map(),shifted=new Map()
+  const start=r=>sign>0?r[axis]:-r[axis]-r[len]
+  function reserve(r,end){
+   for(let i=r[cross];i<r[cross]+r[breadth];i++)edge.set(i,end)
+  }
+  reserve(target,start(target)+target[len])
+  let cost=0
+  tiles.sort((a,b)=>start(base.get(a))-start(base.get(b)))
+  for(const p of tiles){
+   const r=base.get(p),from=start(r)
+   if(from+r[len]<=start(target))continue
+   let to=from
+   for(let i=r[cross];i<r[cross]+r[breadth];i++)to=Math.max(to,edge.get(i)??from)
+   if(from===to)continue
+   const pos=r[axis]+sign*(to-from)
+   if(pos<0||horizontal&&pos+r.w>cols)return
+   cost+=to-from+.25
+   if(cost>=best)return
+   shifted.set(p,{...r,[axis]:pos})
+   reserve(r,to+r[len])
+  }
+  best=cost;solution=shifted
+ }
+ slide('x',1)
+ slide('x',-1)
+ // A crowded row with no sideways exit opens as a unit. Do not tear
+ // through tall tiles or open a new row when simply resizing a pin.
+ if(insertRow&&!solution){
+  let occupied=0,clear=true
+  for(const p of tiles){
+   const r=base.get(p)
+   if(r.y===target.y)occupied+=r.w
+   if(r.y<target.y&&r.y+r.h>target.y)clear=false
+  }
+  if(clear&&occupied>=cols-2){
+   for(const p of tiles){
+    const r=base.get(p)
+    if(r.y>=target.y)result.set(p,{...r,y:r.y+target.h})
+   }
+   return result
+  }
+ }
+ slide('y',1)
+ slide('y',-1)
+ for(const [p,r] of solution)result.set(p,r)
+ return result
+}
+function storeCells(group,cells){
+ for(const p of group.pins){
+  const {x,y}=cells.get(p)
+  p.x=x;p.y=y
+ }
+ // Keyboard navigation follows the same reading order as the visible grid.
+ group.pins.sort((a,b)=>a.y-b.y||a.x-b.x)
+}
+function positionTile(el,r,row=r.y){
+ if(el.cellX!==r.x||el.cellW!==r.w){
+  el.style.gridColumn=(r.x+1)+' / span '+r.w
+  el.cellX=r.x;el.cellW=r.w
+ }
+ if(el.cellY!==row||el.cellH!==r.h){
+  el.style.gridRow=(row+1)+' / span '+r.h
+  el.cellY=row;el.cellH=r.h
+ }
+}
 function readData(raw){
  let saved
  try{saved=JSON.parse(raw)}catch{}
@@ -354,51 +478,66 @@ render.selfManaged=true
 render.responsive=true
 render.settings=(host,{data,active,change,select})=>{
  const model=readData(data)
- const panel=make('div','surface',host)
- function choice(label,key,values,changed,parent=panel){
-  const row=make('div','prefRow',parent)
-  make('span','',row).textContent=label
-  const box=make('div','tabs',row)
-  box.setAttribute('role','group')
-  box.setAttribute('aria-label',label)
-  box.style.margin='0 0 0 auto'
-  function refresh(){
-   for(const [i,b] of [...box.children].entries()){
-    const on=values[i][1]===model[key]
-    b.setAttribute('aria-pressed',String(on))
-    b.classList.toggle('active',on)
-   }
-  }
-  for(const [text,value] of values){
-   button(box,text,()=>{
-    const next={...model,[key]:value}
-    if(change(JSON.stringify(next),{refresh:!changed})){
-     model[key]=value
-     changed?.(value)
-     if(active&&key==='columns')updateLimit?.()
-    }
-    refresh()
-   }).textContent=text
-  }
-  refresh()
+ function group(title){
+  make('h3','sectionTitle',host).textContent=title
+  const surface=make('div','surface',host)
+  surface.setAttribute('role','group')
+  surface.setAttribute('aria-label',title)
+  return surface
+ }
+ function setting(parent,label,tag='div'){
+  const row=make(tag,'prefRow',parent)
+  const title=make(tag==='label'?'span':'div','',row)
+  make('b','',title).textContent=label
   return row
  }
- function range(label,key,min,max,unit){
-  const row=make('label','prefRow t-range t-'+key,panel)
-  make('span','',row).textContent=label
+ const panel=group('磁贴布局')
+ function choice(label,key,values,changed,parent=panel){
+  const row=setting(parent,label)
+  const picker=make('select','',row)
+  picker.setAttribute('aria-label',label)
+  for(const [text,value] of values)picker.add(new Option(text,String(value)))
+  picker.value=String(model[key])
+  picker.onchange=()=>{
+   const value=values[picker.selectedIndex]?.[1]
+   if(value!==undefined&&change(JSON.stringify({...model,[key]:value}),{refresh:!changed})){
+    model[key]=value
+    changed?.(value)
+    if(active&&key==='columns')updateLimit?.()
+   }
+   picker.value=String(model[key])
+  }
+  return row
+ }
+ function range(label,key,min,max,unit,initial){
+  const row=make('div','prefRow t-range t-'+key,panel)
+  const title=make('label','',row)
+  make('b','',title).textContent=label
+  title.style.marginRight='auto'
+  const reset=initial===undefined?null:button(row,'恢复默认',()=>commit(initial),'soft rangeReset')
+  if(reset){
+   reset.type='button'
+   reset.textContent='恢复默认'
+   reset.title=label+'恢复为 '+initial+unit
+  }
   const slider=make('input','',row)
+  title.htmlFor=slider.id='tileRange-'+key
   slider.type='range'
   slider.min=min
   slider.max=max
   slider.setAttribute('aria-label',label)
-  slider.style.cssText='margin-left:auto;accent-color:var(--accent);width:min(44%,210px);height:32px;min-width:0'
+  slider.style.cssText='margin:0;accent-color:var(--accent);width:var(--range-width,min(42%,248px));min-width:0'
   const value=make('output','',row)
-  value.style.cssText='width:44px;text-align:right;font-variant-numeric:tabular-nums'
+  value.style.cssText='width:48px;text-align:right;font-variant-numeric:tabular-nums'
   const display=n=>{
    slider.value=n
    n=slider.valueAsNumber
+   // Independent plugin: the native slider also works with older hosts.
+   slider.classList.add('settingRange')
+   slider.style.setProperty('--range-fill',100*(n-min)/Math.max(1,slider.max-min)+'%')
    value.textContent=n+unit
    slider.setAttribute('aria-valuetext',n+unit)
+   if(reset)reset.disabled=n===initial
   }
   if(key==='size'&&active){
    updateLimit=(initial=false)=>{
@@ -414,8 +553,8 @@ render.settings=(host,{data,active,change,select})=>{
    display(n)
    if(active)previewSetting?.(key,n)
   }
-  slider.onchange=()=>{
-   const n=slider.valueAsNumber
+  slider.onchange=()=>commit(slider.valueAsNumber)
+  function commit(n){
    if(change(JSON.stringify({...model,[key]:n}),{refresh:false}))model[key]=n
    display(model[key])
    if(active)previewSetting?.(key,model[key])
@@ -435,18 +574,29 @@ render.settings=(host,{data,active,change,select})=>{
  sizeRow.hidden=model.auto
  range('图标大小','scale',70,160,'%')
  choice('每组列数','columns',[['3 列',3],['4 列',4]])
- choice('磁贴名称','labels',[['显示',true],['隐藏',false]],value=>{
-  alignment.hidden=!value
-  if(active)previewSetting?.('labels',value)
- })
+
+ const labels=make('input','',setting(panel,'显示磁贴名称','label'))
+ labels.type='checkbox'
+ labels.setAttribute('role','switch')
+ labels.setAttribute('aria-label','显示磁贴名称')
+ labels.checked=model.labels
+ labels.onchange=()=>{
+  const value=labels.checked
+  if(change(JSON.stringify({...model,labels:value}),{refresh:false})){
+   model.labels=value
+   alignment.hidden=!value
+   if(active)previewSetting?.('labels',value)
+  }
+  labels.checked=model.labels
+ }
  const alignment=choice('名称对齐','labelAlign',[['靠左','left'],['居中','center']],value=>{
   if(active)previewSetting?.('labelAlign',value)
  })
  alignment.hidden=!model.labels
- range('桌面遮罩','shade',0,100,'%')
+ range('桌面遮罩','shade',0,100,'%',defaultShade)
+ const cards=group('卡片')
  for(const [key,label] of [['timeCard','时间卡片'],['searchCard','搜索卡片']]){
-  const row=make('label','prefRow',panel)
-  make('span','',row).textContent=label
+  const row=setting(cards,label)
   const picker=make('select','',row)
   picker.setAttribute('aria-label',label)
   for(const [name,id] of [...stylesFor(key),['关闭','off']])picker.add(new Option(name,id))
@@ -460,8 +610,7 @@ render.settings=(host,{data,active,change,select})=>{
   }
  }
  if(active&&planFolderGroups){
-  const row=make('div','prefRow',panel)
-  make('span','',row).textContent='手机桌面文件夹'
+  const row=setting(panel,'手机桌面文件夹')
   const prompt=make('div','',panel)
   prompt.setAttribute('aria-live','polite')
   function cancel(){prompt.replaceChildren();start.disabled=false}
@@ -487,10 +636,8 @@ render.settings=(host,{data,active,change,select})=>{
   },'soft')
   start.textContent='将文件夹转为分组'
  }
- make('h3','sectionTitle',host).textContent='全部网站'
- const options=make('div','surface',host)
- const line=make('label','prefRow',options)
- make('span','',line).textContent='每行网站'
+ const options=group('全部网站')
+ const line=setting(options,'每行网站')
  const columns=make('select','',line)
  columns.setAttribute('aria-label','每行网站')
  for(let i=0;i<=10;i++)columns.add(new Option(i?i+' 个':'自动',i))
@@ -506,9 +653,9 @@ render.settings=(host,{data,active,change,select})=>{
  choice('排列方式','left',[['居中',false],['靠左',true]],value=>{
   if(active)previewSetting?.('left',value)
  },options)
- if(!active)button(host,'使用磁贴桌面',select,'soft').textContent='使用磁贴桌面'
+ if(!active)button(host,'使用磁贴桌面',select,'soft t-activate').textContent='使用磁贴桌面'
 }
-function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferences,exit,motion,clock,webSearch}){
+function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferences,motion,clock,webSearch}){
  root.classList.add('tileHome')
  const items=new Map()
  function index(item){
@@ -570,13 +717,13 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
      const size=typeof p.size==='string'&&Object.hasOwn(cardSizes,p.size)?p.size:'w'
      const widget={card:p.card,size,style:cardStyle(p.card,p.style??model[p.card])}
      if(p.card==='searchCard')widget.engine=typeof p.engine==='string'?p.engine:model.searchEngine
-     pins.push(widget)
+     pins.push(restoreCell(widget,p))
      placed.add(p.card)
      continue
     }
     if(!items.has(p?.uid)||fixed.has(p.uid))continue
     fixed.add(p.uid)
-    pins.push({uid:p.uid,size:typeof p.size==='string'&&Object.hasOwn(sizes,p.size)?p.size:'m'})
+    pins.push(restoreCell({uid:p.uid,size:typeof p.size==='string'&&Object.hasOwn(sizes,p.size)?p.size:'m'},p))
    }
    if(pins.length){
     const group={name:typeof g.name==='string'?g.name.slice(0,256):'',pins}
@@ -620,7 +767,7 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
   function visit(folder){
    const before=total,pins=[]
    for(const site of folder.items)if(!site.items){
-    pins.push(pinned.get(site.uid)||pin(site.uid))
+    pins.push({uid:site.uid,size:pinned.get(site.uid)?.size||'m'})
     moved.add(site.uid)
    }
    if(pins.length)named.push({name:folder.name,pins})
@@ -705,7 +852,6 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
   else paint()
  })
  action(rail,'设置','settings',preferences)
- action(rail,'切回极简','mini',exit)
  function dismiss(restore=false){
   if(pop.hidden)return
   closeFlyout()
@@ -814,9 +960,119 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
   if(parent===pop)closeFlyout()
   buttons[(next[e.key]+buttons.length)%buttons.length].focus()
  }
- scroller.addEventListener('scroll',()=>dismiss())
+ // Opening Start expands around the screen center. Switching between the
+ // two views within Start uses a separate bottom-up entrance.
+ const entering=new Set()
+ function stopEntrance(){
+  for(const animation of entering)animation.cancel()
+  entering.clear()
+ }
+ function enterView(opening=false){
+  const view=(opening?root:scroller).getBoundingClientRect(),visible=[]
+  if(!view.height)return
+  function queue(el){
+   const r=el.getBoundingClientRect()
+   if(r.top>=view.bottom)return false
+   if(r.bottom>view.top){
+    const row=Math.max(0,Math.min(1,(r.top+r.height/2-view.top)/view.height))
+    visible.push([el,row,r])
+   }
+   return true
+  }
+  // Skip whole off-screen sections and stop reading long bookmark lists
+  // after their last visible row. Tiles can be out of order within a grid.
+  if(catalog){
+   queue(tools)
+   if(!results.childElementCount)queue(results)
+   for(const section of results.children){
+    if(!queue(section.firstElementChild))break
+    for(const row of section.lastElementChild.children)if(!queue(row))break
+   }
+  }else for(const column of board.children)for(const section of column.children){
+   if(!section.group){queue(section);continue}
+   if(!queue(section.firstElementChild))break
+   for(const pin of section.lastElementChild.children)queue(pin)
+  }
+  // Fade in quickly while the last few pixels continue to settle.
+  const frames=[
+   {offset:0,transform:'translateY(40px)',easing:'cubic-bezier(.1,.9,.44,.98)'},
+   {offset:0,opacity:0,easing:'cubic-bezier(0,0,.28,1)'},
+   {offset:110/300,opacity:1},
+   {offset:1,opacity:1,transform:'none'}
+  ]
+  for(const [el,row,r] of visible){
+   let animation
+   if(opening){
+    // Use the same pivot for every tile. Lower rows have a head start,
+    // so the bottom settles first without moving the rail or wallpaper.
+    const origin=(view.left+view.width/2-r.left)+'px '+(view.top+view.height/2-r.top)+'px'
+    animation=el.animate([
+     {offset:0,transformOrigin:origin,transform:'scale(.937)',easing:'cubic-bezier(.215,.777,.395,.964)'},
+     {offset:0,opacity:.45,easing:'cubic-bezier(.33,.66,.67,1)'},
+     {offset:44/334,opacity:1},
+     {offset:1,opacity:1,transformOrigin:origin,transform:'none'}
+    ],{duration:334,delay:-125*row,fill:'backwards'})
+   }else animation=el.animate(frames,{duration:300,delay:60*row,fill:'backwards'})
+   entering.add(animation)
+   animation.onfinish=()=>entering.delete(animation)
+  }
+ }
+ function enter(){
+  stopEntrance()
+  if(!catalog&&motion())enterView(true)
+ }
+ // Keep the real surface until the last frame. A second activation reverses
+ // the same two effects and preserves the scroll position and open folder.
+ let outgoing
+ function clearExit(){
+  if(!outgoing)return
+  for(const a of outgoing)a.cancel()
+  outgoing=null
+  root.inert=false
+ }
+ function leave(){
+  if(document.hidden||!motion())return
+  if(!outgoing){
+   dismiss()
+   for(const a of entering)a.pause()
+   const surface=alphabet.hidden?scroller:alphabet
+   const view=root.getBoundingClientRect(),r=surface.getBoundingClientRect()
+   const origin=(view.left+view.width/2-r.left)+'px '+(view.top+view.height/2-r.top)+'px'
+   const timing={duration:110,fill:'both'}
+   outgoing=[
+    root.animate([{opacity:1},{opacity:.98,offset:.22},{opacity:0}],timing),
+    surface.animate([{transformOrigin:origin,transform:'none'},
+     {transformOrigin:origin,transform:'scale(.967)'}],{...timing,easing:'cubic-bezier(.4,0,.84,.52)'})
+   ]
+  }else for(const a of outgoing){a.playbackRate=1;a.play()}
+  root.inert=true
+  return outgoing[0].finished.catch(()=>{})
+ }
+ function reopen(){
+  if(!outgoing)return false
+  root.inert=false
+  for(const a of entering)a.play()
+  const [fade]=outgoing
+  if(!fade.currentTime)clearExit()
+  else{
+   for(const a of outgoing){a.playbackRate=-1;a.play()}
+   fade.finished.then(()=>{
+    if(outgoing?.[0]===fade&&fade.playbackRate<0)clearExit()
+   },()=>{})
+  }
+  return true
+ }
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&outgoing)for(const a of outgoing)a.finish()
+ },{signal})
+ scroller.addEventListener('pointerdown',stopEntrance,{capture:true})
+ scroller.addEventListener('scroll',()=>{dismiss();if(scroller.scrollTop)stopEntrance()})
+ signal.addEventListener('abort',stopEntrance,{once:true})
  window.addEventListener('blur',()=>dismiss(),{signal})
  function show(on){
+  const switching=on!==catalog
+  stopEntrance()
+  if(dragging)cancel()
   if(!alphabet.hidden)closeIndex()
   root.classList.remove('expanded')
   expand.setAttribute('aria-expanded','false')
@@ -832,8 +1088,9 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
    if(matchMedia('(pointer:fine)').matches)search.focus({preventScroll:true})
   }
   else{headings.clear();results.replaceChildren();paint()}
+  if(switching&&motion())enterView()
  }
- function save(){
+ function save(keepFolder=false){
   if(!groups.length)model.lanes=0
   const folders=pinnedFolders(groups)
   const saved=change(JSON.stringify({...model,folders}))
@@ -845,7 +1102,7 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
    model.folders=folders
    savedLanes=model.lanes
   }
-  path=[]
+  if(!keepFolder)path=[]
   dismiss()
   if(!catalog)paint()
   return saved
@@ -864,6 +1121,7 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
   }else drawIcon(el,item.uid)
  }
  function unpin(g,entry){
+  if(g.pins.length>1)storeCells(g,tileLayout(g.pins,model.columns*2))
   g.pins.splice(g.pins.indexOf(entry),1)
   if(!g.pins.length)groups.splice(groups.indexOf(g),1)
  }
@@ -884,26 +1142,31 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
   else unpin(g,p)
   save()
  }
- // Snapshot the visible lanes before removing the source. Otherwise losing a
- // one-tile group shifts every later group away from the indicated drop point.
+ // Preserve the logical lanes even when the window temporarily folds them
+ // into one column. Dropping a tile must never renumber unrelated columns.
  function rememberLanes(){
-  model.lanes=board.childElementCount
-  for(const [i,col] of [...board.children].entries()){
-   for(const section of col.children)section.group.lane=i
-  }
+  if(!model.lanes)model.lanes=Math.min(128,Math.max(groups.length,board.childElementCount))
+  groups.forEach((g,i)=>{g.lane??=i%model.lanes})
  }
- function move(source,entry,dest,before,lane,next){
-  if(before===entry)return
-  const index=before?dest.pins.indexOf(before):dest?.pins.length||0
-  if(source===dest)source.pins.splice(source.pins.indexOf(entry),1)
-  else unpin(source,entry)
-  if(!dest){
-   dest={name:'',pins:[],lane}
-   const position=groups.indexOf(next)
-   groups.splice(position<0?groups.length:position,0,dest)
+ function moveToGroup(source,entry,dest,cells,lane,next){
+  if(source!==dest){
+   if(!dest||source.pins.length===1)rememberLanes()
+   const name=source.pins.length===1?source.name:''
+   unpin(source,entry)
+   if(!dest){
+    dest={name,pins:[],lane}
+    const index=groups.indexOf(next)
+    groups.splice(index<0?groups.length:index,0,dest)
+   }
+   dest.pins.push(entry)
   }
-  dest.pins.splice(index,0,entry)
-  save()
+  storeCells(dest,cells)
+  return save(expanded&&expanded.trigger.entry!==entry)?dest:null
+ }
+ function splitGroup(g,p){
+  const cell={x:0,y:0,...footprint(p.size,model.columns*2)}
+  const lane=laneOf(g,groups.indexOf(g),model.lanes||board.childElementCount)
+  moveToGroup(g,p,null,new Map([[p,cell]]),lane)
  }
  // The catalog aggregates leaf bookmarks only. Keep original URLs for
  // opening, and page identifiers (paths, queries and fragments) for identity.
@@ -954,6 +1217,7 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
   if(motion())el.animate([{opacity:.25,transform:'scale('+scale+')'},{opacity:1,transform:'none'}],{duration:165,easing:'ease-out'})
  }
  function openIndex(letter){
+  stopEntrance()
   fromLetter=letter
   fromTop=scroller.scrollTop
   keys.replaceChildren()
@@ -1038,23 +1302,39 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
   if(!results.children.length)results.textContent=query?'没有匹配的网站':'暂无网站'
   layoutList()
  }
- search.oninput=()=>{scroller.scrollTop=0;renderList()}
+ search.oninput=()=>{stopEntrance();scroller.scrollTop=0;renderList()}
  function rename(g,head){
   if(head.querySelector('input'))return
-  const input=make('input','',head)
-  input.maxLength=256;input.value=g.name;input.placeholder='分组名称'
+  const title=head.firstElementChild
+  const input=document.createElement('input')
+  input.maxLength=256;input.value=g.name
   input.setAttribute('aria-label','分组名称')
-  head.firstChild.hidden=true
+  head.insertBefore(input,head.lastElementChild)
+  title.hidden=true
   input.onkeydown=e=>{
    e.stopPropagation()
-   if(e.key==='Enter'&&!e.isComposing)input.blur()
-   if(e.key==='Escape'){input.value=g.name;input.blur()}
+   if(e.isComposing||e.keyCode===229)return
+   if(e.key==='Enter'||e.key==='Escape'){
+    e.preventDefault()
+    if(e.key==='Escape')input.value=g.name
+    input.blur()
+    title.focus({preventScroll:true})
+   }
   }
   input.onblur=()=>{
    if(signal.aborted||!input.isConnected)return
-   g.name=input.value.trim()
-   save()
+   // Do not replace the board on blur. The same click may start another edit or drag.
+   const name=input.value.trim(),previous=g.name
+   input.remove()
+   title.hidden=false
+   if(name===previous)return
+   g.name=name
+   if(change(JSON.stringify(model)))committed=JSON.stringify(groups)
+   else g.name=previous
+   title.setAttribute('aria-label',title.title=g.name||'命名组')
+   title.firstChild.textContent=g.name||(editing?'命名组':'')
   }
+  input.focus({preventScroll:true})
   input.select()
  }
  const removePin='从“开始”屏幕取消固定'
@@ -1126,9 +1406,7 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
     const s=button(panel,label,()=>{
      dismiss(true)
      if(p.size===size)return
-     p.size=size
-     save()
-     for(const tile of board.querySelectorAll('.t-pin'))if(tile.entry===p)tile.focus({preventScroll:true})
+     resizePin(g,p,b,size)
     })
     s.removeAttribute('title')
     s.setAttribute('role','menuitemradio')
@@ -1161,7 +1439,7 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
   if(p.card)action(pop,'卡片样式','paint',()=>cards.previewStyles(p))
   else if(item.items)action(pop,'解散文件夹','folder',()=>dissolve(item,g,p))
   else submenu('更多',panel=>openActions(panel,item))
-  action(pop,'移到新分组','plus',()=>move(g,p,null))
+  action(pop,'移到新分组','plus',()=>splitGroup(g,p))
   present(b,e)
  }
  function bindPin(b,g,p){
@@ -1258,6 +1536,26 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
   drop(panel.firstElementChild,'-100%',255,140)
   drop(trigger.querySelector('.t-fold'),'-120%',290,145)
  }
+ function positionGrid(grid,cells=grid.cells,source){
+  let row=Infinity
+  if(expanded?.grid===grid){
+   // Keep a real track below the folder even during collision previews.
+   // A large tile can bridge the cut into another row with a second tall tile.
+   const {trigger,panel}=expanded
+   const slot=(trigger===source?grid.cells:cells).get(trigger.entry)
+   row=slot.y+slot.h
+   for(const r of [...cells.values()].sort((a,b)=>a.y-b.y)){
+    if(r.y>=row)break
+    row=Math.max(row,r.y+r.h)
+   }
+   grid.style.gridTemplateRows='repeat('+row+',var(--step)) auto'
+   panel.style.gridRow=String(row+1)
+  }
+  for(const el of grid.children)if(el.entry&&el!==source){
+   const r=cells.get(el.entry)
+   positionTile(el,r,r.y+(r.y>=row?1:0))
+  }
+ }
  function detachFolder(){
   if(!expanded)return
   const {grid,trigger,panel,animation}=expanded
@@ -1267,6 +1565,7 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
   grid.style.gridTemplateRows=''
   panel.remove()
   expanded=null
+  positionGrid(grid)
  }
  function back(){
   path.pop()
@@ -1278,20 +1577,10 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
   if(!expanded){
    if(!path.length)return
    const grid=trigger.parentElement
-   // Insert a real, auto-height track after the selected row. Preserve
-   // anything already spanning the cut, including large and wide tiles.
-   const y=trigger.offsetTop
-   let edge=y+trigger.offsetHeight
-   for(const pin of grid.children){
-    if(pin.offsetTop>y)break
-    edge=Math.max(edge,pin.offsetTop+pin.offsetHeight)
-   }
-   const row=Math.max(1,Math.round((edge+gap)/pitch))
    const panel=make('div','t-content',grid)
-   grid.style.gridTemplateRows='repeat('+row+',var(--step)) auto'
-   panel.style.gridRow=String(row+1)
    trigger.after(panel)
    expanded={grid,trigger,panel}
+   positionGrid(grid)
   }
   const {panel,animation}=expanded
   const before=panel.getBoundingClientRect().height
@@ -1348,17 +1637,15 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
  }
  // Use the available width of the actual scroll area, including browser
  // zoom and scrollbar space. Opening a folder never feeds back into sizing.
- function measure(){
+ function laneMetrics(lanes=model.lanes||groups.length){
   const width=board.clientWidth
   availableWidth=width
   const gutter=Math.min(96,Math.max(28,innerWidth*.037))
-  const cols=model.columns*2
   const target=model.auto?Math.min(102,Math.max(88,scroller.clientHeight*.105)):model.size
   const lane=n=>model.columns*(n+gap)-gap
   const fit=n=>(width+gutter)/(lane(n)+gutter)
   const compact=16
   const capacity=n=>Math.floor((width+compact)/(lane(n)+compact))
-  const lanes=model.lanes||groups.length
   let count=Math.max(1,Math.min(lanes,capacity(target)))
   let w=Math.min(width,lane(target))
   if(model.auto){
@@ -1366,7 +1653,12 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
    count=Math.max(1,Math.min(lanes,Math.round(fit(target)),capacity(78)))
    w=Math.min(lane(114),Math.max(lane(78),(width+gutter)/count-gutter),width)
   }
-  board.style.setProperty('--lane-gap',Math.min(gutter,(width-count*w)/Math.max(1,count-1))+'px')
+  const space=Math.min(gutter,(width-count*w)/Math.max(1,count-1))
+  return {count,width,w,space}
+ }
+ function measure({count,w,space}=laneMetrics()){
+  const cols=model.columns*2
+  board.style.setProperty('--lane-gap',space+'px')
   pitch=(w+gap)/cols
   root.style.setProperty('--gap',gap+'px')
   root.style.setProperty('--cols',cols)
@@ -1382,6 +1674,7 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
   if(catalog)return
   const count=measure()
   if(count!==board.childElementCount){
+   board.querySelector('.t-head input')?.blur()
    const sections=new Map(Array.from(board.querySelectorAll('.t-section'),el=>[el.group,el]))
    const columns=Array.from({length:count},()=>make('div','t-column',board))
    groups.forEach((group,i)=>columns[laneOf(group,i,count)].append(sections.get(group)))
@@ -1414,23 +1707,88 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
    const section=make('section','t-section',columns[laneOf(g,index,count)])
    section.group=g
    const head=make('div','t-head',section)
-   const title=button(head,g.name||'命名分组',()=>rename(g,head),'t-header')
-   make('span','',title).textContent=g.name||(editing?'命名分组':'')
+   const title=button(head,g.name||'命名组',()=>rename(g,head),'t-header')
+   make('span','',title).textContent=g.name||(editing?'命名组':'')
    bindDrag(title,g)
    const grip=button(head,'移动分组',()=>rename(g,head),'t-grip')
    bindDrag(grip,g)
    const grid=make('div','t-grid',section)
+   grid.cells=tileLayout(g.pins,model.columns*2)
    for(const p of g.pins){
     if(p.card){cardTile(grid,g,p);continue}
     const item=items.get(p.uid)
     const b=tile(grid,item,g,p)
     if(path[0]===item)selected=b
    }
+   positionGrid(grid)
   }
   cards.tick()
   if(selected)syncFolder(selected,false)
   if(!groups.length)action(columns[0],'固定网站','plus',()=>show(true)).className='t-new'
   scroller.scrollTop=top
+ }
+ // Track the actual on-screen positions, including unfinished slides. A
+ // new preview can interrupt an old one without snapping back for a frame.
+ function positions(watch){
+  if(!motion())return
+  const boxes=new Map()
+  for(const section of board.querySelectorAll('.t-section')){
+   if(section.classList.contains('dragging'))continue
+   const r=section.getBoundingClientRect()
+   boxes.set(section.group,r)
+   if(watch.has(section.group)){
+    for(const b of section.lastElementChild.children)if(b.entry)boxes.set(b.entry,b.getBoundingClientRect())
+   }
+  }
+  return boxes
+ }
+ // A 130px shift in the reference travels ~55px in the first 42ms,
+ // ~91px at 83ms, and then eases into the remaining distance.
+ const drift={duration:300,easing:'cubic-bezier(.2,.65,.3,1)'}
+ function slideFrom(boxes,watch){
+  if(!boxes)return
+  const sections=board.querySelectorAll('.t-section')
+  // Batch reads and writes. A section absorbs the movement of its whole
+  // column. Animate only each pin's remaining offset inside that section.
+  for(const section of sections){
+   section.slide?.cancel()
+   if(watch.has(section.group))for(const b of section.lastElementChild.children)b.slide?.cancel()
+  }
+  const moves=[]
+  for(const section of sections){
+   const r=section.getBoundingClientRect(),prev=boxes.get(section.group)
+   const dx=prev?prev.x-r.x:0,dy=prev?prev.y-r.y:0
+   if(prev)moves.push([section,dx,dy])
+   if(!watch.has(section.group))continue
+   for(const b of section.lastElementChild.children){
+    const from=boxes.get(b.entry)
+    if(!from||b.classList.contains('dragging'))continue
+    const to=b.getBoundingClientRect()
+    moves.push([b,from.x-to.x-dx,from.y-to.y-dy])
+   }
+  }
+  for(const [el,x,y] of moves){
+   if(Math.abs(x)<.5&&Math.abs(y)<.5)continue
+   el.slide=el.animate([{translate:x+'px '+y+'px'},{translate:'0 0'}],drift)
+  }
+ }
+ function resizePin(g,p,b,size){
+  const grid=b.parentElement,cols=model.columns*2
+  const watch=new Set([g]),before=positions(watch)
+  const slot=grid.cells.get(p),span=footprint(size,cols)
+  const target={x:Math.min(slot.x,cols-span.w),y:slot.y,...span}
+  p.size=size
+  storeCells(g,makeRoom(grid.cells,p,target,cols,false))
+  save()
+  slideFrom(before,watch)
+  for(const el of board.querySelectorAll('.t-pin'))if(el.entry===p){
+   el.focus({preventScroll:true})
+   if(before){
+    const a=before.get(p),r=el.getBoundingClientRect()
+    el.animate([{transformOrigin:'0 0',scale:(a.width/r.width)+' '+(a.height/r.height)},{transformOrigin:'0 0',scale:'1'}],
+     {duration:180,easing:settle})
+   }
+  }
  }
  function bindDrag(el,g,p){
   el.onpointerdown=e=>{
@@ -1448,54 +1806,132 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
    el.setPointerCapture(d.id)
   }
  }
- function aim(d,x,y){
-  d.ghost.style.transform='translate3d('+(x-d.dx)+'px,'+(y-d.dy)+'px,0)'
-  const target=document.elementFromPoint(x,y)
-  const section=target?.closest('.t-section')
-  const tile=target?.closest('.t-pin')
-  d.next=null
-  d.dest=section?.group
-  d.before=tile?.entry
-  d.valid=scroller.contains(target)&&!d.source.contains(target)
-  d.target?.classList.remove('t-target')
-  d.target=d.valid&&d.before&&d.p?tile:null
-  d.target?.classList.add('t-target')
-  d.bar.hidden=!d.valid
-  if(!d.valid){d.ghost.style.translate='';return}
-  const columns=[...board.children]
-  let lane=section?.parentElement
-  if(!lane){
-   // No full-width drop zone. Point at the end of the closest lane instead.
-   const distance=el=>{
-    const rect=el.getBoundingClientRect()
-    return Math.abs(x-rect.left-rect.width/2)
+ // Measure once, with the lifted group collapsed. Hit testing follows this
+ // map, not animated elements moving back and forth under the pointer.
+ function measureDrop(d){
+  const scroll=scroller.scrollTop
+  d.bounds=scroller.getBoundingClientRect()
+  d.lanes=[...board.children].map((column,index)=>{
+   const {x,y,width}=column.getBoundingClientRect()
+   const slots=[]
+   for(const section of column.children){
+    if(section===d.source)continue
+    const grid=section.lastElementChild
+    const rect=grid.getBoundingClientRect()
+    const panel=expanded?.grid===grid?expanded.panel.getBoundingClientRect():null
+    const fold=panel&&{top:panel.top+scroll,bottom:panel.bottom+scroll,height:panel.height+gap}
+    slots.push({section,grid,top:rect.top+scroll,bottom:rect.bottom+scroll,fold})
    }
-   lane=columns.reduce((best,col)=>distance(col)<distance(best)?col:best)
+   return {column,index,x,width,top:y+scroll,slots}
+  })
+  const count=d.lanes.length
+  const more=laneMetrics(count+1)
+  d.pitch=pitch
+  if(more.count<=count||count>=128)return
+  const {w,space,width}=more
+  const origin=board.getBoundingClientRect().left+(width-more.count*w-count*space)/2
+  d.edges=[0,count].map(index=>{
+   const column=document.createElement('div')
+   column.className='t-column'
+   return {index,column,extra:more,x:origin+index*(w+space),width:w,slots:[]}
+  })
+ }
+ function closestLane(d,x){
+  if(d.edges){
+   const [left,right]=d.edges
+   const first=d.lanes[0],last=d.lanes.at(-1)
+   if(x<first.x-18||d.drop?.lane===left&&x<left.x+left.width)return left
+   if(x>last.x+last.width+18||d.drop?.lane===right&&x>right.x)return right
   }
-  d.lane=columns.indexOf(lane)
-  const box=lane.getBoundingClientRect()
-  let top
-  if(section)top=section.getBoundingClientRect().top
-  else{
-   // A gap in the lane inserts above the next group. Below the last group
-   // the marker stays anchored to that lane, however far down the pointer goes.
-   const next=[...lane.children].find(el=>el.getBoundingClientRect().bottom>y)
-   if(next){
-    const bounds=next.getBoundingClientRect()
-    top=bounds.top
-    if(y>=top)d.dest=next.group
-    else d.next=next.group
-   }else top=lane.childElementCount?box.bottom+parseFloat(getComputedStyle(lane).rowGap):box.top
+  const distance=lane=>Math.abs(x-lane.x-lane.width/2)
+  return d.lanes.reduce((a,b)=>distance(a)<=distance(b)?a:b)
+ }
+ // Preview a real additional column only when the pointer reaches unused
+ // side space. Its width and origin match the final centred board.
+ function showEdge(previous,lane){
+  if(previous===lane)return
+  if(previous?.extra)previous.column.remove()
+  if(lane?.extra){
+   if(lane.index)board.append(lane.column)
+   else board.prepend(lane.column)
+   measure(lane.extra)
+  }else if(previous?.extra)measure()
+ }
+ function snap(value,previous){
+  // Keep an intentional half-cell until the cursor clearly crosses its edge.
+  return Math.abs(value-previous)<.58?previous:Math.round(value)
+ }
+ function findDrop(d,x,y){
+  if(x<d.bounds.left||x>=d.bounds.right||y<d.bounds.top||y>=d.bounds.bottom)return null
+  const lane=closestLane(d,x)
+  const prev=d.drop,cols=model.columns*2
+  const pitch=lane.extra?(lane.width+gap)/cols:d.pitch
+  const py=y+scroller.scrollTop
+  if(!d.p){
+   const next=lane.slots.find(s=>py<(s.top-48+s.bottom)/2)
+   return {lane,next:next?.section}
   }
-  d.bar.style.left=box.left+'px'
-  d.bar.style.width=box.width+'px'
-  const markerHeight=d.bar.offsetHeight
-  top=Math.max(0,Math.min(top,innerHeight-markerHeight))
+  const span=footprint(d.p.size,cols)
+  const gx=snap((x-d.dx-lane.x)/pitch,prev?.lane===lane?prev.x:undefined)
+  const left=Math.max(0,Math.min(cols-span.w,gx))
+  for(const slot of lane.slots){
+   const {grid,section,top,bottom,fold}=slot
+   if(py<top-gap)return {lane,next:section,x:left}
+   // A small band after the final row extends the same group. Further
+   // down, dragging into empty desktop space creates a separate group.
+   const tail=slot===lane.slots.at(-1)?Math.min(pitch*1.5,d.dy+pitch*.5):0
+   if(py>bottom+tail)continue
+   if(fold&&py>=fold.top&&py<fold.bottom)return null
+   const inGrid=py-top-(fold&&py>=fold.bottom?fold.height:0)
+   const gy=snap((inGrid-d.dy)/pitch,prev?.grid===grid?prev.y:undefined)
+   const rows=Math.round((bottom-top+gap-(fold?.height||0))/pitch)
+   const row=Math.min(rows,Math.max(0,gy))
+   return {lane,grid,x:left,y:row}
+  }
+  return {lane,x:left}
+ }
+ function restoreDrop(drop){
+  if(!drop?.grid)return
+  const grid=drop.grid
+  grid.style.minHeight=''
+  positionGrid(grid)
+ }
+ function previewDrop(d,drop){
+  const old=d.drop
+  if(old===drop||old&&drop&&old.grid===drop.grid&&old.next===drop.next&&
+    old.lane===drop.lane&&old.x===drop.x&&old.y===drop.y)return
+  const watch=new Set([old?.grid?.parentElement.group,drop?.grid?.parentElement.group])
+  const before=positions(watch)
+  d.drop=drop
+  if(old?.grid!==drop?.grid)restoreDrop(old)
+  d.spacer.remove()
+  showEdge(old?.lane,drop?.lane)
+  if(drop?.grid){
+   const {grid,x,y}=drop,cols=model.columns*2
+   const target={x,y,...footprint(d.p.size,cols)}
+   drop.cells=makeRoom(grid.cells,d.p,target,cols)
+   positionGrid(grid,drop.cells,d.source)
+   grid.style.minHeight=((target.y+target.h)*pitch-gap)+'px'
+  }else if(drop){
+   drop.lane.column.insertBefore(d.spacer,drop.next||null)
+  }
+  slideFrom(before,watch)
+ }
+ function aim(d,x,y){
+  d.px=x;d.py=y
+  d.ghost.style.transform='translate3d('+(x-d.dx)+'px,'+(y-d.dy)+'px,0)'
+  previewDrop(d,findDrop(d,x,y))
+  d.bar.hidden=!d.drop||!!d.drop.grid
+  if(d.bar.hidden){d.ghost.style.translate='';return}
+  const {lane}=d.drop,markerHeight=32
+  d.bar.style.left=lane.x+'px'
+  d.bar.style.width=lane.width+'px'
+  const y0=d.spacer.getBoundingClientRect().top+6
+  const top=Math.max(0,Math.min(y0,innerHeight-markerHeight))
   d.bar.style.top=top+'px'
   if(!d.p){
-   // Keep the floating title clear of the insertion strip without moving the hit target.
-   const height=d.ghost.offsetHeight
-   const above=top-height-9,below=top+markerHeight+9
+   // Separate the solid title and translucent insertion strip.
+   const height=d.height,above=top-height-9,below=top+markerHeight+9
    const grab=y-d.dy
    let floating=Math.max(0,Math.min(grab,innerHeight-height))
    if(floating>above&&floating<below){
@@ -1503,6 +1939,57 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
    }
    d.ghost.style.translate='0 '+(floating-grab)+'px'
   }
+ }
+ function lift(d){
+  dismiss()
+  const src=d.source=d.p?d.el:d.el.closest('.t-section')
+  const rect=(d.p?src:src.firstElementChild).getBoundingClientRect()
+  d.dx=d.x-rect.left;d.dy=d.y-rect.top;d.height=rect.height
+  const before=positions(new Set())
+  if(expanded){
+   expanded.animation?.cancel()
+   if(!path.length)detachFolder()
+  }
+  for(const section of board.querySelectorAll('.t-section'))section.slide?.cancel()
+  if(d.p){
+   d.ghost=src.cloneNode(true)
+   if(src===expanded?.trigger)d.ghost.setAttribute('aria-expanded','false')
+   d.ghost.classList.add('t-ghost')
+   root.append(d.ghost)
+  }else{
+   d.ghost=make('div','t-ghost t-group-ghost',root)
+   make('span','',d.ghost).textContent=d.g.name
+   make('i','t-grip',d.ghost)
+   if(motion())d.ghost.animate([{opacity:0,scale:'0.98 0.78'},{opacity:1,scale:'1'}],
+    {duration:135,easing:settle})
+  }
+  d.ghost.style.width=rect.width+'px'
+  d.ghost.style.height=rect.height+'px'
+  d.ghost.inert=true
+  d.bar=make('div','t-drop-bar',root)
+  d.bar.setAttribute('aria-hidden','true')
+  d.spacer=document.createElement('div')
+  d.spacer.className='t-spacer'
+  d.spacer.setAttribute('aria-hidden','true')
+  board.style.minHeight=board.offsetHeight+'px'
+  src.classList.add('dragging')
+  board.classList.add('t-moving')
+  measureDrop(d)
+  slideFrom(before,new Set())
+ }
+ function scrollDrag(d,time){
+  d.frame=0
+  if(dragging!==d||!d.ghost)return
+  const edge=52
+  const speed=Math.max(0,d.py-d.bounds.bottom+edge)-Math.max(0,d.bounds.top+edge-d.py)
+  if(!speed)return
+  const prev=scroller.scrollTop
+  const ms=Math.min(32,time-(d.last||time-16))
+  d.last=time
+  scroller.scrollTop+=Math.sign(speed)*Math.max(1,Math.min(1,Math.abs(speed)/edge)*ms)
+  if(prev===scroller.scrollTop)return
+  aim(d,d.px,d.py)
+  d.frame=requestAnimationFrame(t=>scrollDrag(d,t))
  }
  root.onpointermove=e=>{
   const d=dragging
@@ -1512,70 +1999,102 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
    if(Math.hypot(d.x-x,d.y-y)<7)return
    clearTimeout(d.timer)
    if(e.pointerType==='touch'&&!editing&&d.p&&!d.hold)return cancel()
-   dismiss()
-   const src=d.source=d.p?d.el:d.el.closest('.t-section')
-   const rect=(d.p?src:src.firstElementChild).getBoundingClientRect()
-   d.dx=d.x-rect.left;d.dy=d.y-rect.top
-   if(d.p){
-    d.ghost=src.cloneNode(true)
-    d.ghost.classList.add('t-ghost')
-    root.append(d.ghost)
-   }else{
-    // Move only the header. The original grid remains in place for hit testing.
-    d.ghost=make('div','t-ghost t-group-ghost',root)
-    make('span','',d.ghost).textContent=d.g.name
-    make('i','t-grip',d.ghost)
-    if(motion())d.ghost.animate([{opacity:0,scale:'0.98 0.78'},{opacity:1,scale:'1'}],
-     {duration:135,easing:settle})
-   }
-   d.ghost.style.width=rect.width+'px'
-   d.ghost.style.height=rect.height+'px'
-   d.ghost.inert=true
-   src.classList.add('dragging')
-   board.classList.add('t-moving')
-   d.bar=make('div','t-drop-bar',root)
-   d.bar.setAttribute('aria-hidden','true')
-   d.scroll=setInterval(()=>{
-    const delta=d.py<44?-14:d.py>innerHeight-44?14:0
-    if(!delta)return
-    scroller.scrollTop+=delta
-    aim(d,d.px,d.py)
-   },20)
+   lift(d)
   }
-  d.px=x;d.py=y
   aim(d,x,y)
+  if(!d.frame&&(y<d.bounds.top+52||y>d.bounds.bottom-52)){
+   d.last=0
+   d.frame=requestAnimationFrame(t=>scrollDrag(d,t))
+  }
  }
- function cancel(){
-  const d=dragging
-  if(!d)return
+ scroller.addEventListener('scroll',()=>{
+  if(dragging?.ghost)aim(dragging,dragging.px,dragging.py)
+ },{signal})
+ function restoreColor(d,opacity){
+  if(opacity>=.995)return
+  const scale=1-(1-opacity)*.05/.48
+  for(const section of board.querySelectorAll('.t-section')){
+   const box=section.getBoundingClientRect()
+   if(box.bottom<0||box.top>=innerHeight)continue
+   for(const b of section.lastElementChild.children){
+    if(!b.entry||b.entry===d.p)continue
+    const r=b.getBoundingClientRect()
+    if(r.bottom<0||r.top>=innerHeight)continue
+    const a=b.animate([{opacity,transform:'scale('+scale+')'},{opacity:1,transform:'scale(1)'}],drift)
+    entering.add(a)
+    a.onfinish=()=>entering.delete(a)
+   }
+  }
+ }
+ function finish(d,commit){
   dragging=null
   clearTimeout(d.timer)
-  clearInterval(d.scroll)
-  d.target?.classList.remove('t-target')
-  d.source?.classList.remove('dragging')
-  d.ghost?.remove()
-  d.bar?.remove()
-  board.classList.remove('t-moving')
+  cancelAnimationFrame(d.frame)
   if(d.el.hasPointerCapture(d.id))d.el.releasePointerCapture(d.id)
   if(d.ghost||d.hold)skip=true
+  if(!d.ghost)return
+  const drop=d.drop,dest=drop?.grid?.parentElement.group
+  const watch=new Set([d.g,dest])
+  const before=positions(watch)
+  before?.set(d.p||d.g,d.ghost.getBoundingClientRect())
+  const sample=before&&board.querySelector('.t-section:not(.dragging)>.t-grid>.t-pin:not(.dragging)')
+  const opacity=sample?Number(getComputedStyle(sample).opacity):1
+  restoreDrop(drop)
+  d.source.classList.remove('dragging')
+  d.ghost.remove()
+  d.spacer.remove()
+  showEdge(drop?.lane,null)
+  d.bar.remove()
+  board.classList.remove('t-moving')
+  board.style.minHeight=''
+  if(commit&&drop){
+   const lane=drop.lane.index,next=drop.next?.group
+   if(drop.lane.extra){
+    rememberLanes()
+    if(!lane)for(const g of groups)g.lane++
+    model.lanes++
+   }
+   if(d.p){
+    const original=d.source.parentElement.cells.get(d.p)
+    // The only tile cannot split into a new group before itself.
+    const sameHeader=next===d.g&&d.g.pins.length===1
+    if(!sameHeader&&(dest!==d.g||original.x!==drop.x||original.y!==drop.y)){
+     const cells=drop.cells||new Map([[d.p,{x:drop.x,y:0}]])
+     const created=moveToGroup(d.g,d.p,dest,cells,lane,next)
+     if(created)watch.add(created)
+    }
+   }else{
+    rememberLanes()
+    groups.splice(groups.indexOf(d.g),1)
+    d.g.lane=lane
+    groups.splice(next?groups.indexOf(next):groups.length,0,d.g)
+    save()
+   }
+  }
+  if(commit&&drop&&!signal.aborted){
+   // Crossing from a long lane to a short one can put the destination
+   // above the viewport. Keep the released tile (or group title) in view.
+   const landed=d.p?[...board.querySelectorAll('.t-grid > .t-pin')].find(el=>el.entry===d.p):
+    [...board.querySelectorAll('.t-section')].find(el=>el.group===d.g)?.firstElementChild
+   if(landed){
+    const r=landed.getBoundingClientRect()
+    if(r.top<d.bounds.top||r.bottom>d.bounds.bottom)scroller.scrollTop+=r.top<d.bounds.top?
+     r.top-d.bounds.top-8:r.bottom-d.bounds.bottom+8
+   }
+  }
+  if(!signal.aborted&&before){
+   slideFrom(before,watch)
+   if(!d.source.isConnected)restoreColor(d,opacity)
+  }
+ }
+ function cancel(){
+  if(dragging)finish(dragging,false)
  }
  root.onpointerup=e=>{
   const d=dragging
   if(!d||d.id!==e.pointerId)return
   if(d.ghost)aim(d,e.clientX,e.clientY)
-  cancel()
-  if(!d.ghost||!d.valid)return
-  if(d.p){
-   if(!d.dest||d.dest!==d.g&&d.g.pins.length===1)rememberLanes()
-   move(d.g,d.p,d.dest,d.before,d.lane,d.next)
-  }else if(d.dest!==d.g&&d.next!==d.g){
-   rememberLanes()
-   groups.splice(groups.indexOf(d.g),1)
-   const next=d.dest||d.next
-   d.g.lane=d.lane
-   groups.splice(next?groups.indexOf(next):groups.length,0,d.g)
-   save()
-  }
+  finish(d,true)
  }
  root.onpointercancel=cancel
  root.onlostpointercapture=e=>{if(dragging?.id===e.pointerId)cancel()}
@@ -1590,7 +2109,7 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
   skip=false
  },true)
  document.addEventListener('keydown',e=>{
-  if(e.isComposing||document.querySelector('dialog[open],#deskMenu:not([hidden])'))return
+  if(e.isComposing||e.target.closest('.t-head input')||document.querySelector('dialog[open],#deskMenu:not([hidden])'))return
   if(!alphabet.hidden){
    if(e.key==='Escape'){closeIndex();e.preventDefault()}
    else if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&headings.has(e.key.toUpperCase())){
@@ -1605,8 +2124,10 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
    return
   }
   if(e.key==='/'&&!e.target.matches('input,textarea')&&!e.ctrlKey){e.preventDefault();dismiss();show(true)}
-  if(e.key!=='Escape'||e.target.closest('.t-query'))return
+  if(e.key!=='Escape')return
+  // The empty query field can be the drag handle and still own focus.
   if(dragging)cancel()
+  else if(e.target.closest('.t-query'))return
   else if(flyout)closeFlyout(true)
   else if(!pop.hidden)dismiss(true)
   else if(catalog)show(false)
@@ -1624,5 +2145,9 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
  })
  show(false)
  resize.observe(scroller)
- return ()=>{resize.disconnect();dismiss();cancel();detachFolder();previewSetting=null;availableWidth=null;planFolderGroups=null}
+ return {enter,leave,reopen,cleanup(){
+  clearExit()
+  resize.disconnect();dismiss();cancel();detachFolder()
+  previewSetting=null;availableWidth=null;planFolderGroups=null;updateLimit=null
+ }}
 }

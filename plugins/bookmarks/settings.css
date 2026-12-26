@@ -1,0 +1,50 @@
+#studioContent .barWelcome{padding:12px 16px;gap:8px;margin:10px 0}
+#studioContent .barWelcome b{margin-right:auto}
+#studioContent #bookmarkPanel:empty{display:none}
+:is(#modal,#bookmarkPanel) .bookmarkTools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+:is(#modal,#bookmarkPanel) .bookmarkTools #lookup{flex:1 1 148px;margin:0;min-width:min(128px,100%)}
+:is(#modal,#bookmarkPanel) .bookmarkTools .btn{flex:none;gap:5px;font-size:13px;height:35px;margin:0;padding-inline:10px;border-radius:8px}
+.bookmarkTools .btn svg{width:16px;height:16px;stroke-width:var(--small-stroke)}
+:is(#modal,#bookmarkPanel) .bookmark .name{gap:9px;min-height:39px;padding:6px}
+.bookmark .name>span:last-child{flex:1;min-width:0}
+.bookmark .name svg,.bookmark .name img{flex:none}
+.bookmark .name small{color:#687a92;font-size:12px;max-width:42%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+:is(#modal,#bookmarkPanel) .crumb .icon{width:28px;height:28px;flex:none;margin-left:auto}
+.crumb .icon svg{width:16px;height:16px;stroke-width:var(--small-stroke)}
+/* Reserve the settings first. Only the list grows with the available space. */
+#studioContent.view-bookmarks{padding-bottom:16px}
+.view-bookmarks #moduleBody:has(>.surface>.shelf){
+ display:flex;flex-direction:column;gap:10px;height:100%
+}
+.view-bookmarks #moduleBody:has(>.surface>.shelf)>*{flex:none;margin-block:0}
+.view-bookmarks #moduleBody #bookmarkPanel:has(>.shelf){flex:1 0 auto}
+#modal:has(>.bookmarkTools){height:calc(46vh + 90px)}
+:is(#modal,#bookmarkPanel):has(>.bookmarkTools){display:flex;flex-direction:column}
+:is(#modal,#bookmarkPanel) :is(.bookmarkTools,.crumb){flex:none}
+:is(#modal,#bookmarkPanel) .shelf{overscroll-behavior:contain;scrollbar-gutter:stable}
+:is(#modal,#bookmarkPanel) .bookmarkTools~.shelf{height:78px;flex:1 0 auto;max-height:none}
+/* Keep several usable rows even if the remaining controls need scrolling. */
+@container studio-body (max-width:540px){
+ .view-bookmarks #moduleBody #bookmarkPanel:has(>.shelf){min-height:390px}
+ #studioContent.view-bookmarks .barWelcome{gap:8px;padding:12px}
+ #studioContent.view-bookmarks .barWelcome b{width:100%}
+ #studioContent.view-bookmarks .barWelcome .soft{flex:1;padding-inline:7px;white-space:nowrap}
+ #studioContent.view-bookmarks .barCopy{flex-basis:100%;white-space:normal;min-height:42px}
+ #studioContent.view-bookmarks .bookmarkTools .btn{flex:1;padding-inline:4px;min-height:42px}
+ #bookmarkPanel .bookmark .icon{width:38px;height:42px}
+ #bookmarkPanel .shelf{overscroll-behavior:auto}
+}
+@container studio-body (max-width:260px){
+ #studioContent.view-bookmarks .bookmarkTools .btn svg{display:none}
+}
+:is(#modal,#bookmarkPanel) .shelf .bookmark:hover{background:#eef4fc;border-radius:9px}
+:is(#modal,#bookmarkPanel) .bookmark .icon{border-radius:7px}
+:is(#modal,#bookmarkPanel) .bookmark .icon:hover{background:#deedfc}
+:is(#modal,#bookmarkPanel) .bookmark .name span.pendingIcon{flex:none}
+#studioContent #bookmarkPanel select.field{max-width:100%;width:100%}
+:is(#modal,#bookmarkPanel) #note:empty{display:none}
+@media(max-width:620px){
+ .bookmark .name small{display:none}
+ #studioContent .barWelcome{padding:10px 12px}
+ :is(#modal,#bookmarkPanel) .bookmarkTools #lookup{flex-basis:100%}
+}

@@ -15,14 +15,14 @@ def check(pw, target):
         settings('full')
     }""")
     for style in ('glass', 'native', 'soft', 'glass'):
-        p.locator(f'[name=iconStyle][value={style}]').tap()
+        p.select_option('[name=iconStyle]',style)
         assert p.evaluate("""style=>state.iconStyle===style && document.body.dataset.iconStyle===style
           && originalTile.isConnected && originalIcon===originalTile.querySelector('img')
           && getComputedStyle(originalTile.querySelector('.glyph')).backdropFilter==='none'""", style)
     expect(p.locator('[data-toggle=showLabels]')).to_be_hidden()
-    p.locator('[name=iconStyle][value=soft]').tap()
+    p.select_option('[name=iconStyle]','soft')
     p.locator('[data-toggle=showLabels]').tap()
-    p.locator('[name=iconStyle][value=glass]').tap()
+    p.select_option('[name=iconStyle]','glass')
     p.locator('#studioClose').tap()
     p.reload()
     p.wait_for_function('ready && state.full')

@@ -18,10 +18,18 @@ def check(ctx, url, target):
     p.evaluate("settings('home')")
     expect(p.locator('#wallBlur,#wallFile')).to_have_count(2)
     expect(p.locator('#wallBing,#wallTerm,#wallFolder,#studioContent [data-toggle=clock],#studioContent [data-toggle=date]')).to_have_count(0)
+    if target != 'via':
+        p.click('#wallQuickProjects')
+        expect(p.locator('#wallWEPanel')).to_be_visible()
+        expect(p.locator('#studioTitle')).to_have_text('壁纸引擎')
+        expect(p.locator('#wallLib,#wallBing,.wallTabs')).to_have_count(0)
     p.click('#studioNav [data-section=plugins]')
     p.fill('#findPlugin','图库')
     expect(p.locator('.pluginGrid article:visible')).to_have_count(1)
     expect(p.locator('.pluginGrid article:visible')).to_have_attribute('data-module','wallpaper')
+    p.fill('#findPlugin','Wallpaper Engine')
+    expect(p.locator('.pluginGrid article:visible')).to_have_count(1)
+    expect(p.locator('.pluginGrid article:visible')).to_have_attribute('data-module','wallengine')
     p.fill('#findPlugin','')
     p.click('#pluginNav [data-section=wallpaper]')
     expect(p.locator('#wallSample')).to_be_visible()
@@ -29,9 +37,11 @@ def check(ctx, url, target):
         expect(p.locator('#wallBing')).to_have_count(0)
     for width in (1440, 740, 390, 320):
         p.set_viewport_size(dict(width=width, height=760))
-        for tab in ('Lib', 'WE'):
-            p.click('#wall' + tab)
-            assert p.evaluate('content.scrollWidth<=content.clientWidth'), (target, width, tab)
+        for plugin, selector, missing in [('wallpaper','#wallLib','#wallWEPanel'), ('wallengine','#weSearch','#wallLib')]:
+            p.evaluate('id=>settings(id)',plugin)
+            expect(p.locator(selector)).to_be_visible()
+            expect(p.locator(missing)).to_have_count(0)
+            assert p.evaluate('content.scrollWidth<=content.clientWidth'), (target, width, plugin)
     p.click('#studioNav [data-section=home]')
     p.click('[data-scene=aurora]')
     expect(p.locator('#wallMedia.aurora.still')).to_have_count(1)
@@ -53,6 +63,10 @@ def check(ctx, url, target):
     p.click('#studioPower input')
     expect(p.locator('#wallBing,#wallTerm,#wallFolder')).to_have_count(0)
     assert p.evaluate("!state.wallpaper&&$('#wallMedia').style.filter==='blur(40px)'")
+    p.evaluate("settings('wallengine')")
+    expect(p.locator('#weSearch')).to_be_visible()
+    assert p.evaluate("!state.wallpaper&&state.wallengine")
+    p.evaluate("settings('wallpaper')")
     p.click('#studioPower input')
     expect(p.locator('#wallMedia.aurora.still')).to_have_count(1)
     p.click('#studioNav [data-section=home]')
@@ -72,20 +86,29 @@ def check(ctx, url, target):
     assert p.evaluate("!state.bg&&$('#photo').src.startsWith('blob:')")
     p.reload()
     p.wait_for_function("ready&&!$('#photo').hidden")
-    p.evaluate("settings('wallpaper')")
+    p.evaluate("settings('wallengine')")
     with TemporaryDirectory() as temp:
         folder = Path(temp) / 'sample'
         folder.mkdir()
         project = folder / 'project.json'
-        project.write_text('{"type":"scene"}')
+        project.write_text('{"type":"scene","title":"Sample scene","file":"scene.json"}')
+        (folder / 'scene.pkg').write_bytes(b'fixture')
+        (folder / 'preview.png').write_bytes(data)
         p.set_input_files('#wallFolder', str(folder))
-        expect(p.locator('#wallNote')).to_contain_text('仅支持')
+        card = p.locator('#weGrid .weTile')
+        expect(card).to_have_count(1)
+        expect(card).to_contain_text('场景 · 封面')
+        card.click()
+        expect(p.locator('#wallName')).to_have_text('Sample scene')
+        expect(p.locator('#wallKind')).to_contain_text('仅封面')
         if target == 'edge':
             import subprocess
             subprocess.run(['ffmpeg','-loglevel','error','-f','lavfi','-i','color=c=blue:s=128x72:r=12',
                             '-t','1','-c:v','libvpx',str(folder/'clip.webm')],check=True)
             project.write_text('{"type":"video","file":"clip.webm"}')
             p.set_input_files('#wallFolder', str(folder))
+            expect(card).to_contain_text('视频')
+            card.click()
             p.wait_for_function("$('#wallMedia video')?.paused===false")
             assert p.evaluate("$('#wallMedia video').muted&&$('#wallMedia video').loop")
             p.evaluate("""()=>{
@@ -100,7 +123,13 @@ def check(ctx, url, target):
             p.reload()
             p.wait_for_function("ready&&$('#wallMedia video')?.readyState>=2")
             assert p.evaluate("state.wallPaused&&$('#wallMedia video').paused")
-            p.evaluate("settings('wallpaper')")
+            p.evaluate("settings('wallengine')")
+    p.click('#studioPower input')
+    assert p.evaluate("state.wallpaper&&!state.wallengine")
+    p.evaluate("settings('home')")
+    expect(p.locator('#wallQuickProjects')).to_have_count(0)
+    p.evaluate("settings('wallpaper')")
+    expect(p.locator('#wallTerm')).to_be_visible()
     assert not requests, requests
     # Simulate denial, a valid archive, network failure and Wikimedia results.
     p.route('https://**/*', lambda r:r.fulfill(status=200,body=data,content_type='image/png',
@@ -115,7 +144,7 @@ def check(ctx, url, target):
         window.fetch=async url=>{
          calls.push(url)
          const images=Array.from({length:8},(_,n)=>({url:'/th?id=OHR.'+n,urlbase:'/th?id=OHR.'+n,enddate:'20260710',copyright:'sky'}))
-         const query={pages:{'1':{title:'File:Sky.png',pageid:1,imageinfo:[{width:2400,height:1200,thumburl:'https://upload.wikimedia.org/sky.png'}]}}}
+         const query={pages:{'1':{title:'File:Sky.png',pageid:1,imageinfo:[{width:2400,height:1200,thumburl:'https://upload.wikimedia.org/preview.png',url:'https://upload.wikimedia.org/sky.png'}]}}}
          if(url.includes('generator=categorymembers')&&!url.includes('gcmcontinue='))return {url,ok:true,json:async()=>({query,continue:{continue:'gcmcontinue||',gcmcontinue:'abc'}})}
          if(url.includes('generator=search')&&!url.includes('incategory'))return {url,ok:true,json:async()=>({error:{code:'cirrussearch-too-busy-error'}})}
          return {url,ok:!window.failRequest,status:503,json:async()=>({images,query}),blob:async()=>blob}
@@ -131,6 +160,7 @@ def check(ctx, url, target):
     p.click('.wallDaily')
     expect(p.locator('#wallStop')).to_be_visible()
     assert p.evaluate("!$('#wallMedia video')")
+    assert p.evaluate("calls.some(url=>url.endsWith('OHR.0_UHD.jpg')) && PaperMedia.record.blob.type==='image/png'")
     yesterday = p.evaluate('state.wall')
     p.evaluate("""async()=>{
         const db=await new Promise(resolve=>{
@@ -175,6 +205,8 @@ def check(ctx, url, target):
     expect(p.locator('#wallKind')).to_have_text('Wikimedia Commons')
     assert p.evaluate('state.wall') != previous
     assert p.evaluate("calls.some(url=>url.includes('gapprefix=Sky'))")
+    assert p.evaluate("""calls.at(-1)==='https://upload.wikimedia.org/sky.png' &&
+        !calls.at(-2).includes('iiurlwidth') && !calls.some(url=>url.includes('iiurlwidth=1920'))""")
     p.click('#studioNav [data-section=data]')
     with p.expect_download() as download:
         p.click('#export')

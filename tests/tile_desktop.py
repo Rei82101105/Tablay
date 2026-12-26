@@ -102,6 +102,18 @@ def cards(p,touch):
     if not touch:
         field.fill('')
         other=board.locator('.t-section').nth(1)
+        # The query input keeps focus during a drag. Esc must cancel the
+        # move before the native search field handles the key.
+        before=p.evaluate('readDesktop()')
+        field.hover()
+        p.mouse.down()
+        target=other.locator('.t-pin').first.bounding_box()
+        p.mouse.move(target['x']+28,target['y']+30,steps=6)
+        expect(p.locator('.t-ghost')).to_be_visible()
+        p.keyboard.press('Escape')
+        expect(p.locator('.t-ghost,.t-moving,.t-drop-bar')).to_have_count(0)
+        p.mouse.up()
+        assert p.evaluate('readDesktop()')==before
         search.drag_to(other.locator('.t-pin').first)
         expect(other.locator('.t-pin').first).to_have_attribute('data-card','searchCard')
         clock.drag_to(board,target_position=dict(x=210,y=700))
@@ -245,14 +257,14 @@ def geometry(p, touch):
     p.set_viewport_size(dict(width=390 if touch else 1440,height=844))
     p.click('.t-rail [aria-label=设置]')
     expect(p.locator('.t-size')).to_be_hidden()
-    p.get_by_role('button',name='手动',exact=True).click()
+    p.select_option('select[aria-label=磁贴大小]',label='手动')
     length=p.locator('.t-size input')
     length.press('Home')
     assert abs(folder.bounding_box()['width']-48)<1
     length.press('End')
     assert abs(folder.bounding_box()['width']-int(length.input_value()))<1
     check_layout()
-    p.get_by_role('button',name='自适应',exact=True).click()
+    p.select_option('select[aria-label=磁贴大小]',label='自适应')
     icon=pins.first.locator('.t-mark')
     normal=icon.bounding_box()['width']
     side=folder.bounding_box()['width']
@@ -288,6 +300,29 @@ def geometry(p, touch):
     p.click('.t-rail [aria-label=已固定]')
     check_wash(0)
     expect(p.locator('#shade')).to_have_css('opacity','0')
+    p.click('.t-rail [aria-label=设置]')
+    reset=p.locator('.t-shade').get_by_role('button',name='恢复默认')
+    expect(reset).to_be_enabled()
+    assert reset.evaluate("""el=>{
+        const row=el.parentElement,button=el.getBoundingClientRect()
+        const value=row.querySelector('output').getBoundingClientRect()
+        const slider=row.querySelector('input').getBoundingClientRect()
+        return row.scrollWidth<=row.clientWidth+1&&slider.right<=value.left&&
+            button.right<slider.left&&slider.left-button.right<=15&&slider.width>=64&&
+            Math.abs(row.getBoundingClientRect().right-value.right)<2
+    }"""), 'reset belongs next to the left end of the slider, percentage on the right'
+    before=p.evaluate('JSON.parse(state.desktopData.tiles)')
+    reset.click()
+    expect(shade).to_have_value('80')
+    expect(p.locator('.t-shade output')).to_have_text('80%')
+    expect(reset).to_be_disabled()
+    check_wash(80)
+    assert p.evaluate('JSON.parse(state.desktopData.tiles)')==dict(before,shade=80)
+    p.click('#studioClose')
+    p.reload()
+    expect(p.locator('.tileHome')).to_be_visible()
+    check_wash(80)
+    assert p.evaluate('JSON.parse(state.desktopData.tiles)')==dict(before,shade=80)
     p.click('.t-rail [aria-label=设置]')
     for n in (20,41,42,80):
         shade.evaluate("""(el,n)=>{
@@ -340,12 +375,12 @@ def disband_and_drag(p,touch):
     p.mouse.down()
     p.mouse.move(target['x']+15,target['y']+20,steps=6)
     bar=p.locator('.t-drop-bar')
-    expect(bar).to_be_visible()
-    dest=tile('G').locator('xpath=../..').bounding_box()
-    bounds=bar.bounding_box()
-    assert 0<bounds['height']<=36 and abs(bounds['width']-dest['width'])<1
-    assert abs(bounds['y']-dest['y'])<1 and abs(bounds['x']-dest['x'])<1
-    expect(p.locator('.t-target')).to_have_css('outline-style','none')
+    # In-grid moves now preview the actual free slot. Only a split gets a bar.
+    expect(bar).to_be_hidden()
+    expect(p.locator('.t-ghost')).to_be_visible()
+    expect(tile('G')).to_have_css('outline-style','none')
+    moved=tile('G').bounding_box()
+    assert abs(target['x']-moved['x'])+abs(target['y']-moved['y'])>25
     p.keyboard.press('Escape')
     p.mouse.up()
     expect(bar).to_have_count(0)
@@ -515,7 +550,7 @@ def library(p,touch):
     p.fill('.t-catalog input','')
     p.click('.t-rail [aria-label=设置]')
     p.select_option('select[aria-label=每行网站]','2')
-    p.locator('[aria-label=排列方式] [aria-label=靠左]').click()
+    p.select_option('select[aria-label=排列方式]',label='靠左')
     p.click('#studioClose')
     expect(p.locator('.t-results')).to_be_visible()
     assert p.evaluate("JSON.parse(state.desktopData.tiles).left")
@@ -552,20 +587,20 @@ def tile_names(p,touch):
     expect(p.locator('.t-content .t-label')).to_have_count(9)
     check('left')
     p.click('.t-rail [aria-label=设置]')
-    p.locator('[aria-label=名称对齐] [aria-label=居中]').click()
+    p.select_option('select[aria-label=名称对齐]',label='居中')
     p.click('#studioClose')
     expect(p.locator('.t-content')).to_be_visible()
     check('center')
     p.click('.t-rail [aria-label=设置]')
-    p.locator('[aria-label=磁贴名称] [aria-label=隐藏]').click()
+    p.locator('input[aria-label=显示磁贴名称]').uncheck()
     p.click('#studioClose')
     expect(p.locator('.t-label')).to_have_count(0)
     p.reload()
     expect(p.locator('.t-pin[data-size=s]')).to_be_visible()
     expect(p.locator('.t-label')).to_have_count(0)
     p.click('.t-rail [aria-label=设置]')
-    p.locator('[aria-label=磁贴名称] [aria-label=显示]').click()
-    p.get_by_role('button',name='手动',exact=True).click()
+    p.locator('input[aria-label=显示磁贴名称]').check()
+    p.select_option('select[aria-label=磁贴大小]',label='手动')
     p.locator('.t-scale input').press('End')
     p.locator('.t-size input').press('Home')
     p.click('#studioClose')
@@ -733,7 +768,14 @@ def check(ctx, url, touch):
     groups.nth(1).locator('.t-header').drag_to(groups.first.locator('.t-header'))
     expect(pins.first).to_have_attribute('title',first)
     if not touch:
-        pins.first.drag_to(p.locator('.t-board'),target_position=dict(x=240,y=700))
+        # The first lane now contains both groups. Aim below a short lane,
+        # not at a fixed coordinate which may be occupied by the second grid.
+        lane=p.locator('.t-column').last.bounding_box()
+        pins.first.hover()
+        p.mouse.down()
+        p.mouse.move(lane['x']+108,lane['y']+lane['height']+120,steps=6)
+        expect(p.locator('.t-drop-bar')).to_be_visible()
+        p.mouse.up()
         expect(groups).to_have_count(initial+1)
     groups.first.locator('.t-header').click()
     p.fill('.t-head input','常用')
@@ -747,8 +789,8 @@ def check(ctx, url, touch):
     expect(p.locator('.t-header').first).to_have_text('常用')
     assert p.evaluate('state.pages') == original
     p.click('.t-rail [aria-label=设置]')
-    p.get_by_role('button', name='3 列').click()
-    p.get_by_role('button', name='显示', exact=True).click()
+    p.select_option('select[aria-label=每组列数]',label='3 列')
+    p.locator('input[aria-label=显示磁贴名称]').check()
     p.click('#studioClose')
     expect(p.locator('.t-label').first).to_be_visible()
     p.evaluate("()=>view(true,'tablet')")

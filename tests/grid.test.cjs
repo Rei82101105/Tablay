@@ -1,6 +1,6 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
-const Grid=require('../src/grid')
+const Grid=require('../plugins/full/grid')
 const Core=require('../src/core')
 const measure=(options={})=>Grid.measure({viewport:1440,height:900,w:108,h:99,widgets:[],...options})
 const bar={left:420,right:1020,top:200,bottom:246}

@@ -1,8 +1,11 @@
 """Offline Full / Lite parity tests. Build both editions before running this file."""
 import json
 import re
+import subprocess
 import sys
 from contextlib import contextmanager
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from integration import (ROOT, VIEW, desktop_menu, expect, isolated, leave_studio,
                          plugin_list, studio, sync_playwright)
@@ -12,33 +15,56 @@ DIST = ROOT / 'dist'
 LITE = DIST / 'lite'
 SUGGEST_HOSTS = {'https://api.bing.com/*', 'https://suggestqueries.google.com/*',
                  'https://suggestion.baidu.com/*'}
-CORE_SCRIPTS = {'paper-media.js','app.js', 'basic.js', 'brand.js', 'common.js', 'core.js', 'engines.js',
-                'land.js', 'menu.js', 'minimal.js', 'platform.js', 'plugins.js',
-                'studio.js', 'widgets.js', 'suggestions.js'}
+CORE_SCRIPTS = [
+    'base.js', 'core.js', 'land.js', 'basic.js', 'platform.js', 'common.js', 'engines.js',
+    'paper-media.js', 'controls.js', 'studio.js', 'brand.js', 'minimal.js', 'menu.js', 'completion.js',
+    'suggestions.js', 'app.js'
+]
+CORE_STYLES = ['style.css', 'studio.css', 'paper-media.css', 'minimal.css', 'suggestions.css']
+CORE_MARKS = {'baidu.png', 'bing.svg', 'duckduckgo.svg', 'google.svg', 'so360.svg',
+              'sogou.png', 'yahoo.svg', 'sources.txt'}
 
 
-def check_packages():
+def check_packages(lite_dir=LITE):
     for target in ('chrome', 'edge', 'firefox'):
-        root = LITE / target
+        root = lite_dir / target
         manifest = json.loads((root / 'manifest.json').read_text(encoding='utf-8'))
+        assert manifest['name'] == 'Tablay Lite'
         assert manifest['permissions'] == ['search'], manifest
-        assert set(manifest.get('optional_host_permissions', [])) <= SUGGEST_HOSTS
+        assert set(manifest.get('optional_host_permissions', [])) == SUGGEST_HOSTS
         for key in ('background', 'content_scripts', 'optional_permissions',
                     'web_accessible_resources', 'host_permissions'):
             assert not manifest.get(key), (target, key)
+        if target == 'firefox':
+            assert manifest['browser_specific_settings']['gecko']['id'] == 'tablay-lite@rei82101105.github.io'
         html = (root / manifest['chrome_url_overrides']['newtab']).read_text(encoding='utf-8')
-        assert 'data-edition="lite"' in html
-        scripts = set(re.findall(r'<script[^>]*src="([^"]+)"', html))
-        assert scripts <= CORE_SCRIPTS, scripts - CORE_SCRIPTS
-        for path in root.rglob('*'):
-            if path.suffix in {'.js', '.mjs', '.wasm'}:
-                assert path.relative_to(root).as_posix() in CORE_SCRIPTS, path
-        assert not (root / 'omni').exists()
-        assert not list(root.rglob('wallpaper.*'))
-        assert 'paper-media.js' in html and 'paper-media.css' in html
-        assert not any(x in (root/'paper-media.js').read_text(encoding='utf8') for x in ('wikimedia.org','Wallpaper Engine','HPImageArchive'))
-        assert 'wallpaper.js' not in html and 'wallpaper.css' not in html
-        assert not (root / 'plugin-catalog.json').exists()
+        assert 'data-edition="lite"' in html and '{{' not in html
+        assert re.findall(r'<script[^>]*src="([^"]+)"', html) == CORE_SCRIPTS
+        assert re.findall(r'<link rel="stylesheet" href="([^"]+)"', html) == CORE_STYLES
+        expected = {'manifest.json', 'index.html', 'Tablay-Original.svg', 'icon-license.txt',
+                    *manifest['icons'].values(), *CORE_SCRIPTS, *CORE_STYLES}
+        expected.update('wordmark-' + mark for mark in CORE_MARKS)
+        actual = {path.name for path in root.iterdir() if path.is_file()}
+        assert actual == expected, (target, expected ^ actual)
+        assert all(path.is_file() for path in root.iterdir())
+        for name in ['index.html', *CORE_SCRIPTS, *CORE_STYLES]:
+            text = (root / name).read_text(encoding='utf8')
+            text = re.sub(r'data:image/[\w+.-]+;base64,[\w+/=]+', '', text)
+            leak = re.search(r'plugin|desktop|phoneEdit|miniClock|#clock|bookmark|OmniSearch|TablayOmni|'
+                             r'nowPlaying|miniPlayer|wallStop|wallCredit|tileStart|privateHost|TARGET_INDEX|'
+                             r'wikimedia\.org|Wallpaper Engine|HPImageArchive|installed\(', text, re.I)
+            assert not leak, (target, name, leak)
+
+
+def standalone(p, lite=True):
+    assert p.evaluate('Core.lite') == lite
+    assert p.evaluate("""() => state.kernelVersion===1 && state.full===false &&
+        ['plugins','installed','active','setEnabled','setInstalled','layouts','adapters'].every(k=>!(k in Core)) &&
+        typeof TablayPlugins==='undefined' && typeof RuntimeProfile==='undefined' &&
+        typeof DesktopWidgets==='undefined' && typeof Wallpaper==='undefined' &&
+        typeof TablayOmni==='undefined' && typeof PrivacySpace==='undefined'""")
+    expect(p.locator('#clock,#pages,#directory,#pager,#nowPlaying,#multi,#quickOpen,'
+                     '#pluginNav,#studioPower,#wallStop,#wallCredit,[data-plugin]')).to_have_count(0)
 
 
 def start(context, url, errors):
@@ -66,9 +92,7 @@ def restore(p, data):
     p.set_input_files('#backup', dict(name='Tablay.json', mimeType='application/json',
                                      buffer=json.dumps(data).encode()))
     preview = p.locator('#apply')
-    if not preview.is_visible():
-        p.wait_for_function("document.querySelector('#apply') || document.body.innerText.includes('无法导入')")
-    assert preview.is_visible(), p.locator('dialog[open]').all_inner_texts()
+    expect(preview).to_be_visible()
     preview.click()
     expect(p.locator('#studio')).to_be_hidden()
     p.reload()
@@ -76,8 +100,12 @@ def restore(p, data):
 
 
 def minimal_only(p):
-    assert p.evaluate("""() => !state.full && !Core.layouts(state).length &&
-        Core.plugins.every(({id}) => !Core.installed(state,id) && !Core.active(state,id))""")
+    if p.evaluate('Core.lite'):
+        standalone(p)
+    else:
+        assert p.evaluate("""() => !state.full && !Core.layouts(state).length && Core.plugins.length>0 &&
+            Core.plugins.every(({id}) => !feature(id) && !Core.installed(state,id) && !Core.active(state,id)) &&
+            ![...document.scripts].some(el=>el.getAttribute('src')?.startsWith('plugins/'))""")
     expect(p.locator('#q')).to_be_visible()
     expect(p.locator('#clock:visible,#pages:visible,#directory:visible,#pager:visible,'
                      '#nowPlaying:visible,#multi:visible,#quickOpen:visible')).to_have_count(0)
@@ -103,7 +131,6 @@ def check_minimal(p, lite):
     p.locator('#wallBlur').press('End')
     assert p.evaluate("state.wall==='tide'&&state.wallBlur===40")
     if lite:
-        import subprocess
         clip = subprocess.check_output(['ffmpeg','-loglevel','error','-f','lavfi','-i',
             'color=c=blue:s=96x64:r=12','-t','1','-c:v','libvpx','-f','webm','pipe:1'])
         p.set_input_files('#wallFile',dict(name='test.webm',mimeType='video/webm',buffer=clip))
@@ -178,21 +205,37 @@ def check(pw, target):
         source = backup(full)
         assert source['full'] and any('items' in item for item in source['pages'][0]['items'])
         plugin_list(full)
-        for key in full.evaluate('Core.plugins.map(m=>m.id)'):
+        for key in full.evaluate('Core.plugins.map(m=>m.id).reverse()'):
+            if not full.evaluate('key=>Core.installed(state,key)', key):
+                continue
+            if not full.locator('#studio').is_visible():
+                studio(full)
+            full.click('#studioNav [data-section=plugins]')
             full.click(f'[data-uninstall={key}]')
-            full.click(f'[data-confirm-remove={key}]')
+            # Unloading a module discards its listeners, timers and global bindings.
+            with full.expect_event('framenavigated', predicate=lambda frame: frame == full.main_frame):
+                full.click(f'[data-confirm-remove={key}]')
+            expect(full.locator(f'[data-install={key}]')).to_be_visible()
+            assert full.evaluate('id=>!feature(id) && !Core.installed(state,id)', key)
         leave_studio(full)
-        full.reload()
-        full.wait_for_function('ready')
         check_minimal(full, False)
         check_minimal(lite, True)
         assert not errors, errors
 
+        # A fresh Lite backup has no sites and must preserve local data.
+        clean = backup(lite)
+        assert 'pages' not in clean and 'uninstalled' not in clean
+        before = full.evaluate('state.menuItems')
+        restore(full, clean)
+        minimal_only(full)
+        assert full.evaluate('state.menuItems') == before
+        assert backup(full)['pages'] == source['pages']
+
         # Keep personal data across editions without reactivating removed plugins.
         restore(lite, source)
         minimal_only(lite)
-        assert lite.evaluate("Core.plugins.every(m=>!Core.setInstalled(state,m.id,true))")
         transfer = backup(lite)
+        assert transfer['kernelVersion'] == 1 and transfer['full'] is False
         restore(full, transfer)
         minimal_only(full)
         for exported in (transfer, backup(full)):
@@ -202,8 +245,66 @@ def check(pw, target):
     print(target, 'Full / Lite parity and backup round trip PASS')
 
 
+def check_in_place(pw):
+    """Upgrade the actual extension in place without exporting a backup."""
+    build = """
+        const {createManager}=require('./tools/plugin-manager.cjs')
+        const manager=createManager({root:process.argv[1], ...require('./build.cjs')})
+        manager.run({browser:'chrome',command:process.argv[2],args:[]})
+    """
+    errors = []
+    with TemporaryDirectory(prefix='tablay-upgrade-') as temp:
+        root = Path(temp).resolve()
+        package = root / 'dist' / 'installed' / 'chrome'
+        for step, command in enumerate(('all', 'core', 'all')):
+            subprocess.run(['node', '-e', build, str(root), command], cwd=ROOT, check=True)
+            with pw.chromium.launch_persistent_context(
+                str(root / 'profile'), headless=True, channel='chromium', offline=True,
+                viewport=VIEW, reduced_motion='reduce',
+                args=[f'--disable-extensions-except={package}', f'--load-extension={package}']
+            ) as ctx:
+                p = start(ctx, 'chrome://newtab/', errors)
+                if step == 0:
+                    origin = p.evaluate('location.origin')
+                    p.evaluate("()=>view(true,'tablet')")
+                    expect(p.locator('#pages .launch').first).to_be_visible()
+                    p.evaluate("""()=>{
+                        const item=state.pages[0].items[0]
+                        item.name='保留的网站'
+                        item.bookmarkId='123'
+                        state.seconds=true
+                        state.directoryWidth=910
+                        state.minimal.timeSize=82
+                        draw()
+                        settings('home')
+                    }""")
+                    p.set_input_files('#wallFile', ROOT / 'assets' / '48.png')
+                    expect(p.locator('#photo')).to_be_visible()
+                    source = p.evaluate('JSON.parse(saved)')
+                    assert source['wall']
+                else:
+                    assert p.evaluate('location.origin') == origin
+                    expect(p.locator('#photo')).to_be_visible()
+                    restored = p.evaluate('JSON.parse(saved)')
+                    for key in ('wall', 'pages', 'seconds', 'directoryWidth', 'minimal'):
+                        assert restored[key] == source[key], key
+                    if command == 'core':
+                        standalone(p, lite=False)
+                        assert not p.evaluate("'pages' in state")
+                        p.click('#engine')
+                        p.click('[data-engine=bing]')
+                    else:
+                        assert p.evaluate("feature('full') && !state.full && state.engine==='bing'")
+                        p.evaluate("()=>view(true,'tablet')")
+                        expect(p.locator('#pages .launch').first).to_be_visible()
+                assert not errors, errors
+    print('extension in-place Full / Core / Full upgrade PASS')
+
+
 if __name__ == '__main__':
     check_packages()
     with sync_playwright() as pw:
         for name in sys.argv[1:] or ['edge', 'chrome', 'firefox', 'extension']:
             check(pw, name)
+            if name == 'extension':
+                check_in_place(pw)

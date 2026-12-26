@@ -1,0 +1,185 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Tablay 插件管理器" Width="960" Height="795" MinWidth="760" MinHeight="560"
+        WindowStartupLocation="CenterScreen" Background="#F5F7FB" Foreground="#192739"
+        FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="14" AllowDrop="True"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+  <Window.Resources>
+    <Style TargetType="Button">
+      <Setter Property="Background" Value="White"/>
+      <Setter Property="BorderBrush" Value="#D4DDEA"/>
+      <Setter Property="Foreground" Value="#304762"/>
+      <Setter Property="Padding" Value="15,7"/>
+      <Setter Property="MinHeight" Value="34"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Box" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="1" CornerRadius="7" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Box" Property="BorderBrush" Value="#4680D6"/>
+                <Setter TargetName="Box" Property="Opacity" Value=".85"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Box" Property="Opacity" Value=".7"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Opacity" Value=".48"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="ComboBoxItem">
+      <Setter Property="Padding" Value="10,7"/>
+    </Style>
+    <Style TargetType="ComboBox">
+      <Setter Property="Height" Value="36"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ComboBox">
+            <Grid>
+              <ToggleButton Focusable="False" ClickMode="Press" Cursor="Hand"
+                            IsChecked="{Binding IsDropDownOpen,RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}">
+                <ToggleButton.Template>
+                  <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Chrome" Background="White" BorderBrush="#CFD9E6" BorderThickness="1" CornerRadius="6">
+                      <Path Data="M0 0 L4 4 L8 0" StrokeThickness="1.5" Stroke="#506884" HorizontalAlignment="Right"
+                            VerticalAlignment="Center" Margin="0,0,13,0"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="BorderBrush" Value="#5190E8"/></Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </ToggleButton.Template>
+              </ToggleButton>
+              <ContentPresenter Margin="12,0,32,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                                Content="{TemplateBinding SelectionBoxItem}"/>
+              <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True"
+                     IsOpen="{TemplateBinding IsDropDownOpen}" Focusable="False">
+                <Border MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                        Padding="4" Margin="0,3,0,0" CornerRadius="6" Background="White"
+                        BorderBrush="#CFD9E6" BorderThickness="1">
+                  <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                </Border>
+              </Popup>
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="CheckBox">
+      <Setter Property="Margin" Value="5"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="MinHeight" Value="83"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Border x:Name="Tile" Background="White" BorderBrush="#D9E2EE" BorderThickness="1" CornerRadius="10" Padding="14,11">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <ContentPresenter VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <Border x:Name="Check" Grid.Column="1" Width="20" Height="20" VerticalAlignment="Center"
+                        CornerRadius="5" BorderThickness="1.4" BorderBrush="#9BAEC3" Background="White">
+                  <Path x:Name="Mark" Visibility="Collapsed" Data="M0 5 L4 9 L11 1" Stroke="White" StrokeThickness="2"
+                        StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+              </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Tile" Property="BorderBrush" Value="#96B9EC"/>
+                <Setter TargetName="Tile" Property="Background" Value="#F3F8FF"/>
+                <Setter TargetName="Check" Property="Background" Value="#1D63CB"/>
+                <Setter TargetName="Check" Property="BorderBrush" Value="#1D63CB"/>
+                <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="#4281D9"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="#1559B7"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Tile" Property="Opacity" Value=".58"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+
+  <Grid x:Name="Surface" Background="#F5F7FB">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+      <RowDefinition/><RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <Grid Margin="28,21,28,18">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <Image x:Name="Logo" Width="44" Height="44" Margin="0,1,14,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+      <StackPanel Grid.Column="1">
+        <TextBlock Text="Tablay 插件管理器" FontSize="23" FontWeight="SemiBold"/>
+        <TextBlock Text="请选择浏览器正在使用的目录，再勾选要保留的插件。" Margin="0,4,0,0" Foreground="#586D87" FontSize="13"/>
+      </StackPanel>
+      <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+        <TextBlock Text="可拖入 JSON 清单" FontSize="12" Foreground="#667B93" VerticalAlignment="Center" Margin="0,0,12,0"/>
+        <Button x:Name="Import" AutomationProperties.Name="导入清单">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8E5;" FontSize="16" VerticalAlignment="Center" Margin="0,0,7,0"/>
+            <TextBlock Text="导入清单"/>
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Grid>
+
+    <Border Grid.Row="1" Background="White" BorderBrush="#DFE5EE" BorderThickness="1" CornerRadius="10" Margin="28,0" Padding="17,14,17,12">
+      <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/><ColumnDefinition Width="150"/>
+          <ColumnDefinition Width="Auto"/><ColumnDefinition Width="215"/><ColumnDefinition/>
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="浏览器" VerticalAlignment="Center" Margin="0,0,12,0"/>
+        <ComboBox x:Name="Browser" Grid.Column="1" AutomationProperties.Name="浏览器"/>
+        <TextBlock Text="安装位置" Grid.Column="2" VerticalAlignment="Center" Margin="23,0,12,0"/>
+        <ComboBox x:Name="Location" Grid.Column="3" AutomationProperties.Name="安装位置"/>
+        <TextBlock x:Name="Installed" Grid.Column="4" FontSize="13" FontWeight="SemiBold"
+                   HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="#406184" Margin="7,0,0,0"/>
+        <DockPanel Grid.Row="1" Grid.ColumnSpan="5" Margin="0,12,0,0">
+          <Path Data="M1,3 L7,3 L9,5 L17,5 L17,15 L1,15 Z M1,7.5 L17,7.5" Stroke="#537496" StrokeThickness="1.4"
+                StrokeLineJoin="Round" Margin="0,0,9,0" VerticalAlignment="Center"/>
+          <Button x:Name="Copy" DockPanel.Dock="Right" Content="复制路径" Foreground="#1D63CB" FontSize="12" BorderBrush="Transparent" Padding="3,0" MinHeight="19"/>
+          <TextBlock x:Name="Directory" Foreground="#536883" FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="13"
+                     VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,10,0"/>
+        </DockPanel>
+      </Grid>
+    </Border>
+
+    <DockPanel Grid.Row="2" Margin="28,17,28,8">
+      <StackPanel x:Name="Actions" DockPanel.Dock="Right" Orientation="Horizontal">
+        <Button x:Name="Reset" Content="还原选择" Margin="0,0,8,0" FontSize="13" Padding="13,5"/>
+        <Button x:Name="Core" Content="纯内核" Margin="0,0,8,0" FontSize="13" Padding="13,5"/>
+        <Button x:Name="All" Content="全部插件" FontSize="13" Padding="13,5"/>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <TextBlock Text="可选插件" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        <TextBlock x:Name="Count" FontSize="13" Foreground="#526B87" Margin="12,2,0,0" VerticalAlignment="Center"/>
+      </StackPanel>
+    </DockPanel>
+
+    <ScrollViewer x:Name="Scroll" Grid.Row="3" Margin="23,0,19,12" VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
+      <UniformGrid x:Name="Cards" Columns="2" VerticalAlignment="Top" Margin="0,0,4,0"/>
+    </ScrollViewer>
+
+    <Border Grid.Row="4" Background="White" BorderBrush="#DFE5EE" BorderThickness="0,1,0,0" Padding="28,17">
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel Margin="0,0,20,0" VerticalAlignment="Center">
+          <TextBlock x:Name="Changes" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" MaxHeight="44" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="Hint" Foreground="#536883" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0" MaxHeight="62" TextTrimming="CharacterEllipsis"/>
+          <ProgressBar x:Name="Progress" Height="3" Visibility="Collapsed" Margin="0,8,0,0" IsIndeterminate="True" Foreground="#1D63CB"/>
+        </StackPanel>
+        <Button x:Name="Apply" Grid.Column="1" Background="#175FCA" BorderBrush="#175FCA" Foreground="White"
+                Padding="21,10" MinWidth="135" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" Content="应用更改"/>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

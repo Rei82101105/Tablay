@@ -52,18 +52,19 @@
             chrome.permissions.contains(access)
         ]);
         if (version !== revision) return;
-        if (!granted || data[flag] !== true) {
+        if (!granted || data[flag] !== sidebarConsent) {
             if (previous) await chrome.scripting.unregisterContentScripts({ids:[id]});
-            if (!granted && data[flag] === true) await chrome.storage.local.set({[flag]:false});
+            if (!granted && data[flag] === sidebarConsent) await chrome.storage.local.set({[flag]:false});
             pendingTabs = false;
             return;
         }
         const matches = patterns(data);
-        const script = { id, matches, js: ['omni/gate.js'], runAt: 'document_idle', allFrames: false, persistAcrossSessions: true };
+        // Recreate this optional entry on startup. Never leave a permanent gate behind.
+        const script = { id, matches, js: ['omni/gate.js'], runAt: 'document_idle', allFrames: false, persistAcrossSessions: false };
         if (!previous) {
             await chrome.scripting.registerContentScripts([script]);
             pendingTabs = true;
-        } else if (previous.allFrames || previous.persistAcrossSessions === false ||
+        } else if (previous.allFrames || previous.persistAcrossSessions !== false ||
             (previous.runAt && previous.runAt !== script.runAt) || previous.js?.length !== 1 ||
             previous.js[0] !== script.js[0] || previous.matches.slice().sort().join('\n') !== matches.join('\n')) {
             await chrome.scripting.updateContentScripts([script]);
@@ -91,6 +92,6 @@
     chrome.runtime.onStartup.addListener(() => schedule());
     chrome.permissions.onRemoved.addListener(() => schedule());
     chrome.storage.local.onChanged.addListener(changes => {
-        if (watched.some(key => Object.hasOwn(changes, key))) return schedule(changes[flag]?.newValue===true);
+        if (watched.some(key => Object.hasOwn(changes, key))) return schedule(changes[flag]?.newValue===sidebarConsent);
     });
 })();

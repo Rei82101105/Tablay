@@ -39,12 +39,18 @@ def check(p, url, target):
     expect(p.locator('#pluginNav')).to_be_visible()
     find.fill('12小时制')
     find.press('Enter')
-    expect(p.get_by_role('radio',name='24 小时制')).to_be_focused()
-    p.keyboard.press('ArrowLeft')
-    expect(p.get_by_role('radio',name='12 小时制')).to_be_checked()
-    expect(p.locator('time sup')).to_have_count(1)
-    p.keyboard.press('ArrowRight')
-    expect(p.locator('time sup')).to_have_count(0)
+    period = p.get_by_role('combobox', name='时间制式')
+    expect(period).to_be_focused()
+    expect(period.locator('option:checked')).to_have_text('24 小时制')
+    for key, mode, count in [('ArrowUp', '12 小时制', 1),('ArrowDown', '24 小时制', 0)]:
+        p.keyboard.press(key)
+        # Customizable selects open the picker first. Native Firefox commits immediately.
+        if period.evaluate("s=>CSS.supports('appearance','base-select') && s.matches(':open')"):
+            p.keyboard.press(key)
+            p.keyboard.press('Enter')
+        expect(period.locator('option:checked')).to_have_text(mode)
+        expect(p.locator('time sup')).to_have_count(count)
+        expect(period).to_be_focused()
     find.fill('')
     p.click('#studioNav [data-section=plugins]')
     expect(p.locator('#pluginNav [data-section=full]')).to_have_text('手机桌面')
@@ -53,6 +59,7 @@ def check(p, url, target):
     expect(content.locator('#gridControls,[data-style]')).to_have_count(0)
     p.click('#pluginNav [data-section=full]')
     expect(content.locator('#navWidth,[data-style]')).to_have_count(0)
+    expect(content.locator('#iconSpacing')).to_be_hidden()
     expect(content.locator('#iconSpacing')).to_have_value('balanced')
     expect(content.locator('#gridSummary')).to_have_text(re.compile(r'^\d+ × \d+$'))
     assert content.locator('#gridSummary').get_attribute('title') is None

@@ -24,7 +24,7 @@ test('invalid manifests cannot shadow modes, claim another switch or create depe
  for(const patch of [
   {id:dir.id},{id:'constructor'},{id:undefined},{layout:'minimal'},{layout:dir.layout},
   {layout:['cards']},{type:'功能'},{name:'<i>unsafe</i>'},{tint:'untrusted class'},
-  {defaults:{pages:true}},{defaults:{engineOptions:true}},{symbol:'invalid"'},
+  {defaults:{pages:true}},{defaults:{engineOptions:true}},{defaults:{tileStartModes:true}},{symbol:'invalid"'},
   {defaults:dir.defaults},{defaults:{full:true}},{defaults:{invalid:'true'}},
   {apiVersion:apiVersion+1},{version:'latest'},{name:''},{requires:['missing']},
   {requires:[dir.id,dir.id]},{requires:[phone.id]}

@@ -1,8 +1,4 @@
-// Via exposes a bookmark screen, not the extension bookmarks API.
-const extensionMode=false
-const LiveBar=Object.freeze({
- supported:()=>false,available:()=>false,active:()=>false,leave(){},resume(){}
-})
+// Via opens its native bookmark screen or merges an exported file.
 function setupBookmarks(){
  $('#bookmarks').textContent='收藏夹'
 }

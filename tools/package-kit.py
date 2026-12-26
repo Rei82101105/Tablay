@@ -1,0 +1,175 @@
+"""Create the local manager kit and standalone distributions from an empty, audited tree."""
+from pathlib import Path, PurePosixPath
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import tempfile
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+DIST = ROOT / "dist"
+BROWSERS = ("edge", "chrome", "firefox")
+
+
+def inputs():
+    # A project checkout may contain signing keys, local backups and browser profiles.
+    # Include only the source files reviewed for the public kit.
+    seen = set()
+    for line in (ROOT / "tools/kit-inputs.txt").read_text(encoding="utf-8").splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        folder, *names = line.split()
+        for name in names:
+            rel = PurePosixPath(folder, name)
+            if (rel.is_absolute() or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_./-]*", str(rel))
+                    or any(part.startswith(".") for part in rel.parts)
+                    or rel.parts[0] in ("dist", "tests", "node_modules")
+                    or str(rel).lower() in seen):
+                raise ValueError(f"Unexpected path: {rel}")
+            seen.add(str(rel).lower())
+            src = ROOT / rel
+            if src.resolve(strict=True) != src or not src.is_file() or src.stat().st_nlink != 1:
+                raise ValueError(f"Untrusted file: {rel}")
+            yield src, str(rel)
+
+
+def archive(dest, files):
+    with zipfile.ZipFile(dest, "x", zipfile.ZIP_DEFLATED) as z:
+        for src, name in sorted(files, key=lambda pair: pair[1]):
+            info = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
+            info.create_system = 3
+            info.external_attr = 0o100644 << 16
+            z.writestr(info, src.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+    with zipfile.ZipFile(dest) as z:
+        bad = z.testzip()
+        if bad:
+            raise ValueError(f"Invalid archive member: {bad}")
+
+
+def run(root, *args):
+    subprocess.run(["node", *args], cwd=root, check=True, stdout=subprocess.DEVNULL)
+
+
+def check_manager(root):
+    # Exercise the actual extracted kit so missing or undeclared source inputs fail a release.
+    folder = root / "dist/installed/edge"
+    manager = "tools/plugin-manager.cjs"
+    run(root, manager, "core")
+    baseline = {f.name: f.read_bytes() for f in folder.iterdir()}
+    run(root, manager, "all")
+    plugins = json.loads((folder / "plugin-catalog.json").read_bytes())["plugins"]
+    if not {'wallpaper', 'wallengine'} <= {p['id'] for p in plugins} or len(plugins) < 9:
+        raise ValueError("Missing bundled plugins")
+    run(root, manager, "uninstall", "omni")
+    manifest = json.loads((folder / "manifest.json").read_bytes())
+    media_worker = folder / "wallpaper-worker.js"
+    # Only the local engine owns the remaining video range handler.
+    if (manifest.get("background") != {"service_worker": media_worker.name}
+            or media_worker.read_bytes() != (root / "plugins/wallengine/stream-worker.js").read_bytes()
+            or "scripting" in manifest["permissions"] or "web_accessible_resources" in manifest
+            or (folder / "omni").exists() or (folder / "plugins/omni").exists()):
+        raise ValueError("Sidebar removal left files or permissions")
+    run(root, manager, "uninstall", "wallpaper")
+    manifest = json.loads((folder / "manifest.json").read_bytes())
+    if ((folder / "plugins/wallpaper").exists() or not media_worker.exists()
+            or "nativeMessaging" not in manifest.get("optional_permissions", [])
+            or not (folder / "plugins/wallengine/library.js").exists()):
+        raise ValueError("Online library removal affected the local engine")
+    run(root, manager, "install", "wallpaper")
+    run(root, manager, "uninstall", "wallengine")
+    manifest = json.loads((folder / "manifest.json").read_bytes())
+    if ("background" in manifest or media_worker.exists() or (folder / "plugins/wallengine").exists()
+            or not (folder / "plugins/wallpaper/wallpaper.js").exists()
+            or "nativeMessaging" in manifest.get("optional_permissions", [])):
+        raise ValueError("Local engine removal left a worker, plugin files or native access")
+    run(root, manager, "install", "omni")
+    manifest = json.loads((folder / "manifest.json").read_bytes())
+    if (manifest.get("background") != {"service_worker": "omni/worker.js"}
+            or media_worker.exists() or "nativeMessaging" in manifest.get("optional_permissions", [])):
+        raise ValueError("The sidebar requires an independent worker")
+    run(root, manager, "core")
+    if baseline != {f.name: f.read_bytes() for f in folder.iterdir()}:
+        raise ValueError("Uninstall did not restore a clean kernel")
+
+
+def kit_files():
+    for src, rel in inputs():
+        yield src, "Tablay/" + rel
+        # Keep the offline startup guide in the kit, without bundling the web gallery.
+        if rel == "tools/README.md":
+            yield src, "Tablay/README.md"
+
+
+def full_packages(root, output, version):
+    run(root, "build.cjs", "--full")
+    run(root, "via-build.cjs")
+    for target in (*BROWSERS, "via"):
+        src = root / "dist" / target
+        if target == "via":
+            name = f"Tablay-Via-{version}.zip"
+            if not all((src / f).is_file() for f in ("README.md", "Tablay.html", "Tablay.user.js")):
+                raise ValueError("Incomplete Via build")
+        else:
+            name = f"Tablay-Full-{version}-{target}.zip"
+            manifest = json.loads((src / "manifest.json").read_bytes())
+            catalog = json.loads((src / "plugin-catalog.json").read_bytes())
+            ids = set(json.loads((root / "plugins/builtins.json").read_bytes())) | {"tiles"}
+            if (manifest["version"] != version or catalog["version"] != version
+                    or {p["id"] for p in catalog["plugins"]} != ids):
+                raise ValueError(f"Unexpected {target} build")
+        archive(output / name, ((p, p.relative_to(src).as_posix())
+                                for p in src.rglob("*") if p.is_file()))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--release", action="store_true", help="also build all end-user packages in a clean tree")
+    release = parser.parse_args().release
+    version = json.loads((ROOT / "package.json").read_bytes())["version"]
+    if not re.fullmatch(r"\d+(?:\.\d+){0,3}", version):
+        raise ValueError("Invalid version")
+    DIST.mkdir(exist_ok=True)
+    if DIST.resolve() != DIST:
+        raise ValueError("Refusing a linked output directory")
+    destination = DIST / f"release-v{version}" if release else DIST
+    destination.mkdir(exist_ok=True)
+    if destination.resolve() != destination:
+        raise ValueError("Refusing a linked release directory")
+    with tempfile.TemporaryDirectory(prefix="tablay-package-") as scratch, \
+            tempfile.TemporaryDirectory(dir=DIST, prefix=".kit-") as output:
+        tmp = Path(output)
+        kit = tmp / f"Tablay-Local-Kit-{version}.zip"
+        archive(kit, kit_files())
+        with zipfile.ZipFile(kit) as z:
+            z.extractall(scratch)
+        root = Path(scratch) / "Tablay"
+        check_manager(root)
+        run(root, "build.cjs", "--lite")
+        run(root, "via-build.cjs", "--core")
+        for target in (*BROWSERS, "via"):
+            src = root / "dist" / ("via-core" if target == "via" else "lite/" + target)
+            if target != "via":
+                manifest = json.loads((src / "manifest.json").read_bytes())
+                if manifest["permissions"] != ["search"] or "background" in manifest:
+                    raise ValueError("Unexpected permissions")
+            edition = "Lite" if release and target != "via" else "Core"
+            archive(tmp / f"Tablay-{edition}-{version}-{target}.zip", ((p, p.name) for p in src.iterdir()))
+        if release:
+            full_packages(root, tmp, version)
+        artifacts = sorted(tmp.glob("*.zip"))
+        sums = tmp / ("SHA256SUMS.txt" if release else f"Tablay-Local-Kit-{version}.sha256")
+        sums.write_bytes("".join(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n"
+                                 for f in artifacts).encode("ascii"))
+        for file in [*artifacts, sums]:
+            dest = destination / file.name
+            if dest.is_symlink() or (dest.exists() and not dest.is_file()):
+                raise ValueError(f"Unexpected output path: {dest}")
+            os.replace(file, dest)
+            print(dest.name, dest.stat().st_size)
+
+
+if __name__ == "__main__":
+    main()

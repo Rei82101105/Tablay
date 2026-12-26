@@ -3,7 +3,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { Script } = require('node:vm')
 
-module.exports = function buildOmni(dir, manifest, browser) {
+module.exports = function buildOmni(dir, manifest, browser, installToken) {
   const modulePath = path.join(__dirname, 'plugins/omni')
   const output = path.join(dir, 'omni')
   const read = name => fs.readFileSync(path.join(modulePath, name), 'utf8').trimEnd()
@@ -48,7 +48,10 @@ module.exports = function buildOmni(dir, manifest, browser) {
   }
 
   const routes = src('routes')
-  const start = "(() => { 'use strict';"
+  // A manually enabled sidebar is specific to this installation. Ordinary
+  // updates keep the marker, including the original boolean in older builds.
+  const consent = 'const sidebarConsent = ' + JSON.stringify(installToken ?? true) + ';'
+  const start = "(() => { 'use strict';\n" + consent
   const end = '})();'
   const style = (manager, embedded) => ['base', ...(manager ? ['manager','groups','plans','backup','tablay'] : [])]
     .map(name => {
@@ -93,7 +96,7 @@ module.exports = function buildOmni(dir, manifest, browser) {
   emit('gate.js',[start,routes,
     'const templates = '+JSON.stringify(Object.fromEntries(catalog.map(e=>[e.id,e.url])))+';',
     ext('gate'),end])
-  emit('content.js',["(async () => { 'use strict';",
+  emit('content.js',["(async () => { 'use strict';",consent,
     'if (globalThis.omniSidebar || window !== top) return; globalThis.omniSidebar = true;',
     ...ui(false,false),end])
   emit('options.js',[start,'async function startManager(initialPage) {',

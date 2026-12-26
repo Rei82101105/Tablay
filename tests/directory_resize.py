@@ -56,8 +56,13 @@ def check(ctx,url):
     assert width()==1150
     desktop_menu(p)
     p.click('#editMode')
+    # A delayed rebuild must not invalidate keyboard focus on the current tab.
+    current_tab=p.locator('.dirBar [aria-current=page]')
+    current_tab.focus()
     p.set_viewport_size(dict(width=410,height=720))
     p.wait_for_timeout(200)
+    expect(current_tab).to_be_focused(timeout=600)
+    assert right.get_attribute('aria-valuemax')=='386'
     assert width()==386
     assert p.evaluate("$('.dirList').scrollWidth===$('.dirList').clientWidth")
     p.set_viewport_size(dict(width=1440,height=900))

@@ -1,0 +1,15 @@
+.bookmark .name img,.bookmark .name :is(.siteLetter,.pendingIcon){width:18px;height:18px;border-radius:4px}
+:is(#modal,#bookmarkPanel) .bookmark{display:flex;align-items:center;gap:4px}
+.bookmark .name{flex:1;min-width:0;padding:11px 6px;justify-content:start;text-align:left}
+.name span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.name svg,.bookmark .icon{color:var(--blue)}
+:is(#modal,#bookmarkPanel) .crumb{display:flex;align-items:center;gap:7px;margin:5px 0 9px;color:#405574}
+:is(#modal,#bookmarkPanel) .crumb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(#modal,#bookmarkPanel) .crumb button{color:var(--blue);padding:6px}
+#bookmarkPanel .btn{background:#e6eefc}
+#bookmarkPanel .btn.primary{color:white;background:#0a66d9}
+#bookmarkPanel .btn.warn{background:#ffebee}
+#bookmarkPanel .btn:hover{filter:brightness(.96)}
+#bookmarkPanel .line:has(>#ok){justify-content:flex-end;gap:6px}
+#bookmarkPanel .line:has(>#ok)>.btn{flex:none;width:auto;padding-inline:13px}
+#bookmarkPanel .line:has(>#ok)>.warn{margin-right:auto}

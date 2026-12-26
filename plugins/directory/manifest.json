@@ -1,0 +1,18 @@
+{
+  "apiVersion": 1,
+  "version": "1.0.0",
+  "author": "Tablay",
+  "id": "directory",
+  "name": "网页导航",
+  "layout": "directory",
+  "symbol": "layout",
+  "tint": "blue",
+  "type": "界面",
+  "about": "四种布局共用网站和文件夹，支持筛选、折叠和拖动排序。",
+  "defaults": {
+    "directory": true
+  },
+  "keywords": "分类 网址 文件夹 列表 宽度 导航",
+  "removal": "将停止网页导航。保留网址、分组和排列。",
+  "requires": []
+}

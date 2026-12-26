@@ -40,7 +40,7 @@
         }
     }
     function onSettings(changes) {
-        if (changes['tablay.omni.sidebar'] && changes['tablay.omni.sidebar'].newValue !== true) {
+        if (changes['tablay.omni.sidebar'] && changes['tablay.omni.sidebar'].newValue !== sidebarConsent) {
             disposed = true;
             window.navigation?.removeEventListener('currententrychange',checkRoute);
             for (const type of events) window.removeEventListener(type,checkRoute);
@@ -58,6 +58,6 @@
     // Register the listener first so a late result cannot revive a stale gate.
     chrome.storage.local.get('tablay.omni.sidebar').then(flags => {
         if (disposed) return;
-        if (flags['tablay.omni.sidebar'] === true) checkRoute();
+        if (flags['tablay.omni.sidebar'] === sidebarConsent) checkRoute();
         else onSettings({'tablay.omni.sidebar':{newValue:false}});
     }).catch(() => onSettings({'tablay.omni.sidebar':{newValue:false}}));

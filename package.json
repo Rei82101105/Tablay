@@ -1,11 +1,16 @@
 {
   "name": "tablay",
-  "version": "0.6.8",
+  "version": "0.7.0",
   "private": true,
-  "description": "可独立启停增强搜索的新标签页",
+  "description": "可独立使用极简内核、按需安装插件的新标签页",
   "scripts": {
+    "plugins": "node tools/plugin-manager.cjs",
+    "build:core": "node build.cjs --lite",
     "build:example": "node build.cjs --example",
     "build:via": "node via-build.cjs",
+    "build:via-core": "node via-build.cjs --core",
+    "build:kit": "python -B -X utf8 tools/package-kit.py",
+    "build:release": "python -B -X utf8 tools/package-kit.py --release",
     "build:lite": "node build.cjs --lite",
     "build:full": "node build.cjs --full",
     "build": "node build.cjs",

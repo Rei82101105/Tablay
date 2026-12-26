@@ -25,7 +25,7 @@ with sync_playwright() as pw:
     choose('#studioContent [data-toggle=omni]')
     p.fill('#findSetting','站内搜索')
     p.press('#findSetting','Enter')
-    p.get_by_role('radio',name='站内搜索').check()
+    p.select_option('[name=desktopSearch]', label='站内搜索')
     p.click('#studioClose')
     p.click('#q')
     p.keyboard.type('ResizeObserver',delay=120)

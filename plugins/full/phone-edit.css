@@ -1,0 +1,185 @@
+/* Each sheet is a real card. Extra scrollport padding exposes its neighbours
+   while preserving the same content box, hit coordinates and snap anchors. */
+.phoneEditing{
+ --tool-ink:#182f48;--tool-bg:#ffffffe0;
+}
+.phoneEditing.deskGrid #extras{padding:0}
+.phoneEditing.deskGrid #pages{--above:0px;--below:0px}
+.phoneEditing:not(.deskGrid) #pages{
+ --above:var(--desk-top,0px);--below:calc(var(--desk-bottom,0px) + var(--foot,12px))
+}
+.phoneEditing[data-icon-style=glass]{--tool-bg:#ffffffbf}
+.phoneEditing[data-icon-style=native]{--tool-bg:#ffffffe8}
+.phoneEditing main{transform:translateY(-14px) scale(var(--phone-scale))}
+.phoneEditing #pages{
+ --pt:calc(64px + var(--above));--pb:calc(64px + var(--below));
+ margin:calc(-1 * var(--pt)) calc(-1 * var(--peek)) calc(-1 * var(--pb));
+ padding:var(--pt) var(--peek) var(--pb);
+ scroll-padding:var(--pt) var(--peek) var(--pb);
+ overflow-anchor:none;touch-action:none;min-height:0
+}
+.phoneEditing #pages.horizontal{gap:18px}
+.phoneEditing #pages:not(.horizontal){
+ mask-image:linear-gradient(to bottom,transparent,#000 26px,#000 calc(100% - 26px),transparent)
+}
+.phoneEditing #pages:not(.horizontal):not(.panning) .sheet:not(.editingCurrent) .pageTools{visibility:hidden}
+.phoneEditing #pages:not(.horizontal) .sheet+.sheet{margin-top:calc(46px + var(--above) + var(--below))}
+.phoneEditing #pages .sheet{
+ position:relative;overflow:visible;isolation:isolate
+}
+.phoneEditing #pages .sheet::before{
+ content:"";position:absolute;inset:calc(-1 * var(--above)) 0 calc(-1 * var(--below));
+ border-radius:36px;background:#ffffff22;z-index:-1;
+ box-shadow:0 0 0 1px #ffffff78,0 10px 42px #0e24421a
+}
+.phoneEditing.darkInk #pages .sheet::before{background:#ffffff30;box-shadow:0 0 0 1.5px #ffffffcc,0 10px 38px #182e471c}
+.phoneEditing #pages .sheet:not(.editingCurrent)>*{pointer-events:none}
+.phoneEditing #pages .sheet:not(.editingCurrent){cursor:pointer}
+.phoneEditing #pages .heldPage{z-index:5;cursor:grabbing}
+.phoneEditing #pages .heldPage::before{
+ outline:3px solid #57acff;box-shadow:0 16px 48px #051d4952;background:#344f7b
+}
+.phoneEditing.darkInk #pages .heldPage::before{background:#f7fbffed}
+.phoneEditing #pages .heldPage>*{pointer-events:none}
+.phoneEditing.movingPage main :is(.miniClock,.miniSearch,:is(#brand,.miniBrand)):not(.carried){z-index:1}
+.phoneEditing.movingPage #pages{mask-image:none}
+.phoneEditing.movingPage main :is(:is(#clock,.miniClock),:is(#brand,.miniBrand),.miniSearch).carried{z-index:6}
+.phoneEditing.movingPage .pageTools{opacity:0}
+.phoneEditing.movingPage #pager .current b{background:#2983ff;transform:scale(1.4)}
+.phoneEditing #dock{inset:7px 10px auto auto;gap:5px}
+.phoneEditing #dock button{height:40px}
+.phoneEditing #dock #doneEditing{padding:0;width:40px;background:#2472e9;color:white}
+.phoneEditing #editWidgets,.phoneEditing #nowPlaying{display:none}
+.phoneEditing #extras #pager.horizontal{
+ left:50%;top:auto;bottom:-36px;transform:translateX(-50%) scale(1.16);max-width:82vw
+}
+.phoneEditing #extras #pager:not(.horizontal){right:-40px}
+.phoneEditing #extras #pager.atLeft{right:auto;left:-40px}
+.phoneEditing #dragItem{transform-origin:top left;transform:scale(var(--phone-scale))}
+.phoneEditing #msg{bottom:calc(94px + env(safe-area-inset-bottom))}
+#phoneEditor,.pageTools{color:var(--tool-ink)}
+.phoneEditing #pages .sheet:not(.editingCurrent) .pageTools{pointer-events:none}
+.phoneEditing #pages .sheet:not(.editingCurrent) .pageTools button{pointer-events:none}
+#phoneTools,.pageTools{position:fixed;left:50%;transform:translateX(-50%);display:flex;align-items:center;z-index:7}
+#phoneTools{
+ bottom:max(12px,env(safe-area-inset-bottom));justify-content:center;
+ gap:clamp(12px,5.5vw,22px);width:max-content
+}
+#phoneTools button{
+ display:flex;flex-direction:column;align-items:center;gap:0;height:auto;width:46px;padding:0;
+ font-size:13px;font-weight:500;line-height:19px;background:none;color:inherit;box-shadow:none
+}
+#phoneTools svg{
+ background:var(--tool-bg);border-radius:50%;box-shadow:0 2px 12px #16334d13,inset 0 0 0 1px #ffffff90;
+ width:46px;height:46px;padding:13px
+}
+#phoneEditor button:active{opacity:.7}
+.pageTools{
+ position:absolute;top:calc(8px - var(--above));gap:2px;transform-origin:top center;
+ transform:translateX(-50%) scale(calc(1 / var(--phone-scale)))
+}
+.pageTools button{width:40px;height:40px;padding:0;border-radius:50%;touch-action:none;background:none}
+.pageTools svg{
+ width:30px;height:30px;padding:7px;border-radius:50%;stroke-width:var(--small-stroke);
+ color:white;background:#17223857;box-shadow:0 1px 4px #14273e10
+}
+.darkInk .pageTools svg{color:#415b76;background:#fff9}
+.pageTools button[aria-pressed=true] svg{background:#2876ed;color:white}
+.pageTools button:last-child svg{color:#c63b48;background:#fff9}
+.pageTools button:is(:hover,:focus-visible) svg{box-shadow:0 0 0 2px #549cff88}
+@media(max-height:720px){
+ .pageTools{top:calc(3px - var(--above))}
+ .pageTools svg{width:26px;height:26px;padding:5px}
+}
+@media(max-height:530px){
+ .pageTools{top:calc(4px - var(--above));left:auto;right:10px;transform-origin:top right;transform:scale(calc(1 / var(--phone-scale)))}
+ .pageTools button{width:32px;height:32px}
+}
+.phoneEditing.batchPicking #phoneTools,.phoneEditing.batchPicking .pageTools,
+.phoneEditing.dragging .pageTools{display:none}
+.phoneEditing.batchPicking #deskBatch{bottom:max(19px,env(safe-area-inset-bottom))}
+@media(max-height:680px){
+ #phoneTools svg{width:44px;height:44px;padding:12px}
+ #phoneTools button{gap:2px}
+ .phoneEditing #extras #pager.horizontal{bottom:-33px}
+}
+
+.phoneEditing #extras #pager.horizontal button{height:30px}
+@media(max-height:479px){
+ #phoneTools{bottom:5px;gap:10px}
+ #phoneTools svg{height:38px;width:38px;padding:9px}
+ .phoneEditing #extras #pager.horizontal{bottom:-42px}
+}
+.phoneEditing .app .caption{font-size:13px}
+.phoneEditing .addSheet button{background:transparent;border:none;box-shadow:none}
+.phoneEditing .addSheet button svg{width:54px;height:54px}
+@media(max-width:360px){
+ #phoneTools{gap:12px;bottom:max(7px,env(safe-area-inset-bottom))}
+}
+
+/* Open a folder by its face, select the whole folder by its corner. */
+.folderSelect,.phoneEditing:has(#folderLayer:not([hidden])) :is(#phoneTools,#dock){display:none}
+/* The edit sheet is scaled and lifted 14px. Cover the entire viewport
+   with one dimmer so no dark square sits on the rounded sheet. */
+.phoneEditing #folderLayer{
+ inset:calc(50dvh - (50dvh - 14px) / var(--phone-scale)) calc(-1 * var(--peek))
+       calc(50dvh - (50dvh + 14px) / var(--phone-scale))
+}
+.phoneEditing #tray{width:min(var(--folder-width,610px),92vw)}
+.phoneEditing:not(.dragging) #pages .folderSelect{
+ display:grid;place-items:center;position:absolute;top:-4px;right:-2px;
+ height:36px;width:36px;border-radius:50%;background:none;touch-action:manipulation
+}
+.folderSelect svg{
+ width:20px;height:20px;padding:2px;pointer-events:none;
+ color:transparent;background:#28476755;border-radius:50%;border:2px solid white;
+ box-shadow:0 1px 4px #0b284246
+}
+.folderSelect:is(:hover,:focus-visible) svg{background:#276897a6}
+.folderSelect[aria-pressed=true] svg{background:var(--blue);color:white}
+#pages .batchSelected:has(.folderSelect) .launch::after{display:none}
+#tray #folderSize{grid-area:1/1}
+
+/* The whole 2×2 face is one drag target. Its links are separate controls
+   above the preview so keyboard users can open either a site or the tray. */
+.app.largeFolder{
+ display:grid;grid-template-columns:var(--folder-edge);grid-template-rows:var(--folder-edge) 25px;
+ place-content:center;justify-items:center;align-items:start
+}
+.app.largeFolder .launch{grid-area:1/1/3/2;width:100%;height:100%;gap:7px}
+.app.largeFolder :is(.glyph.stack,.folderQuick){
+ width:var(--folder-edge);height:var(--folder-edge);display:grid;
+ grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:5%;padding:6%;
+ border-radius:15%
+}
+.app.largeFolder .glyph.stack{
+ background:rgb(242 247 255 / 42%);backdrop-filter:blur(16px) saturate(145%);
+ box-shadow:inset 0 0 0 1px #ffffff7a,0 3px 12px #18385414
+}
+.app.largeFolder .glyph.stack>svg{grid-area:1/1/4/4;width:42%;height:42%}
+.app.largeFolder .stack i{box-shadow:0 1px 3px #14335d12;font-size:calc(var(--folder-edge)*.1)}
+.app.largeFolder .folderQuick{grid-area:1/1;position:relative;pointer-events:none}
+.app.largeFolder .folderQuick>*{
+ pointer-events:auto;touch-action:none;-webkit-touch-callout:none;
+ border-radius:25%;background:none
+}
+.app.largeFolder .folderQuick>:hover{box-shadow:0 0 0 2px #5aabff}
+.app.largeFolder .folderMore{
+ grid-area:3/3;display:grid;grid-template:100%/100%;place-items:center;width:100%;height:100%
+}
+.app.largeFolder .folderMore>i{grid-area:1/1;width:80%;height:80%;box-shadow:0 1px 3px #12254630}
+.app.largeFolder .folderMore>i:first-child{place-self:start;opacity:.62;z-index:1}
+.app.largeFolder .folderMore>i:nth-child(2){opacity:.82;z-index:2}
+.app.largeFolder .folderMore>i:last-child{place-self:end;opacity:1;z-index:3}
+.app.largeFolder .folderMore>i:only-child{width:100%;height:100%}
+body[data-icon-style=native] .app.largeFolder .folderMore>i{background:white}
+:is(.managing,.searching,.selecting,.dragging) .app.largeFolder .folderQuick,
+#dragItem.largeFolder .folderQuick{display:none}
+#pages.panning .folderQuick>*{pointer-events:none}
+.gridPreview.largeFolder::before{width:var(--folder-edge);border-radius:15%}
+body[data-icon-style=glass] .app.largeFolder{grid-template-rows:var(--folder-edge)}
+body[data-icon-style=glass] .app.largeFolder .launch{grid-row:1;width:100%;aspect-ratio:auto}
+body[data-icon-style=glass] .app.largeFolder .glyph.stack{
+ width:var(--folder-edge);height:var(--folder-edge);padding:6%;background:none;border-radius:0;box-shadow:none
+}
+body[data-icon-style=glass] .app.largeFolder .folderQuick>*{border-radius:4px}

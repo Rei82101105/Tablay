@@ -3,7 +3,7 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const vm=require('node:vm')
 const crypto=require('node:crypto').webcrypto
-const src=fs.readFileSync(require.resolve('../src/private-store.js'),'utf8')
+const src=fs.readFileSync(require.resolve('../plugins/full/private-store.js'),'utf8')
 const key='tablay.private.v1'
 function tab(data,options={}){
  const localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}

@@ -1,0 +1,12 @@
+body.managing main .miniPlayer.editFocus::after{
+ content:"";position:absolute;inset:-6px;pointer-events:none;border-radius:inherit;
+ border:2px solid #4286ef;box-shadow:0 0 0 1px #ffffff8a
+}
+main [data-placement].miniPlayer{z-index:2;user-select:none}
+main [data-placement].miniPlayer{cursor:pointer}
+main .miniPlayer{position:fixed;transform:translate(-50%,-50%);border-radius:50px;width:max-content}
+main .miniPlayer>button{width:46px;height:46px;color:var(--blue);background:white;border-radius:50%}
+main .miniPlayer>button svg{width:24px;height:24px}
+.placedDesktop #nowPlaying .bgm-pill{display:none}
+.placedDesktop #nowPlaying .bgm-panel{position:fixed;bottom:auto}
+body.placedDesktop.managing #nowPlaying{display:none}

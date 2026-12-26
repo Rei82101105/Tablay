@@ -1,0 +1,23 @@
+.installation{
+ display:flex;align-items:center;gap:14px;margin:0 0 16px;padding:14px 16px;
+ border-radius:var(--card-radius);background:white;font-size:14px
+}
+.installation>svg{flex:none;width:20px;height:20px;color:var(--muted)}
+.installation>div{flex:1;min-width:0}
+.installation p{margin:4px 0 0;line-height:1.55;font-size:13px;color:#536883;overflow-wrap:anywhere}
+.installation button{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.installation button svg{width:16px;height:16px}
+.installation+.filters{margin-bottom:14px}
+.installation~.pluginGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,475px),1fr))}
+.installation~.pluginGrid article{min-width:0}
+.installation~.pluginGrid [data-plugin]>span{overflow-wrap:anywhere}
+@media(max-width:740px){
+ .installation{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;padding:10px 12px;margin-bottom:12px}
+ .installation>svg{display:none}
+ .installation>div{display:contents}
+ .installation p{grid-row:2;grid-column:1/-1;margin:0;font-size:12px}
+ .installation button{font-size:12px;padding:7px 8px}
+}
+@media(max-width:340px){
+ .installation{display:flex;flex-wrap:wrap}
+}

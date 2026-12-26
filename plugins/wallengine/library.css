@@ -1,0 +1,85 @@
+/* Use the Studio surface, typography, controls and selection color. */
+#wallQuickProjects{margin-inline:auto 8px}
+@media(max-width:540px){
+ #studioContent #wallQuickProjects{margin-right:0}
+ #studioContent #wallQuickProjects svg{display:none}
+}
+#wallWEPanel{min-width:0;container-type:inline-size;container-name:projects}
+#wallWEPanel [hidden],#wallNote:empty{display:none!important}
+#wallNote:not(:empty){margin:10px 0;overflow-wrap:anywhere}
+#wallWEPanel :is(input,select,button){font-size:13px}
+#wallWEPanel :is(button,input,select):focus-visible{outline:2px solid var(--accent,#1673d1);outline-offset:2px}
+.weToolbar,.weFilters,.weSummary,.weConnect,#weFolders>div,#weKinds{display:flex;align-items:center;gap:8px;min-width:0}
+.weToolbar{margin:3px 0 12px;flex-wrap:wrap}
+.weToolbar>label{display:flex;gap:8px;align-items:center;flex:1 1 140px;min-width:0;padding:0 12px;background:#f2f5fa;color:#6b7e96;border-radius:9px}
+.weToolbar>label:focus-within{box-shadow:0 0 0 2px #81baff inset;background:#fff}
+#studioContent #wallWEPanel .weToolbar input{padding:0;background:none;min-width:0;width:100%;height:38px;box-shadow:none;outline:none;color:#213958;border:none}
+#studioContent #wallWEPanel select{
+ padding:0 26px 0 10px;background-color:#f2f5fa;background-position:right 7px center;
+ text-align:left;text-align-last:left;justify-content:flex-start;width:100px;max-width:100%;height:38px
+}
+#wallWEPanel svg{height:16px;width:16px;flex:none;stroke-width:var(--small-stroke)}
+#wallWEPanel .soft{padding:0 12px;gap:6px;height:38px;min-height:0;white-space:nowrap}
+#wallWEPanel #weRescan{width:38px;padding:0}
+#wallWEPanel button:disabled{opacity:.52;cursor:default}
+#wallWEPanel #weRescan:disabled svg{animation:weRefresh 1s linear infinite}
+@keyframes weRefresh{to{transform:rotate(360deg)}}
+.weFilters,.weConnect,#weKinds,#weFolders{flex-wrap:wrap}
+.weConnect{margin-bottom:10px;background:#f4f8fd;padding:10px 12px;border-radius:10px;font-size:13px;color:#506788;line-height:1.6}
+#weMessage{flex:1 1 220px;overflow-wrap:anywhere}
+#weFolders{display:flex;align-items:stretch;gap:6px}
+#weFolders>div{max-width:100%;padding:6px 10px;border-radius:8px;background:#f2f6fb;font-size:12px;color:#56708f;margin-bottom:9px}
+#weFolders span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#weFolders button,#weSave{color:#0766ba;white-space:nowrap;gap:5px;min-height:25px}
+.weFilters{justify-content:space-between}
+#weKinds{gap:5px}
+#weKinds button{white-space:nowrap;padding:6px 12px;min-height:32px;border-radius:18px;background:#f2f5fa;color:#455a78}
+#weKinds button:hover,.weSummary button:hover{background:#e7f1fc}
+#weKinds button[aria-pressed=true]{color:#085eb5;background:#dfeeff;font-weight:600}
+#studioContent #wallWEPanel #weSource{width:120px;min-height:34px;font-size:13px}
+.weSummary{gap:6px;margin:4px 0 6px;padding:4px 0;position:sticky;top:0;z-index:1;background:#fff}
+#weCount{margin-right:auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#647895;font-size:12px;font-variant-numeric:tabular-nums}
+.weSummary button{flex:none;border-radius:7px;padding:6px;min-width:30px;min-height:30px;color:#416286}
+#weGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,145px),1fr));gap:11px;min-width:0;padding:2px}
+#weGrid .weTile{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;position:relative;isolation:isolate;aspect-ratio:1.18;scroll-margin-block:48px 6px;overflow:hidden;border-radius:11px;background:linear-gradient(130deg,#8fa8c2,#486786);color:white;padding:0;box-shadow:inset 0 0 0 1px #0d274323;text-align:left}
+#weGrid .weTile>svg{opacity:.46;width:28px;height:28px}
+#weGrid .weTile img+svg{visibility:hidden}
+#weGrid .weTile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .18s ease}
+#weGrid .weTile:hover:not(:disabled) img{transform:scale(1.045)}
+.weTitle,.weTag,.weMark{position:absolute;display:block;color:white}
+.weTitle{inset:auto 0 0;line-height:18px;padding:25px 10px 9px;background:linear-gradient(transparent,rgba(6,17,35,.64) 60%,rgba(6,17,35,.85));text-shadow:0 1px 2px #0d1d3766;font-weight:400}
+.weTitle span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere;overflow:hidden}
+.weTag{top:8px;left:8px;background:#0b1a32a6;backdrop-filter:blur(6px);padding:3px 7px;border-radius:6px;font-size:11px;line-height:15px}
+.weMark{display:none;top:7px;right:7px;width:22px;height:22px;border-radius:50%;background:var(--accent,#116fd0);box-shadow:0 0 0 1.5px white}
+.weTile[aria-pressed=true] .weMark{display:grid;place-items:center}
+#weGrid .weTile[aria-pressed=true]{outline:2px solid var(--accent,#116fd0);outline-offset:2px}
+.weLoading .weMark svg{display:none}
+.weLoading .weMark::before{content:"";width:12px;height:12px;border:2px solid #ffffff80;border-top-color:white;border-radius:50%;animation:weRefresh .8s linear infinite}
+#weEmpty{display:grid;justify-items:center;gap:7px;text-align:center;padding:23px 12px;color:#57718c}
+#weEmpty strong{font-size:15px;color:#304a68}
+#wallWEPanel #weEmpty svg{width:34px;height:34px;margin-bottom:6px;opacity:.74}
+#weEmpty p{margin:0;max-width:38em;font-size:13px;line-height:1.65}
+@container projects (max-width:520px){
+ #weGrid{grid-template-columns:repeat(auto-fill,minmax(119px,1fr));gap:9px}
+ .weToolbar>label{flex:1 1 100%}
+ #studioContent #wallWEPanel #weOrder{flex:1 1 86px;max-width:none}
+ #weKinds button{padding:6px 9px;font-size:12px}
+ #wallWEPanel .soft{padding-inline:9px}
+ .weTitle{padding-inline:7px;font-size:12px}
+ .weFilters{gap:8px}
+}
+@container projects (max-width:310px){
+ #weGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #wallWEPanel .weTile{aspect-ratio:1}
+ #wallWEPanel #wallProject svg{display:none}
+ .weToolbar{gap:5px}
+ #studioContent #wallWEPanel #weOrder{padding-inline:7px 21px;background-position:right 4px center}
+ .weSummary{gap:2px}
+ .weSummary button{padding-inline:4px}
+ #wallWEPanel #weSave{font-size:12px;gap:3px}
+ .weTag{inset:5px auto auto 5px;font-size:10px;padding:2px 5px}
+}
+@media(prefers-reduced-motion:reduce){
+ #weGrid .weTile:hover img{transform:none!important}
+ .weLoading .weMark::before,#wallWEPanel #weRescan:disabled svg{animation:none}
+}

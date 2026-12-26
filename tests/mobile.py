@@ -36,7 +36,9 @@ def check(pw, target):
     expect(p.locator('#pages .caption').filter(has_text='编程工具')).to_have_count(1)
     p.locator('#pages .launch').filter(has_text='编程工具').first.tap()
     tray=p.locator('#tray').bounding_box()
-    event('Start',(tray['x']+10,tray['y']+15))
+    # The upper-left corner belongs to the folder-size button. Hold the
+    # blank padding below the icons to open the folder's own context menu.
+    event('Start',(tray['x']+tray['width']/2,tray['y']+tray['height']-5))
     p.wait_for_timeout(600)
     event('End')
     expect(p.locator('#dirMenu')).to_be_visible()

@@ -15,6 +15,7 @@ function reportSaveError(text){
  return false
 }
 function save(){
+ if(PluginLifecycle.pending)return false
  if(!ready)return reportSaveError('本地配置未加载，无法保存。')
  try{
   const next=JSON.stringify({...state,page:homeIndex()})
@@ -40,7 +41,7 @@ function draw(){return commitView(paint)}
 function commitView(render){
  Core.enforcePlugins(state)
  Core.rememberLayout(state)
- if(!Core.lite)DesktopWidgets.prepare()
+ if(feature('full'))DesktopWidgets.prepare()
  if(state.barOnly&&(!state.linkedBar||!state.bookmarks||state.pages.length!==1||current().toolbar||current().items.length))delete state.barOnly
  if(ready&&!save()){
   const page=current()?.uid
@@ -56,13 +57,17 @@ function commitView(render){
   paint()
   return false
  }
+ if(ready&&!privateHost&&!RuntimeProfile.matches(state)){
+  PluginLifecycle.restart(state)
+  return true
+ }
  render()
  return ready
 }
 function applyIconStyle(){
  const phone=state.layout==='tablet'
  document.body.dataset.iconStyle=phone?state.iconStyle:'soft'
- if(!Core.lite)PhoneEdit.syncIconStyle()
+ if(feature('full'))PhoneEdit.syncIconStyle()
  document.body.classList.toggle('hideLabels',phone&&!state.showLabels)
 }
 function paint(){
@@ -73,29 +78,31 @@ function paint(){
  document.body.classList.toggle('full',state.full)
  document.body.classList.toggle('large',state.layout==='tablet'&&state.large)
  applyWallpaperTone()
- if(!Core.lite)siteIcon.syncEnhancement()
+ if(workspace)siteIcon.syncEnhancement?.()
  syncModules()
  Widgets.sync()
  if(Widgets.visible('clock'))tick()
  document.body.classList.toggle('pure',!state.full&&!Widgets.visible('clock'))
- $('time').hidden=!state.clock;$('#date').hidden=!state.date
+ if(feature('clock')){$('#clock time').hidden=!state.clock;$('#date').hidden=!state.date}
  $('#cornerSettings')?.classList.toggle('pinned',state.pinSettings)
  renderEngine()
- if(!Core.lite)DesktopWidgets.sync()
- $('#bookmarks').hidden=!state.bookmarks
- $('#multi').hidden=!state.omni
+ if(feature('full'))DesktopWidgets.sync()
+ if(feature('bookmarks'))$('#bookmarks').hidden=!state.bookmarks
+ if(feature('omni'))$('#multi').hidden=!workspace||!state.omni
  $('#extras').inert=!state.full
  if(painted!==state.mode){landscape(state.mode);painted=state.mode}
  PaperMedia.paint()
  Minimal.apply()
  hidePanel()
- if(!Core.lite){PhoneEdit.sync();renderDesk();refreshSelection()}
+ if(feature('full'))PhoneEdit.sync()
+ if(workspace){renderDesk();if(feature('omni'))refreshSelection()}
+ if(feature('tiles'))syncTileStart()
  LayoutHistory.sync()
  document.body.classList.add('painted')
 }
 function hidePanel(){closeEngines();Suggestions.close()}
 function suggest(){
- if(!Core.lite&&PrivacySpace.command(q.value)){
+ if(feature('full')&&PrivacySpace.command(q.value)){
   hidePanel()
   if(state.omni&&state.desktopSearch)refreshActions()
   return
@@ -107,7 +114,7 @@ function suggest(){
 }
 async function search(id=state.engine,input=q.value){
  const word=input.trim();if(!word)return q.focus()
- if(!Core.lite&&PrivacySpace.submit(word))return
+ if(feature('full')&&PrivacySpace.submit(word))return
  hidePanel()
  try{
   if(privateHost)return privateHost.search(id,word,id==='browser'?null:Core.query(Engines.find(id).url,word))
@@ -121,7 +128,7 @@ function renderEngine(){
  engineButton.title='切换默认搜索引擎 · '+(engine?.name||'浏览器默认搜索')
  engineButton.setAttribute('aria-label',engineButton.title)
  q.placeholder=engine?.name||'输入搜索内容'
- if(!Core.lite)DesktopWidgets.engines()
+ if(feature('full'))DesktopWidgets.engines()
 }
 function closeEngines(){
  if(engineRow.hidden)return
@@ -182,22 +189,22 @@ async function restore(raw){
  if(raw){
   const data=startupPaper?.raw===raw?startupPaper.data:JSON.parse(raw)
   startupPaper=null
-  if(!Core.lite&&(data.full||data.engineOptions?.some(e=>e?.logoId&&!builtin[e.logoId]))){
+  if((workspace&&data.full||data.engineOptions?.some(e=>e?.logoId&&!builtin[e.logoId]))){
    const catalog=ensureCatalog()
-   if(!ready&&data.full)await Promise.all([catalog,siteIcon.prime(data)])
+   if(!ready&&workspace&&data.full)await Promise.all([catalog,siteIcon.prime?.(data)])
    else await catalog
   }
   if(ready&&readDesktop()!==raw)return
   // Validation only needs the built-in IDs, including sites on hidden desktops.
   state=Core.validate(data,TARGET_INDEX)
   state.page=homeIndex()
-  if(!Core.lite)parts.set(current(),state.home?.part??0)
-  if(/^data:image\/jpeg;base64,[\w+/=]+$/.test(data.bg))state.bg=data.bg
+  if(workspace)parts.set(current(),state.home?.part??0)
+  if(/^data:image\/(?:jpeg|png|webp|avif|gif|bmp);base64,[\w+/=]+$/.test(data.bg))state.bg=data.bg
   updateTargets()
  }
  saved=raw
  LayoutHistory.changed()
- if(!Core.lite)DeskBatch.clear()
+ if(workspace)deskBatch()?.clear()
 }
 let deferredSync
 function resumeSync(){
@@ -208,7 +215,7 @@ function resumeSync(){
 }
 async function boot(){
  for(const [id,key] of Object.entries({add:'plus',settings:'settings',go:'lens',folderBack:'left',folderClose:'close',close:'close'})){
-  $('#'+id).insertAdjacentHTML('afterbegin',icon(key))
+  $('#'+id)?.insertAdjacentHTML('afterbegin',icon(key))
  }
  $('#settings').onclick=()=>settings()
  const corner=$('#cornerSettings')
@@ -216,7 +223,7 @@ async function boot(){
   corner.innerHTML=icon('settings')
   corner.onclick=()=>settings()
  }
- if(!Core.lite)$('#multi').onclick=toggleSelect
+ if(workspace&&feature('omni'))$('#multi').onclick=toggleSelect
  engineButton.onclick=picker
  engineButton.oncontextmenu=e=>{
   e.preventDefault()
@@ -240,7 +247,7 @@ async function boot(){
   items[(next+items.length)%items.length].focus()
  }
  window.addEventListener('resize',positionEngines)
- if(!Core.lite)$('#review').onclick=()=>{
+ if(workspace&&feature('omni'))$('#review').onclick=()=>{
   if(!selection.size)return msg('请先选择网站或文件夹')
   if(!q.value.trim()){focusSearch();return msg('请先输入关键词')}
   preview('临时搜索',[...selection])
@@ -270,14 +277,15 @@ async function boot(){
   if(e.key==='Escape'&&!engineRow.hidden){e.preventDefault();closeEngines();engineButton.focus();return}
   if(e.key==='Escape'&&!sug.hidden){e.preventDefault();q.focus();hidePanel();return}
   if(e.key==='Escape'&&choosing){e.preventDefault();toggleSelect();return}
-  if(organizing&&!Core.lite&&e.key==='Escape'&&pageSwipe.active()){e.preventDefault();pageSwipe.cancel();return}
+  if(organizing&&feature('full')&&e.key==='Escape'&&pageSwipe.active()){e.preventDefault();pageSwipe.cancel();return}
   if(LayoutHistory.keys(e))return
-  if(organizing&&!Core.lite&&e.key==='Escape'&&drag){e.preventDefault();cancelDrag();return}
-  if(organizing&&!Core.lite&&e.key==='Escape'&&DeskBatch.active()){e.preventDefault();DeskBatch.clear();return}
+  if(organizing&&workspace&&e.key==='Escape'&&drag){e.preventDefault();cancelDrag();return}
+  if(organizing&&workspace&&e.key==='Escape'&&deskBatch()?.active()){e.preventDefault();DeskBatch.clear();return}
+  if(organizing&&e.key==='Escape'&&opened&&currentStyleId()==='tablet'){e.preventDefault();folderBack();return}
   if(organizing&&e.key==='Escape'){e.preventDefault();organize(false);return}
-  if(!Core.lite&&(!organizing||drag)&&deskKeys(e))return
+  if(workspace&&(!organizing||drag)&&deskKeys(e))return
   if(organizing)return
-  if(hasDesktop()&&e.altKey&&e.code==='KeyM'){e.preventDefault();if(!e.repeat)switchView();return}
+  if(hasDesktop()&&e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.code==='KeyM'){e.preventDefault();if(!e.repeat)switchView();return}
   if(e.key==='/'&&e.target!==q&&!e.ctrlKey){e.preventDefault();focusSearch()}
   if(!sug.hidden)Suggestions.keydown(e)
   else if(e.key==='ArrowDown'&&e.target===q&&q.value.trim()){suggest();if(!sug.hidden)Suggestions.keydown(e)}
@@ -298,40 +306,37 @@ async function boot(){
    await restore(previous);localStorage.setItem(storeKey,previous)
    issue='已恢复上一次可用的配置'
   }
+  // The Via single-file build already has its styles inline.
+  if(typeof profileStylesReady!=='undefined')await profileStylesReady
   ready=true
  }catch(error){issue=error.code==='NEWER_CONFIG'?error.message:'本地配置读取失败，未覆盖原数据。请先导出或检查存储空间。'}
  if(privateHost&&!ready)return privateHost.fail()
- if(!Core.lite&&!privateHost&&Platform.firefox){
-  await Platform.syncIcons()
-  Platform.api.permissions.onRemoved.addListener(revoked=>{
-   if(!revoked.data_collection?.includes('bookmarksInfo'))return
-   Platform.icons.allowed=false
-   draw()
-   if(studio.open&&section==='bookmarks')renderStudio()
-  })
-  Platform.api.permissions.onAdded.addListener(grant=>{
-   if(!grant.data_collection?.includes('bookmarksInfo'))return
-   Platform.icons.allowed=true
-   draw()
-  })
- }
+ if(feature('bookmarks')&&!privateHost&&Platform.firefox)await Platform.observeIcons()
  Minimal.setupWidgets()
- if(!Core.lite){
-  setupBookmarks()
-  setupDesk()
- }else organize(false)
+ if(feature('bookmarks'))setupBookmarks()
+ if(workspace)setupDesk()
+ else organize(false)
+ if(!privateHost&&RuntimeProfile.needs('desktops'))DesktopShortcut.start()
  const closeDeskMenu=setupMenu()
  if(Core.via)setupViaBack(closeDeskMenu)
  draw()
  if(issue)msg(issue)
- else if(state.barOnly&&!Core.lite)LiveBar.resume()
+ else if(state.barOnly&&RuntimeProfile.needs('bar'))LiveBar.resume()
  dlg.addEventListener('close',resumeSync)
- if(!Core.lite)PrivacySpace.setup()
- if(!privateHost)window.addEventListener('storage',syncTab)
+ if(feature('full'))PrivacySpace.setup()
+ if(!privateHost){
+  window.addEventListener('storage',syncTab)
+  if(ready)PluginLifecycle.resume()
+ }
  async function syncTab(e){
   if(e.key!==storeKey||!e.newValue||readDesktop()!==e.newValue)return
   try{
    const next=JSON.parse(e.newValue)
+   if(!RuntimeProfile.matches(next)){
+    // Never resurrect disposed handlers in another open document.
+    const checked=Core.validate(next,TARGET_INDEX)
+    if(!RuntimeProfile.matches(checked))return PluginLifecycle.restart(checked)
+   }
    const changed=Object.keys(Core.pluginKeys).some(id=>Core.installed(state,id)!==Core.installed(next,id)||Core.active(state,id)!==Core.active(next,id))
    if((drag||dlg.open)&&!changed){
     deferredSync=()=>{if(saved!==e.newValue)syncTab(e)}
@@ -341,6 +346,7 @@ async function boot(){
    closeDeskMenu()
    if(changed){
     ++viewRequest
+    requestedFull=undefined
     if(drag)cancelDrag()
     if(dlg.open)dlg.close()
     $('#msg').hidden=true

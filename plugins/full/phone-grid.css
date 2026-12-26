@@ -1,0 +1,63 @@
+#deskMenu #gridMode svg+svg{margin-left:auto;color:#017cbc}
+body.deskGrid #extras{inset:0;padding:0}
+.deskGrid #pages{min-height:0;overflow-anchor:none}
+.deskGrid .sheet{overflow:clip}
+.deskGrid :is(#brand,.miniBrand){z-index:2}
+.deskGrid #pager{z-index:3;right:4px}
+#pager.atLeft{left:4px;right:auto}
+#pages.horizontal{display:flex;scroll-snap-type:x mandatory;min-width:0;align-items:flex-start}
+#pages.horizontal .sheet{flex:none}
+#pager.horizontal{
+ position:fixed;left:50%;right:auto;top:auto;bottom:3px;transform:translateX(-50%);
+ flex-direction:row;max-width:72vw;padding:0 4px
+}
+.selecting #pager.horizontal{bottom:58px}
+#pager.horizontal button{width:24px;height:26px}
+.deskGrid #pager button{width:24px}
+#pages{scroll-snap-type:y mandatory;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;flex:1}
+#pages:has(>.sheet:nth-child(2)){touch-action:pinch-zoom}
+body.dragging #pages,body.managing #pages.horizontal:has(>.sheet){touch-action:none}
+@media(pointer:coarse){
+ body #extras #pager button{width:32px;height:34px}
+ .deskGrid #pager:not(.horizontal){right:0}
+ .deskGrid #pager.atLeft{left:0}
+}
+#pages.horizontal:has(>.sheet:nth-child(2)){touch-action:pan-y pinch-zoom}
+#pages.panning{scroll-snap-type:none;overflow-anchor:none;cursor:grabbing}
+#pages.panning .app{pointer-events:none}
+.addSheet{align-items:center}
+.addSheet button{
+ width:clamp(78px,12vmin,108px);aspect-ratio:1;border-radius:28%;
+ background:#ffffff24;border:2px dashed #ffffffe0;color:white
+}
+.addSheet button svg{width:46%;height:46%;stroke-width:1.5}
+.darkInk .addSheet button{border-color:#35537980;color:#275982;background:#ffffff52}
+.addSheet button:is(:hover,:focus-visible){background:#ffffff60;box-shadow:0 5px 22px #1235581a}
+#pager .addDot svg{width:15px;height:15px}
+#pager .addDot.current{background:#ffffff70;color:#086bb6}
+main:has(#pages.addingPage:not([hidden],.panning)) :is([data-placement],:is(#brand,.miniBrand),form.miniSearch){visibility:hidden}
+.sheet{height:100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;justify-content:center}
+.plane{width:calc(100% - max(108px,7vw));position:relative;height:100%;flex:none}
+#pager{position:absolute;right:1.7vw;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;border-radius:40px;padding:5px 0;max-height:80%;overflow:auto;scrollbar-width:none}
+#pager button{width:30px;height:28px;flex:none}
+#pager:has(button:only-child){display:none}
+#pager b{width:7px;height:7px;border-radius:50%;background:#ffffff70;box-shadow:0 1px 4px #071a4180}
+#pager b.homeMark{background:#6fdcff}
+#pager button.current b{background:#fff}
+#pager button:hover,#pager button.over{background:none}
+#pager button:is(:hover,.over) b{background:#bceeff}
+@media(max-width:850px),(max-height:680px){#pager{right:1vw}#pager button{width:22px}.plane{width:86vw}}
+@media(max-width:550px){#pager button{width:22px}}
+@media(prefers-reduced-motion:no-preference){
+ .motion :is(#phoneTools,#deskBatch){animation:revealSurface 180ms var(--ease)}
+ .motion :is(#phoneTools,#phoneWallSheet,#deskBatch) button{
+  transition:scale 115ms var(--ease),background-color 135ms,opacity 125ms
+ }
+ .motion :is(#phoneTools,#phoneWallSheet,#deskBatch) button:enabled:active{scale:.95}
+ .motion #pager b{transition:background-color 120ms,transform 165ms var(--ease)}
+}
+#pager{background:#152b4426}
+.darkInk #pager{background:#ffffff5c;color:#345371}
+.darkInk #pager .addDot{color:#345371}
+#pager .current b{border-radius:6px;transform:scaleY(1.65)}
+#pager.horizontal .current b{transform:scaleX(1.65)}

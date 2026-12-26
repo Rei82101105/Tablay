@@ -1,8 +1,8 @@
 /* A single wash over the live wallpaper. No per-tile backdrop filters. */
 body.full:has(.tileHome) main > :not(#extras),body:has(.tileHome) #cornerSettings{display:none}
-body.full:has(.tileHome) #extras{inset:0;padding:0}
+body.full:has(.tileHome) #extras{inset:0;padding:0;transition:none}
 #extras .tileHome{
- --tile-accent:var(--accent,#0078d4);--rail:clamp(48px,2.4vw,62px);--unit-t:32px;--gap:4px;
+ --tile-accent:var(--accent,#0078d4);--rail:var(--start-width,48px);--unit-t:32px;--gap:4px;
  --pad:clamp(18px,1.9vw,50px);
  --frost:rgb(243 243 243 / 80%);--paper:rgb(255 255 255 / 40%);
  position:absolute;inset:0;color:#121416;background:var(--frost);padding:0;text-align:left;
@@ -12,9 +12,9 @@ body.full:has(.tileHome) #extras{inset:0;padding:0}
 .tileHome button:focus-visible{outline:#0663bd solid 2px;outline-offset:-2px}
 .tileHome .t-rail{position:absolute;inset:0 auto 0 0;display:flex;flex-direction:column;width:var(--rail);z-index:3;overflow:hidden}
 .tileHome.expanded .t-rail{width:min(242px,85vw);background:#f3f5f7fa;box-shadow:4px 0 28px #0001}
-.tileHome .t-rail button{width:100%;height:var(--rail);min-height:40px;justify-content:start;gap:0}
+.tileHome .t-rail button{width:100%;height:min(var(--rail),100dvh / 7);min-height:0;justify-content:start;gap:0}
 .t-rail button i{width:var(--rail);display:grid;place-items:center;flex:none}
-.t-rail button svg{stroke-width:1.45}
+.t-rail button svg{width:20px;height:20px;stroke-width:8%}
 .t-rail button[aria-pressed=true]{box-shadow:inset 4px 0 var(--tile-accent);color:#005eb0}
 .tileHome .t-rail button:hover{background:#0001}
 .tileHome .t-scroll{margin-left:var(--rail);flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable;overflow-anchor:none;padding:clamp(32px,5.6vh,86px) var(--pad) 64px}
@@ -66,7 +66,7 @@ body.full:has(.tileHome) #extras{inset:0;padding:0}
 .tileHome .t-query input::placeholder{opacity:.76;color:inherit}
 .tileHome .t-query button{height:100%;width:min(46px,20cqw);flex:none;color:inherit}
 .tileHome .t-query button:hover{color:#0067b8;background:#ffffff60}
-.tileHome .t-query svg{width:clamp(17px,10cqw,21px);height:auto}
+.tileHome .t-query svg{width:20px;height:20px}
 .tileHome [data-skin=calendar] .t-query{border-color:#42597288}
 .tileHome [data-skin=night] .t-query button:hover{color:#9addff;background:#ffffff18}
 .tileHome .t-searchcard:focus-within{box-shadow:inset 0 -3px var(--tile-accent)}
@@ -192,17 +192,35 @@ body.full:has(.tileHome) #extras{inset:0;padding:0}
  .t-market-list{height:auto;overflow:visible}
 }
 .t-board{display:grid;align-items:start;justify-content:center;column-gap:var(--lane-gap);min-height:100%}
-.t-column{min-width:0;display:grid;gap:clamp(10px,1.1vw,28px)}
+.t-column{position:relative;min-width:0;display:grid;gap:8px}
 .t-section{min-width:0}
-.t-head{height:clamp(38px,1.9vw,50px);display:flex;align-items:center}
+/* All header states share the same 44 px row so renaming never shifts tiles. */
+.t-head{height:44px;margin-bottom:var(--gap);display:flex;align-items:center}
+.tileHome .t-head>button:hover{background:transparent}
+.tileHome .t-head>.t-header{font-size:15px}
+.t-head>.t-header[hidden]{display:none}
 .tileHome .t-header{text-align:left;justify-content:start;font-size:1.17em;font-weight:400;flex:1;min-width:0;height:100%;cursor:grab;touch-action:none;overflow:hidden}
 .t-header span{overflow:hidden;text-overflow:ellipsis}
-.t-head .t-grip{display:grid;place-items:center;opacity:0;width:42px;height:100%;cursor:grab;touch-action:none}
+.t-head .t-grip{display:grid;place-items:center;opacity:0;flex:0 0 48px;height:100%;cursor:grab;touch-action:none}
+.t-head .t-grip::before{box-sizing:border-box;width:16px;height:4px;margin-top:3px}
 .t-grip:before{content:'';width:18px;height:5px;border-block:1px solid}
-.t-head:hover .t-grip,.t-grip:focus-visible,.tileHome.editing .t-grip{opacity:1}
-.t-head input,.t-catalog input{background:#ffffffad;border:1px solid #5557;min-width:0;padding:7px 9px;width:100%;outline-color:#0078d4}
+.t-head:is(:hover,:focus-within,:has(>input)) .t-grip,.tileHome.editing .t-grip{opacity:1}
+.tileHome .t-head:is(:hover,:focus-within) .t-header:has(span:empty)::before{content:attr(aria-label);opacity:.55}
+#extras .t-board:not(.t-moving) .t-head:has(>button:active,>input){background:var(--tile-accent);color:white;text-shadow:none}
+#extras .t-head:has(>button:active) .t-header{padding-left:8px;color:white;text-shadow:none}
+#extras .t-head:has(>button:active) .t-header::before{opacity:1}
+#extras .tileHome .t-head input{
+ order:-1;flex:1;min-width:0;height:28px;margin:2px 1px 0 9px;padding:0 5px;
+ background:white;color:black;caret-color:black;font-size:15px;line-height:20px;
+ border:0;border-radius:0;outline:0;box-shadow:none;text-shadow:none;user-select:text
+}
+.t-head input::placeholder{opacity:0}
+.t-catalog input{background:#ffffffad;border:1px solid #5557;min-width:0;padding:7px 9px;width:100%;outline-color:#0078d4}
 .t-grid{position:relative;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:var(--step);gap:var(--gap);grid-auto-flow:row}
 .tileHome .t-pin{display:flex;position:relative;overflow:hidden;background:var(--paper);cursor:pointer;touch-action:pan-y;grid-area:span 2/span 2;min-width:0}
+/* Grid tracks already reserve the full tile. Let distant captions and
+   icons skip layout without changing drop targets or the scroll range. */
+.tileHome .t-grid>.t-pin:not(.t-widget){content-visibility:auto}
 .tileHome.editing .t-pin{touch-action:none;cursor:grab}
 .t-grid .t-pin[data-size=s]{grid-area:span 1/span 1}
 .t-grid .t-pin[data-size=w]{grid-area:span 2/span 4}
@@ -263,7 +281,6 @@ body.full:has(.tileHome) #extras{inset:0;padding:0}
 .tileHome .t-content .t-header{height:36px;display:flex;overflow:hidden;text-overflow:ellipsis;cursor:pointer;font-size:1em;width:100%}
 .tileHome .t-content .t-header svg{margin-left:6px}
 .tileHome .t-content .t-pin:hover{background:#ffffff94}
-.tileHome .t-head:hover .t-header:has(span:empty)::before{content:"命名分组";color:#0008;font-size:.85em}
 .tileHome .t-scroll:has(.t-catalog:not([hidden])){padding-top:24px}
 .t-tools{display:flex;justify-content:center;margin-bottom:24px}
 .t-catalog.t-single{--single-width:560px}
@@ -307,13 +324,13 @@ body:has(.tileHome) #modeMenu{width:min(192px,calc(100vw - 16px))}
 }
 .tileHome .t-menu button:active,body:has(.tileHome) :is(#deskMenu,#modeMenu) button:active{background:#0002}
 .tileHome .t-menu button>i:has(svg){display:grid;place-items:center}
-.tileHome .t-menu svg,body:has(.tileHome) :is(#deskMenu,#modeMenu) svg{color:inherit;width:16px;height:16px;stroke-width:1.45}
+.tileHome .t-menu svg,body:has(.tileHome) :is(#deskMenu,#modeMenu) svg{color:inherit;width:16px;height:16px;stroke-width:var(--small-stroke)}
 @media(pointer:coarse){
  .tileHome .t-menu button,body:has(.tileHome) :is(#deskMenu,#modeMenu) button{min-height:44px}
 }
 .tileHome .t-menu .t-branch{padding-left:41px;padding-right:9px}
 .tileHome .t-branch i{margin-left:auto}
-.tileHome .t-menu .t-branch svg{width:13px;height:13px}
+.tileHome .t-menu .t-branch svg{width:14px;height:14px;stroke-width:10%}
 .tileHome .t-flyout{z-index:7}
 .tileHome .t-sizes button{gap:12px}
 .tileHome .t-sizes [aria-checked=false] svg{visibility:hidden}
@@ -324,26 +341,31 @@ body:has(.tileHome) #modeMenu{width:min(192px,calc(100vw - 16px))}
 [data-size=l] .t-size-icon::before{width:100%;height:100%}
 .tileHome .t-ghost{position:fixed;pointer-events:none;z-index:8;left:0;top:0;overflow:hidden}
 .tileHome .t-pin.t-ghost{background:white;color:#111}
+#extras .tileHome .t-pin.t-ghost>.t-label{color:#111;text-shadow:none}
 .tileHome .t-group-ghost{
  display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;
  color:white;font-size:1.17em;background:var(--tile-accent);
  background:color-mix(in srgb,var(--tile-accent) 82%,transparent)
 }
-.motion .tileHome .t-group-ghost{transition:translate 95ms ease-out}
 .tileHome .t-group-ghost span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tileHome .t-group-ghost .t-grip{display:grid;place-items:center;flex:none}
 .tileHome .t-moving .t-pin{opacity:.52;transform:scale(.95);box-shadow:none;outline:none}
-.tileHome .t-moving .dragging{opacity:.15}
+.tileHome .t-moving .t-section.dragging{position:absolute;inset:0 0 auto;visibility:hidden;pointer-events:none}
+.tileHome .t-moving .t-pin.dragging{opacity:0;pointer-events:none}
+.tileHome .t-moving .t-spacer{height:44px;pointer-events:none}
+.tileHome .t-moving{cursor:grabbing;user-select:none}
 .tileHome .t-scroll:has(.t-moving)::after{content:"";display:block;height:calc(2 * var(--step) + 40px)}
-.tileHome .t-moving .t-pin.t-target{opacity:.9;background:#fff9}
 .tileHome .t-drop-bar{
  position:fixed;z-index:5;pointer-events:none;height:32px;background:var(--tile-accent);opacity:.52
 }
-.motion .tileHome .t-moving .t-pin{transition:opacity .13s,transform .13s}
+@media(prefers-reduced-motion:no-preference){
+ .motion .tileHome .t-board .t-pin{transition:opacity .3s,transform .3s cubic-bezier(.2,.65,.3,1)}
+ .motion .tileHome .t-group-ghost{transition:translate 95ms ease-out}
+}
 .tileHome .t-new{display:flex;justify-content:center;height:56px;margin-top:20px;width:100%;border:1px dashed #35678a87}
 .tileHome .t-board:has(.t-new:not([hidden])){min-height:auto}
 @media(max-width:620px){
- #extras .tileHome{--pad:12px;--rail:44px}
+ #extras .tileHome{--pad:12px}
  .tileHome .t-scroll{padding-top:16px}
 }
 /* Keep the live preview visible while adjusting the sliders. */
@@ -357,44 +379,6 @@ body:not(.darkInk,.lightPaper) .tileHome.is-clear:not(.expanded) .t-rail button{
 body:not(.darkInk,.lightPaper) .tileHome.is-clear:not(.expanded) .t-rail svg{filter:drop-shadow(0 1px 2px #000c)}
 body:not(.darkInk,.lightPaper) .tileHome.is-clear:not(.expanded) .t-rail button:hover{background:#18283645}
 body:not(.darkInk,.lightPaper) .tileHome.is-clear:not(.expanded) .t-rail button[aria-pressed=true]{background:#005eae85;box-shadow:inset 3px 0 #73ccff}
-.tileHome.is-clear .t-head input{color:#15191f;text-shadow:none}
 
-/* This sheet is attached for the lifetime of the tile desktop. */
-#studio[open]:not(:has(.t-range input:active)){
- --blue:#0067c0;--accent:#0067c0;--paper:#f3f3f3;--ink:#202020;--text:#202020;
- background:linear-gradient(128deg,#e8f0f8,#f5f5f5 65%);border-radius:9px;
- box-shadow:0 0 0 1px #0002,0 16px 46px #0003;overflow:hidden;
- font-family:"Segoe UI Variable","Segoe UI","Microsoft YaHei UI",sans-serif
-}
-#studio[open]::backdrop{backdrop-filter:none;background:#0002}
-#studio[open]:has(.t-range input:active)::backdrop{background:transparent}
-#studio[open] .studioBody{background:transparent;border-radius:0;box-shadow:none}
-#studio[open] .studioBar .settingFilter{border:1px solid #0002;border-bottom-color:#777;border-radius:4px;background:#ffffffd6}
-#studio[open] .settingFilter:focus-within{outline:none;box-shadow:inset 0 -2px #0067c0}
-#studio[open] #studioClose{border-radius:4px;box-shadow:none;background:transparent;color:#222}
-#studio[open] #studioClose:hover{background:#c42b1c;color:white}
-#studio[open] #studioNav button{border-radius:5px;font-weight:400;color:#222}
-#studio[open] #studioNav button:hover{background:#00000009}
-#studio[open] #studioNav button[aria-current=page]{position:relative;background:#0000000e}
-#studio[open] #studioNav button[aria-current=page]::before{content:'';position:absolute;left:0;width:3px;height:17px;border-radius:3px;background:#0067c0}
-#studio[open] #studioNav button svg{color:#202020}
-#studio[open] #studioContent :is(.surface,.pluginGrid article){background:#ffffffbc;border:1px solid #0000000e;box-shadow:0 1px 2px #00000006;border-radius:5px}
-#studio[open] #studioContent :is(.tabs,.tabs button,.soft,select){border-radius:4px}
-#studio[open] #studioContent .tabs{background:#0000000a}
-#studio[open] #studioContent .tabs .active{box-shadow:0 1px 2px #0002,inset 0 -2px #0067c0;color:#171717;background:#fff}
-#studio[open] #studioContent .t-range:has(input:active){background:#fff;border-radius:5px}
-@media(min-width:741px){
- #studio[open]{grid-template-columns:clamp(180px,19vw,232px) minmax(0,1fr)}
- #studio[open] .studioSide:is(:hover,:has(.results),:has(:focus-visible)),#studio[open] .studioSide{
-  position:static;transform:none;width:auto;box-shadow:none;padding:20px 6px 20px 12px;border-radius:0;background:transparent
- }
- #studio[open] #studioNav:not(.results) button span{opacity:1}
- #studio[open] .studioBar{height:74px}
- #studio[open] #studioTitle{font-size:24px}
- #studio[open] .studioBar #studioClose{width:46px;align-self:flex-start;border-radius:0;margin-right:calc(-1 * clamp(20px,2.4vw,32px))}
- #studio[open] #studioContent .prefRow{min-height:54px;font-size:14px;color:#202020}
-}
-@media(max-width:740px){
- #studio[open] .studioSide:not(:has(.results)){background:transparent}
- #studio[open] .settingFilter{border-radius:4px;background:#fff9}
-}
+#studio.winSettings[open]:has(.t-range input:active){background:transparent;box-shadow:none}
+#studio.winSettings[open]:has(.t-range input:active)::backdrop{background:transparent;backdrop-filter:none}

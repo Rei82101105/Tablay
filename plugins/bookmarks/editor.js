@@ -1,0 +1,39 @@
+// The original browser tree is independent of either desktop. Desktop links
+// only appear when there is an installed and enabled destination.
+function bookmarkPage(el){
+ const active=extensionMode&&enabled('bookmarks')
+ const sync=RuntimeProfile.needs('bar')&&enabled('directory')?
+  '<button class="barCopy" title="在网页导航中管理原件，编辑和删除会同步到浏览器">'+icon('book')+
+   (state.linkedBar?'打开收藏夹栏':'双向同步')+' · 图标'+bookmarkIconModeLabel()+'</button>':''
+ const copies=extensionMode?
+  '<button class="soft copyOnly" title="将收藏夹栏复制到 Tablay，保留浏览器原件">导入副本</button>'+sync:''
+ const tools=hasDesktop()?
+  '<div class="barWelcome"><b>'+(extensionMode?'收藏夹栏':'导入到桌面')+'</b>'+
+  '<button class="soft" id="htmlCopy" title="从本地书签文件导入">导入 HTML</button>'+copies+'</div>':''
+ const prefs=(extensionMode?row('自动补全网站图标','向网站请求缺少的图标，只发送域名。',toggle('onlineIcons','自动补全网站图标',state.onlineIcons&&Platform.icons.allowed)):'')+
+  flagRow('enhanceIcons','增强低清图标','实验性功能。增强后的图标缓存在本机，关闭后清除。')+(extensionMode?flagRow('bookmarkRepeats','允许重复书签'):'')
+ el.innerHTML=tools+'<div class="surface">'+prefs+'</div>'
+ async function library(copy){
+  const panel=document.createElement('div')
+  panel.id='bookmarkPanel';panel.className='surface'
+  el.querySelector('#bookmarkPanel')?.remove()
+  el.querySelector('#originalList')?.remove()
+  el.prepend(panel)
+  await openLibrary(copy,panel)
+  if(!copy||!panel.isConnected)return
+  if(active){
+   const back=document.createElement('button')
+   back.className='soft'
+   back.textContent='返回浏览器书签'
+   back.onclick=()=>library(false)
+   panel.before(back)
+   back.id='originalList'
+  }
+  panel.scrollIntoView({block:'nearest'})
+  panel.querySelector('#import')?.click()
+ }
+ if(active)library(false)
+ else if(extensionMode)el.insertAdjacentHTML('afterbegin','<p>启用后可直接管理浏览器书签。</p>')
+ else el.insertAdjacentHTML('afterbegin','<p>管理浏览器书签需要扩展版。</p>')
+ if($('#htmlCopy'))$('#htmlCopy').onclick=()=>library(true)
+}

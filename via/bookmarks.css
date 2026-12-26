@@ -1,0 +1,4 @@
+@media(max-width:740px){
+ #viaScope{max-width:100%}
+}
+#viaResult:not([hidden]){margin-bottom:10px}

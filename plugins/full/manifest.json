@@ -1,0 +1,18 @@
+{
+  "apiVersion": 1,
+  "version": "1.0.0",
+  "author": "Tablay",
+  "id": "full",
+  "name": "手机桌面",
+  "layout": "tablet",
+  "symbol": "phone",
+  "tint": "indigo",
+  "type": "界面",
+  "about": "分页图标、文件夹和桌面小组件。",
+  "defaults": {
+    "phoneEnabled": true
+  },
+  "keywords": "翻页 横向 左右 上下 圆点 图标 宽度 间距 留白 居中 紧凑 网址 网格 列数 行数 行列 容量 对齐 自由拖动 桌面 文件夹 整理 隐藏",
+  "removal": "将切回极简模式。桌面、文件夹和排列会保留。",
+  "requires": []
+}

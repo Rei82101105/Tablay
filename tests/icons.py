@@ -1,7 +1,7 @@
 """Isolated Chromium icon checks. All HTTPS responses are simulated locally."""
 import argparse
 import json
-import shutil
+import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -13,15 +13,14 @@ ROOT = Path(__file__).resolve().parents[1]
 def check(pw, folder):
     ext = folder / 'extension'
     ext.mkdir()
-    manifest = dict(name='Icon test', version='1', manifest_version=3,
-                    permissions=['favicon'], chrome_url_overrides={'newtab': 'index.html'})
-    (ext / 'manifest.json').write_text(json.dumps(manifest))
-    scripts = ('plugins.js', 'core.js', 'platform.js', 'basic.js', 'common.js', 'site-icons.js')
-    for script in scripts:
-        if script != 'basic.js':
-            shutil.copyfile(ROOT / 'src' / script, ext / script)
+    # Exercise the real selected build, without booting the rest of the UI.
+    subprocess.run(['node', '-e',
+                    "require('./build.cjs').buildProfile({dir:process.argv[1],browser:'chrome',plugins:['bookmarks']})",
+                    str(ext)], cwd=ROOT, check=True)
+    scripts = ('plugins.js','core.js','land.js','boot.js','platform.js','plugins/bookmarks/access.js',
+               'basic.js','common.js','site-icons.js','plugins/bookmarks/icon-cache.js')
     (ext / 'basic.js').write_text('const BASIC=[];let saved=null')
-    (ext / 'index.html').write_text('<body>' + ''.join(f'<script src="{s}"></script>' for s in scripts))
+    (ext / 'index.html').write_text('<!doctype html><meta charset="utf-8"><body><button id="layoutUndo"></button><button id="layoutRedo"></button>' + ''.join(f'<script src="{s}"></script>' for s in scripts))
     ctx = pw.chromium.launch_persistent_context(
         str(folder / 'profile'), channel='chromium', headless=True,
         args=[f'--disable-extensions-except={ext}', f'--load-extension={ext}'])
@@ -38,7 +37,7 @@ def check(pw, folder):
                 box.innerHTML=siteIcon({name:'Test',bookmarkId:id,url:'https://'+host+'/private?token=secret'})
                 document.body.append(box)
             }
-            const mark=size=>{
+            const mark=window.mark=size=>{
                 const c=document.createElement('canvas')
                 c.width=c.height=size
                 const ctx=c.getContext('2d')
@@ -74,6 +73,46 @@ def check(pw, folder):
         expect(p.locator('#redraw img')).to_have_count(0)
         expect(p.locator('#redraw .siteLetter')).to_have_text('T')
         expect(p.locator('#small img')).to_have_js_property('naturalWidth', 128)
+        assert not p.evaluate('sent')
+        # A warmed 16px PNG must not replace a better packaged icon, even when
+        # its derived bitmap happens to be stored in a 128px canvas. Prefer a
+        # genuine higher-resolution local icon when one is available.
+        p.evaluate("""async()=>{
+            state.bookmarks=true
+            state.onlineIcons=false
+            state.enhanceIcons=true
+            const catalog=[16,32,64,96].map(n=>({id:String(n),url:'https://local'+n+'.example/',icon:mark(n)}))
+            loadCatalog(catalog,[{}])
+            const items=[]
+            for(const [size,prior] of [[96,16],[32,16],[64,128]]){
+                const item={name:'Test',bookmarkId:'v'+size,url:'https://local'+size+'.example/private?token=secret'}
+                items.push(item)
+                const u=new URL(chrome.runtime.getURL('/_favicon/'))
+                u.searchParams.set('pageUrl',item.url)
+                u.searchParams.set('size','128')
+                const {key}=await iconStore.lookup(u.href)
+                await iconStore.put(key,mark(prior),prior,600000,false)
+            }
+            await siteIcon.prime({...state,pages:[{items}]})
+            for(const n of [96,32,64])addIcon('warm'+n,'local'+n+'.example')
+            const box=document.createElement('div')
+            box.id='packaged'
+            box.innerHTML=siteIcon({name:'Tiny',url:'https://local16.example/'})
+            document.body.append(box)
+            // A cold view still has to see the better original.
+            const cold='https://local64.example/other'
+            const u=new URL(chrome.runtime.getURL('/_favicon/'))
+            u.searchParams.set('pageUrl',cold)
+            u.searchParams.set('size','128')
+            const {key}=await iconStore.lookup(u.href)
+            await iconStore.put(key,mark(128),128,600000,false)
+            const other=document.createElement('div')
+            other.id='cold'
+            other.innerHTML=siteIcon({name:'Local',url:cold,bookmarkId:'cold'})
+            document.body.append(other)
+        }""")
+        for name, size in [('warm96',96),('warm32',128),('warm64',128),('packaged',128),('cold',128)]:
+            expect(p.locator(f'#{name} img')).to_have_js_property('naturalWidth',size)
         assert not p.evaluate('sent')
         p.evaluate("""() => {
             state.bookmarks=false

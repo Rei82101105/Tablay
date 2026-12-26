@@ -1,0 +1,17 @@
+{
+  "apiVersion": 1,
+  "version": "1.0.0",
+  "author": "Tablay",
+  "id": "bookmarks",
+  "name": "书签管理",
+  "symbol": "book",
+  "tint": "amber",
+  "type": "功能",
+  "about": "直接管理浏览器书签，可选同步到网页导航。",
+  "defaults": {
+    "bookmarks": false
+  },
+  "keywords": "收藏夹 网址 导入 HTML 书签栏 图标 低清 增强 实验性",
+  "removal": "将关闭书签管理和导入。浏览器收藏及桌面副本都会保留。",
+  "requires": []
+}

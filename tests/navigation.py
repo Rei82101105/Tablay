@@ -7,13 +7,15 @@ from integration import isolated, desktop_menu, ROOT
 
 def check(ctx,url):
     p,errors=open_page(ctx,url)
-    assert p.evaluate("state.mode")=='mist'
+    assert p.evaluate("state.mode")=='silver'
+    assert p.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--startup-paper').includes('radial-gradient')")
     p.evaluate("settings('home')")
     expect(p.locator('.wallGrid button')).to_have_count(20)
     expect(p.locator('.wallGrid [data-mode=linen]')).to_have_count(0)
     # Saved cloud-grey selections keep the same ID. Its replacement has
     # an independent, initially transparent shade and a responsive preview.
     paper=p.locator('.wallGrid [data-mode=silver]')
+    expect(p.locator('.wallGrid button').first).to_have_attribute('data-mode','silver')
     expect(paper).to_have_attribute('title','青岚')
     paper.click()
     expect(p.locator('#shadeLevel')).to_have_value('0')
@@ -29,7 +31,8 @@ def check(ctx,url):
     # Keep sampled colours within a couple of channel values across renderers.
     pixels=p.evaluate("""()=>{
         const ctx=$('#land').getContext('2d')
-        return [[16,36],[10,940],[1580,940]].map(([x,y])=>Array.from(ctx.getImageData(x,y,1,1).data))
+        const {width,height}=ctx.canvas
+        return [[.01,.036],[.006,.94],[.988,.94]].map(([x,y])=>Array.from(ctx.getImageData(x*width,y*height,1,1).data))
     }""")
     for actual,reference in zip(pixels,[[246,250,252],[242,251,252],[250,250,238]]):
         assert all(abs(a-b)<=2 for a,b in zip(actual,reference)),pixels

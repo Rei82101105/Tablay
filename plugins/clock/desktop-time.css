@@ -1,0 +1,3 @@
+main :is(#clock,.miniClock)[inert]{visibility:hidden}
+.deskGrid :is(#clock,.miniClock){z-index:2}
+.full:not(.deskGrid) main :is(#clock,.miniClock){z-index:2}

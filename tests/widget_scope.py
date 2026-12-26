@@ -115,7 +115,8 @@ def check(ctx,url):
         visible(True,True)
         top=search.bounding_box()['y']
         p.evaluate("pages.scrollTop=400")
-        p.wait_for_function("q.form.getBoundingClientRect().bottom<0")
+        expect(p.locator('form:has(#q)')).not_to_be_in_viewport()
+        assert p.evaluate("q.form.getBoundingClientRect().bottom<0")
         p.keyboard.press('/')
         expect(search).to_be_focused()
         assert abs(search.bounding_box()['y']-top)<1

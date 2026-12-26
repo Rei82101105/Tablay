@@ -64,7 +64,7 @@ def check(ctx, url):
 
     # Keyboard and batch copies stay available after changing desktop.
     item('A').click()
-    item('folder').click()
+    item('folder').click(modifiers=['Control'])
     p.keyboard.press('Control+c')
     screen(1)
     p.keyboard.press('Control+v')
@@ -77,7 +77,7 @@ def check(ctx, url):
           !('bookmarkId' in b.items[0])&&!('bookmarkSource' in b.items[0])&&old.items[0].bookmarkId==='7'
     }""")
     valid()
-    item('folder').click()
+    p.locator('.editingCurrent .folderSelect').first.click()
     p.locator('#deskBatch').get_by_role('button',name='复制').click()
     p.evaluate("()=>{current().items[1].items[0].name='changed';state.snapGrid=false;draw()}")
     screen(0)
