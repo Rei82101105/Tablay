@@ -37,7 +37,7 @@ def check(ctx, url, target):
         expect(p.locator('#wallBing')).to_have_count(0)
     for width in (1440, 740, 390, 320):
         p.set_viewport_size(dict(width=width, height=760))
-        for plugin, selector, missing in [('wallpaper','#wallLib','#wallWEPanel'), ('wallengine','#weSearch','#wallLib')]:
+        for plugin, selector, missing in [('wallpaper','#wallLib','#wallWEPanel'), ('wallengine','#wallProject','#wallLib')]:
             p.evaluate('id=>settings(id)',plugin)
             expect(p.locator(selector)).to_be_visible()
             expect(p.locator(missing)).to_have_count(0)
@@ -64,7 +64,8 @@ def check(ctx, url, target):
     expect(p.locator('#wallBing,#wallTerm,#wallFolder')).to_have_count(0)
     assert p.evaluate("!state.wallpaper&&$('#wallMedia').style.filter==='blur(40px)'")
     p.evaluate("settings('wallengine')")
-    expect(p.locator('#weSearch')).to_be_visible()
+    expect(p.locator('#wallProject')).to_be_visible()
+    expect(p.locator('#weSearch')).to_be_hidden()
     assert p.evaluate("!state.wallpaper&&state.wallengine")
     p.evaluate("settings('wallpaper')")
     p.click('#studioPower input')
@@ -108,6 +109,7 @@ def check(ctx, url, target):
             project.write_text('{"type":"video","file":"clip.webm"}')
             p.set_input_files('#wallFolder', str(folder))
             expect(card).to_contain_text('视频')
+            expect(p.locator('#weSearch')).to_be_visible()
             card.click()
             p.wait_for_function("$('#wallMedia video')?.paused===false")
             assert p.evaluate("$('#wallMedia video').muted&&$('#wallMedia video').loop")

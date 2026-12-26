@@ -24,6 +24,18 @@ if ($Browser -eq 'firefox') {
     try { $digest=$hash.ComputeHash([Text.Encoding]::Unicode.GetBytes($extension)) } finally { $hash.Dispose() }
     $id=-join ($digest[0..15] | ForEach-Object { [char](97+($_ -shr 4)); [char](97+($_ -band 15)) })
     if ($config.allowed_origins.Count -ne 1 -or $config.allowed_origins[0] -cne "chrome-extension://$id/") {throw 'Wrong extension ID'}
+    $storeId='bmjdldniokfkmelghajpkefgaadijofh'
+    $installer.InstallStore($storeId)
+    $stored=Get-Content -Raw -Encoding UTF8 -LiteralPath $expected | ConvertFrom-Json
+    if ($stored.allowed_origins.Count -ne 1 -or $stored.allowed_origins[0] -cne "chrome-extension://$storeId/") {throw 'Incorrect CRX identity'}
+    foreach ($bad in @('*','chrome-extension://*/',$storeId.ToUpperInvariant(),($storeId+'a'),(("a"*31)+'q'))) {
+        $rejected=$false
+        try { $installer.InstallStore($bad) } catch { $rejected=$true }
+        if(!$rejected){throw 'Invalid extension ID accepted'}
+    }
+    $installer.Install($extension)
+    $restored=Get-Content -Raw -Encoding UTF8 -LiteralPath $expected | ConvertFrom-Json
+    if ($restored.allowed_origins.Count -ne 1 -or $restored.allowed_origins[0] -cne "chrome-extension://$id/") {throw 'Could not return to unpacked mode'}
 }
 if ([IO.File]::ReadAllBytes($config.path).Length -lt 8192) {throw 'Empty helper'}
 $installer.Install($extension)

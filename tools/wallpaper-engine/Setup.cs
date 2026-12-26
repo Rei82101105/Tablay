@@ -1,5 +1,5 @@
 // Full ships a precompiled host. Registration is local to the current user
-// and points only at the exact unpacked extension chosen in this dialog.
+// and points only at the exact directory or single extension ID confirmed here.
 using Microsoft.Win32;
 using System;
 using System.Drawing;
@@ -66,14 +66,14 @@ namespace Tablay.Setup {
             }
         }
 
-        byte[] Registration(string extension) {
+        byte[] Registration(string id) {
             var json = new JavaScriptSerializer();
             string text = json.Serialize(new {
                 name = Host, description = "Tablay local Wallpaper Engine projects", path = program, type = "stdio",
 #if FIREFOX
                 allowed_extensions = new[] { "tablay@rei82101105.github.io" }
 #else
-                allowed_origins = new[] { "chrome-extension://" + ExtensionId(extension) + "/" }
+                allowed_origins = new[] { "chrome-extension://" + id + "/" }
 #endif
             });
             return new UTF8Encoding(false).GetBytes(text);
@@ -102,8 +102,19 @@ namespace Tablay.Setup {
 
         public void Install(string extension) {
             if (!Matches(extension)) throw new IOException("请选择此版本 " + Browser + " Full 包中含有 manifest.json 的扩展目录。");
+            Register(ExtensionId(extension));
+        }
+
+#if !FIREFOX
+        public void InstallStore(string id) {
+            if (String.IsNullOrEmpty(id) || !System.Text.RegularExpressions.Regex.IsMatch(id, @"\A[a-p]{32}\z"))
+                throw new IOException("请从 Tablay 的「设置 → 壁纸引擎」复制 32 位扩展 ID。");
+            Register(id);
+        }
+#endif
+        void Register(string id) {
             CheckPaths();
-            byte[] exe = Resource("helper"), json = Registration(extension);
+            byte[] exe = Resource("helper"), json = Registration(id);
             Directory.CreateDirectory(folder);
             byte[] oldProgram = File.Exists(program) ? File.ReadAllBytes(program) : null;
             byte[] oldManifest = File.Exists(manifest) ? File.ReadAllBytes(manifest) : null;
@@ -168,6 +179,22 @@ namespace Tablay.Setup {
                     BackColor = Color.FromArgb(46, 102, 218), ForeColor = Color.White, FlatStyle = FlatStyle.Flat };
                 var cancel = new Button { Text = "取消", Left = 245, Top = 179, Width = 86, Height = 35, DialogResult = DialogResult.Cancel };
                 form.Controls.AddRange(new Control[] { title, hint, path, select, remove, cancel, install });
+#if !FIREFOX
+                form.ClientSize = new Size(490, 267);
+                install.Top = cancel.Top = remove.Top = 208;
+                var store = new CheckBox { Text = "商店 / CRX 安装的 Tablay", AutoSize = true, Left = 24, Top = 155 };
+                var identity = new TextBox { Left = 24, Top = 111, Width = 444, Visible = false };
+                string pathHint = hint.Text;
+                store.CheckedChanged += delegate {
+                    path.Visible = select.Visible = !store.Checked;
+                    identity.Visible = store.Checked;
+                    hint.Text = store.Checked ?
+                        "打开 Tablay「设置 → 壁纸引擎」，复制并粘贴扩展 ID。请核对来源，只有该扩展能连接本机。" : pathHint;
+                    if (store.Checked) identity.Focus();
+                };
+                form.Controls.AddRange(new Control[] { store, identity });
+                store.Checked = !Installer.Matches(root);
+#endif
                 form.AcceptButton = install;
                 form.CancelButton = cancel;
                 select.Click += delegate {
@@ -182,9 +209,13 @@ namespace Tablay.Setup {
                             if (MessageBox.Show(form, "仅移除 " + Installer.Browser + " 的连接？扩展和壁纸文件会保留。",
                                 form.Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
                             installer.Remove();
-                        } else installer.Install(path.Text);
+                        }
+#if !FIREFOX
+                        else if (store.Checked) installer.InstallStore(identity.Text.Trim());
+#endif
+                        else installer.Install(path.Text);
                         MessageBox.Show(form, uninstall ? "连接已移除。" :
-                            "已为 " + Installer.Browser + " 注册壁纸助手。请确保浏览器已加载上方目录，在「设置 → 壁纸引擎」点「连接本机」并允许访问。已授权时直接重新扫描。",
+                            "已为 " + Installer.Browser + " 注册壁纸助手。打开 Tablay「设置 → 壁纸引擎」，点「连接本机」并允许访问。已授权时直接重新扫描。",
                             form.Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
                         form.Close();
                     } catch (Exception ex) {

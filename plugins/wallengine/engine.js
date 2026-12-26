@@ -64,7 +64,12 @@ const WallpaperEngine=(()=>{
   return ready
  }
  if(supported())Platform.api.permissions.onRemoved?.addListener(removed=>{
-  if(removed.permissions?.includes('nativeMessaging'))shutdown()
+  if(removed.permissions?.includes('nativeMessaging')){
+   if(typeof ProjectPlayer!=='undefined')ProjectPlayer.shutdown(true)
+   cancelNative()
+   stopLive()
+   dropChannel()
+  }
  })
  function connect(){
   if(!supported())throw Error(missing)
@@ -139,12 +144,12 @@ const WallpaperEngine=(()=>{
   for(const project of items)project.native=true
   return first
  }
- async function read(id,valid,progress,cover=false){
+ async function read(id,valid,progress,cover=false,scene=false){
   const port=connect(),chunks=[]
   try{
    let offset=0
    while(valid()){
-    const part=await port.call(cover?'cover':'read',{id,offset})
+    const part=await port.call(cover?'cover':scene?'scene':'read',{id,offset})
     if(!valid())return
     const bytes=decode(part.data)
     if(!bytes.length||!Number.isSafeInteger(part.total)||offset+bytes.length>part.total||part.total>2147483647)throw Error('无法直接导入此文件。')
@@ -166,6 +171,10 @@ const WallpaperEngine=(()=>{
  // the live view once the media transaction commits.
  let pending,live,preparing
  function cancelSelection(){
+  if(typeof ProjectPlayer!=='undefined')ProjectPlayer.cancel()
+  cancelNative()
+ }
+ function cancelNative(){
   preparing?.stop()
   preparing=null
   if(pending){
@@ -180,20 +189,8 @@ const WallpaperEngine=(()=>{
   },15000)
   pending={session,id,timer}
  }
- async function prepareVideo(project,valid){
-  const session=preparing=ProjectVideo.create(project,connect,decode)
-  try{
-   await session.ready()
-   if(!valid()||preparing!==session)return
-   const blob=await session.poster()
-   if(!valid()||preparing!==session)return
-   remember(session,project.id)
-   return blob
-  }finally{
-   if(preparing===session)preparing=null
-   if(pending?.session!==session)session.stop()
-  }
- }
+ // New video selections use ProjectPlayer. The legacy stream branch below
+ // restores existing live records saved before that handoff was available.
  async function prepare(project,valid){
   const port=preparing=connect(),id=project.id
   try{
@@ -229,8 +226,14 @@ const WallpaperEngine=(()=>{
    old.media?.stop()
   }
  }
- const dynamic=item=>!!item?.project?.live&&supported()
+ const dynamic=item=>!!item?.project?.live&&(item.project.browser||supported())
  function playback(item,paused,image,layer){
+  if(item?.project?.browser){
+   stopLive()
+   ProjectPlayer.playback(item,paused,report)
+   return
+  }
+  ProjectPlayer.clear()
   if(live&&live.item===item){
    if(!paused&&!live.paused)return
    if(live.media&&live.started){
@@ -330,11 +333,13 @@ const WallpaperEngine=(()=>{
   next()
  }
  function shutdown(){
+  if(typeof ProjectPlayer!=='undefined')ProjectPlayer.shutdown()
   cancelSelection()
   stopLive()
   dropChannel()
   status=''
  }
  window.addEventListener('pagehide',shutdown)
- return {supported,allowed,request,connect,scan,read,prepare,prepareVideo,playback,dynamic,describe,cancelSelection,shutdown,exportVideo}
+ const video=item=>ProjectVideo.create(item,connect,decode)
+ return {supported,allowed,request,connect,scan,read,prepare,video,playback,dynamic,describe,cancelSelection,shutdown,exportVideo}
 })()

@@ -32,7 +32,9 @@ const ProjectVideo=(()=>{
   const el=document.createElement('video')
   el.muted=true;el.playsInline=true;el.loop=true;el.preload='auto'
   const remote=Platform.api.runtime.getURL('_tablay_video/'+crypto.randomUUID())
-  let closed=false,abort
+  // Offset is explicit on each read. A browser seek or loop can reuse the
+  // same file and process instead of re-scanning Steam for each range.
+  let closed=false,host
   const readers=new Set()
   function request(e){
    if(closed||e.source!==navigator.serviceWorker.controller||e.data?.type!=='tablay-video'||e.data.url!==remote)return
@@ -47,10 +49,10 @@ const ProjectVideo=(()=>{
    let [offset,end]=bytes
    headers['Content-Length']=String(end-offset+1)
    if(e.data.range)headers['Content-Range']='bytes '+offset+'-'+end+'/'+size
-   let host,done=false
+   let done=false
    function finish(){
     if(done)return
-    done=true;host?.close();readers.delete(finish)
+    done=true;readers.delete(finish)
    }
    readers.add(finish)
    const stream=new ReadableStream({
@@ -78,11 +80,29 @@ const ProjectVideo=(()=>{
   function stop(){
    if(closed)return
    closed=true
+   host?.close();host=null
    navigator.serviceWorker.removeEventListener('message',request)
-   abort?.()
    for(const finish of readers)finish()
    el.onerror=el.onloadeddata=null
    el.pause();el.removeAttribute('src');el.load();el.remove()
+  }
+  return playback(el,remote,stop)
+ }
+ function local(file){
+  const el=document.createElement('video')
+  el.muted=true;el.playsInline=true;el.loop=true;el.preload='auto'
+  const url=URL.createObjectURL(file)
+  return playback(el,url,()=>{
+   el.onerror=el.onloadeddata=null
+   el.pause();el.removeAttribute('src');el.load();el.remove()
+   URL.revokeObjectURL(url)
+  })
+ }
+ function playback(el,src,release){
+  let abort,done=false
+  function stop(){
+   if(done)return
+   done=true;abort?.();release()
   }
   function ready(){
    return new Promise((resolve,reject)=>{
@@ -94,7 +114,7 @@ const ProjectVideo=(()=>{
     }
     abort=el.onerror=()=>end(false)
     el.onloadeddata=()=>end(true)
-    el.src=remote
+    el.src=src
    })
   }
   async function poster(){
@@ -108,5 +128,5 @@ const ProjectVideo=(()=>{
   }
   return {el,ready,poster,stop}
  }
- return {create,available,range,attach}
+ return {create,local,available,range,attach}
 })()

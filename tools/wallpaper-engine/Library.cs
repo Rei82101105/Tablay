@@ -17,10 +17,14 @@ namespace Tablay.Wallpapers {
         public long Size, ConfigTime, EntryTime, CoverTime;
         public string Config { get { return Path.Combine(Folder, "project.json"); } }
         public bool Ready { get { return Entry != null; } }
+        public bool ScenePackage {
+            get { return Ready && Kind=="scene" && Size>=16 && Size<=128L*1024*1024 &&
+                String.Equals(Path.GetExtension(Entry),".pkg",StringComparison.OrdinalIgnoreCase); }
+        }
         public object Info() {
             var movie=VideoSource.Find(this);
             return new { id=Id, title=Title, kind=Kind, source=Source, ready=Ready, cover=Cover!=null,
-                size=Size, stamp=Stamp, folder=Path.GetFileName(Folder),
+                size=Size, stamp=Stamp, folder=Path.GetFileName(Folder), package=ScenePackage,
                 clip=Kind=="scene" && movie!=null, mime=movie==null ? "" : movie.Mime, movieSize=movie==null ? 0 : movie.Size };
         }
     }

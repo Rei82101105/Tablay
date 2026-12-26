@@ -27,7 +27,7 @@ PAGES = {
     'bookmarks': '[data-toggle=enhanceIcons]',
     'omni': '#tablay-omnisearch #workspace[open]',
     'wallpaper': '#wallLib',
-    'wallengine': '#weSearch',
+    'wallengine': '#wallProject',
 }
 DESKTOPS = {'tablet': '#pages .launch', 'directory': '#directory .siteLink',
             'tiles': '.communityDesktop button'}

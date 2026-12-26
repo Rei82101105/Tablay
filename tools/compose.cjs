@@ -35,12 +35,13 @@ const listPlugins=(example=false)=>{
  return available.select(available.ids)
 }
 
-function assemble({plugins:request,version,example=false,via=false,installTokens}){
+function assemble({plugins:request,version,example=false,via=false,installTokens,store=false}){
  const {ids,select,local}=catalog(example)
  const selected=select(request)
  // Only the standard desktop distribution carries the Full preset. Custom
  // builds supply installation tokens, even when every plugin was selected.
  const fullEdition=!via&&!example&&!installTokens&&selected.length===ids.length
+ if(store&&!fullEdition)throw Error('商店版须包含全部插件')
  const plugins=fullEdition?registry(selected.map(m=>({...m,defaults:
   Object.fromEntries(Object.keys(m.defaults).map(k=>[k,m.id!=='music']))}))):selected
  const has=id=>plugins.some(m=>m.id===id)
@@ -138,7 +139,7 @@ function assemble({plugins:request,version,example=false,via=false,installTokens
  own('bookmarks','editor.js',via?'via/bookmarks.js':'plugins/bookmarks/editor.js')
  js('paper-media.js',null,()=>read('kernel/paper-media.js')+'\n'+read('src/paper-media.js'))
  own('wallpaper','wallpaper.js')
- for(const name of ['projects','video','engine','library'])own('wallengine',name+'.js')
+ for(const name of ['projects','clip','video','browser','engine','library'])own('wallengine',name+'.js')
  js('hidden-settings.js','workspace')
  js('desktop-host.js','community')
  js('live-bar.js','bar','plugins/bookmarks/live-bar.js')
@@ -173,6 +174,7 @@ function assemble({plugins:request,version,example=false,via=false,installTokens
  js('app.js')
 
  const bundle={plugins,archived,scripts,styles,installTokens,fullEdition}
+ if(store)bundle.storeEdition=true
  const head=['plugins.js','core.js','land.js','boot.js']
  files.set('plugins.js','const TablayBundle='+JSON.stringify(bundle)+'\n'+read('src/plugins.js'))
  files.set('core.js',read('kernel/base.js')+'\n'+read('src/host-model.js'))
@@ -218,7 +220,14 @@ function build(options){
  if(has('wallengine')){
   (manifest.optional_permissions??=[]).push('nativeMessaging')
   write('plugins/wallengine/channel.html',read('plugins/wallengine/channel.html'))
+  for(const asset of ['scene.html','scene.js','vendor/webwallgl.global.min.js','vendor/webwallgl-license.txt']){
+   const file='plugins/wallengine/'+asset
+   write(file,fs.readFileSync(path.join(root,file)))
+  }
   if(browser==='chrome'||browser==='edge'){
+   manifest.sandbox={pages:['plugins/wallengine/scene.html']}
+   manifest.content_security_policy={...manifest.content_security_policy,
+    sandbox:"sandbox allow-scripts; default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob: data:; font-src blob: data:; connect-src blob: data:; base-uri 'none'; form-action 'none'"}
    const first=manifest.background?.service_worker
    const code=(first?'importScripts('+JSON.stringify(first)+')\n':'')+read('plugins/wallengine/stream-worker.js')
    const worker='wallpaper-worker.js'

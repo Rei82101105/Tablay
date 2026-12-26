@@ -476,7 +476,8 @@ function installationSummary(){
  const count=modules.filter(m=>installed(m.id)).length
  const removed=modules.length-count
  const title=removed?removed+' 个插件已停止加载':count+' 个插件已安装'
- const note=Core.via?'要移除安装文件，请用选定的插件重新生成 Via 主页。':
+ const note=TablayBundle.storeEdition?'完整版包含全部插件。关闭开关可停用，移除后可在「已移除」中恢复。':
+  Core.via?'要移除安装文件，请用选定的插件重新生成 Via 主页。':
   removed?'将清单拖到 Tablay-Manager.cmd 确认卸载，再重新加载扩展。':
   '关闭开关会停用插件。安装或彻底卸载请打开 Tablay-Manager.cmd。'
  return '<div class="installation">'+icon('folder')+'<div><strong>'+title+'</strong><p>'+note+'</p></div>'+

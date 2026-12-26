@@ -1,6 +1,6 @@
 {
   "name": "tablay",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "private": true,
   "description": "可独立使用极简内核、按需安装插件的新标签页",
   "scripts": {
@@ -11,6 +11,7 @@
     "build:via-core": "node via-build.cjs --core",
     "build:kit": "python -B -X utf8 tools/package-kit.py",
     "build:release": "python -B -X utf8 tools/package-kit.py --release",
+    "build:store": "python -B -X utf8 tools/package-kit.py --store",
     "build:lite": "node build.cjs --lite",
     "build:full": "node build.cjs --full",
     "build": "node build.cjs",

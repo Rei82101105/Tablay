@@ -1,0 +1,3 @@
+# Keep the upstream 3.5.1 browser distribution byte-for-byte intact.
+webwallgl.global.min.js -text -diff linguist-vendored
+webwallgl-license.txt -text

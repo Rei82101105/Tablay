@@ -50,8 +50,19 @@ const WallpaperProjects=(()=>{
   if(!preview&&kind==='image'&&picture.test(path))preview=file
   const name=folder.split('/').at(-1)
   const title=typeof meta.title==='string'&&meta.title.trim()||name
-  return {id:'dir:'+root+'/'+folder,folder:name,title:title.slice(0,180),kind,source:sourceOf(folder),
-   stamp:String(config.lastModified),ready,cover:!!preview,preview,file,root}
+  const item={id:'dir:'+root+'/'+folder,folder:name,title:title.slice(0,180),kind,source:sourceOf(folder),
+   stamp:String(config.lastModified),ready,cover:!!preview,preview,file,root,route:folder}
+  if(kind==='scene'&&ready){
+   // Some workshop packages declare scene.json but ship only a renamed .pkg.
+   item.entry=file===scene?file.name:path
+   item.meta={type:'scene',file:item.entry,general:{properties:meta.general?.properties||{}}}
+   item.asset=async key=>{
+    const safe=relative(key)
+    if(!safe||safe.length>1024||!/\.(?:json|tex|png|jpe?g|bmp|gif|webp|avif|mp4|m4v|webm|mdl|model|vtx|vvd|anim|obj|glb|gltf|ttf|otf|woff2?|vert|frag|glsl|inc)$/i.test(safe))return null
+    return (await fileOf(await find(safe)))||null
+   }
+  }
+  return item
  }
  function allowed(name,child){
   // Don't enumerate unrelated games when the user chooses a whole Steam folder.
@@ -89,7 +100,7 @@ const WallpaperProjects=(()=>{
   }
   return {items,skipped}
  }
- async function directory(record,valid=()=>true){
+ async function directory(record,valid=()=>true,route){
   const items=[]
   let skipped=0
   async function walk(dir,folder,depth){
@@ -120,8 +131,28 @@ const WallpaperProjects=(()=>{
     try{await walk(entry,folder+'/'+entry.name,depth-1)}catch{skipped++}
    }
   }
-  await walk(record.handle,record.handle.name,14)
+  if(route){
+   let folder=record.handle
+   const [name,...parts]=route.split('/')
+   if(name!==folder.name||relative(route)!==route||parts.length>14)throw Error('项目目录无效。')
+   for(const child of parts){
+    if(!allowed(folder.name,child))throw Error('项目目录无效。')
+    folder=await folder.getDirectoryHandle(child)
+   }
+   await walk(folder,route,0)
+  }else await walk(record.handle,record.handle.name,14)
   return {items,skipped}
+ }
+ async function resolve(record,route){
+  if(!record?.handle||!route)throw Error('请重新选择壁纸目录。')
+  const {items}=await directory(record,()=>true,route)
+  if(!items[0]?.ready)throw Error('项目已移动，请重新扫描。')
+  return items[0]
+ }
+ async function restore(ref){
+  const record=await handles('get',ref.root)
+  if(await record?.handle?.queryPermission({mode:'read'})!=='granted')throw Error('请重新授权壁纸目录。')
+  return resolve(record,ref.route)
  }
  function handles(op='getAll',arg){
   return new Promise((resolve,reject)=>{
@@ -131,7 +162,7 @@ const WallpaperProjects=(()=>{
    req.onsuccess=()=>{
     const db=req.result
     try{
-     const tx=db.transaction('roots',op==='getAll'?'readonly':'readwrite'),table=tx.objectStore('roots')
+     const tx=db.transaction('roots',op==='getAll'||op==='get'?'readonly':'readwrite'),table=tx.objectStore('roots')
      const request=op==='getAll'?table.getAll():table[op](arg)
      tx.oncomplete=()=>resolve(request.result)
      tx.onabort=()=>reject(tx.error)
@@ -140,5 +171,5 @@ const WallpaperProjects=(()=>{
   })
  }
  const fileOf=entry=>entry?.kind==='file'?entry.getFile():entry
- return {types,origins,files,directory,handles,fileOf}
+ return {types,origins,files,directory,handles,fileOf,resolve,restore}
 })()

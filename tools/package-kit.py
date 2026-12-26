@@ -127,9 +127,12 @@ def desktop_files(root, src, target):
         "打开新标签页，点左侧开始图标或按 Ctrl + Win 进入磁贴，再按一次返回。\n"
         "进入「设置 → 书签管理 → 导入收藏夹栏」，勾选需要使用的桌面。\n"
         "可在各桌面设置的「网站来源」切回本地、自动同步或手动副本。\n\n"
-        "可选功能 · Wallpaper Engine（Windows 10/11 64 位）\n"
+        "壁纸引擎 · 在「设置 → 壁纸引擎」选择 Steam 库、431960 或项目目录。\n"
+        "图片、视频和兼容场景可以直接播放。建议选择「允许以后访问」，以便下次自动恢复。\n\n"
+        "可选连接 · 自动发现 Steam 库和原引擎播放（Windows 10/11 64 位）\n"
         "双击一键安装.exe，确认扩展目录，点「安装或修复」。旧用户请选已加载的原扩展目录。\n"
-        "进入「设置 → 壁纸引擎」，点「连接本机」并授权，列表会自动加载。已连接的用户无需重装助手。\n"
+        + ("" if target == "firefox" else "商店或 CRX 用户请勾选对应选项，粘贴从 Tablay 壁纸引擎页复制的扩展 ID。\n") +
+        "进入「设置 → 壁纸引擎」，点「连接本机」并授权，列表会自动加载。旧助手可继续使用，升级后支持直接读取兼容场景包。\n"
         "仅为当前用户注册本机助手。再次打开安装程序可移除连接。其他功能不需要运行此程序。\n",
         encoding="utf-8-sig")
     yield program, "一键安装.exe"
@@ -166,15 +169,27 @@ def full_packages(root, output, version):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--release", action="store_true", help="also build all end-user packages in a clean tree")
-    release = parser.parse_args().release
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--release", action="store_true", help="also build all end-user packages in a clean tree")
+    mode.add_argument("--store", action="store_true", help="build complete Edge and Chrome upload ZIPs only")
+    parser.add_argument("--sign-key", type=Path, help="existing developer PEM for locally signed CRX3 copies")
+    parser.add_argument("--pack-with", type=Path, help="installed Chrome or Edge binary for CRX packing")
+    args = parser.parse_args()
+    release = args.release
+    if bool(args.sign_key) != bool(args.pack_with) or (args.sign_key and not args.store):
+        parser.error("Use --store with both --pack-with and --sign-key, or neither")
+    if args.sign_key:
+        args.sign_key = args.sign_key.resolve(strict=True)
+        args.pack_with = args.pack_with.resolve(strict=True)
+        if not args.sign_key.is_file() or args.sign_key.suffix.lower() != ".pem" or not args.pack_with.is_file():
+            parser.error("Expected an installed browser and an existing PEM")
     version = json.loads((ROOT / "package.json").read_bytes())["version"]
     if not re.fullmatch(r"\d+(?:\.\d+){0,3}", version):
         raise ValueError("Invalid version")
     DIST.mkdir(exist_ok=True)
     if DIST.resolve() != DIST:
         raise ValueError("Refusing a linked output directory")
-    destination = DIST / f"release-v{version}" if release else DIST
+    destination = DIST / f"store-v{version}" if args.store else DIST / f"release-v{version}" if release else DIST
     destination.mkdir(exist_ok=True)
     if destination.resolve() != destination:
         raise ValueError("Refusing a linked release directory")
@@ -186,6 +201,12 @@ def main():
         with zipfile.ZipFile(kit) as z:
             z.extractall(scratch)
         root = Path(scratch) / "Tablay"
+        if args.store:
+            from store import package
+            kit.unlink()
+            package(root, tmp, version, archive, args.pack_with, args.sign_key)
+            publish(tmp, destination, version, complete=True)
+            return
         check_manager(root)
         run(root, "build.cjs", "--lite")
         run(root, "via-build.cjs", "--core")
@@ -199,16 +220,20 @@ def main():
             archive(tmp / f"Tablay-{edition}-{version}-{target}.zip", ((p, p.name) for p in src.iterdir()))
         if release:
             full_packages(root, tmp, version)
-        artifacts = sorted(tmp.glob("*.zip"))
-        sums = tmp / ("SHA256SUMS.txt" if release else f"Tablay-Local-Kit-{version}.sha256")
-        sums.write_bytes("".join(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n"
-                                 for f in artifacts).encode("ascii"))
-        for file in [*artifacts, sums]:
-            dest = destination / file.name
-            if dest.is_symlink() or (dest.exists() and not dest.is_file()):
-                raise ValueError(f"Unexpected output path: {dest}")
-            os.replace(file, dest)
-            print(dest.name, dest.stat().st_size)
+        publish(tmp, destination, version, complete=release)
+
+
+def publish(tmp, destination, version, complete):
+    artifacts = sorted([*tmp.glob("*.zip"), *tmp.glob("*.crx")])
+    sums = tmp / ("SHA256SUMS.txt" if complete else f"Tablay-Local-Kit-{version}.sha256")
+    sums.write_bytes("".join(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n"
+                             for f in artifacts).encode("ascii"))
+    for file in [*artifacts, sums]:
+        dest = destination / file.name
+        if dest.is_symlink() or (dest.exists() and not dest.is_file()):
+            raise ValueError(f"Unexpected output path: {dest}")
+        os.replace(file, dest)
+        print(dest.name, dest.stat().st_size)
 
 
 if __name__ == "__main__":

@@ -17,6 +17,7 @@
 | `npm run plugins` | 文字版安装管理器，默认管理 `dist/installed/edge/` |
 | `npm run build:kit` | 用 Python 3.10+ 生成本地管理器 ZIP、四个纯内核 ZIP 和 SHA-256 校验文件。打包前在临时目录验证装卸 |
 | `npm run build:release` | 在临时目录从工具包重建 Full、Lite、Via、Via 极简版和本地工具包，输出到 `dist/release-v<版本号>/` |
+| `npm run build:store` | 单独构建 Edge 和 Chrome 的商店版 Full，生成 `dist/store-v<版本号>/` 下的两份上传 ZIP 和校验清单 |
 | `npm run build:example` | `dist/example/{浏览器}/`，仅此构建包含示例桌面插件 |
 
 正式 Full ZIP 在 Windows 上生成，需要 .NET Framework 4.8 的 64 位编译器和壁纸助手所用系统组件。Full 的 `manifest.json`、可选的 `一键安装.exe` 和使用说明都位于 ZIP 根目录。Lite、Via 与本地工具包不分发可执行文件。
@@ -39,7 +40,22 @@
 
 输出包含三个浏览器各自的 Full 和 Lite、两种 Via 主页、本地工具包，以及对应的 `SHA256SUMS.txt`。浏览器包解压后应直接看到 `manifest.json`，Via 包中应有 `Tablay.html`，工具包以 `Tablay/` 为根目录。校验文件列出本次构建的交付文件。发布前按该清单核对，避免带上之前手动放入目录的文件。
 
+## 商店完整版与开发者签名
+
+商店构建从审核过的文件清单在空目录中重新生成，忽略本地管理器的安装记录。缺少任何正式插件都会使打包失败。上传 ZIP 的根目录直接包含 `manifest.json`，包内保留可选的本机连接功能，Windows 助手随 GitHub Full 单独分发。商店审核和签名分别在 [Edge 加载项](https://learn.microsoft.com/en-us/microsoft-edge/extensions/publish/publish-extension) 和 [Chrome 应用商店](https://developer.chrome.com/docs/webstore/prepare) 完成。
+
+如需保留自己的开发者签名，可用已安装的浏览器和现有项目密钥额外生成 CRX3。验证本地签名需要 Python 的 `cryptography` 包。密钥只交给本机浏览器，放在源码与分发目录之外。不要把密钥加入版本库或发布附件。
+
+```powershell
+python -B -X utf8 tools/package-kit.py --store --pack-with $BrowserExe --sign-key $PrivatePem
+python -B -X utf8 tests/store_package.py
+```
+
+验证会核对 RSA 签名、扩展 ID、两份 ZIP 内的每个文件、插件清单和可选权限。本地签名不保证浏览器允许从商店外直接安装。在商店发布后，用实际扩展 ID 为本机助手授权。
+
 ## 代码结构与测试
+
+运行 `python -B -X utf8 tests/wallpaper_local.py`，用临时 Edge 和 Chromium 配置验证打包场景、散装项目、125% 显示缩放、切换、暂停、权限恢复和停用清理。需要 Playwright、浏览器和可用的 FFmpeg。所有测试素材均在临时目录生成，不连接个人壁纸库。内置渲染库采用 [WebWallGL 3.5.1](https://www.npmjs.com/package/webwallgl/v/3.5.1) 原始浏览器构建，授权文件在 `plugins/wallengine/vendor/`。
 
 构建 Full 后，运行 `python -B -X utf8 tests/wallpaper_connection.py`。测试在临时 Edge 和 Chromium 配置中模拟已授权但当前页仍缺少本机接口的情况，验证助手缺失时的提示、重试与清理。测试使用不存在的助手名，无需安装 Wallpaper Engine。
 

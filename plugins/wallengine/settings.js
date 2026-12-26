@@ -3,7 +3,7 @@ icons.wallMonitor=symbol20('M3.2 2.4h13.6q1.6 0 1.6 1.6v9.6q0 1.6-1.6 1.6H3.2q-1
 registerPlugin('wallengine',(()=>{
  const provider={
   describe:WallpaperEngine.describe,playback:WallpaperEngine.playback,
-  dynamic:WallpaperEngine.dynamic,schedule:ProjectLibrary.changed
+  dynamic:WallpaperEngine.dynamic,schedule:ProjectLibrary.changed,effects:ProjectPlayer.effects
  }
  function sync(on){
   PaperMedia.watch(provider,on)
@@ -36,7 +36,7 @@ registerPlugin('wallengine',(()=>{
    next.wallengine=state.wallengine&&next.wallengine
  }})
  return {paperShortcut:'phoneWallEngine',settings:page,homeTools,sync,paths:[
-  ['本地壁纸项目','#weSearch','Wallpaper Engine 创意工坊 视频 场景 网页'],
+  ['本地壁纸项目','#wallProject','Wallpaper Engine 创意工坊 视频 场景 网页 搜索'],
   ['选择项目目录','#wallProject','本地文件夹 Steam 扫描']
  ]}
 })())

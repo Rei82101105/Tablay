@@ -20,12 +20,38 @@
 }
 #wallWEPanel svg{height:16px;width:16px;flex:none;stroke-width:var(--small-stroke)}
 #wallWEPanel .soft{padding:0 12px;gap:6px;height:38px;min-height:0;white-space:nowrap}
-#wallWEPanel #weRescan{width:38px;padding:0}
+#wallWEPanel :is(#weRescan,#weManage){width:38px;padding:0}
+#wallWEPanel #weManage span{display:none}
+@container projects (min-width:675px){
+ #wallWEPanel #weManage{padding:0 12px;width:auto}
+ #wallWEPanel #weManage span{display:inline}
+}
+#wallWEPanel #weManage[aria-expanded=true]{background:#dfedff}
+#wallWEPanel #weManage.weWarn{position:relative}
+#weManage.weWarn::after{content:"";position:absolute;inset:4px 4px auto auto;width:6px;height:6px;border-radius:50%;background:#c87912}
+#wallWEPanel.weDrop{outline:2px dashed var(--accent,#326be5);outline-offset:4px;border-radius:14px}
+#wallWEPanel.weIntro{display:flex;flex-direction:column}
+#wallWEPanel.weIntro #weExtras{order:2}
+#wallWEPanel.weIntro #weGrid{display:none}
+#wallWEPanel.weIntro #weEmpty{padding-block:32px 36px;gap:8px}
+#wallWEPanel.weIntro #weEmpty p{max-width:30em;text-wrap:balance}
+#weEmpty p{white-space:pre-line}
+#wallWEPanel #weAgain{font-size:13px;color:var(--accent,#326be5);padding:6px 12px}
+#wallWEPanel.weIntro #wallProject{background:var(--accent,#326be5);color:#fff;padding-inline:18px;margin-top:11px;border-radius:20px;font-weight:500}
+#wallWEPanel.weIntro #wallProject:hover{filter:brightness(.95)}
+.weIntro .weArt{position:relative;isolation:isolate;width:82px;height:58px;margin:0 0 12px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(150deg,#b4e5e1,#6291ee);box-shadow:0 4px 12px #3772c126}
+.weIntro .weArt::before,.weIntro .weArt::after{content:"";position:absolute;inset:4px;border-radius:11px;z-index:-1;background:linear-gradient(145deg,#c8ece6,#80c9dc);transform:translateX(-17px) rotate(-11deg)}
+.weIntro .weArt::after{background:linear-gradient(145deg,#d2e5ff,#a69bea);transform:translateX(17px) rotate(11deg)}
+#wallWEPanel.weIntro #weEmpty .weArt svg{margin:0;width:100%;height:100%;border-radius:inherit;background:linear-gradient(150deg,#8ed8df,#497ae4);padding:12px 20px;box-shadow:0 1px 5px #2c5e9b38,inset 0 0 0 1px #ffffff78;color:white;opacity:1}
 #wallWEPanel button:disabled{opacity:.52;cursor:default}
 #wallWEPanel #weRescan:disabled svg{animation:weRefresh 1s linear infinite}
 @keyframes weRefresh{to{transform:rotate(360deg)}}
 .weFilters,.weConnect,#weKinds,#weFolders{flex-wrap:wrap}
-.weConnect{margin-bottom:10px;background:#f4f8fd;padding:10px 12px;border-radius:10px;font-size:13px;color:#506788;line-height:1.6}
+.weConnect{margin-bottom:10px;background:#f4f8fd;padding:10px 14px;border-radius:14px;font-size:13px;color:#506788;line-height:1.6}
+#wallWEPanel #weGuide{color:#506788;min-height:34px;padding-inline:6px;background:none;white-space:nowrap}
+#wallWEPanel #weGuide:hover{color:var(--accent,#326be5)}
+#weInstructions{display:flex;gap:8px;align-items:center;flex:1 1 100%;flex-wrap:wrap;padding:10px 0 2px;border-top:1px solid #2f62951a}
+#weInstructions span{flex:1 1 230px;min-width:0}
 #weMessage{flex:1 1 220px;overflow-wrap:anywhere}
 #weFolders{display:flex;align-items:stretch;gap:6px}
 #weFolders>div{max-width:100%;padding:6px 10px;border-radius:8px;background:#f2f6fb;font-size:12px;color:#56708f;margin-bottom:9px}
@@ -57,9 +83,10 @@
 .weLoading .weMark::before{content:"";width:12px;height:12px;border:2px solid #ffffff80;border-top-color:white;border-radius:50%;animation:weRefresh .8s linear infinite}
 #weEmpty{display:grid;justify-items:center;gap:7px;text-align:center;padding:23px 12px;color:#57718c}
 #weEmpty strong{font-size:15px;color:#304a68}
-#wallWEPanel #weEmpty svg{width:34px;height:34px;margin-bottom:6px;opacity:.74}
+#wallWEPanel #weEmpty .weArt svg{width:34px;height:34px;margin-bottom:6px;opacity:.74}
 #weEmpty p{margin:0;max-width:38em;font-size:13px;line-height:1.65}
 @container projects (max-width:520px){
+ #weMessage{flex-basis:100%}
  #weGrid{grid-template-columns:repeat(auto-fill,minmax(119px,1fr));gap:9px}
  .weToolbar>label{flex:1 1 100%}
  #studioContent #wallWEPanel #weOrder{flex:1 1 86px;max-width:none}
@@ -72,6 +99,13 @@
  #weGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
  #wallWEPanel .weTile{aspect-ratio:1}
  #wallWEPanel #wallProject svg{display:none}
+ #wallWEPanel :is(#weRescan,#weManage){width:30px}
+ #wallWEPanel #wallProject{padding-inline:6px}
+ #studioContent #wallWEPanel #weOrder{flex-basis:62px}
+ #weOriginal{font-size:12px}
+ .weSummary{flex-wrap:wrap}
+ .weSummary #weCount{flex-basis:100%}
+ .weSummary #wePrev{margin-left:auto}
  .weToolbar{gap:5px}
  #studioContent #wallWEPanel #weOrder{padding-inline:7px 21px;background-position:right 4px center}
  .weSummary{gap:2px}
@@ -82,4 +116,9 @@
 @media(prefers-reduced-motion:reduce){
  #weGrid .weTile:hover img{transform:none!important}
  .weLoading .weMark::before,#wallWEPanel #weRescan:disabled svg{animation:none}
+}
+.wePlayer{position:fixed;inset:0;display:block;width:100%;height:100%;object-fit:cover;z-index:-2;opacity:0;pointer-events:none;border:0}
+.wePlayer.weOn{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+ .wePlayer{transition:opacity 110ms ease-out}
 }

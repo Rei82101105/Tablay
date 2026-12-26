@@ -86,6 +86,7 @@ const PaperMedia=(()=>{
    item.style.filter=item===el&&n?'blur('+n+'px)':''
    item.style.transform=item===el&&n?'scale('+(1+5*n/Math.max(240,Math.min(innerWidth,innerHeight)))+')':''
   }
+  for(const source of providers)source.effects?.(el.style.filter,el.style.transform)
   const tile=$('#wallSample')
   if(tile)tile.style.setProperty('--sample-blur',n/5+'px')
  }

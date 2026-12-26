@@ -106,15 +106,17 @@ namespace Tablay.Wallpapers {
                 if (got<=0) throw new EndOfStreamException();
                 return Convert.ToBase64String(buffer,0,got);
             }
-            if (op=="read" || op=="cover") {
+            if (op=="read" || op=="cover" || op=="scene") {
                 if (movie!=null || input==null || op+":"+id!=inputId) {
                     Stop();
                     Project media=library.Get(id);
                     bool cover=op=="cover";
-                    if (cover ? media.Cover==null : !media.Ready || (media.Kind!="video" && media.Kind!="image"))
+                    if (cover ? media.Cover==null : op=="scene" ? !media.ScenePackage :
+                        !media.Ready || (media.Kind!="video" && media.Kind!="image"))
                         throw new InvalidDataException();
                     input=File.OpenRead(cover ? media.Cover : media.Entry); inputId=op+":"+id;
-                    if (input.Length>Int32.MaxValue || (!cover && media.Kind=="video" && input.Length>300L*1024*1024)) {
+                    if (input.Length>Int32.MaxValue || (op=="scene" && input.Length>128L*1024*1024) ||
+                        (!cover && media.Kind=="video" && input.Length>300L*1024*1024)) {
                         Stop(); throw new InvalidOperationException("文件较大，请使用原引擎播放。");
                     }
                 }
