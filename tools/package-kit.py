@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+import struct
 import subprocess
 import tempfile
 import zipfile
@@ -103,9 +104,45 @@ def kit_files():
             yield src, "Tablay/README.md"
 
 
+def desktop_files(root, src, target):
+    """Keep the optional Windows helper outside the browser extension."""
+    native = root / "dist/wallpaper-engine"
+    compiler = Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+    icon = (src / "128.png").read_bytes()
+    (native / "app.ico").write_bytes(struct.pack("<HHHBBBBHHII", 0, 1, 1, 128, 128, 0, 0, 1, 32, len(icon), 22) + icon)
+    program = native / "Setup.exe"
+    subprocess.run([str(compiler), "/nologo", "/utf8output", "/target:winexe", "/platform:x64", "/optimize+",
+                    "/codepage:65001", "/define:" + target.upper(), "/reference:System.Web.Extensions.dll",
+                    "/reference:System.Drawing.dll", "/reference:System.Windows.Forms.dll", "/win32icon:app.ico",
+                    "/resource:TablayWallpaper.exe,helper", rf"/resource:..\{target}\manifest.json,manifest",
+                    "/out:Setup.exe", str(root / "tools/wallpaper-engine/Setup.cs")], cwd=native, check=True)
+    instructions = native / "guide.txt"
+    load = ("在 about:debugging#/runtime/this-firefox 临时加载 Tablay 文件夹里的 manifest.json。重启后需重新加载。"
+            if target == "firefox" else f"打开 {target}://extensions/，开启开发者模式，加载解压后的 Tablay 文件夹。")
+    instructions.write_text(
+        "Tablay Full  ·  " + target.title() + "\n\n"
+        "请完整解压到固定位置，保留 Tablay 文件夹。\n" + load + "\n"
+        "升级时先导出备份，用 Tablay 里的文件更新原扩展目录，再重新加载扩展。\n\n"
+        "打开新标签页，点左侧开始图标或按 Ctrl + Win 进入磁贴，再按一次返回。\n"
+        "进入「设置 → 书签管理 → 导入收藏夹栏」，勾选需要使用的桌面。\n"
+        "可在各桌面设置的「网站来源」切回本地、自动同步或手动副本。\n\n"
+        "可选功能 · Wallpaper Engine（Windows 10/11 64 位）\n"
+        "双击一键安装.exe，确认扩展目录，点「安装或修复」。旧用户请选已加载的原扩展目录。\n"
+        "进入「设置 → 壁纸引擎」，点「连接本机」并授权。已授权时点「重新扫描」。\n"
+        "仅为当前用户注册本机助手。再次打开安装程序可移除连接。其他功能不需要运行此程序。\n",
+        encoding="utf-8-sig")
+    yield program, "一键安装.exe"
+    yield instructions, "使用说明.txt"
+    for path in src.rglob("*"):
+        if path.is_file():
+            yield path, "Tablay/" + path.relative_to(src).as_posix()
+
+
 def full_packages(root, output, version):
     run(root, "build.cjs", "--full")
     run(root, "via-build.cjs")
+    subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+                    "-File", "tools/wallpaper-engine/build.ps1"], cwd=root, check=True)
     for target in (*BROWSERS, "via"):
         src = root / "dist" / target
         if target == "via":
@@ -118,8 +155,10 @@ def full_packages(root, output, version):
             catalog = json.loads((src / "plugin-catalog.json").read_bytes())
             ids = set(json.loads((root / "plugins/builtins.json").read_bytes())) | {"tiles"}
             if (manifest["version"] != version or catalog["version"] != version
-                    or {p["id"] for p in catalog["plugins"]} != ids):
+                    or "key" in manifest or {p["id"] for p in catalog["plugins"]} != ids):
                 raise ValueError(f"Unexpected {target} build")
+            archive(output / name, desktop_files(root, src, target))
+            continue
         archive(output / name, ((p, p.relative_to(src).as_posix())
                                 for p in src.rglob("*") if p.is_file()))
 

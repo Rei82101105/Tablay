@@ -454,7 +454,8 @@ function readData(raw){
   return Number.isInteger(n)&&n>=min&&n<=max?n:fallback
  }
  const dissolved=Array.isArray(saved?.dissolved)?saved.dissolved.filter(id=>typeof id==='string'):[]
- return {searchEngine:typeof saved?.searchEngine==='string'?saved.searchEngine:'',timeCard:saved?.timeCard==='off'?'off':cardStyle('timeCard',saved?.timeCard),searchCard:saved?.searchCard==='off'?'off':cardStyle('searchCard',saved?.searchCard),dissolved,folders:Array.isArray(saved?.folders)?saved.folders:[],lanes:number('lanes',0,128,0),listColumns:number('listColumns',0,10,0),left:saved?.left===true,
+ const imported=Array.isArray(saved?.imported)?saved.imported.filter(id=>typeof id==='string'):[]
+ return {searchEngine:typeof saved?.searchEngine==='string'?saved.searchEngine:'',timeCard:saved?.timeCard==='off'?'off':cardStyle('timeCard',saved?.timeCard),searchCard:saved?.searchCard==='off'?'off':cardStyle('searchCard',saved?.searchCard),dissolved,imported,folders:Array.isArray(saved?.folders)?saved.folders:[],lanes:number('lanes',0,128,0),listColumns:number('listColumns',0,10,0),left:saved?.left===true,
   shade:number('shade',0,100,defaultShade),auto:saved?.auto!==false,
   size:number('size',48,150,100),scale:number('scale',70,160,100),
   // Older saves wrote labels:false even when the user never touched the setting.
@@ -655,7 +656,7 @@ render.settings=(host,{data,active,change,select})=>{
  },options)
  if(!active)button(host,'使用磁贴桌面',select,'soft t-activate').textContent='使用磁贴桌面'
 }
-function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferences,motion,clock,webSearch}){
+function render({root,tree,sites,imported=[],drawIcon,open,change,data,icon,signal,preferences,motion,clock,webSearch}){
  root.classList.add('tileHome')
  const items=new Map()
  function index(item){
@@ -664,6 +665,10 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
  }
  tree.forEach(page=>page.items.forEach(index))
  const model=readData(data),groups=[]
+ // Only auto-pin newly imported IDs. A user who deliberately unpinned an
+ // older bookmark must not get it back on every reload or browser edit.
+ const previous=new Set(model.imported),incoming=new Set(imported.filter(id=>!previous.has(id)))
+ const linked=new Set(imported)
  // Pinned folders remember their own membership and order. Resolve every leaf
  // against today's catalog so renames are live and deleted URLs cannot return.
  const seen=new Set()
@@ -677,7 +682,11 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
   if(depth>=12||!Array.isArray(ref?.items)||typeof ref.name!=='string'||typeof ref.uid!=='string'||
     seen.has(ref.uid)||items.has(ref.uid)&&!items.get(ref.uid).items)return
   seen.add(ref.uid)
-  const folder={uid:ref.uid,name:ref.name.slice(0,256),items:ref.items.map(x=>restoreFolder(x,depth+1)).filter(Boolean)}
+  const live=items.get(ref.uid)
+  if(previous.has(ref.uid)&&!live)return
+  const children=ref.items.map(x=>restoreFolder(x,depth+1)).filter(Boolean)
+  if(live)for(const item of live.items)if(incoming.has(item.uid)&&!seen.has(item.uid))children.push(item)
+  const folder={uid:ref.uid,name:linked.has(ref.uid)?live.name:ref.name.slice(0,256),items:children}
   items.set(ref.uid,folder)
   return folder
  }
@@ -725,19 +734,42 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
     fixed.add(p.uid)
     pins.push(restoreCell({uid:p.uid,size:typeof p.size==='string'&&Object.hasOwn(sizes,p.size)?p.size:'m'},p))
    }
+   const origin=items.get(g.sourceFolder)
+   if(origin?.items)for(const item of origin.items)if(!item.items&&incoming.has(item.uid)&&!fixed.has(item.uid)){
+    pins.push(pin(item.uid))
+    fixed.add(item.uid)
+   }
    if(pins.length){
     const group={name:typeof g.name==='string'?g.name.slice(0,256):'',pins}
+    if(origin?.items){
+     group.sourceFolder=origin.uid
+     if(group.name===g.sourceTitle)group.name=origin.name
+     group.sourceTitle=origin.name
+    }
     if(Number.isInteger(g.lane)&&g.lane>=0)group.lane=g.lane
     groups.push(group)
    }
+  }
+  for(const page of tree)for(const item of page.items)if(incoming.has(item.uid)&&!fixed.has(item.uid)){
+   let group=groups.at(-1)
+   if(!group||group.pins.length>=model.columns*3||group.sourceFolder){
+    group={name:'',pins:[]}
+    groups.push(group)
+   }
+   group.pins.push(pin(item.uid))
+   fixed.add(item.uid)
   }
  }else{
   for(const page of tree){
    const max=model.columns*3
    const step=Math.max(1,Math.ceil(page.items.length/Math.max(1,Math.ceil(page.items.length/max))))
    for(let start=0;start<page.items.length;start+=step){
-    const pins=page.items.slice(start,start+step).map(item=>pin(item.uid))
-    groups.push({name:start?'':page.name||'',pins})
+    const batch=page.items.slice(start,start+step)
+    // Keep a run of folders separate from the following links on a long
+    // page. The starter page then fills three lanes and research a fourth.
+    const boundary=start&&batch.findIndex(item=>!item.items)
+    const parts=boundary>=2&&batch.length-boundary>=2?[batch.slice(0,boundary),batch.slice(boundary)]:[batch]
+    for(const part of parts)groups.push({name:start?'':page.name||'',pins:part.map(item=>pin(item.uid))})
    }
   }
  }
@@ -756,7 +788,9 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
  // Freeze the initial pins before another desktop can reorder its shortcuts.
  const folders=pinnedFolders(groups)
  const changed=model.groups===null?groups.length>0:
-  JSON.stringify(model.groups)!==JSON.stringify(groups)||JSON.stringify(model.folders)!==JSON.stringify(folders)
+  JSON.stringify(model.groups)!==JSON.stringify(groups)||JSON.stringify(model.folders)!==JSON.stringify(folders)||
+  incoming.size>0||previous.size!==linked.size
+ model.imported=imported
  model.groups=groups
  model.folders=folders
  if(changed)change(JSON.stringify(model))
@@ -770,7 +804,7 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
     pins.push({uid:site.uid,size:pinned.get(site.uid)?.size||'m'})
     moved.add(site.uid)
    }
-   if(pins.length)named.push({name:folder.name,pins})
+   if(pins.length)named.push({name:folder.name,pins,...(linked.has(folder.uid)?{sourceFolder:folder.uid,sourceTitle:folder.name}:{})})
    total+=pins.length
    for(const child of folder.items)if(child.items)visit(child)
    if(total>before)moved.add(folder.uid)
@@ -1641,7 +1675,9 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
   const width=board.clientWidth
   availableWidth=width
   const gutter=Math.min(96,Math.max(28,innerWidth*.037))
-  const target=model.auto?Math.min(102,Math.max(88,scroller.clientHeight*.105)):model.size
+  // The number of lanes depends only on usable width. A bookmarks bar or
+  // changing window height must never reshuffle the horizontal layout.
+  const target=model.auto?96:model.size
   const lane=n=>model.columns*(n+gap)-gap
   const fit=n=>(width+gutter)/(lane(n)+gutter)
   const compact=16
@@ -1922,29 +1958,19 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
   d.ghost.style.transform='translate3d('+(x-d.dx)+'px,'+(y-d.dy)+'px,0)'
   previewDrop(d,findDrop(d,x,y))
   d.bar.hidden=!d.drop||!!d.drop.grid
-  if(d.bar.hidden){d.ghost.style.translate='';return}
+  if(d.bar.hidden)return
   const {lane}=d.drop,markerHeight=32
   d.bar.style.left=lane.x+'px'
   d.bar.style.width=lane.width+'px'
   const y0=d.spacer.getBoundingClientRect().top+6
   const top=Math.max(0,Math.min(y0,innerHeight-markerHeight))
   d.bar.style.top=top+'px'
-  if(!d.p){
-   // Separate the solid title and translucent insertion strip.
-   const height=d.height,above=top-height-9,below=top+markerHeight+9
-   const grab=y-d.dy
-   let floating=Math.max(0,Math.min(grab,innerHeight-height))
-   if(floating>above&&floating<below){
-    floating=above>=0&&(below+height>innerHeight||y<top+markerHeight)?above:below
-   }
-   d.ghost.style.translate='0 '+(floating-grab)+'px'
-  }
  }
  function lift(d){
   dismiss()
   const src=d.source=d.p?d.el:d.el.closest('.t-section')
   const rect=(d.p?src:src.firstElementChild).getBoundingClientRect()
-  d.dx=d.x-rect.left;d.dy=d.y-rect.top;d.height=rect.height
+  d.dx=d.x-rect.left;d.dy=d.y-rect.top
   const before=positions(new Set())
   if(expanded){
    expanded.animation?.cancel()
@@ -1960,8 +1986,7 @@ function render({root,tree,sites,drawIcon,open,change,data,icon,signal,preferenc
    d.ghost=make('div','t-ghost t-group-ghost',root)
    make('span','',d.ghost).textContent=d.g.name
    make('i','t-grip',d.ghost)
-   if(motion())d.ghost.animate([{opacity:0,scale:'0.98 0.78'},{opacity:1,scale:'1'}],
-    {duration:135,easing:settle})
+   if(motion())d.ghost.animate([{opacity:.65},{opacity:1}],{duration:100,easing:settle})
   }
   d.ghost.style.width=rect.width+'px'
   d.ghost.style.height=rect.height+'px'

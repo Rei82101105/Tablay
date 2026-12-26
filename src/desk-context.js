@@ -124,7 +124,7 @@ const DeskContext=(()=>{
    ['新建页','newScreen',newPage],
    !browser&&!isHomeScreen()&&['设为主屏','home',setCurrentHome],
    !browser&&pageRemoval(current())&&[pageRemoval(current()),'trash',()=>deleteDesktop(),true],
-   connect&&[state.linkedBar?'打开收藏夹栏':'同步收藏夹栏','book',bar.enter],
+   connect&&['编辑收藏夹栏原件','book',bar.enter],
    !browser&&typeof groupPicker==='function'&&['从预设添加','group',groupPicker],
    browser&&['刷新收藏夹栏','restore',bar.refresh],
    browser&&['断开同步','close',disconnect],

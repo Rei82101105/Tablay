@@ -37,7 +37,12 @@ const listPlugins=(example=false)=>{
 
 function assemble({plugins:request,version,example=false,via=false,installTokens}){
  const {ids,select,local}=catalog(example)
- const plugins=select(request)
+ const selected=select(request)
+ // Only the standard desktop distribution carries the Full preset. Custom
+ // builds supply installation tokens, even when every plugin was selected.
+ const fullEdition=!via&&!example&&!installTokens&&selected.length===ids.length
+ const plugins=fullEdition?registry(selected.map(m=>({...m,defaults:
+  Object.fromEntries(Object.keys(m.defaults).map(k=>[k,m.id!=='music']))}))):selected
  const has=id=>plugins.some(m=>m.id===id)
  const needs=profileFeatures(plugins,has,via)
  // Legacy saves can mention previously shipped layouts. Keep only their IDs.
@@ -114,6 +119,7 @@ function assemble({plugins:request,version,example=false,via=false,installTokens
  js('common.js',null,()=>require('../kernel/build.cjs').commonSource(read('src/common.js'))+(via?'\n'+catalogSource:''))
  js('plugin-settings.js')
  for(const id of ['full','bookmarks','omni'])own(id,'model.js')
+ if(!via)own('bookmarks','sync-model.js')
  own('omni','multi-search.js')
  own('full','grid.js')
  js('desktop.js','workspace')
@@ -125,6 +131,7 @@ function assemble({plugins:request,version,example=false,via=false,installTokens
  js('site-icons.js','workspace')
  own('bookmarks','icon-cache.js')
  own('bookmarks','library.js',via?'via/library.js':'plugins/bookmarks/library.js')
+ if(!via)own('bookmarks','sources.js')
  if(!via)js('omni/bridge.js','omni',null)
  js('engines.js',null,'kernel/engines.js')
  own('omni','engines.js')
@@ -165,7 +172,7 @@ function assemble({plugins:request,version,example=false,via=false,installTokens
  if(via)js('mobile.js',null,'via/mobile.js')
  js('app.js')
 
- const bundle={plugins,archived,scripts,styles,installTokens}
+ const bundle={plugins,archived,scripts,styles,installTokens,fullEdition}
  const head=['plugins.js','core.js','land.js','boot.js']
  files.set('plugins.js','const TablayBundle='+JSON.stringify(bundle)+'\n'+read('src/plugins.js'))
  files.set('core.js',read('kernel/base.js')+'\n'+read('src/host-model.js'))

@@ -1,0 +1,33 @@
+"""Inspect all published payloads. Never touches the current user's native host or Steam."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import hashlib
+import json
+import subprocess
+import sys
+import zipfile
+
+root = Path(__file__).resolve().parents[1]
+version = json.loads((root / 'package.json').read_text(encoding='utf8'))['version']
+folder = Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'dist' / ('release-v' + version)
+sums = {name: value for value, name in [s.split('  ') for s in (folder/'SHA256SUMS.txt').read_text().splitlines()]}
+assert len(sums)==9
+for name, digest in sums.items():
+    path=folder/name
+    assert hashlib.sha256(path.read_bytes()).hexdigest()==digest
+    with zipfile.ZipFile(path) as z:
+        assert not z.testzip()
+        if not name.startswith('Tablay-Full-'):
+            assert not any(item.endswith('.exe') for item in z.namelist())
+            continue
+        assert {n.split('/')[0] for n in z.namelist()}=={'Tablay','使用说明.txt','一键安装.exe'}
+        assert not any(n.startswith('Tablay/') and n.endswith(('.cmd','.ps1','.exe')) for n in z.namelist())
+        assert json.loads(z.read('Tablay/manifest.json'))['version']==version
+        assert z.read('一键安装.exe')[:2]==b'MZ'
+        assert '一键安装.exe' in z.read('使用说明.txt').decode('utf-8-sig')
+        browser=path.stem.split('-')[-1]
+        with TemporaryDirectory(prefix='Tablay 测试 ') as scratch:
+            z.extractall(scratch)
+            subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass',
+                            '-File',str(root/'tests/full_installer.ps1'),'-Folder',scratch,'-Browser',browser],check=True)
+print('Nine release archives, all checksums and isolated installers OK')

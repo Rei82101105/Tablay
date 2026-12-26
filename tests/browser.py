@@ -19,6 +19,7 @@ def interact(p, browser):
     p.goto((dist/browser/'index.html').as_uri())
     p.wait_for_timeout(290)
     assert not errors
+    p.evaluate("()=>{Core.setEnabled(state,'omni',false);draw()}")
     def shot(name):
         if browser=='edge':
             p.mouse.move(0,0)

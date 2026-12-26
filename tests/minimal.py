@@ -235,7 +235,7 @@ def run(ctx, url, target):
     move(p,'main form',720,864)
     p.click('#doneEditing')
     plugin_list(p)
-    plugin_nav(p, 'omni', False)
+    plugin_nav(p, 'omni', p.evaluate('TablayBundle.fullEdition'))
     toggle(p, 'omni', True)
     leave_studio(p)
     p.reload()

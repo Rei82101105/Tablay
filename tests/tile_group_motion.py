@@ -65,6 +65,9 @@ def check(ctx, url):
     # Sample the visible trajectory, including interruptions by further pointer moves.
     def preview(handle, animate):
         header('Tools').locator(handle).hover()
+        grab = header('Tools').locator(handle).bounding_box()
+        dx = grab['x'] + grab['width']/2 - source['x']
+        dy = grab['y'] + grab['height']/2 - source['y']
         p.mouse.down()
         p.evaluate("""()=>{
           const el=document.querySelector('.t-header[aria-label=Bottom]').closest('.t-section')
@@ -87,6 +90,12 @@ def check(ctx, url):
         bar = marker.bounding_box()
         assert abs(bar['width'] - target['width']) < 1 and abs(bar['x'] - target['x']) < 1, bar
         assert abs(bar['height'] - 32) <= 1, bar
+        # Even when the two accent bars overlap, the original grab point stays put.
+        for offset in [2, 18, 30, 7]:
+            px, py = bar['x'] + 120 + offset, bar['y'] + offset
+            p.mouse.move(px, py)
+            box = ghost.bounding_box()
+            assert abs(box['x'] + dx - px) < 1.5 and abs(box['y'] + dy - py) < 1.5, (box, dx, dy, px, py)
 
         # Compare rendered colors, even if the two browsers serialize color-mix differently.
         colors = p.evaluate("""()=>['.t-group-ghost','.t-drop-bar'].map(sel=>{

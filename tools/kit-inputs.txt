@@ -13,7 +13,7 @@ src studio.css studio.js style.css suggestions.css suggestions.js widget-editor.
 src workspace-settings.css workspace.css
 plugins builtins.json
 plugins/bookmarks access.js editor.js icon-cache.js library-settings.css library.css library.js live-bar.js live-toolbar-settings.css
-plugins/bookmarks live-toolbar.css manifest.json matches.js model.js settings.css settings.js
+plugins/bookmarks live-toolbar.css manifest.json matches.js model.js sync-model.js sources.js settings.css settings.js
 plugins/clock clock-face.css clock-settings.css desktop-time.css manifest.json settings.js widget.css widget.js
 plugins/community enabled.json
 plugins/community/tiles desktop.css desktop.js manifest.json start-button.css start-settings.css start.js
@@ -30,7 +30,7 @@ plugins/omni/src groups.js helpers.js library.js manager.css manager.js model.js
 plugins/omni/src preferences.js presets.js quick.js recommendations.js routes.js sidebar.js tablay.css
 plugins/wallpaper manifest.json origins.json settings.js wallpaper.css wallpaper.js
 plugins/wallengine manifest.json settings.js projects.js video.js stream-worker.js engine.js library.js library.css
-tools/wallpaper-engine build.ps1 setup.ps1 Host.cs Capture.cs Library.cs VideoSource.cs Player.cs
+tools/wallpaper-engine build.ps1 setup.ps1 Host.cs Capture.cs Library.cs VideoSource.cs Player.cs Setup.cs
 examples/reading desktop.js manifest.json
 via README.md bookmarks.css bookmarks.js directory.css folders.css kernel-platform.js kernel-readme.md kernel.cjs
 via library.js mobile.js userscript.template.js

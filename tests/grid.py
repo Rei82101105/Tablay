@@ -61,7 +61,7 @@ def menu_test(p):
     desktop_menu(p)
     p.click('#settings')
     plugin_nav(p, 'full', True)
-    plugin_nav(p, 'omni', False)
+    plugin_nav(p, 'omni', p.evaluate('TablayBundle.fullEdition'))
     plugin_nav(p, 'music', False)
     p.fill('#findSetting','网格')
     p.press('#findSetting','Enter')

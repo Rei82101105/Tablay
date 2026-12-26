@@ -1,4 +1,44 @@
 #studioContent .barWelcome{padding:12px 16px;gap:8px;margin:10px 0}
+@media(max-width:740px){
+ .pluginGrid .copyOnly{grid-row:2;grid-column:1/-1;justify-self:start;margin:0 0 12px 12px}
+}
+@container studio-body (max-width:345px){
+ #studioContent .pluginGrid .copyOnly{max-width:calc(100% - 16px);white-space:normal}
+}
+#studioContent .sourcePanel{margin:0 0 16px;container:source-panel / inline-size}
+.sourceTitle,.sourceActions,.sourceFooter{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sourceTitle{justify-content:space-between;font-weight:600;padding:12px 0 5px}
+.sourceActions,.sourceFooter{justify-content:flex-end}
+#studioContent .sourceActions :is(select,button){flex:none;white-space:nowrap}
+#studioContent .sourceActions select{min-width:6.5em;max-width:100%}
+#studioContent .sourceActions{flex-shrink:0}
+@container source-panel (max-width:390px){
+ #studioContent .sourcePanel .prefRow:has(p){display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding-block:12px}
+ #studioContent .sourcePanel .prefRow:has(p) .sourceActions{justify-content:space-between}
+ #studioContent .sourcePanel .prefRow:has(p) select{margin-left:auto}
+}
+@container source-panel (max-width:242px){
+ #studioContent.view-bookmarks .sourcePanel .prefRow{flex-wrap:wrap;gap:0;padding-block:8px}
+ #studioContent.view-bookmarks .sourceActions{width:100%;justify-content:space-between}
+}
+#modal .sourcePicker{display:grid;gap:12px}
+.sourceModes{display:grid;grid-template-columns:1fr 1fr;background:#eff3f8;padding:3px;border-radius:14px}
+.sourcePicker label{display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer}
+.sourceModes label{position:relative;justify-content:center;border-radius:11px}
+.sourceModes label:has(:checked){background:white;box-shadow:0 1px 3px #1937511c;color:var(--accent,#2259b8);font-weight:600}
+.sourceModes label:has(:focus-visible){outline:2px solid var(--accent,#2259b8)}
+.sourceModes input{position:absolute;opacity:0;width:1px;height:1px}
+.sourcePicker fieldset{border:0;border-radius:14px;padding:8px 14px;background:#f5f8fb;min-width:0;margin:0}
+.sourcePicker legend{font-size:13px;font-weight:600;color:#54657a}
+.sourcePicker fieldset input{width:16px;height:16px;accent-color:var(--accent,#3268d9);flex:none}
+.sourcePicker fieldset label:first-of-type{border-bottom:1px solid #dfe6ef;font-weight:600}
+#modal .sourcePicker small{margin:0;line-height:1.6;color:#556980}
+#sourceSummary{font-weight:600}
+#sourceChanges{min-width:0;max-height:24vh;overflow:auto;color:#43566b;font-size:13px;line-height:1.85;overflow-wrap:anywhere}
+#sourceChanges:empty,#sourceSummary:empty{display:none}
+.sourceFooter #appendLocal{margin-right:auto}
+.sourceFooter .btn{margin:0}
+.sourceFooter [hidden]{display:none}
 #studioContent .barWelcome b{margin-right:auto}
 #studioContent #bookmarkPanel:empty{display:none}
 :is(#modal,#bookmarkPanel) .bookmarkTools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px}

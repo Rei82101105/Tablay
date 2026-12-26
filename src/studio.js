@@ -122,7 +122,11 @@ async function locateSetting(page,selector,manage){
  control.classList.add('settingMatch')
  setTimeout(()=>control.classList.remove('settingMatch'),1500)
 }
-function settingPaths(id){return moduleFor(id)?.paths||controlPaths[id]||[]}
+function settingPaths(id){
+ const module=moduleFor(id),paths=module?.paths||controlPaths[id]||[]
+ return module?.layout&&Platform.extension&&feature('bookmarks')&&!privateHost?
+  [['网站来源','[data-site-source]','收藏夹栏 本地网站 自动同步 手动副本 检查更新'],...paths]:paths
+}
 function searchResults(nav,word){
  const pages=privateHost?navPages:[...navPages,...modules.map(m=>[m.id,m.name,m.symbol])]
  for(const [id,label,symbol] of pages){
@@ -254,6 +258,8 @@ function renderStudio(target,keyword){
  if(m){
   content.innerHTML='<div id="moduleBody"></div>'
   const shown=m.settings($('#moduleBody'),target,keyword)
+  if((m.layout||m.id==='bookmarks')&&typeof BookmarkSources!=='undefined')
+   BookmarkSources.settingsPanel($('#moduleBody'),m.layout)
   bindSettings()
   return shown
  }
@@ -377,7 +383,7 @@ function applyPreference(key){
 }
 function bindSettings(){
  if(RuntimeProfile.needs('bar'))for(const b of content.querySelectorAll('.barCopy'))b.onclick=LiveBar.enter
- for(const b of content.querySelectorAll('.copyOnly'))b.onclick=importBookmarks
+ for(const b of content.querySelectorAll('.copyOnly'))b.onclick=()=>BookmarkSources.choose()
  if(content.querySelector('#gridControls')){
   for(const key of ['gridColumns','gridRows','iconSpacing']){
    const select=content.querySelector('#'+key)
@@ -436,8 +442,6 @@ function bindSettings(){
     // Preserve keyboard focus, in-progress edits and nested bookmark folders.
     if(id==='date'||id==='clock'){studioNav();updatePower()}
     if(id==='enhanceIcons'||id==='onlineIcons'){
-     const copy=content.querySelector('.barWelcome .barCopy')
-     if(copy)copy.lastChild.textContent=(state.linkedBar?'打开收藏夹栏':'双向同步')+' · 图标'+bookmarkIconModeLabel()
      refreshLibraryIcons()
     }
     return
@@ -463,7 +467,7 @@ function pluginRow(m){
  const info=label+badge(m)+'<span><b>'+name+'</b>'+hint+'</span>'+
   (present?icon('right')+'</button>':'</div>')
  const actions=present?
-  (id==='bookmarks'&&RuntimeProfile.needs('bar')&&enabled('directory')&&Platform.extension?'<button class="barCopy">'+icon('downfile')+(state.linkedBar?'打开收藏夹栏':'同步收藏夹栏')+' · 图标'+bookmarkIconModeLabel()+'</button>':'')+
+  (id==='bookmarks'&&Platform.extension&&Core.desktops.some(m=>installed(m.id))?'<button class="copyOnly soft">'+icon('downfile')+'导入收藏夹栏</button>':'')+
   toggle(id,name,enabled(id))+'<button class="removePlugin" data-uninstall="'+id+'" aria-label="'+name+'更多操作" title="更多操作">'+icon('more')+'</button>':
   '<button class="soft" data-install="'+id+'" aria-label="恢复插件'+name+'">'+icon('plus')+'恢复插件</button>'
  return '<article data-module="'+id+'">'+info+actions+'</article>'

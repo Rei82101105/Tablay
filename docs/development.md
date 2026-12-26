@@ -19,6 +19,10 @@
 | `npm run build:release` | 在临时目录从工具包重建 Full、Lite、Via、Via 极简版和本地工具包，输出到 `dist/release-v<版本号>/` |
 | `npm run build:example` | `dist/example/{浏览器}/`，仅此构建包含示例桌面插件 |
 
+正式 Full ZIP 在 Windows 上生成，需要 .NET Framework 4.8 的 64 位编译器和壁纸助手所用系统组件。扩展位于 `Tablay/`，同级附带可选的 `一键安装.exe` 和说明。Lite、Via 与本地工具包不分发可执行文件。
+
+发布前运行 `python -B -X utf8 tests/full_release.py` 校验九个包、内嵌助手、回滚和卸载。运行 `python -B -X utf8 tests/full_package_browser.py` 用临时 Edge 和 Chromium 配置从 ZIP 加载扩展并核对 ID。两项验证都不会注册本机连接。桌面来源及增量更新另有 `tests/bookmark_sources.py`，使用隔离配置中的测试书签。
+
 浏览器目录名为 `edge`、`chrome` 或 `firefox`。下面以完整版为例。精简版将路径中的 `dist/` 换成 `dist/lite/`，例如 `dist/lite/edge`。
 
 - **Edge** 打开 `edge://extensions/`，在开发人员模式加载 `dist/edge` 文件夹。

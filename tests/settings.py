@@ -34,7 +34,7 @@ def check(p, url, target):
     content = p.locator('#studioContent')
     expect(content.locator('#gridControls')).to_have_count(0)
     expect(content.locator('#style,#gridLink')).to_have_count(0)
-    expect(content.locator('#layoutStyles [data-style]')).to_have_count(3)
+    expect(content.locator('#layoutStyles [data-style]')).to_have_count(4)
     expect(p.locator('#studioNav [data-section=full],#studioNav [data-section=directory]')).to_have_count(2)
     expect(p.locator('#pluginNav')).to_be_visible()
     find.fill('12小时制')

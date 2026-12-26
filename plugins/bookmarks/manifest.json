@@ -7,7 +7,7 @@
   "symbol": "book",
   "tint": "amber",
   "type": "功能",
-  "about": "直接管理浏览器书签，可选同步到网页导航。",
+  "about": "管理浏览器书签，为每个桌面选择本地网站、自动同步或手动副本。",
   "defaults": {
     "bookmarks": false
   },

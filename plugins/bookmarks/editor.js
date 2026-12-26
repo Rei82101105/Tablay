@@ -3,12 +3,11 @@
 function bookmarkPage(el){
  const active=extensionMode&&enabled('bookmarks')
  const sync=RuntimeProfile.needs('bar')&&enabled('directory')?
-  '<button class="barCopy" title="在网页导航中管理原件，编辑和删除会同步到浏览器">'+icon('book')+
-   (state.linkedBar?'打开收藏夹栏':'双向同步')+' · 图标'+bookmarkIconModeLabel()+'</button>':''
+  '<button class="barCopy soft" title="在网页导航中管理原件，编辑和删除会同步到浏览器">'+icon('book')+'在网页导航编辑原件</button>':''
  const copies=extensionMode?
-  '<button class="soft copyOnly" title="将收藏夹栏复制到 Tablay，保留浏览器原件">导入副本</button>'+sync:''
+  sync:''
  const tools=hasDesktop()?
-  '<div class="barWelcome"><b>'+(extensionMode?'收藏夹栏':'导入到桌面')+'</b>'+
+  '<div class="barWelcome"><b>'+(extensionMode?'书签工具':'导入到桌面')+'</b>'+
   '<button class="soft" id="htmlCopy" title="从本地书签文件导入">导入 HTML</button>'+copies+'</div>':''
  const prefs=(extensionMode?row('自动补全网站图标','向网站请求缺少的图标，只发送域名。',toggle('onlineIcons','自动补全网站图标',state.onlineIcons&&Platform.icons.allowed)):'')+
   flagRow('enhanceIcons','增强低清图标','实验性功能。增强后的图标缓存在本机，关闭后清除。')+(extensionMode?flagRow('bookmarkRepeats','允许重复书签'):'')
@@ -18,8 +17,15 @@ function bookmarkPage(el){
   panel.id='bookmarkPanel';panel.className='surface'
   el.querySelector('#bookmarkPanel')?.remove()
   el.querySelector('#originalList')?.remove()
-  el.prepend(panel)
+  el.append(panel)
   await openLibrary(copy,panel)
+  if(!copy&&panel.isConnected){
+   const label=document.createElement('div')
+   label.id='originalList'
+   label.className='sectionTitle'
+   label.textContent='浏览器原件 · 修改会直接生效'
+   panel.before(label)
+  }
   if(!copy||!panel.isConnected)return
   if(active){
    const back=document.createElement('button')

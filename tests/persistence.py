@@ -71,7 +71,7 @@ def run(ctx, url):
         b.click('#export')
     payload=download.value.path().read_bytes()
     assert len(payload)>3000000 and 'bg' not in json.loads(payload)
-    b.evaluate("""() => {state=Core.initial(); draw()}""")
+    b.evaluate("""() => {state=Core.initial(); state.onlineIcons=false; draw()}""")
     original=b.evaluate("localStorage.getItem(storeKey)")
     def select(data):
         b.set_input_files('#backup',dict(name='test.json',mimeType='application/json',buffer=data))

@@ -13,11 +13,12 @@ function unmountStyle(){
 function registerDesktop(id,render,css=''){
  const spec=Core.desktopFor(id)
  if(!spec?.community||Object.hasOwn(moduleHandlers,id)||typeof render!=='function')throw Error('Invalid desktop '+id)
- const data=()=>state.desktopData?.[id]||''
+ const dataKey=()=>Core.siteSource(state,id)==='local'?id:id+'-'+Core.siteSource(state,id)
+ const data=()=>state.desktopData?.[dataKey()]||''
  function write(raw){
   if(typeof raw!=='string'||raw.length>1500000)return false
   const prev=state.desktopData
-  state.desktopData={...prev,[id]:raw}
+  state.desktopData={...prev,[dataKey()]:raw}
   if(save())return true
   state.desktopData=prev
   return false
@@ -54,12 +55,13 @@ function registerDesktop(id,render,css=''){
     style.textContent=css
     root.append(style)
    }
-   const sites=[],items=new Map()
+   const sites=[],items=new Map(),imported=[]
    function add(item){
     if(item.hidden&&(id!=='tiles'||item.hidden===true))return null
     const {uid,name,url}=item
     if(!item.items&&!Core.web(url))return null
     items.set(uid,item)
+    if(item.bookmarkId)imported.push(uid)
     if(item.items)return Object.freeze({uid,name,items:Object.freeze(item.items.map(add).filter(Boolean))})
     const link=Object.freeze({uid,name,url})
     sites.push(link)
@@ -81,7 +83,7 @@ function registerDesktop(id,render,css=''){
       submit:(id,text)=>{
        if(desktopSession===session&&!organizing&&Engines.find(id))return search(id,text)
       }},
-     data:data(),change:raw=>desktopSession===session&&write(raw),
+     imported:Object.freeze(imported),data:data(),change:raw=>desktopSession===session&&write(raw),
      preferences:()=>settings(id),exit:()=>view(false)})
     // Existing desktops return just a cleanup function. Animated desktops
     // may additionally settle or reverse a switch without rebuilding it.

@@ -360,7 +360,6 @@ body:has(.tileHome) #modeMenu{width:min(192px,calc(100vw - 16px))}
 }
 @media(prefers-reduced-motion:no-preference){
  .motion .tileHome .t-board .t-pin{transition:opacity .3s,transform .3s cubic-bezier(.2,.65,.3,1)}
- .motion .tileHome .t-group-ghost{transition:translate 95ms ease-out}
 }
 .tileHome .t-new{display:flex;justify-content:center;height:56px;margin-top:20px;width:100%;border:1px dashed #35678a87}
 .tileHome .t-board:has(.t-new:not([hidden])){min-height:auto}

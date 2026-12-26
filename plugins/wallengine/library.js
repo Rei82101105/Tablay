@@ -205,9 +205,10 @@ const ProjectLibrary=(()=>{
   function connection(text,problem=false){
    const box=el('.weConnect')
    box.hidden=!text
-   el('#weMessage').textContent=text
+   el('#weMessage').textContent=problem&&TablayBundle.fullEdition?
+    '未连接。请双击 Full 解压目录中的「一键安装.exe」，安装后点「重新扫描」。':text
    el('#weConnect').hidden=!link.supported()||connected
-   el('#weCopy').hidden=!problem
+   el('#weCopy').hidden=!problem||TablayBundle.fullEdition
   }
   async function roots(){
    const list=[...transient]
@@ -263,7 +264,7 @@ const ProjectLibrary=(()=>{
       connection(err.message,true)
      }
     }else if(now()&&link.supported()){
-     connection('连接后自动读取内置壁纸、创意工坊和个人项目。')
+     connection(TablayBundle.fullEdition?'在 Windows 中双击 Full 的「一键安装.exe」，再连接本机读取项目。':'连接后自动读取内置壁纸、创意工坊和个人项目。')
     }
     for(const record of await roots()){
      if(!now())return

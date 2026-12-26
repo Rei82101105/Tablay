@@ -17,7 +17,7 @@ def check(ctx):
     initial = tree(p)
     plugin_list(p)
     p.check('#studioContent [data-toggle=bookmarks]')
-    for plugin in ("directory", "full"):
+    for plugin in ("tiles", "directory", "full"):
         p.click(f'[data-uninstall={plugin}]')
         p.click(f'[data-confirm-remove={plugin}]')
         expect(p.locator(f'[data-install={plugin}]')).to_be_visible()
@@ -113,6 +113,11 @@ def check(ctx):
         expect(p.locator("#bookmarkPanel #lookup")).to_be_visible()
         expect(p.locator(".copyOnly")).to_be_visible()
         expect(p.locator(".barCopy")).to_have_count(int(plugin == "directory"))
+        p.locator(".copyOnly").click()
+        expect(p.locator("[data-bookmark-target]")).to_have_count(1 if plugin == "full" else 2)
+        expect(p.locator("[data-bookmark-target=tiles]")).to_have_count(0)
+        p.keyboard.press("Escape")
+        expect(p.locator("#modal")).to_be_hidden()
         check_bounds()
         plugin_list(p)
     p.click('[data-uninstall=bookmarks]')

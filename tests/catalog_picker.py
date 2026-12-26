@@ -7,7 +7,7 @@ from integration import ROOT, isolated, desktop_menu
 
 def check(ctx, url, target):
     p, errors = open_page(ctx, url)
-    p.evaluate("()=>view(true,'tablet')")
+    p.evaluate("()=>{Core.setEnabled(state,'omni',false);return view(true,'tablet')}")
     assert not p.evaluate('state.omni')
     before = p.evaluate("current().items.length")
     desktop_menu(p)

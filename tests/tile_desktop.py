@@ -116,7 +116,12 @@ def cards(p,touch):
         assert p.evaluate('readDesktop()')==before
         search.drag_to(other.locator('.t-pin').first)
         expect(other.locator('.t-pin').first).to_have_attribute('data-card','searchCard')
-        clock.drag_to(board,target_position=dict(x=210,y=700))
+        # Four starter groups may wrap into a second row. Aim below the
+        # actual last group instead of a fixed pixel inside that group.
+        empty=board.locator('.t-column').last
+        end=empty.locator('.t-section').last.bounding_box()
+        bounds=board.bounding_box()
+        clock.drag_to(board,target_position=dict(x=end['x']-bounds['x']+60,y=end['y']+end['height']-bounds['y']+100))
         expect(board.locator('.t-section:has([data-card=timeCard]) .t-pin')).to_have_count(1)
     saved=p.evaluate('JSON.parse(state.desktopData.tiles).groups')
     p.reload()
@@ -393,6 +398,8 @@ def disband_and_drag(p,touch):
     for handle in ('.t-header','.t-grip'):
         head.hover()
         head.locator(handle).hover()
+        grab=head.locator(handle).bounding_box()
+        dy=grab['y']+grab['height']/2-head.bounding_box()['y']
         p.mouse.down()
         p.mouse.move(target['x']+15,target['y']+20,steps=5)
         floating=p.locator('.t-group-ghost')
@@ -406,7 +413,7 @@ def disband_and_drag(p,touch):
         marker=bar.bounding_box()
         p.mouse.move(marker['x']+50,marker['y']+12)
         ghost=floating.bounding_box()
-        assert ghost['y']+ghost['height']<marker['y'] or ghost['y']>marker['y']+marker['height']
+        assert abs(ghost['y']+dy-marker['y']-12)<1.5, (ghost,marker,dy)
         p.keyboard.press('Escape')
         p.mouse.up()
         expect(p.locator('.t-moving,.t-ghost,.t-drop-bar')).to_have_count(0)
@@ -710,7 +717,7 @@ def check(ctx, url, touch):
     p.set_default_timeout(4500)
     p.goto(url)
     p.wait_for_function('ready')
-    p.evaluate("""async()=>{state.motion=false;await view(true,'tablet');settings('plugins')}""")
+    p.evaluate("""async()=>{state.motion=false;Core.setEnabled(state,'tiles',false);await view(true,'tablet');settings('plugins')}""")
     original = p.evaluate('state.pages')
     assert not p.evaluate("enabled('tiles')")
     p.click('[data-plugin=tiles]')

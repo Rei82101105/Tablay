@@ -57,6 +57,7 @@ const Core = (() => {
   const {plugins:knownPlugins}=typeof module==='undefined'?TablayPlugins:require('./plugins.js')
   const edition=typeof document!=='undefined'&&document.documentElement.dataset.edition
   const via=edition==='via'
+  const fullEdition=typeof TablayBundle!=='undefined'&&TablayBundle.fullEdition===true
   const plugins=knownPlugins
   const byPlugin=new Map(plugins.map(m=>[m.id,m]))
   const desktops=plugins.filter(m=>m.layout)
@@ -138,7 +139,48 @@ const Core = (() => {
     if(!s.initialized||s.otherDesktop)return
     s.otherDesktop=layoutSnapshot(s,treeLayout(s.layout)==='tablet'?'directory':'tablet')
   }
+  // Each source owns its sites and both layout snapshots. Only the active
+  // one is mounted at the root so normal desktop edits still use one tree.
+  const sourceNames=['local','auto','manual']
+  const siteSource=(s,layout=s.layout)=>s.siteSources?.[layout]||'local'
+  const libraryKeys=['pages','page','home','placements','widgetPages','otherDesktop','initialized','siteStamp','barOnly']
+  function siteLibrary(s,key){
+    return siteSource(s)===key?s:s.siteLibraries?.[key]
+  }
+  function exchangeLibrary(s,from,to){
+    if(from===to)return
+    const stores=s.siteLibraries??={}
+    const next=stores[to]
+    check(next&&!stores[from])
+    const previous=stores[from]={layout:treeLayout(s.layout)}
+    const preferences=new Map()
+    for(const desk of [s,s.otherDesktop])if(desk)preferences.set(treeLayout(desk.layout),
+      {desktopPosition:desk.desktopPosition,desktopStyle:desk.desktopStyle})
+    for(const key of libraryKeys){
+      if(s[key]!==undefined)previous[key]=s[key]
+      if(next[key]!==undefined)s[key]=next[key]
+      else delete s[key]
+    }
+    delete stores[to]
+    s.layout=next.layout
+    for(const desk of [s,s.otherDesktop])if(desk)Object.assign(desk,preferences.get(desk.layout))
+  }
+  function setSiteSource(s,layout,key){
+    check(knownLayout(layout)&&sourceNames.includes(key)&&siteLibrary(s,key))
+    const current=siteSource(s)
+    if(layout===s.layout&&current!==key){
+      exchangeLibrary(s,current,key)
+      switchTree(s,layout)
+    }
+    if(key==='local')delete s.siteSources?.[layout]
+    else (s.siteSources??={})[layout]=key
+    if(layout==='directory'&&key!=='local')s.linkedBar=false
+  }
   function switchLayout(s,layout){
+    exchangeLibrary(s,siteSource(s),siteSource(s,layout))
+    switchTree(s,layout)
+  }
+  function switchTree(s,layout){
     const from=treeLayout(s.layout),to=treeLayout(layout)
     rememberLayout(s)
     const next=s.otherDesktop
@@ -218,6 +260,9 @@ const Core = (() => {
     for(const m of knownPlugins){
       if(installed(s,m.id)&&m.requires.some(key=>!installed(s,key)))s.uninstalled.push(m.id)
       if(!installed(s,m.id)||m.requires.some(key=>!active(s,key)))for(const key of pluginKeys[m.id])s[key]=false
+    }
+    if((via||!installed(s,'bookmarks'))&&s.siteSources){
+      for(const layout of Object.keys(s.siteSources))setSiteSource(s,layout,'local')
     }
     if(via){
       s.suggestSource='local'
@@ -299,12 +344,12 @@ const Core = (() => {
     deskModes:'桌面模式',editMode:'编辑模式',add:'添加',switchMode:'一键切换极简与桌面',
     quickFolder:'新建文件夹',newPage:'新建桌面',setHome:'设为主屏',deletePage:'删除或清空页面',
     tidyDesktop:'自动整理当前桌面',gridMode:'切换图标排列',
-    connectToolbar:'收藏夹栏 · 双向同步',importToolbar:'导入收藏夹栏副本',bookmarks:'书签管理',multi:'多选搜索'
+    connectToolbar:'编辑收藏夹栏原件',importToolbar:'导入收藏夹栏',bookmarks:'书签管理',multi:'多选搜索'
   })
   const directoryStyles=Object.freeze({经典横排:'rows',分组平铺:'groups',双栏卡片:'cards',图标平铺:'icons'})
   const iconStyles=Object.freeze({柔和:'soft',磁贴:'glass',原生:'native'})
   const defaultMenu=Object.freeze(['deskModes','editMode','add',...(via?['bookmarks']:[])])
-  const initial=()=>enforcePlugins({schemaVersion:1,menuItems:[...defaultMenu],hiddenWidgets:[],brand:newBrand(),tabletBrand:newBrand(),directoryBrand:newBrand(),full:via,...pluginDefaults,...(installTokens?{installTokens}:{}),uninstalled:[],engineOptions:[...defaults],suggestTabs:[...suggestTabs],hiddenTabs:[],suggestSource:'local',suggestRows:6,minimal:minimalDefaults(),desktopPosition:desktopDefaults(),desktopStyle:styleOf(minimalDefaults()),motion:true,mode:defaultWallpaper,snapGrid:true,limitWidth:true,iconSpacing:'balanced',iconStyle:'soft',directoryStyle:'rows',showLabels:true,gridColumns:0,gridRows:0,allowRepeats:true,bookmarkRepeats:true,linkedBar:false,onlineIcons:false,shade:12,use24:true,seconds:false,large:false,layout:'tablet',
+  const initial=()=>enforcePlugins({schemaVersion:1,menuItems:[...defaultMenu],hiddenWidgets:[],brand:newBrand(),tabletBrand:newBrand(),directoryBrand:newBrand(),full:via,...pluginDefaults,...(installTokens?{installTokens}:{}),uninstalled:[],engineOptions:[...defaults],suggestTabs:[...suggestTabs],hiddenTabs:[],suggestSource:'local',suggestRows:6,minimal:minimalDefaults(),desktopPosition:desktopDefaults(),desktopStyle:styleOf(minimalDefaults()),motion:true,mode:defaultWallpaper,snapGrid:true,limitWidth:true,iconSpacing:'balanced',iconStyle:'soft',directoryStyle:'rows',showLabels:true,gridColumns:0,gridRows:0,allowRepeats:true,bookmarkRepeats:true,linkedBar:false,onlineIcons:fullEdition,shade:12,use24:true,seconds:false,large:false,layout:'tablet',
     windowsSettings:false,pinSettings:false,clockEverywhere:false,searchEverywhere:false,brandEverywhere:false,horizontal:true,dotsLeft:false,enhanceIcons:false,desktopSearch:false,basicSuggestions:true,engine:'browser',page:0,pages:[{uid:uid(),items:[]}],custom:[]})
   function entry(e,slot){return {uid:uid(),name:e.name,id:e.id,url:home(e.id),slot}}
   function folder(g,catalog,slot){
@@ -334,6 +379,9 @@ const Core = (() => {
     // particular, a kernel save can predate the new installation identity.
     const storedRemoved=removed(data)
     const out=initial(), all=new Set(Object.keys(catalog))
+    // A new Full profile opts in. Loading an old profile without a choice
+    // must not silently enable requests to the user's bookmarked domains.
+    if(data.onlineIcons===undefined&&data.kernelVersion!==1)out.onlineIcons=false
     if(data.kernelVersion===1){
       const minimalOnly=data.pages===undefined
       const previous=minimalOnly&&current?current:out
@@ -411,8 +459,6 @@ const Core = (() => {
     // Preserve both views of an existing single-layout configuration.
     if(data.desktopPosition!==undefined)out.desktopPosition=positionOf(validateMinimal(data.desktopPosition))
     else if(data.minimal!==undefined)out.desktopPosition=positionOf(out.minimal)
-    if(data.initialized===true)out.initialized=true
-    if(data.barOnly===true)out.barOnly=true
     for(const k of ['clock','date','full','omni','bookmarks']){
       check(typeof data[k]==='boolean')
       out[k]=data[k]
@@ -539,24 +585,51 @@ const Core = (() => {
       }
       return ids
     }
-    const currentIds=readLayout(data,out,false)
-    if(data.otherDesktop!==undefined){
-      const d=data.otherDesktop
-      check(d&&['directory','tablet'].includes(d.layout))
-      const saved={layout:d.layout,desktopPosition:positionOf(validateMinimal(d.desktopPosition)),
-        desktopStyle:styleOf(validateMinimal(d.desktopStyle))}
-      readLayout(d,saved,true)
-      // A layout may refer to removed sites but must never turn a site into a folder.
-      const links=new Set()
-      function mark(node){if(node.items)node.items.forEach(mark);else links.add(node.uid)}
-      out.pages.forEach(mark)
-      function checkFolder(node){
-        if(node.items){check(!links.has(node.uid));node.items.forEach(checkFolder)}
-        else check(!currentIds.has(node.uid)||links.has(node.uid))
+    function readLibrary(data,out){
+      const currentIds=readLayout(data,out,false)
+      if(data.initialized===true)out.initialized=true
+      if(data.barOnly===true)out.barOnly=true
+      if(data.siteStamp!==undefined){
+        check(typeof data.siteStamp==='string'&&data.siteStamp.length<=backupLimit)
+        out.siteStamp=data.siteStamp
       }
-      saved.pages.forEach(checkFolder)
-      out.otherDesktop=saved
+      if(data.otherDesktop!==undefined){
+        const d=data.otherDesktop
+        check(d&&['directory','tablet'].includes(d.layout))
+        const saved={layout:d.layout,desktopPosition:positionOf(validateMinimal(d.desktopPosition)),
+          desktopStyle:styleOf(validateMinimal(d.desktopStyle))}
+        readLayout(d,saved,true)
+        // A layout may refer to removed sites but must never turn a site into a folder.
+        const links=new Set()
+        function mark(node){if(node.items)node.items.forEach(mark);else links.add(node.uid)}
+        out.pages.forEach(mark)
+        function checkFolder(node){
+          if(node.items){check(!links.has(node.uid));node.items.forEach(checkFolder)}
+          else check(!currentIds.has(node.uid)||links.has(node.uid))
+        }
+        saved.pages.forEach(checkFolder)
+        out.otherDesktop=saved
+      }
     }
+    readLibrary(data,out)
+    if(data.siteSources!==undefined){
+      check(data.siteSources&&typeof data.siteSources==='object'&&!Array.isArray(data.siteSources))
+      out.siteSources={}
+      for(const [layout,key] of Object.entries(data.siteSources)){
+        check(knownLayout(layout)&&['manual','auto'].includes(key))
+        out.siteSources[layout]=key
+      }
+    }
+    if(data.siteLibraries!==undefined){
+      check(data.siteLibraries&&typeof data.siteLibraries==='object'&&!Array.isArray(data.siteLibraries))
+      out.siteLibraries={}
+      for(const [key,lib] of Object.entries(data.siteLibraries)){
+        check(sourceNames.includes(key)&&key!==siteSource(out)&&['directory','tablet'].includes(lib?.layout))
+        const next=out.siteLibraries[key]={layout:lib.layout}
+        readLibrary(lib,next)
+      }
+    }
+    for(const key of ['local',...Object.values(out.siteSources||{})])check(siteLibrary(out,key))
     if(data.uninstalled!==undefined){
       const ids=data.uninstalled
       check(Array.isArray(ids)&&ids.every(id=>typeof id==='string')&&new Set(ids).size===ids.length)
@@ -596,6 +669,6 @@ const Core = (() => {
     if(added&&canView(state,state.layout))state.full=true
     return {state:validate(state,builtin),added,skipped}
   }
-  return {adapters,validatePlacements,iconStyles,directoryStyles,menuItems,defaultMenu,tileHidden,setTileHidden,wallpapers,defaultWallpaper,palettes,backupLimit,canImport,backupText,lite:false,via,plugins,pluginKeys,desktops,desktopFor,layouts,canView,affected,installed,removed,active,setEnabled,setInstalled,enforcePlugins,switchLayout,rememberLayout,minimalRanges,minimalDefaults,positionOf,desktopDefaults,clockStyleOf,fontNames,validFamily,hosts,uid,home,identify,web,template,query,initial,entry,folder,seed,validate,migrate}
+  return {adapters,siteSource,siteLibrary,setSiteSource,validatePlacements,iconStyles,directoryStyles,menuItems,defaultMenu,tileHidden,setTileHidden,wallpapers,defaultWallpaper,palettes,backupLimit,canImport,backupText,lite:false,via,plugins,pluginKeys,desktops,desktopFor,layouts,canView,affected,installed,removed,active,setEnabled,setInstalled,enforcePlugins,switchLayout,rememberLayout,minimalRanges,minimalDefaults,positionOf,desktopDefaults,clockStyleOf,fontNames,validFamily,hosts,uid,home,identify,web,template,query,initial,entry,folder,seed,validate,migrate}
 })()
 if(typeof module!=='undefined')module.exports=Core

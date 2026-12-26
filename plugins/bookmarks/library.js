@@ -3,9 +3,10 @@ let importingBar=false
 // Explicitly copying the bar is independent of browsing live bookmarks.
 const canCopyBookmarks=()=>installed('bookmarks')&&hasDesktop()
 function syncImportButton(){
+ BookmarkSources.observe()
  const button=$('#importToolbar'),mode=$('#bookmarkIconMode')
  if(RuntimeProfile.needs('bar'))$('#connectToolbar').hidden=!extensionMode||!canCopyBookmarks()||!enabled('directory')
- if(RuntimeProfile.needs('bar'))$('#connectToolbar').innerHTML=icon('book')+(state.linkedBar?'打开收藏夹栏':'导入收藏夹栏 · 双向同步')
+ if(RuntimeProfile.needs('bar'))$('#connectToolbar').innerHTML=icon('book')+'在网页导航编辑原件'
  button.hidden=!extensionMode||!canCopyBookmarks()
  if(!mode)return
  mode.parentElement.hidden=mode.hidden=button.hidden
@@ -19,8 +20,8 @@ function setupBookmarks(){
  if(RuntimeProfile.needs('bar'))$('#connectToolbar').title='在网页导航管理浏览器原件，修改会双向同步'
  const button=$('#importToolbar')
  button.insertAdjacentHTML('afterbegin',icon('downfile'))
- button.title='复制到独立桌面，保留原有文件夹。不会改动浏览器收藏。'
- button.onclick=importBookmarks
+ button.title='选择要导入收藏夹栏的桌面和更新方式。不会改动浏览器收藏。'
+ button.onclick=()=>BookmarkSources.choose()
  const row=document.createElement('div'),mode=document.createElement('button')
  row.style.display='flex'
  mode.id='bookmarkIconMode'

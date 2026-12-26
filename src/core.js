@@ -5,5 +5,6 @@ const host=require('./host-model.js')
 const base=require('../kernel/base.js')
 require('../plugins/full/model.js')(host)
 require('../plugins/bookmarks/model.js')(host,base)
+require('../plugins/bookmarks/sync-model.js')(host,base)
 require('../plugins/omni/model.js')(host)
 module.exports=host
