@@ -1,10 +1,11 @@
-// Optional, read-only Steam discovery on Windows. No service or registry
-// access. Only visit known Steam locations and project trees under steamapps.
+// Optional, read-only discovery of Steam on Windows or Wallpaper Machine on macOS.
 const SteamWallpapers=(()=>{
  const permission={origins:['file:///*']},cache='tablay.wallpaper.steam.v1'
  const api=()=>Platform.api
+ const mac=/Macintosh/i.test(navigator.userAgent)
+ const provider=mac?'Wallpaper Machine':'Steam'
  const supported=()=>Platform.extension&&!Platform.firefox&&!Core.via&&!privateHost&&
-  /Windows/i.test(navigator.userAgent)&&!!api()?.extension?.isAllowedFileSchemeAccess
+  (mac||/Windows/i.test(navigator.userAgent))&&!!api()?.extension?.isAllowedFileSchemeAccess
  async function access(){
   if(!supported())return 'unsupported'
   try{
@@ -141,7 +142,31 @@ const SteamWallpapers=(()=>{
    while(i<values.length&&valid())await run(values[i++])
   }))
  }
+ // Keep the existing opaque root namespace for permission revocation and
+ // playback after a reload. Never persist an account name or absolute path.
+ async function rootId(path){
+  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(path))
+  return 'steam:'+Array.from(new Uint8Array(hash,0,16),b=>b.toString(16).padStart(2,'0')).join('')
+ }
+ async function machineLibraries(valid,signal){
+  // file: URLs do not expand "~". Read only the top-level list of names.
+  // If there are several possible homes, leave the choice to the picker.
+  const users=directory('file:///Users/','Users',signal)
+  let home
+  try{
+   for await(const entry of users.values()){
+    if(!valid())return []
+    if(entry.kind!=='directory'||/^(?:\.|Shared$|Guest$|Deleted Users$)/i.test(entry.name))continue
+    if(home)return []
+    home=entry.name
+   }
+  }catch{return []}
+  if(!home||!valid())return []
+  const url='file:///Users/'+encodeURIComponent(home)+'/Library/Application%20Support/WallpaperMachine/Library/'
+  return [{id:await rootId(url),handle:directory(url,'Library',signal),machine:true}]
+ }
  async function discover(valid,signal,refresh=false){
+  if(mac)return {records:await machineLibraries(valid,signal)}
   const roots=new Map(),hits=new Set()
   const add=base=>{if(!roots.has(base.toLowerCase()))roots.set(base.toLowerCase(),base)}
   let known=[]
@@ -183,8 +208,7 @@ const SteamWallpapers=(()=>{
    for(const suffix of suffixes){
     if(!valid())return {records:[],hits}
     const dir=base+'/steamapps/'+suffix
-    const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(dir.toLowerCase()))
-    const id='steam:'+Array.from(new Uint8Array(hash,0,16),b=>b.toString(16).padStart(2,'0')).join('')
+    const id=await rootId(dir.toLowerCase())
     const handle=directory(fileURL(dir)+'/',suffix.split('/').at(-1),signal)
     records.push({id,handle,index:candidates.indexOf(base)})
    }
@@ -204,10 +228,10 @@ const SteamWallpapers=(()=>{
     const result=await WallpaperProjects.directory(record,valid)
     items.push(...result.items)
     skipped+=result.skipped
-    if(result.items.length&&record.index>=0)hits.add(record.index)
+    if(hits&&result.items.length&&record.index>=0)hits.add(record.index)
    }catch{} // A library can have just Workshop projects, or only built-ins.
   })
-  if(valid()){
+  if(valid()&&hits){
    if(!items.length&&cached)return scan(valid,true)
    try{if(items.length)localStorage.setItem(cache,JSON.stringify([...hits]));else forget()}catch{}
   }
@@ -222,5 +246,5 @@ const SteamWallpapers=(()=>{
   if(!record)throw Error('未找到本机壁纸目录，请重新扫描。')
   return WallpaperProjects.resolve(record,ref.route)
  }
- return {supported,access,request,details,scan,restore,revoke,remove}
+ return {mac,provider,supported,access,request,details,scan,restore,revoke,remove}
 })()

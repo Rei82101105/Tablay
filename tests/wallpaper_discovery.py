@@ -12,10 +12,18 @@ from wallpaper_local import ROOT, wait, scene_files
 def check(pw, target, build):
     with TemporaryDirectory(prefix="Tablay Steam 授权 ") as scratch:
         root=Path(scratch)
-        steam=root/'Steam'
-        workshop=steam/'steamapps/workshop/content/431960'
-        workshop.mkdir(parents=True)
-        (steam/'steamapps/libraryfolders.vdf').write_text('"libraryfolders"\n{\n"path" "D:\\\\Steam"\n}')
+        if sys.platform=='darwin':
+            base='file:///Users/'
+            library=root/'Users'
+            workshop=library/'Test #1/Library/Application Support/WallpaperMachine/Library'
+            workshop.mkdir(parents=True)
+            (library/'Shared').mkdir()
+        else:
+            base='file:///D:/Steam/'
+            library=root/'Steam'
+            workshop=library/'steamapps/workshop/content/431960'
+            workshop.mkdir(parents=True)
+            (library/'steamapps/libraryfolders.vdf').write_text('"libraryfolders"\n{\n"path" "D:\\\\Steam"\n}')
         scene_files(workshop/'1', True)
         scene_files(workshop/'2', False)
         movie=workshop/'3'
@@ -43,12 +51,12 @@ def check(pw, target, build):
          window.fetch=(url,opts)=>{
           if(!String(url).startsWith('file:'))return real(url,opts)
           fileLog.push([url,opts.headers?.Range||''])
-          const base='file:///D:/Steam/'
+          const base=BASE
           if(!url.startsWith(base))return Promise.reject(Error('No such library'))
           return real(ROOT+'/'+url.slice(base.length),opts)
          }
         })()
-        """.replace('ROOT',json.dumps(steam.as_uri()))
+        """.replace('BASE',json.dumps(base)).replace('ROOT',json.dumps(library.as_uri()))
         (ext/'fixture.js').write_text(fixture,encoding='utf-8')
         html=ext/'index.html'
         html.write_text(html.read_text(encoding='utf-8').replace('<script src="plugins.js">',
@@ -82,6 +90,8 @@ def check(pw, target, build):
             p.click('#weAuto')
             expect(p.locator('#weGrid .weTile')).to_have_count(4)
             assert p.evaluate("SteamWallpapers.access()")=='allowed'
+            if sys.platform=='darwin':
+                assert p.evaluate("fileLog.every(([url])=>url==='file:///Users/'||url.startsWith('file:///Users/Test%20%231/Library/Application%20Support/WallpaperMachine/Library/'))")
             assert not p.evaluate("fileLog.some(([url])=>url.endsWith('.webm'))")
             for title in ['Test picture','Blue packet','Blue loose','Test film']:
                 p.locator('#weGrid .weTile').filter(has_text=title).click()

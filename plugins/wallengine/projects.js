@@ -118,7 +118,8 @@ const WallpaperProjects=(()=>{
     if(!valid())return
     children.set(entry.name.toLowerCase(),entry)
    }
-   const config=children.get('project.json')
+   const machineRoot=record.machine&&dir===record.handle
+   const config=!machineRoot&&children.get('project.json')
    if(config?.kind==='file'){
     async function find(path){
      const [name,...rest]=path.split('/')
@@ -129,9 +130,19 @@ const WallpaperProjects=(()=>{
      }catch{return undefined}
     }
     const packages=[...children.values()].filter(entry=>entry.kind==='file'&&/\.pkg$/i.test(entry.name))
-    try{items.push(await project(record.id,folder,await config.getFile(),find,packages.length===1?packages[0]:null))}catch{skipped++}
+    try{
+     const item=await project(record.id,folder,await config.getFile(),find,packages.length===1?packages[0]:null)
+     // Wallpaper Machine keeps the Workshop ID as the directory name even
+     // when the downloaded project.json omits it. Starter projects have none.
+     if(record.machine&&/^[1-9]\d{0,19}$/.test(item.folder)){
+      item.workshop??=item.folder
+      item.source='workshop'
+     }
+     items.push(item)
+    }catch{skipped++}
     return
    }
+   if(record.machine&&!machineRoot)return
    // Only fan out the flat project collections. Keep nested paths sequential
    // so a deep directory tree cannot multiply concurrent file requests.
    const folders=[]
@@ -141,7 +152,7 @@ const WallpaperProjects=(()=>{
     if(!depth){skipped++;continue}
     folders.push(entry)
    }
-   const flat=record.id?.startsWith('steam:')&&/^(431960|projects\/(defaultprojects|myprojects|backup))$/i.test(folder)
+   const flat=machineRoot||record.id?.startsWith('steam:')&&/^(431960|projects\/(defaultprojects|myprojects|backup))$/i.test(folder)
    let index=0
    async function next(){
     while(index<folders.length&&valid()){
@@ -155,7 +166,7 @@ const WallpaperProjects=(()=>{
   if(route){
    let folder=record.handle
    const [name,...parts]=route.split('/')
-   if(name!==folder.name||relative(route)!==route||parts.length>14)throw Error('项目目录无效。')
+   if(name!==folder.name||relative(route)!==route||parts.length>14||record.machine&&parts.length!==1)throw Error('项目目录无效。')
    for(const child of parts){
     if(!allowed(folder.name,child))throw Error('项目目录无效。')
     folder=await folder.getDirectoryHandle(child)

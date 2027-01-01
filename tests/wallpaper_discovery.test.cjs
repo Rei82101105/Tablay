@@ -8,7 +8,7 @@ const read=name=>readFileSync(join(__dirname,'../plugins/wallengine/'+name+'.js'
 const row=(name,dir=false,bytes=0)=>'<script>addRow('+[JSON.stringify(name),'"ignored"',+dir,bytes,'"size"',1234,'"time"'].join(',')+');</script>\n'
 const config='{"type":"video","file":"blue #1.mp4","title":"Blue"}'
 const library='F:/My Games/SteamLibrary/steamapps/workshop/content/431960/'
-function setup(){
+function setup(userAgent='Windows NT 10.0 Edg/123.0'){
  const calls=[],values=new Map(),data=new Map()
  let granted=false,details=true
  const permissions={
@@ -16,11 +16,11 @@ function setup(){
   request:async()=>granted=true,remove:async()=>{granted=false;return true}
  }
  const env={console,crypto,TextEncoder,TextDecoder,File,Blob,URL,AbortController,AbortSignal,setTimeout,clearTimeout,
-  privateHost:false,Core:{via:false},navigator:{userAgent:'Windows NT 10.0 Edg/123.0'},
+  privateHost:false,Core:{via:false},navigator:{userAgent},
   localStorage:{getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)},
   Platform:{extension:true,firefox:false,api:{extension:{isAllowedFileSchemeAccess:async()=>details},runtime:{id:'test'},permissions}},
   fetch:async(url,opts={})=>{
-   assert.match(url,/^file:\/\/\/[A-Z]:\//i)
+   assert.match(url,userAgent.includes('Macintosh')?/^file:\/\/\/Users\//:/^file:\/\/\/[A-Z]:\//i)
    const path=decodeURIComponent(url.slice(8))
    calls.push(path)
    if(!data.has(path))throw Error('Missing')
@@ -130,4 +130,61 @@ test('legacy configuration is consulted when the primary Steam configuration is 
  data.delete(old)
  await steam.request()
  assert.equal((await steam.scan()).items.length,1)
+})
+const mac='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/148.0.0.0'
+test('macOS discovers only the default Wallpaper Machine library and restores a single project by its opaque root',async()=>{
+ const {steam,projects,data,calls,values}=setup(mac)
+ const root='Users/林 #1/Library/Application Support/WallpaperMachine/Library/'
+ data.set('Users/',row('Shared',true)+row('Guest',true)+row('.hidden',true)+row('林 #1',true)+row('../bad',true))
+ data.set(root,row('12345',true)+row('starter-aurora',true)+row('.starter-installed')+row('unfinished',true))
+ data.set(root+'12345/',row('project.json',false,config.length)+row('blue #1.mp4',false,9))
+ data.set(root+'12345/project.json',config)
+ data.set(root+'12345/blue #1.mp4','testvideo')
+ data.set(root+'starter-aurora/',row('project.json')+row('scene.pkg',false,128)+row('preview.gif'))
+ data.set(root+'starter-aurora/project.json','{"type":"Scene","file":"scene.json"}')
+ data.set(root+'unfinished/',row('nested',true))
+ assert.equal(await steam.access(),'prompt')
+ assert.equal((await steam.scan()).items.length,0)
+ assert.deepEqual(calls,[])
+ await steam.request()
+ const {items,skipped}=await steam.scan()
+ assert.equal(skipped,0)
+ assert.equal(items.length,2)
+ const video=items.find(i=>i.kind==='video'),scene=items.find(i=>i.kind==='scene')
+ assert.equal(video.workshop,'12345')
+ assert.equal(scene.workshop,undefined)
+ assert.equal(scene.entry,'scene.pkg')
+ assert.ok(scene.cover&&scene.ready&&video.ready)
+ assert.deepEqual(calls.sort(),['Users/',root,...['12345/','12345/project.json','starter-aurora/',
+  'starter-aurora/project.json','unfinished/'].map(x=>root+x)].sort())
+ const ref={root:video.root,route:video.route}
+ assert.doesNotMatch(JSON.stringify([ref,...values]),/林|Users|Application Support/)
+ calls.length=0
+ const restored=await projects.restore(ref)
+ assert.equal(restored.id,video.id)
+ assert.deepEqual(calls,['Users/',root,root+'12345/',root+'12345/project.json'])
+ assert.equal(new TextDecoder().decode(await restored.file.readRange(2,3)),'stv')
+ await assert.rejects(projects.restore({...ref,route:'Library/unfinished/nested'}))
+ assert.ok(!calls.some(x=>x.includes('nested')))
+ await steam.remove()
+ calls.length=0
+ await assert.rejects(restored.file.getFile())
+ await assert.rejects(projects.restore(ref))
+ assert.deepEqual(calls,[])
+})
+test('macOS does not guess between home directories, probe Windows drives or leave the permission gate',async()=>{
+ const {steam,data,calls,env,block}=setup(mac)
+ await steam.request()
+ for(const listing of ['',row('Shared',true)+row('..',true),row('one',true)+row('two',true)]){
+  data.set('Users/',listing)
+  assert.equal((await steam.scan(()=>true,true)).items.length,0)
+  assert.deepEqual(calls.splice(0),['Users/'])
+ }
+ env.Platform.firefox=true
+ assert.equal(await steam.access(),'unsupported')
+ env.Platform.firefox=false
+ block()
+ assert.equal(await steam.access(),'details')
+ await steam.scan()
+ assert.deepEqual(calls,[])
 })

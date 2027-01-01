@@ -79,8 +79,8 @@ registerPlugin('wallengine',(()=>{
    if(project?.valid){
     const steam=project.permission?await SteamWallpapers.access():'unsupported'
     const request=steam==='prompt'?{origins:['file:///*']}:null
-    ask('project',request?'读取本地文件，在 Steam 和已授权目录中查找壁纸':'在本机已授权的壁纸库中查找原项目',request)
-    if(steam==='details')notes.push('自动查找 Steam 壁纸需在扩展详情中开启「允许访问文件网址」。')
+    ask('project',request?'读取本地文件，在 '+SteamWallpapers.provider+' 和已授权目录中查找壁纸':'在本机已授权的壁纸库中查找原项目',request)
+    if(steam==='details')notes.push('自动查找 '+SteamWallpapers.provider+' 壁纸需在扩展详情中开启「允许访问文件网址」。')
     return {media:tx=>tx.selected.has('project')?library.restoreBackup(paper.project,tx.current,tx.projectPreferences):{error:'已跳过查找原壁纸项目。'}}
    }
    return {media:()=>({error:library?'无法识别原壁纸项目。':'壁纸引擎未安装或未启用。'})}

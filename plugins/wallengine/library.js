@@ -334,7 +334,7 @@ const ProjectLibrary=(()=>{
     '<button class="soft" id="weManage" aria-expanded="false" aria-controls="weExtras" title="管理目录" aria-label="管理目录">'+icon('more')+'<span>管理目录</span></button>'+
     '<input id="wallFolder" type="file" webkitdirectory multiple hidden>'+
    '</div>'+
-   '<div id="weExtras" hidden><div id="weAutomatic" hidden><span>已开启 Steam 自动查找</span><button class="soft" id="weDisable">关闭自动查找</button></div><div id="weFolders"></div></div>'+
+   '<div id="weExtras" hidden><div id="weAutomatic" hidden><span>已开启 '+steam.provider+' 自动查找</span><button class="soft" id="weDisable">关闭自动查找</button></div><div id="weFolders"></div></div>'+
    '<div class="weFilters" id="weFilters" hidden><div id="weKinds" role="group" aria-label="壁纸类型"></div>'+
     '<div class="weChoices"><button id="weStars" aria-pressed="false">仅收藏</button>'+
     '<button id="weLive" aria-pressed="false" title="只显示在此设备上成功播放过的视频和场景">已验证动态</button>'+
@@ -668,11 +668,13 @@ const ProjectLibrary=(()=>{
    el('#weClear').hidden=!items.length
    el('#weAgain').hidden=!!items.length||access==='allowed'||!dirs.childElementCount
    empty.querySelector('strong').textContent=items.length?'没有匹配的壁纸':needGrant?'重新授权壁纸目录':
-    access==='allowed'||dirs.childElementCount?'未找到可用项目':discover?'查找 Steam 壁纸':'添加本地壁纸'
+    access==='allowed'||dirs.childElementCount?'未找到可用项目':discover?'查找 '+steam.provider+' 壁纸':'添加本地壁纸'
    empty.querySelector('p').textContent=items.length?'试试其他名称或筛选条件。':
     needGrant?'请为下方目录重新授权，或选择其他目录。':
     access==='details'?'请在扩展详情中开启「允许访问文件 URL」，然后回到这里。':
+    access==='prompt'&&steam.mac?'授权后将读取 /Users 下的目录名，查找 Wallpaper Machine 默认壁纸库。':
     access==='prompt'?'允许访问本地文件后，自动查找已下载的壁纸。\n只读取 Steam 库配置和壁纸项目。':
+    steam.mac&&access==='allowed'?'请确认壁纸已下载，或手动选择 Wallpaper Machine 的 Library 文件夹。':
     access==='allowed'?'可以重新查找，或选择存放壁纸的文件夹。':
      (canDrop?'选择或拖入':'选择')+' Steam 库、431960 文件夹或单个项目。\n图片、视频和兼容场景可直接播放。'
    highlight();observe()

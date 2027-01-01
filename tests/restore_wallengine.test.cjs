@@ -14,10 +14,10 @@ function project(name,meta,assets){
   name,kind:'file',getFile:async()=>new File([body],name)
  })))
 }
-function setup(){
+function setup(userAgent='Windows'){
  const values=new Map(),roots=[],calls=[],frames=[]
  const env={crypto,TextEncoder,TextDecoder,File,Blob,URL,AbortController,AbortSignal,setTimeout,clearTimeout,
-  privateHost:false,Core:{via:false},navigator:{userAgent:'Windows'},state:{motion:false},
+  privateHost:false,Core:{via:false},navigator:{userAgent},state:{motion:false},
   window:{addEventListener(){}},document:{addEventListener(){}},indexedDB:{},showDirectoryPicker(){throw Error('unexpected picker')},
   matchMedia:()=>({addEventListener(){}}),devicePixelRatio:1,
   localStorage:{get length(){return values.size},key:i=>[...values.keys()][i],getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)},
@@ -239,6 +239,26 @@ test('same titles alone and ambiguous copies are refused, while the original roo
  assert.equal(stage.ok,true,stage.error)
  assert.equal(await stage.data.blob.text(),'original')
  stage.cancel()
+})
+test('macOS import matches a Steam backup by Wallpaper Machine directory ID without trusting imported paths',async()=>{
+ const {env,calls,lib,record}=setup('Macintosh')
+ const info=clone(await lib.exportBackup(await record('image','431960/12765')))
+ const row=(name,dir=0)=>'<script>addRow("'+name+'","ignored",'+dir+',12,"size",0);</script>'
+ const root='file:///Users/test/Library/Application%20Support/WallpaperMachine/Library/'
+ const inventory=new Map([['file:///Users/',row('test',1)],[root,row('12765',1)],
+  [root+'12765/',row('project.json')+'\n'+row('sky.png')],
+  [root+'12765/project.json','{"file":"sky.png","title":"Updated"}'],[root+'12765/sky.png','new pixels']])
+ env.Platform.api.permissions.contains=async()=>true
+ env.fetch=async url=>{
+  calls.push(url)
+  if(!inventory.has(url))throw Error('missing')
+  return new Response(inventory.get(url))
+ }
+ const stage=await lib.restoreBackup({...info,ref:{route:'private',root:'bad'},url:'file:///Users/other/'})
+ assert.equal(stage.ok,true,stage.error)
+ assert.equal(stage.data.label,'Updated')
+ assert.equal((await lib.exportBackup(stage.data)).workshop,'12765')
+ assert.deepEqual(calls,[...inventory.keys()])
 })
 test('Steam discovery can relocate a renamed Workshop wallpaper and only reads the local copy',async()=>{
  const {env,calls,lib,record}=setup()
