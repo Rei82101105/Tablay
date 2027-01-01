@@ -25,9 +25,10 @@ const Directory=(()=>{
    sizing={edge,id:e.pointerId,x:e.clientX,start:actualWidth()}
    region.classList.add('resizing')
   }
+  const widthAt=x=>limitWidth(sizing.start+2*side*(x-sizing.x))
   edge.onpointermove=e=>{
    if(sizing?.id!==e.pointerId)return
-   const width=limitWidth(sizing.start+2*side*(e.clientX-sizing.x))
+   const width=widthAt(e.clientX)
    if(width!==sizing.width){
     sizing.width=width
     applyWidth(width)
@@ -35,9 +36,10 @@ const Directory=(()=>{
   }
   edge.onpointerup=e=>{
    if(sizing?.id!==e.pointerId)return
-   const {width,start}=sizing
+   const {start}=sizing,width=widthAt(e.clientX)
    endResize()
-   if(width!==undefined&&width!==start)storeWidth(width)
+   if(width!==start)storeWidth(width)
+   else applyWidth() // Restore automatic sizing after a round trip.
   }
   edge.onpointercancel=edge.onlostpointercapture=e=>{
    if(sizing?.id===e.pointerId)cancelResize()
@@ -93,7 +95,10 @@ const Directory=(()=>{
  // text selection and a context menu opened immediately after the resize.
  window.addEventListener('resize',()=>{
   if(sizing)cancelResize()
-  else if(!region.hidden&&region.childElementCount)applyWidth()
+  else if(!region.hidden&&region.childElementCount){
+   applyWidth()
+   region.querySelector('.dirList')?.reading?.restore()
+  }
  })
  document.addEventListener('keydown',e=>{
   if(sizing&&e.key==='Escape'){
@@ -102,7 +107,69 @@ const Directory=(()=>{
   }
  },true)
  Object.assign(icons,{dirCollapse:'m6 3 6 6 6-6M6 21l6-6 6 6',dirExpand:'m6 9 6-6 6 6M6 15l6 6 6-6'})
- const offsets=new Map()
+ const positions=new Map(),pairLimit=6
+ // The desktop may already be hidden by clear(). Record the visible link
+ // while we can measure it. Only IDs and pixel offsets survive unmount.
+ function trackReading(body,key){
+  let links,focused
+  function entries(){
+   return links??=Array.from(body.querySelectorAll(
+    '.groupLine:not([hidden]) :is(.dirHeading,.dirLinks:not([hidden]) > .siteLink:not([hidden]))'))
+  }
+  function remember(){
+   if(!body.isConnected||!body.clientHeight)return
+   const top=body.scrollTop,bounds=body.getBoundingClientRect()
+   const rect=focused?.getBoundingClientRect()
+   const visible=rect?.height&&rect.bottom>bounds.top&&rect.top<bounds.bottom
+   if(!visible&&!top){positions.set(key,{top});return}
+   const list=entries()
+   let i=visible?list.indexOf(focused):-1
+   if(i<0){
+    // A wheel scroll without keyboard focus still needs a reading anchor.
+    // Avoid measuring every preceding link in a long directory.
+    let end=list.length
+    i=0
+    while(i<end){
+     const mid=(i+end)>>1
+     if(list[mid].getBoundingClientRect().bottom<=bounds.top)i=mid+1
+     else end=mid
+    }
+    // Within one pair the right heading can sit above the last left
+    // link in DOM order. Only short groups (plus their headings) pair.
+    if(state.directoryStyle==='cards'||state.directoryStyle==='icons'){
+     i=Math.max(0,i-2*(pairLimit+1))
+     while(i<list.length&&list[i].getBoundingClientRect().bottom<=bounds.top)i++
+    }
+   }
+   const link=list[i]
+   positions.set(key,link?{top,uid:link.member.uid,focus:!!visible&&link===focused,
+    dy:link.getBoundingClientRect().top-bounds.top,
+    next:list[i+1]?.member.uid,prev:list[i-1]?.member.uid}:{top})
+  }
+  function restore(){
+   const saved=positions.get(key)
+   if(!saved||!body.clientHeight)return
+   const find=id=>id&&entries().find(el=>el.member.uid===id)
+   const link=find(saved.uid)||find(saved.next)||find(saved.prev)
+   if(link){
+    const dy=Math.max(1-link.offsetHeight,Math.min(saved.dy,Math.max(0,body.clientHeight-link.offsetHeight)))
+    body.scrollTop+=link.getBoundingClientRect().top-body.getBoundingClientRect().top-dy
+   }else body.scrollTop=saved.top
+   focused=saved.focus?link:null
+   return focused
+  }
+  body.reading={remember,restore,invalidate(){links=null},get trigger(){return focused}}
+  body.onscroll=remember
+  body.addEventListener('focusin',e=>{
+   focused=e.target.closest('.siteLink')
+   remember()
+  })
+  body.addEventListener('focusout',()=>{
+   // A quick reversal can reuse the outgoing panel before clear() runs.
+   body.reading.away=!state.full
+  })
+  return restore()
+ }
  const root=()=>activeDeskBar()?.currentFolder()||current()
  function clearMark(){
   if(mark)mark.removeAttribute('data-drop')
@@ -123,9 +190,9 @@ const Directory=(()=>{
    if(next===x||peers[peers.indexOf(x)+1]===next)return
   }
   if(p===dest&&p.items[p.items.indexOf(x)+1]===before)return
-  if(repeatBlocked(dest.items,x.url,x))return msg('此位置已有该网址')
   const bar=activeDeskBar()
   if(bar)return bar.move(x,dest,before)
+  if(repeatBlocked(dest.items,x.url,x))return msg('此位置已有该网址')
   if(!canPlaceIn(dest,x))return msg('无法移入此文件夹')
   const undo=snapshot()
   removeFrom(p,x)
@@ -149,9 +216,10 @@ const Directory=(()=>{
     }
    }
    links.insertBefore(src.el,nodes.get(next)||null)
+   links.closest('.dirList').reading?.invalidate()
    const shifts=moving.map(({el,rect})=>({el,...centerDelta(rect,el.getBoundingClientRect())}))
-   for(const {el,x,y} of shifts)if(x||y)el.animate([{translate:x+'px '+y+'px'},{translate:'0px 0px'}],
-    {duration:160,easing:motionEase})
+   for(const {el,x,y} of shifts)if(x||y)UIMotion.play(el,[{translate:x+'px '+y+'px'},{translate:'0px 0px'}],
+    {duration:UIMotion.time.exit})
   }
   if(commitView(links?reorder:paint)){
    LayoutHistory.record(undo)
@@ -163,14 +231,14 @@ const Directory=(()=>{
   if(bar&&!bar.writable(x))return
   el.draggable=true
   el.ondragstart=e=>{
-   if(choosing){e.preventDefault();return}
+   if(!el.isConnected||choosing){e.preventDefault();return}
    dismiss()
    dragged={el,p,x}
    e.dataTransfer.effectAllowed='move'
    e.dataTransfer.setData('text/plain',x.url||x.name)
    el.classList.add('moving')
   }
-  el.ondragend=stopDrag
+  el.ondragend=()=>{if(dragged?.el===el)stopDrag()}
  }
  function dropTarget(e){
   if(!dragged)return
@@ -230,15 +298,24 @@ const Directory=(()=>{
    else b.onclick=()=>bar.browse(x)
   }else{
    configure(b,x)
-   b.onclick=e=>activate(e,b,x,p)
+   if(x.url){
+    b.title+='\n'+x.url
+    b.setAttribute('aria-label',x.name+' · '+x.url)
+   }
+   b.onclick=e=>{
+    if(!b.isConnected)return e.preventDefault()
+    activate(e,b,x,p)
+   }
   }
   appendIcon(b,x)
   const label=document.createElement('span')
   label.textContent=x.name
+  // Search refreshes the button hint independently of the directory.
+  if(!bar&&x.url)label.title=x.name+'\n'+x.url
   b.append(label)
-  b.oncontextmenu=e=>context(e,p,x)
+  b.oncontextmenu=e=>{if(b.isConnected)context(e,p,x)}
   b.onkeydown=e=>{
-   if(e.key==='ContextMenu'||e.shiftKey&&e.key==='F10')context(e,p,x)
+   if(b.isConnected&&(e.key==='ContextMenu'||e.shiftKey&&e.key==='F10'))context(e,p,x)
   }
   draggable(b,p,x)
   return b
@@ -270,7 +347,7 @@ const Directory=(()=>{
    }
    e.stopPropagation()
   }
-  const layout=button('导航布局','layout',e=>show(e,Object.entries(Core.directoryStyles).map(([label,id])=>
+  const layout=button('导航布局','layout',e=>body.isConnected&&show(e,Object.entries(Core.directoryStyles).map(([label,id])=>
    [label,id===state.directoryStyle?'check':null,()=>{
     if(state.directoryStyle===id)return
     state.directoryStyle=id
@@ -280,6 +357,7 @@ const Directory=(()=>{
   layout.className='dirStyle'
   layout.setAttribute('aria-haspopup','menu')
   const toggle=button('折叠全部','dirCollapse',()=>{
+   if(!body.isConnected)return
    const hide=rows.some(row=>!row.hidden&&!row.toggle.disabled&&!row.links.hidden)
    for(const row of rows)if(!row.hidden&&!row.toggle.disabled)setFold(row,hide)
    update()
@@ -298,24 +376,29 @@ const Directory=(()=>{
    const available=rows.filter(row=>!row.hidden&&!row.toggle.disabled)
    const expand=available.length>0&&available.every(row=>row.links.hidden)
    toggle.disabled=!available.length
-   toggle.title=expand?'展开全部':'折叠全部'
+   const label=expand?'展开全部':'折叠全部'
+   if(toggle.title===label)return
+   toggle.title=label
    toggle.setAttribute('aria-label',toggle.title)
    toggle.innerHTML=icon(expand?'dirExpand':'dirCollapse')
   }
   function setFold(row,hide){
+   body.reading?.invalidate()
    if(!field.value.trim()){
     if(hide)folded.add(row.foldKey)
     else folded.delete(row.foldKey)
    }
+   if(row.links.hidden===hide&&row.toggle.hasAttribute('aria-expanded'))return
    row.links.hidden=hide
    row.toggle.setAttribute('aria-expanded',String(!hide))
    row.toggle.title=(hide?'展开':'折叠')+row.label
    row.toggle.setAttribute('aria-label',row.toggle.title)
   }
   for(const row of rows){
-   row.toggle.onclick=()=>{setFold(row,!row.links.hidden);update()}
+   row.toggle.onclick=()=>{if(body.isConnected){setFold(row,!row.links.hidden);update()}}
   }
   function filter(){
+   body.reading?.invalidate()
    const q=field.value.trim().toLowerCase()
    let first=true,unpaired=null
    for(const row of rows){
@@ -333,7 +416,7 @@ const Directory=(()=>{
     row.hidden=!all&&!count
     if(row.hidden)continue
     // Pair adjacent short folders only. A lone folder uses the whole row.
-    const wide=first||count>6
+    const wide=first||count>pairLimit
     row.classList.toggle('wideGroup',wide)
     if(wide&&unpaired)unpaired.classList.add('wideGroup')
     unpaired=wide||unpaired?null:row
@@ -350,7 +433,7 @@ const Directory=(()=>{
   field.oninput=filter
   filter()
  }
- function rowFor(p,items,body,top,appendIcon){
+ function rowFor(p,items,body,top,appendIcon,trigger){
   const row=document.createElement('section')
   row.className='groupLine';row.folder=p
   const head=document.createElement('div');head.className='dirLabel'
@@ -365,7 +448,13 @@ const Directory=(()=>{
   const links=document.createElement('div')
   links.className='dirLinks'
   for(const x of items){
-   links.append(link(x,p,appendIcon))
+   // The tray returns to its original button. Preserve a direct child
+   // folder trigger during a reflow, or it falls back to the root heading.
+   if(x.items&&trigger?.member===x&&trigger.container===p){
+    configure(trigger,x)
+    trigger.lastElementChild.textContent=x.name
+    links.append(trigger)
+   }else links.append(link(x,p,appendIcon))
   }
   row.label=p===top?'网址':p.name
   row.foldKey=body.dataset.key+':'+p.uid
@@ -375,8 +464,9 @@ const Directory=(()=>{
   row.toggle.className='dirFold'
   head.append(row.count,row.toggle)
   row.append(head,links)
-  row.oncontextmenu=e=>p===top?context(e,p):context(e,top,p)
+  row.oncontextmenu=e=>{if(row.isConnected)context(e,top,p===top?undefined:p)}
   body.append(row)
+  return row
  }
  function pageMenu(e,p,i){
   const select=fn=>()=>{goPage(i);fn()}
@@ -384,15 +474,48 @@ const Directory=(()=>{
    ['新建页','newScreen',newPage],i!==homeIndex()&&['设为主屏','home',select(setCurrentHome)],
    pageRemoval(p)&&[pageRemoval(p),'trash',()=>deleteDesktop(p),true]])
  }
+ // Native form completion can keep a detached input alive. Sever both
+ // its route back to the header and its closures over the previous list.
+ function retireFilter(){
+  const field=region.querySelector('.dirControls input')
+  if(!field)return
+  field.oninput=field.onkeydown=field.oncontextmenu=null
+  field.remove()
+  field.value=''
+ }
+ // The host keeps #directory mounted across desktops. Its two handlers
+ // share the render scope with the tab strip, filters and list of links.
+ // Keep only the per-page scroll and fold choices for a later visit.
+ function clear(){
+  cancelResize()
+  stopDrag()
+  region.querySelector('.dirList')?.reading?.remember()
+  region.oncontextmenu=region.onkeydown=null
+  retireFilter()
+  region.replaceChildren()
+ }
  function render(){
   cancelResize();stopDrag();dismiss()
   const bar=deskBar()
   if(bar&&!bar.available())bar.leave()
   const browser=activeDeskBar(),top=browser?.currentFolder()||current(),key=(browser?'bar':'page')+top.uid
   const old=region.querySelector('.dirList')
+  const moved=old&&old.dataset.key!==key
+  const changing=moved&&!studio.open&&motionEnabled()
+  const from=document.activeElement
+  const focus=moved&&region.contains(from)&&from.matches('.dirBar button,.dirPath button,.siteLink')
+  const editing=!moved&&old?.reading&&dlg.open&&!opened&&dlg.querySelector('#delete,#removeFolder')
+  const refocus=!moved&&old?.reading&&old.contains(from)&&from.matches('.siteLink')
+  const returning=from.matches('[data-view-mode="directory"]')||from===document.body&&(!old||old.reading?.away)
+  const previousFolder=browser&&moved?old.dataset.key:null
+  const trigger=opened&&!moved&&old?.reading?.trigger
+  const glide=changing&&UIMotion.capture(region.querySelector('.dirBar nav'),'button.active')
   const query=old?.dataset.key===key?region.querySelector('.dirControls input')?.value||'':''
-  if(old)offsets.set(old.dataset.key,old.scrollTop)
+  if(old?.reading)old.reading.remember()
+  else if(old)positions.set(old.dataset.key,{top:old.scrollTop})
+  const saved=positions.get(key)
   const appendIcon=siteIcon.renderer(region)
+  retireFilter()
   region.replaceChildren(...handles)
   applyWidth()
   const header=document.createElement('header')
@@ -402,23 +525,36 @@ const Directory=(()=>{
   const sources=document.createElement('div')
   sources.className='dirBookmarks'
   if(bar?.available()){
-   const tab=button('浏览器收藏夹栏 · 双向同步','book',bar.enter,'收藏夹栏')
+   const tab=button('编辑浏览器收藏夹栏原件','book',bar.enter,'收藏夹栏')
    tab.id='dirLive';tab.classList.toggle('active',!!browser)
    tab.oncontextmenu=e=>browser?context(e,top):show(e,[['打开收藏夹栏','book',bar.enter],['断开同步','close',disconnect]])
    sources.append(tab)
   }
   state.pages.forEach((p,i)=>{
    if(browser&&state.barOnly)return
-   const tab=button(pageLabel(p),p.toolbar?'folder':'',()=>goPage(i),pageName(p))
+   const tab=button(pageLabel(p),p.toolbar?'folder':'',()=>{
+    if(!tab.isConnected)return
+    if(browser||opened||state.page!==i)goPage(i)
+   },pageName(p))
    tab.dataset.page=i
    tab.classList.toggle('active',!browser&&state.page===i)
-   tab.oncontextmenu=e=>pageMenu(e,p,i)
+   tab.oncontextmenu=e=>{if(tab.isConnected)pageMenu(e,p,i)}
    if(p.toolbar)sources.append(tab)
    else tabs.append(tab)
   })
   if(sources.childElementCount)header.append(sources)
   header.append(tabs)
   region.append(header)
+  if(browser){
+   const banner=document.createElement('div')
+   banner.className='dirOriginal'
+   banner.innerHTML='<span><strong>浏览器原件</strong> · 编辑会写入收藏夹</span>'
+   banner.append(button('退出原件编辑','',()=>{
+    disconnect()
+    region.querySelector('.dirBar .active')?.focus({preventScroll:true})
+   },'退出原件编辑'))
+   region.append(banner)
+  }
   if(browser&&!browser.isRoot(top)){
    const path=document.createElement('div')
    path.className='dirPath'
@@ -436,12 +572,33 @@ const Directory=(()=>{
    else sites.push(x)
   }
   if(sites.length||!dirs.length)rowFor(top,sites,body,top,appendIcon)
-  for(const p of dirs)rowFor(p,p.items.filter(child=>browser?!browser.hidden(child):!Core.tileHidden(child,'directory')),body,top,appendIcon)
+  let origin
+  for(const p of dirs){
+   const row=rowFor(p,p.items.filter(child=>browser?!browser.hidden(child):!Core.tileHidden(child,'directory')),body,top,appendIcon,trigger)
+   if(previousFolder&&previousFolder==='bar'+p.uid)origin=row.querySelector('.dirHeading')
+  }
   toolsFor(header,body,query)
-  body.scrollTop=offsets.get(key)||0
+  const resume=!browser&&trackReading(body,key)
+  if(browser)body.scrollTop=saved?.top||0
   header.querySelector('.active')?.setAttribute('aria-current','page')
   const active=tabs.querySelector('.active')
   if(active)tabs.scrollLeft=active.offsetLeft-(tabs.clientWidth-active.clientWidth)/2
+  if(changing)UIMotion.shift(body,origin?-1:glide?.(tabs)||1,true)
+  // Keep keyboard navigation inside the new list. A background refresh must
+  // never take focus from the search box, settings or a different desktop.
+  if(editing&&saved?.focus){
+   // finish() paints before closing the editor. Never focus through an
+   // open modal or after a later render has superseded this one.
+   queueMicrotask(()=>{
+    const active=document.activeElement
+    if(body.isConnected&&!dlg.open&&!studio.open&&!opened&&(active===document.body||dlg.contains(active)))
+     (resume||header.querySelector('.active'))?.focus({preventScroll:true})
+   })
+  }else if(!studio.open&&!dlg.open&&!opened&&(focus||refocus||returning&&resume)){
+   const path=region.querySelector('.dirPath button')
+   const target=origin||path||resume||header.querySelector('.active')
+   target?.focus({preventScroll:true})
+  }
   tabs.onwheel=e=>{
    if(tabs.scrollWidth<=tabs.clientWidth||!e.deltaY||e.ctrlKey)return
    e.preventDefault();tabs.scrollLeft+=e.deltaY
@@ -466,7 +623,7 @@ const Directory=(()=>{
   const index=tabs.findIndex(b=>b.classList.contains('active'))
   if(index>=0)tabs[index+delta]?.click()
  }
- return {render,applyStyle,applyWidth,maxWidth,minWidth,reveal,stepPage,cancelResize}
+ return {render,clear,applyStyle,applyWidth,maxWidth,minWidth,reveal,stepPage,cancelResize}
 })()
 function renderDirectory(){Directory.render()}
 function renderNavigation(){renderDirectory()}

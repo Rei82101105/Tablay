@@ -9,7 +9,10 @@ const PhoneWallpaper=(()=>{
   dlg.addEventListener('click',dismiss)
   dlg.addEventListener('close',()=>{
    dlg.removeEventListener('click',dismiss)
-   if(!dlg.open&&sheet.isConnected){sheet.remove();onClose?.()}
+   if(!dlg.open&&sheet.isConnected){
+    UIMotion.afterClose(dlg,()=>sheet.remove())
+    onClose?.()
+   }
   },{once:true})
  }
  function open(){

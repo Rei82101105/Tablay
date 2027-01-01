@@ -95,6 +95,59 @@ def check(ctx, url):
         return items.length===5&&items.filter(x=>Core.tileHidden(x,'tablet')).length===3&&
             !items.some(x=>Core.tileHidden(x,'directory'))
     }""")
+    # An older "remove" could leave an entire page hidden. The editor
+    # should still offer deletion, but must explain and confirm the loss.
+    trash = p.locator('#phoneDelete')
+    expect(trash).to_be_visible()
+    expect(trash).to_have_accessible_name('删除桌面（含隐藏项）')
+    trash.click()
+    expect(p.locator('#pageSummary')).to_contain_text('隐藏')
+    p.click('#cancelPage')
+    assert p.evaluate('current().items.length===2&&state.pages.length===3')
+    trash.click()
+    p.click('#confirmPage')
+    assert p.evaluate('organizing&&state.pages.length===2')
+    p.locator('#msg button').click()
+    assert p.evaluate('organizing&&current().items.every(x=>Core.tileHidden(x,"tablet"))')
+    p.keyboard.press('Control+z')
+    assert p.evaluate('JSON.stringify(state.pages)') == before
+
+    # Directional hide and real removal are separate even for a selection
+    # across pages containing a folder and two identical URLs.
+    screen(1)
+    pick('C')
+    screen(0)
+    pick('A')
+    pick('B')
+    p.locator('.editingCurrent .folderSelect').first.click()
+    remove = bar.get_by_role('button', name='移除', exact=True)
+    remove.click()
+    expect(p.locator('#modal')).to_contain_text('文件夹')
+    p.click('#cancelBatchRemove')
+    assert p.evaluate('JSON.stringify(state.pages)') == before
+    expect(bar.locator('button').first).to_have_text('4')
+    remove.click()
+    p.click('#confirmBatchRemove')
+    assert p.evaluate("""()=>{
+        const [first,second,third]=JSON.parse(readDesktop()).pages
+        return !first.items.length&&!third.items.length&&second.items.length===1&&
+            second.items[0].name==='A'&&second.items[0].hidden==='tablet'
+    }""")
+    expect(p.locator('#msg')).to_contain_text('已移除 4 项')
+    expect(trash).to_have_accessible_name('删除空白桌面')
+    trash.click()
+    expect(p.locator('#modal')).to_be_hidden()
+    assert p.evaluate('organizing&&state.pages.length===2')
+    p.keyboard.press('Control+z')
+    assert p.evaluate('state.pages.length===3&&!current().items.length')
+    p.keyboard.press('Control+z')
+    assert p.evaluate('JSON.stringify(state.pages)') == before
+
+    screen(0)
+    pick('B')
+    remove.click()
+    expect(p.locator('#modal')).to_be_hidden()
+    assert p.evaluate('current().items.map(x=>x.name)') == ['A','folder']
     undo()
 
     screen(0)
@@ -111,7 +164,7 @@ def check(ctx, url):
     assert p.evaluate('JSON.stringify(state.pages)') == before
 
     def center(name):
-        r = p.locator('#pages .editingCurrent .app').filter(has=p.get_by_text(name, exact=True)).locator('.glyph').bounding_box()
+        r = p.locator('#pages .plane .app').filter(has=p.get_by_text(name, exact=True)).locator('.glyph').bounding_box()
         return r['x']+r['width']/2, r['y']+r['height']/2
 
     def lift(name):
@@ -189,12 +242,16 @@ def check(ctx, url):
     pick('B')
     screen(1)
     pick('C')
-    bar.get_by_role('button',name='移动').click()
+    expect(bar).to_be_hidden()
+    p.mouse.click(*center('C'),button='right')
+    p.locator('#freeArrange').get_by_role('menuitem',name='移动到').click()
     expect(p.locator('[data-sheet="1"]')).to_be_disabled()  # hidden A
     p.locator('#close').click()
     screen(0)
     pick('A')
-    bar.get_by_role('button',name='移动').click()
+    expect(bar).to_be_hidden()
+    p.mouse.click(*center('B'),button='right')
+    p.locator('#freeArrange').get_by_role('menuitem',name='移动到').click()
     p.locator('[data-sheet="1"]').click()
     assert p.evaluate("""()=>{
         const [c,hidden,b]=current().items
@@ -206,17 +263,33 @@ def check(ctx, url):
     screen(0)
     pick('A')
     pick('B')
-    bar.get_by_role('button',name='移动').click()
+    expect(bar).to_be_hidden()
+    p.mouse.click(*center('A'),button='right')
+    p.locator('#freeArrange').get_by_role('menuitem',name='移除',exact=True).click()
+    p.click('#confirmBatchRemove')
+    assert p.evaluate('current().items.map(x=>x.name)') == ['folder']
+    undo()
+    pick('A')
+    pick('B')
+    p.mouse.click(*center('A'),button='right')
+    p.locator('#freeArrange').get_by_role('menuitem',name='移动到').click()
     p.locator('[data-sheet="2"]').click()
     assert p.evaluate("current().items.map(x=>x.pos)") == [[.8, .7], [.2, .2]]
     undo()
     pick('A')
     pick('B')
+    # On the same free canvas the selected pair moves as a rigid unit.
+    # B is left of A, so moving A to 130 must stop when B hits the edge.
+    ax, ay = center('A')
+    bx, by = center('B')
     lift('A')
     p.mouse.move(130, 375)
     p.mouse.up()
     x, y = center('A')
-    assert abs(x-130)<2 and abs(y-375)<2, (x,y)
+    left, top = center('B')
+    assert abs(x-left-(ax-bx))<2 and abs(y-top-(ay-by))<2, (x,y,left,top)
+    assert x>130 and abs(y-375)<=p.evaluate('pages.children[sheetIndex].firstElementChild.metrics.pitch/2')
+    assert p.evaluate('current().items[1].pos[0]') < .001
     assert p.evaluate('''()=>{
         const m=pages.children[sheetIndex].firstElementChild.metrics
         const points=current().items.map(x=>point(x,m))
@@ -271,6 +344,37 @@ def check(ctx, url):
     p.mouse.up()
     assert p.evaluate('state.pages.length===2 && current().items.length===2')
     undo()
+    # Select every visible site without entering edit mode. Delete the
+    # resulting empty page and reopen the app: no hidden remnants or returns.
+    p.evaluate("""()=>{
+        organize(false)
+        const page=names=>({uid:Core.uid(),items:slots(names.map(n=>site(n,'https://example.org/'+n)))})
+        delete state.home
+        delete state.otherDesktop
+        Object.assign(state,{page:0,pages:[page(['one','two']),page(['keep'])],snapGrid:false,placements:[]})
+        draw()
+        document.activeElement.blur()
+    }""")
+    p.keyboard.press('Control+a')
+    expect(p.locator('.batchSelected')).to_have_count(2)
+    p.locator('.batchSelected .glyph').first.click(button='right')
+    p.locator('#freeArrange').get_by_role('menuitem',name='移除',exact=True).click()
+    p.click('#confirmBatchRemove')
+    assert p.evaluate('!organizing&&!current().items.length&&!Widgets.hasMissingIcons()')
+    p.locator('#pager .current').click(button='right')
+    p.locator('#dirMenu').get_by_text('删除页面',exact=True).click()
+    p.reload()
+    expect(p.locator('body.painted')).to_be_attached()
+    assert p.evaluate("""()=>{
+        const saved=Core.validate(JSON.parse(readDesktop()),TARGET_INDEX)
+        if(saved.pages.length!==1||Widgets.hasMissingIcons())return false
+        for(const layout of ['tablet','directory','tiles','tablet']){
+            Core.switchLayout(saved,layout)
+            const sites=saved.pages.flatMap(page=>page.items)
+            if(sites.length!==1||sites[0].name!=='keep')return false
+        }
+        return saved.pages.length===1
+    }""")
     assert not errors, errors
 
 

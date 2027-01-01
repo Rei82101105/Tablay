@@ -5,7 +5,6 @@ import hashlib
 import json
 import os
 import re
-import struct
 import subprocess
 import tempfile
 import zipfile
@@ -62,34 +61,35 @@ def check_manager(root):
     baseline = {f.name: f.read_bytes() for f in folder.iterdir()}
     run(root, manager, "all")
     plugins = json.loads((folder / "plugin-catalog.json").read_bytes())["plugins"]
-    if not {'wallpaper', 'wallengine'} <= {p['id'] for p in plugins} or len(plugins) < 9:
+    expected = set(json.loads((root/'plugins/builtins.json').read_bytes())) | {'tiles'}
+    if {p['id'] for p in plugins} != expected or len(plugins) != len(expected):
         raise ValueError("Missing bundled plugins")
     run(root, manager, "uninstall", "omni")
     manifest = json.loads((folder / "manifest.json").read_bytes())
     media_worker = folder / "wallpaper-worker.js"
     # Only the local engine owns the remaining video range handler.
     if (manifest.get("background") != {"service_worker": media_worker.name}
-            or media_worker.read_bytes() != (root / "plugins/wallengine/stream-worker.js").read_bytes()
+            or media_worker.read_bytes() != (root / "plugins/wallengine/stream-worker.js").read_bytes() + b"\n" + (root / "kernel/return-tab.js").read_bytes()
             or "scripting" in manifest["permissions"] or "web_accessible_resources" in manifest
             or (folder / "omni").exists() or (folder / "plugins/omni").exists()):
         raise ValueError("Sidebar removal left files or permissions")
     run(root, manager, "uninstall", "wallpaper")
     manifest = json.loads((folder / "manifest.json").read_bytes())
     if ((folder / "plugins/wallpaper").exists() or not media_worker.exists()
-            or "nativeMessaging" not in manifest.get("optional_permissions", [])
+            or "file:///*" not in manifest.get("optional_host_permissions", [])
             or not (folder / "plugins/wallengine/library.js").exists()):
         raise ValueError("Online library removal affected the local engine")
     run(root, manager, "install", "wallpaper")
     run(root, manager, "uninstall", "wallengine")
     manifest = json.loads((folder / "manifest.json").read_bytes())
-    if ("background" in manifest or media_worker.exists() or (folder / "plugins/wallengine").exists()
+    if (manifest.get("background") != {"service_worker": "return-tab.js"} or media_worker.exists() or (folder / "plugins/wallengine").exists()
             or not (folder / "plugins/wallpaper/wallpaper.js").exists()
-            or "nativeMessaging" in manifest.get("optional_permissions", [])):
-        raise ValueError("Local engine removal left a worker, plugin files or native access")
+            or "file:///*" in manifest.get("optional_host_permissions", [])):
+        raise ValueError("Local engine removal left a worker, plugin files or local file access")
     run(root, manager, "install", "omni")
     manifest = json.loads((folder / "manifest.json").read_bytes())
     if (manifest.get("background") != {"service_worker": "omni/worker.js"}
-            or media_worker.exists() or "nativeMessaging" in manifest.get("optional_permissions", [])):
+            or media_worker.exists() or "file:///*" in manifest.get("optional_host_permissions", [])):
         raise ValueError("The sidebar requires an independent worker")
     run(root, manager, "core")
     if baseline != {f.name: f.read_bytes() for f in folder.iterdir()}:
@@ -105,40 +105,41 @@ def kit_files():
 
 
 def desktop_files(root, src, target):
-    """A loadable extension at the ZIP root, with its optional Windows installer."""
-    native = root / "dist/wallpaper-engine"
-    compiler = Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
-    icon = (src / "128.png").read_bytes()
-    (native / "app.ico").write_bytes(struct.pack("<HHHBBBBHHII", 0, 1, 1, 128, 128, 0, 0, 1, 32, len(icon), 22) + icon)
-    program = native / "Setup.exe"
-    subprocess.run([str(compiler), "/nologo", "/utf8output", "/target:winexe", "/platform:x64", "/optimize+",
-                    "/codepage:65001", "/define:" + target.upper(), "/reference:System.Web.Extensions.dll",
-                    "/reference:System.Drawing.dll", "/reference:System.Windows.Forms.dll", "/win32icon:app.ico",
-                    "/resource:TablayWallpaper.exe,helper", rf"/resource:..\{target}\manifest.json,manifest",
-                    "/out:Setup.exe", str(root / "tools/wallpaper-engine/Setup.cs")], cwd=native, check=True)
-    instructions = native / "guide.txt"
+    """Place the loadable extension and its browser-specific guide at the ZIP root."""
+    instructions = root / "dist" / f"guide-{target}.txt"
     load = ("在 about:debugging#/runtime/this-firefox 临时加载本目录中的 manifest.json。重启后需重新加载。"
             if target == "firefox" else f"打开 {target}://extensions/，开启开发者模式，点「加载解压缩的扩展」，选择本目录。")
     discover = ("" if target == "firefox" else
                 "Windows 中可点「自动查找壁纸」并授权。若提示打开扩展详情，先开启「允许访问文件 URL」。\n"
-                "允许访问本地文件后只查找 Steam 库配置和壁纸项目。可以通过「目录与连接 → 关闭自动查找」撤销。\n")
+                "允许访问本地文件后只查找 Steam 库配置和壁纸项目。可以通过「管理目录 → 关闭自动查找」撤销。\n")
     instructions.write_text(
         "Tablay Full  ·  " + target.title() + "\n\n"
         "将 ZIP 完整解压到固定目录。在这里就能看到 manifest.json。\n" + load + "\n"
-        "升级时先导出备份，把本目录的全部内容复制到原扩展目录，再重新加载扩展。\n"
+        "升级时先导出备份，用本目录的内容完整替换原扩展目录中的旧版本文件，再重新加载扩展。\n"
         "从 0.7.1 升级时，原扩展目录通常是原来的 Tablay 子文件夹。保持 manifest.json 的路径不变。\n\n"
-        "打开新标签页，点左侧开始图标或按 Ctrl + Win 进入磁贴，再按一次返回。\n"
-        "进入「设置 → 书签管理 → 导入收藏夹栏」，勾选需要使用的桌面。\n"
-        "可在各桌面设置的「网站来源」切回本地、自动同步或手动副本。\n\n"
+        "找书签\n"
+        "打开「设置 → 书签管理」。导入收藏夹栏时选择目标桌面。想让副本自动更新，选「跟随浏览器更新」。\n"
+        "想自己决定何时更新，选「手动副本」。整理副本不会改浏览器原件。在桌面的「网站来源」可切回本地网站。\n"
+        "收到书签文件时选「导入文件」。只想搜索，点「加入所有主页搜索」，试试输入文件夹名和网站名。\n"
+        "想把部分网站放到桌面，勾选后点「复制所选」，选择目标再点「复制并切换」。仍可在书签库里找到原件。\n"
+        "新安装默认将输入的关键词发给 Bing 获取联想。只想本地联想，在「设置 → 基础搜索 → 联想词来源」选「仅本地」。\n\n"
+        "浏览器在前台时按 Alt + S 返回已打开的 Tablay，没有时新建一个。若按键冲突，请在扩展快捷键页重新指定。\n\n"
+        "用磁贴\n"
+        "左栏点「新建页面」，右键页名可改名。右键分组标题，选「移到页面」。全部网站仍可查看完整列表。\n"
+        "直接拖动整理，右键磁贴编辑。触屏可长按当前页名选「触控整理」。左下角「更多工具」可打开工坊和批量操作。\n"
+        "在「设置 → 磁贴桌面 → 磁贴背景」可单独选择纯色背景或显示壁纸。\n"
+        "打开新标签页，点左下角开始图标或按 Ctrl + Win 进入磁贴，再按一次返回。\n"
+        "每次都想看到磁贴，在「设置 → 主页外观 → 新标签页打开」选择「磁贴桌面」。\n"
+        "右键组名切换网站布局，右键网站编辑描述。想加一块画面，把图片、动图或视频拖进分组，链接选填。\n"
+        "想让整组网站在闲置时拼成一幅画，在「设置 → 磁贴桌面」选择分组，点「分组闲置画面」。移入分组就能重新看到入口。\n\n"
+        "换设备\n"
+        "先在「设置 → 数据与备份」导出配置，再点「前往本机书签库」，打开书签库后点「… → 导出 HTML」。另存壁纸和媒体原文件。\n"
+        "如需 WebDAV 同步，在「云同步」连接自己的网盘。首台设备选「上传到云端」，新设备选「从云端恢复」。\n"
+        "恢复会替换本机对应内容。网盘可读取上传的书签和媒体，请使用私人目录。自动同步默认关闭。\n\n"
         "壁纸引擎 · 打开「设置 → 壁纸引擎」。\n" + discover +
-        "手动选择 Steam 库、431960 或项目目录也可以直接播放图片、视频和兼容场景。\n\n"
-        "可选连接 · 用原引擎播放网页、应用和特殊场景（Windows 10/11 64 位）\n"
-        "双击一键安装.exe，确认扩展目录，点「安装或修复」。旧用户请选已加载的原扩展目录。\n"
-        + ("" if target == "firefox" else "商店或 CRX 用户请勾选对应选项，粘贴从 Tablay 壁纸引擎页复制的扩展 ID。\n") +
-        "进入「设置 → 壁纸引擎 → 目录与连接」，点「连接本机」并授权，列表会自动加载。\n"
-        "仅为当前用户注册本机助手。再次打开安装程序可移除连接。其他功能不需要运行此程序。\n",
+        "也可选择 Steam 库、431960 或单个项目目录。通过「管理目录」可移除已添加的目录。\n"
+        "可直接播放浏览器支持的图片、视频和兼容场景。网页、应用及其他不兼容项目仅显示可用封面。\n",
         encoding="utf-8-sig")
-    yield program, "一键安装.exe"
     yield instructions, "使用说明.txt"
     for path in src.rglob("*"):
         if path.is_file():
@@ -148,8 +149,6 @@ def desktop_files(root, src, target):
 def full_packages(root, output, version):
     run(root, "build.cjs", "--full")
     run(root, "via-build.cjs")
-    subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
-                    "-File", "tools/wallpaper-engine/build.ps1"], cwd=root, check=True)
     for target in (*BROWSERS, "via"):
         src = root / "dist" / target
         if target == "via":
@@ -217,7 +216,8 @@ def main():
             src = root / "dist" / ("via-core" if target == "via" else "lite/" + target)
             if target != "via":
                 manifest = json.loads((src / "manifest.json").read_bytes())
-                if manifest["permissions"] != ["search"] or "background" in manifest:
+                shortcut = {"scripts": ["return-tab.js"]} if target == "firefox" else {"service_worker": "return-tab.js"}
+                if manifest["permissions"] != ["search"] or manifest.get("background") != shortcut:
                     raise ValueError("Unexpected permissions")
             edition = "Lite" if release and target != "via" else "Core"
             archive(tmp / f"Tablay-{edition}-{version}-{target}.zip", ((p, p.name) for p in src.iterdir()))

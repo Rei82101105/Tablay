@@ -10,13 +10,35 @@ def check(ctx, url):
     def open_menu():
         p.mouse.click(8, 80, button='right')
         expect(p.locator('#deskMenu')).to_be_visible()
-        return p.locator('#deskMenu button:visible').evaluate_all('els => els.map(e => e.id)')
+        # Windows adds generated submenus without IDs. Keep their order and
+        # labels in the assertion, alongside the configurable command IDs.
+        return p.locator('#deskMenu button:visible').evaluate_all(
+            'els => els.map(e => e.id || e.textContent.trim())')
 
     def prefs():
         p.click('#settings')
         p.click('#studioNav [data-section=menu]')
         expect(p.locator('#studioTitle')).to_have_text('右键菜单')
         expect(p.locator('[data-menu=settings]')).to_have_count(0)
+
+    def cancel_market(*, phone):
+        # Exercise the two real entry points. Cancelling must leave the
+        # current widgets intact and return to the same editing session.
+        placements = p.evaluate('state.placements')
+        p.click('#editMode')
+        if phone:
+            expect(p.locator('#editWidgets')).to_be_hidden()
+            p.click('#phoneWidgets')
+        else:
+            expect(p.locator('#phoneWidgets')).to_be_hidden()
+            p.click('#editWidgets')
+            p.locator('#deskMenu').get_by_role('button', name='小组件市场', exact=True).click()
+        expect(p.locator('#widgetBrowse')).to_be_visible()
+        p.keyboard.press('Escape')
+        expect(p.locator('#widgetPicker')).to_be_hidden()
+        expect(p.locator('#doneEditing')).to_be_visible()
+        p.click('#doneEditing')
+        assert p.evaluate('state.placements') == placements
 
     before = ['editMode', 'settings'] if lite else ['deskModes', 'editMode', 'settings']
     assert open_menu() == before
@@ -48,7 +70,27 @@ def check(ctx, url):
     p.click('#editMode')
     if not lite:
         p.evaluate("()=>view(true,'tablet')")
-        assert open_menu() == ['deskModes','editMode','add','settings']
+        assert p.evaluate('windowsDesktop() && !state.snapGrid')
+        windows = ['deskModes','查看','排序方式','editMode','add','settings']
+        assert open_menu() == windows
+        expect(p.locator('#editMode')).to_have_text('编辑小组件')
+        menu = p.locator('#deskMenu')
+        view = menu.get_by_role('button', name='查看', exact=True)
+        view.press('ArrowRight')
+        expect(view).to_have_attribute('aria-expanded', 'true')
+        expect(menu.locator('#actionFlyout button:visible')).to_have_text(
+            ['大图标','中等图标','小图标','显示桌面图标','显示图标名称'])
+        expect(menu.get_by_role('button', name='中等图标', exact=True)).to_be_focused()
+        p.keyboard.press('ArrowLeft')
+        expect(view).to_be_focused()
+        sort = menu.get_by_role('button', name='排序方式', exact=True)
+        sort.press('ArrowRight')
+        expect(menu.locator('#actionFlyout button:visible')).to_have_text(
+            ['名称','类型','域名','自定义排列…','整理一次','自动排列图标'])
+        p.keyboard.press('ArrowLeft')
+        expect(sort).to_be_focused()
+        cancel_market(phone=False)
+        assert open_menu() == windows
         prefs()
         for id in ('newPage', 'gridMode', 'bookmarks', 'multi'):
             p.check('[data-menu='+id+']')
@@ -63,10 +105,29 @@ def check(ctx, url):
         p.wait_for_function('ready')
         ids = open_menu()
         assert 'gridMode' in ids and 'newPage' in ids
-        assert 'bookmarks' not in ids and 'multi' not in ids
+        assert 'bookmarks' in ids and 'multi' in ids
+        assert [item for item in ids if item in windows] == windows
         if p.evaluate('Platform.extension'):
             assert 'importToolbar' in ids and 'bookmarkIconMode' in ids
             expect(p.locator('#importToolbar')).to_be_visible()
+        # Switching styles preserves configured commands, but Windows-only
+        # view and sorting commands must leave the phone layout entirely.
+        expect(p.locator('#gridMode')).to_have_text('切换到手机桌面')
+        p.click('#gridMode')
+        assert p.evaluate('state.snapGrid && !windowsDesktop()')
+        phone = [item for item in ids if item not in ('查看','排序方式')]
+        assert open_menu() == phone
+        expect(p.locator('#editMode')).to_have_text('编辑模式')
+        cancel_market(phone=True)
+        assert open_menu() == phone
+        expect(p.locator('#gridMode')).to_have_text('切换到 Windows 桌面')
+        p.click('#gridMode')
+        assert p.evaluate('windowsDesktop() && !state.snapGrid')
+        assert open_menu() == ids
+        p.keyboard.press('Escape')
+        p.evaluate("()=>{Core.setEnabled(state,'bookmarks',false);Core.setEnabled(state,'omni',false);draw()}")
+        ids = open_menu()
+        assert 'bookmarks' not in ids and 'multi' not in ids
         p.keyboard.press('Escape')
         p.evaluate("()=>{Core.setInstalled(state,'bookmarks',false);Core.setInstalled(state,'full',false);draw()}")
         p.wait_for_function("typeof ready!=='undefined' && ready && !feature('full') && !feature('bookmarks')")

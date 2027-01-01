@@ -61,7 +61,7 @@ const WidgetSwitch=(()=>{
  function sync(el){
   const ref=!organizing&&fromElement(el)
   const id=ref&&target(ref)
-  if(ref&&id!==false&&(id||hasDesktop())){
+  if(ref&&id!==false&&(id||hasHomeDesktop())){
    el.tabIndex=0
    el.setAttribute('role','button')
    el.title=!id?'切换极简与桌面 · Alt + M':!available(id)?missing(id):
@@ -77,7 +77,7 @@ const WidgetSwitch=(()=>{
   if(!ref||organizing)return
   const id=target(ref)
   if(id===false)return
-  if(!id)return hasDesktop()&&switchView()
+  if(!id)return hasHomeDesktop()&&switchView()
   if(!available(id))return msg(missing(id))
   return view(id!=='minimal',id)
  }
@@ -132,22 +132,16 @@ const Widgets=(()=>{
    else msg('已从当前布局移除',undo)
   }
  }
- function changeIcon(item,hide,native){
+ function restoreIcon(item,native){
   if(native){
-   LiveBar.setHidden(item,hide)
+   LiveBar.setHidden(item,false)
    return
   }
   const parent=parentOf(item)
   if(!parent)return
   const undo=snapshot()
-  if(hide){
-   freezeVisibleCells(parent)
-   Core.setTileHidden(item,state.layout,true)
-  }else restoreTiles([{parent,item}])
-  if(draw()){
-   if(hide)msg('已从当前布局移除',undo)
-   else LayoutHistory.record(undo)
-  }
+  restoreTiles([{parent,item}])
+  if(draw())LayoutHistory.record(undo)
  }
  function missingIcons(deep=false){
   if(!state.full||!['tablet','directory'].includes(state.layout))return []
@@ -183,7 +177,7 @@ const Widgets=(()=>{
    if(owner!==state||layout!==state.layout||native!==(RuntimeProfile.needs('bar')&&LiveBar.active()))return dlg.close()
    if(native){
     dlg.close()
-    changeIcon(entry.item,false,true)
+    restoreIcon(entry.item,true)
     return
    }
    const undo=snapshot()
@@ -202,7 +196,9 @@ const Widgets=(()=>{
    list.append(button)
   }
   if(all)$('#restoreEveryIcon').onclick=()=>restore()
-  dlg.addEventListener('close',()=>{if(list.isConnected)box.replaceChildren()},{once:true})
+  dlg.addEventListener('close',()=>UIMotion.afterClose(dlg,()=>{
+   if(list.isConnected)box.replaceChildren()
+  }),{once:true})
  }
  // Context actions belong to the registered provider. Only a real desktop
  // element may acquire a menu, never a preview, input or search suggestion.
@@ -214,11 +210,10 @@ const Widgets=(()=>{
    if(entry?.available())return {entry,row,el:target.closest('[data-placement]')}
    return
   }
-  const pill=target.closest('#nowPlaying .bgm-pill')
-  if(!pill&&!target.closest('main'))return
+  if(!target.closest('main'))return
   for(const entry of entries.values()){
    const el=target.closest(entry.selector)
-   if(el&&visible(entry.id))return {entry,el:pill||el}
+   if(el&&visible(entry.id))return {entry,el}
   }
  }
  function searchMenu({el,add,edit}){
@@ -250,8 +245,10 @@ const Widgets=(()=>{
    }
   }
   if(item){
-   if(tablet&&item.items&&current().items.includes(item))add(folderSizeLabel(item),'grid',()=>resizeFolder(item))
-   add('从桌面移除','trash',()=>changeIcon(item,true,!!link?.nativeEntry),{remove:'icon'})
+   if(tablet&&state.snapGrid&&item.items&&current().items.includes(item))add(folderSizeLabel(item),'grid',()=>resizeFolder(item))
+   if(link?.nativeEntry)add('在此布局隐藏','minimal',()=>LiveBar.setHidden(item,true))
+   else for(const [title,symbol,run,danger] of DeskContext.localActions(item))
+    add(title,symbol,run,danger?{remove:'icon'}:{})
   }else if(entry){
    const edit=()=>WidgetEditor.inspect(entry,placement)
    entry.menu?.({...widget,add,configure,edit,marks})
@@ -270,13 +267,13 @@ const Widgets=(()=>{
    }
    if(LayoutHistory.canRestore())add('恢复编辑前的布局','restore',LayoutHistory.restoreSession)
    const empty=feature('full')&&editableEmptyPage()
-   if(empty)add('删除空白桌面','trash',()=>{
+   if(empty)add(blankPageLabel(empty),'trash',()=>{
     if(editableEmptyPage()===empty)deleteDesktop(empty)
    },{remove:'emptyPage'})
    const icons=missingIcons()
    if(icons.length)add('恢复图标（'+icons.length+'）','restore',()=>{
     for(const {item,path,native} of icons){
-     const b=add(item.name,item.items?'folder':'globe',()=>changeIcon(item,false,native),{restore:item.uid})
+     const b=add(item.name,item.items?'folder':'globe',()=>restoreIcon(item,native),{restore:item.uid})
      b.title=path+' › '+item.name
     }
    },{next:true})
@@ -284,7 +281,7 @@ const Widgets=(()=>{
  }
  return {register,visible,hidden,setVisible,sync,context,actions,change,hasMissingIcons,restoreIcons,
   available:()=>[...entries.values()].filter(entry=>entry.available()).sort((a,b)=>{
-   const order=['clock','calendar','search','brand','music']
+   const order=['clock','calendar','search','weather','brand']
    return order.indexOf(a.id)-order.indexOf(b.id)
   })}
 })()

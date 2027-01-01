@@ -8,7 +8,7 @@ def check(pw, target):
     ctx = browser.new_context(viewport=dict(width=390, height=844), is_mobile=True,
                               has_touch=True, reduced_motion='reduce', offline=True)
     p, errors = open_page(ctx, (ROOT / 'dist' / target / 'index.html').as_uri())
-    p.evaluate("async()=>{await view(true,'tablet');organize(true)}")
+    p.evaluate("async()=>{await view(true,'tablet');state.snapGrid=true;draw();organize(true)}")
     market = p.locator('#widgetPicker')
     trigger = p.locator('#phoneWidgets')
     query = market.get_by_role('searchbox')

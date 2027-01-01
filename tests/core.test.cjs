@@ -8,6 +8,9 @@ const group=()=>seed().pages[0].items.find(x=>x.name==='编程开发')
 test('per-desktop Start visibility and shortcut-only choice survive a backup without changing defaults',()=>{
  const s=C.initial()
  assert.equal(C.validate(s,targets).tileStartModes,undefined)
+ assert.equal(C.validate(s,targets).tileDesktopPinned,undefined)
+ assert.equal(C.validate(JSON.parse(C.backupText({...s,tileDesktopPinned:true})),targets).tileDesktopPinned,true)
+ assert.throws(()=>C.validate({...s,tileDesktopPinned:'true'},targets))
  const modes={minimal:'edge',tablet:'fade',directory:'show',tiles:'off','custom-view':'hide'}
  const restored=C.validate(JSON.parse(C.backupText({...s,tileStartModes:modes,tileStartDisabled:true})),targets)
  assert.equal(restored.tileStartDisabled,true)
@@ -103,6 +106,24 @@ test('recursive groups, cycles, unsupported targets, duplicates',()=>{
  assert.equal(C.plan(items,'test',targets).results.length,1)
  assert.equal(C.plan(items,'test',targets,true).results.length,3)
 })
+test('desktop search filters each copy before deduplication and skips hidden subtrees',()=>{
+ const items=[
+  {id:'github',name:'hidden original',hidden:'tablet'},
+  {id:'github',name:'visible copy'},
+  {id:'google',name:'visible original'},
+  {id:'google',name:'hidden copy',hidden:'both'},
+  {name:'hidden folder',hidden:'tablet',items:[{id:'bing',name:'child'}]},
+  {name:'public folder',items:[{id:'baidu',name:'tablet only',hidden:'directory'}]}
+ ]
+ const visible=C.plan(items,'query',targets,true,'tablet')
+ assert.deepEqual(visible.results.map(r=>r.item.name),['visible copy','visible original','tablet only'])
+ assert.deepEqual(visible.skipped,[])
+ const directory=C.plan(items,'query',targets,true,'directory')
+ assert.deepEqual(directory.results.map(r=>r.item.name),['hidden original','visible original','child'])
+ assert.deepEqual(directory.skipped.map(r=>r.item.name),['visible copy'])
+ // Preset groups are independent of the current desktop.
+ assert.deepEqual(C.plan(items,'query',targets,true).results.map(r=>r.item.id),['github','google','bing','baidu'])
+})
 test('only retry creation failures',async()=>{
  const todo=C.plan(group().items,'test',targets).results
  const failures=await C.execute(todo,async u=>{if(u.includes('juejin'))throw Error()})
@@ -132,18 +153,21 @@ test('OmniSearch 4.0 config and share, duplicates, conflict',()=>{
  assert.throws(()=>C.migrate(require('./conflict.json'),C.initial(),targets))
 })
 test('old desktops get safe plugin defaults and new preferences round-trip',()=>{
+ assert.equal(C.initial().snapGrid,false)
  const old=seed()
  for(const k of ['music','snapGrid','use24','seconds','large','shade'])delete old[k]
  const restored=C.validate(old,targets)
- assert.equal(restored.music,false)
+ assert.equal(restored.music,undefined)
  assert.equal(restored.shade,12)
  assert.equal(restored.snapGrid,true)
+ assert.equal(C.validate({...old,snapGrid:true},targets).snapGrid,true)
+ assert.equal(C.validate({...old,snapGrid:false},targets).snapGrid,false)
  assert.deepEqual(C.validate({...old,glass:true},targets),restored)
  assert.throws(()=>C.validate({...old,snapGrid:1},targets))
  assert.equal(restored.seconds,false)
- const current={...restored,music:true,snapGrid:false,use24:false,large:true,seconds:true,shade:70}
+ const current={...restored,snapGrid:false,use24:false,large:true,seconds:true,shade:70}
  assert.deepEqual(C.validate(JSON.parse(JSON.stringify(current)),targets),current)
- for(const bad of [{music:'false'},{shade:71},{shade:-1},{shade:0.1},{seconds:1}]){
+ for(const bad of [{shade:71},{shade:-1},{shade:0.1},{seconds:1}]){
   assert.throws(()=>C.validate({...current,...bad},targets))
  }
 })
@@ -189,6 +213,15 @@ test('split desktop coordinates migrate once and stay independent of styles',()=
  assert.throws(()=>C.validate({...s,desktopPosition:{searchX:101}},targets))
  assert.throws(()=>C.validate({...s,motion:'yes'},targets))
 })
+test('paper entrance is independent of UI motion and defaults to soft on upgrade',()=>{
+ const s=seed()
+ delete s.paperEntrance
+ assert.equal(C.validate(s,targets).paperEntrance,'soft')
+ for(const paperEntrance of ['instant','soft','flow']){
+  assert.equal(C.validate({...s,paperEntrance,motion:false},targets).paperEntrance,paperEntrance)
+ }
+ assert.throws(()=>C.validate({...s,paperEntrance:'unknown'},targets))
+})
 test('toolbar import preserves nesting, order, edits and unrelated pages',()=>{
  const bar={folderType:'bookmarks-bar',id:'42',children:[
   {id:'21',url:'https://www.bilibili.com/',title:'B站'},
@@ -231,11 +264,22 @@ test('native toolbar roots and empty browser profiles',()=>{
  assert.throws(()=>C.importToolbar(C.initial(),{children:[{id:'1',children:[]}]},targets))
 })
 test('search panel defaults, reordering and invalid settings',()=>{
+ assert.equal(C.initial().suggestSource,'bing')
+ assert.equal(C.initial().fitSuggestions,true)
  const legacy=seed()
  for(const k of ['suggestTabs','hiddenTabs','suggestRows','suggestSource'])delete legacy[k]
  const config=C.validate(legacy,targets)
  assert.deepEqual(config.suggestTabs,['words','engines','groups'])
  assert.equal(config.suggestSource,'local')
+ for(const rows of [4,6,8]){
+  const old={...legacy,suggestRows:rows}
+  delete old.fitSuggestions
+  assert.equal(C.validate(old,targets).fitSuggestions,rows===6)
+  assert.equal(C.validate({schemaVersion:1,kernelVersion:1,suggestRows:rows},targets,C.initial()).fitSuggestions,rows===6)
+  assert.equal(C.validate({schemaVersion:1,kernelVersion:1,suggestRows:rows},targets).suggestSource,'local')
+  assert.equal(C.validate({...old,fitSuggestions:false},targets).fitSuggestions,false)
+ }
+ assert.throws(()=>C.validate({...legacy,fitSuggestions:1},targets))
  const custom={...config,suggestTabs:['groups','words','engines'],hiddenTabs:['engines'],suggestRows:8}
  assert.deepEqual(C.validate(custom,targets).suggestTabs,custom.suggestTabs)
  assert.deepEqual(C.validate(custom,targets).hiddenTabs,['engines'])
@@ -367,6 +411,51 @@ test('hiding in each desktop preserves the other layout and all plugin switches'
  C.setTileHidden(x,'tablet',false)
  assert.equal(x.hidden,undefined)
  assert.throws(()=>C.validate({...saved,hiddenWidgets:['<bad>']},targets))
+})
+
+test('tile pins cannot read or change the visibility of either desktop',()=>{
+ for(const hidden of [undefined,'tablet','directory','both']){
+  const original=hidden?{hidden}:{}
+  for(const layout of ['tiles','minimal','custom-view']){
+   const item={...original}
+   assert.equal(C.tileHidden(item,layout),false)
+   C.setTileHidden(item,layout,true)
+   assert.deepEqual(item,original)
+   C.setTileHidden(item,layout,false)
+   assert.deepEqual(item,original)
+  }
+ }
+})
+
+test('legacy tile hide markers are discarded in nested sites, snapshots and compact file copies only',()=>{
+ const s=C.initial(),key='file-'+'b'.repeat(32)
+ const link=uid=>({uid,name:'编辑后 '+uid,url:'https://example.test/'+uid})
+ const site={...link('saved'),slot:5,description:'保留描述'}
+ const folder={uid:'folder',name:'收藏',items:[{...site,hidden:'tiles'}]}
+ s.pages[0].items=[folder,...['tablet','directory','both'].map(hidden=>({...link(hidden),hidden}))]
+ s.initialized=s.windowsSettings=true
+ C.rememberLayout(s)
+ s.otherDesktop.pages[0].items[0].hidden='tiles'
+ s.fileSources={[key]:{layout:'tablet',id:'book',name:'资料'}}
+ const items=[{...link('copy'),hidden:'tiles'},...Array.from({length:250},(_,i)=>link('s'+i))]
+ s.siteLibraries={[key]:{layout:'tablet',page:0,pages:[{uid:'page',items}]}}
+ const packed=JSON.parse(JSON.stringify(C.storageRecord(s)))
+ assert.equal(packed.bookRows.length,250)
+ const recovered=C.validate(packed,{})
+ assert.equal(recovered.windowsSettings,true)
+ assert.deepEqual(recovered.pages[0].items[0].items,[site])
+ assert.deepEqual(recovered.pages[0].items.slice(1),s.pages[0].items.slice(1))
+ assert.equal(recovered.otherDesktop.pages[0].items[0].hidden,undefined)
+ assert.deepEqual(recovered.siteLibraries[key].pages[0].items,[link('copy'),...items.slice(1)])
+ assert.equal(packed.pages[0].items[0].items[0].hidden,'tiles')
+ for(const raw of [C.backupText(recovered),JSON.stringify(C.storageRecord(recovered))]){
+  assert.doesNotMatch(raw,/"hidden":"tiles"/)
+  assert.deepEqual(C.validate(JSON.parse(raw),{}),recovered)
+ }
+ for(const hidden of [true,false,null,'Tiles','tiles ','unknown',{},['tiles']]){
+  packed.siteLibraries[key].pages[0].items[0].hidden=hidden
+  assert.throws(()=>C.validate(packed,{}))
+ }
 })
 
 test('icon styles survive backups and older layouts keep visible labels',()=>{

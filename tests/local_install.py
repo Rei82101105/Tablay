@@ -42,7 +42,8 @@ def fixture(root):
         fs.mkdirSync(dir,{recursive:true})
         buildProfile({dir,browser:'chrome',plugins:listPlugins().map(m=>m.id)})
         fs.appendFileSync(path.join(dir,'index.html'),'<!-- previous unpacked release -->')
-        fs.copyFileSync(path.join(dir,'plugins/music/player.js'),path.join(dir,'music.js'))
+        fs.writeFileSync(path.join(dir,'music.js'),'// linked old player')
+        fs.appendFileSync(path.join(dir,'index.html'),'<script src="music.js"></script>')
     """)
 
 
@@ -127,6 +128,7 @@ def check(root, ctx):
         state.desktopShortcut={from:'minimal',to:'tablet',keys:['Alt','KeyJ']}
         state.widgetTargets={'minimal.clock':'tablet'}
         Core.setEnabled(state,'tiles',true)
+        state.tileDesktopPinned=true
         await view(true,'tiles')
         return {pages:state.pages, placements:state.placements, tiles:state.desktopData.tiles}
     }''')
@@ -140,7 +142,7 @@ def check(root, ctx):
     page = new_tab(page)
     assert page.evaluate('''()=>{
         const manifest=chrome.runtime.getManifest()
-        return !manifest.background && !manifest.optional_permissions &&
+        return manifest.background?.service_worker==='return-tab.js' && !manifest.optional_permissions &&
           manifest.permissions.join(',')==='search' && typeof TablayOmni==='undefined' &&
           typeof DesktopWidgets==='undefined' && state.full && state.layout==='tiles'
     }''')

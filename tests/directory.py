@@ -209,7 +209,8 @@ def browser(ctx):
     p.mouse.click(8,80,button='right')
     p.click('#editMode')
     link('A').click(button='right')
-    p.click('#layoutActions [data-remove=icon]')
+    expect(p.locator('#layoutActions [data-remove=icon]')).to_have_count(0)
+    p.locator('#layoutActions').get_by_text('在此布局隐藏',exact=True).click()
     expect(link('A')).to_have_count(0)
     assert tree(p)==original
     p.click('#editWidgets')

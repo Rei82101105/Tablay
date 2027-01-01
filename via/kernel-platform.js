@@ -32,5 +32,5 @@ const Platform=(()=>{
    observer.observe(node,{attributeFilter:['open','hidden','aria-pressed']})
   sync()
  }
- return {search,wordmarks:ViaWordmarks,setup,extension:false,showSource:false}
+ return {search,wordmarks:ViaWordmarks,setup,extension:false,showSource:false,via:true}
 })()

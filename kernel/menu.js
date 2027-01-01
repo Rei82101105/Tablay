@@ -32,22 +32,24 @@ function setupMenu(){
   if(!menu.hidden)return close()
   const r=picker.getBoundingClientRect()
   show(r.right-184,r.bottom+7,e.detail===0)
+  UIMotion.anchor(menu,r.x+r.width/2,r.y+r.height/2)
   picker.setAttribute('aria-expanded','true')
  }
  function close(restore=false){
   if(menu.hidden)return
-  menu.hidden=true
+  UIMotion.dismiss(menu)
   picker.setAttribute('aria-expanded','false')
   if(restore&&returnTo?.isConnected)returnTo.focus({preventScroll:true})
  }
- function position(x,y,keyboard){
-  menu.hidden=false
+ function position(x,y,keyboard,resume){
+  UIMotion.reveal(menu)
   menu.scrollTop=0
   menu.style.left=Math.max(8,Math.min(x,innerWidth-menu.offsetWidth-8))+'px'
   menu.style.top=Math.max(8,Math.min(y,innerHeight-menu.offsetHeight-8))+'px'
-  if(keyboard)controls()[0]?.focus()
+  UIMotion.anchor(menu,x,y)
+  if(keyboard)focusMenuAction(controls(),actions,resume,menu.hasAttribute('data-submenu'))
  }
- function show(x,y,keyboard=false,target=null){
+ function show(x,y,keyboard=false,target=null,resume){
   if(busy())return
   hidePanel()
   const owner=state,editing=organizing
@@ -78,12 +80,13 @@ function setupMenu(){
    b.onclick=e=>{
     if(editing!==organizing||owner!==state||el?.hidden)return close()
     if(options.next){
+     const left=menu.offsetLeft,top=menu.offsetTop,index=Array.from(actions.children).indexOf(b)
      actions.replaceChildren()
      menu.dataset.submenu=''
-     const back=add('返回','left',()=>show(x,y,true,el))
+     const back=add('返回','left',event=>show(x,y,event.detail===0,el,index))
      back.dataset.back=''
      run()
-     position(x,y,e.detail===0)
+     position(left,top,e.detail===0)
     }else run()
    }
    actions.append(b)
@@ -113,7 +116,7 @@ function setupMenu(){
   }
   if(menu.hidden)returnTo=document.activeElement
   syncMenu()
-  position(x,y,keyboard)
+  position(x,y,keyboard,resume)
  }
  menu.addEventListener('click',e=>{
   if(e.target.closest('button:not([data-next],[data-back])'))close(true)

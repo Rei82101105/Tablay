@@ -31,6 +31,7 @@ def check(pw, target, build):
         ext=root/'Tablay'
         shutil.copytree(build,ext)
         manifest=json.loads((ext/'manifest.json').read_bytes())
+        assert 'nativeMessaging' not in manifest.get('permissions',[])+manifest.get('optional_permissions',[])
         assert 'file:///*' in manifest['optional_host_permissions']
         assert 'file:///*' not in manifest.get('host_permissions',[])
         # Map the fixed discovery entry points to this disposable tree before any
@@ -68,7 +69,8 @@ def check(pw, target, build):
             expect(p.locator('#weAuto')).to_have_text('自动查找壁纸')
             expect(p.locator('#weExtras')).to_be_hidden()
             assert p.evaluate("fileLog.length===0")
-            assert not p.evaluate('WallpaperEngine.allowed()')
+            expect(p.locator('#weConnect,#weInstructions,#weGuide,#weOriginal,.weConnect')).to_have_count(0)
+            expect(p.locator('#weManage')).to_be_hidden()
             p.evaluate("""() => {
                 window.requestSteam=SteamWallpapers.request
                 SteamWallpapers.request=async()=>false
@@ -116,6 +118,7 @@ def check(pw, target, build):
             wait(p,"typeof ready!=='undefined'&&ready&&document.querySelector('video.weOn')?.videoWidth===1280")
             p.evaluate("settings('wallengine')")
             expect(p.locator('#weGrid .weTile')).to_have_count(4)
+            expect(p.locator('#weManage')).to_have_accessible_name('管理目录')
             p.click('#weManage')
             p.click('#weDisable')
             expect(p.locator('#weAuto')).to_have_text('自动查找壁纸')
@@ -123,7 +126,8 @@ def check(pw, target, build):
             expect(p.locator('video.wePlayer')).to_have_count(0)
             expect(p.locator('#wallKind')).to_contain_text('静态预览')
             assert p.evaluate('SteamWallpapers.access()')=='prompt'
-            assert not p.evaluate('WallpaperEngine.allowed()')
+            expect(p.locator('#weConnect,#weInstructions,#weGuide,#weOriginal,.weConnect')).to_have_count(0)
+            expect(p.locator('#weManage')).to_be_hidden()
             assert not errors,errors
             print(target,'optional file permission, discovery, playback, reload and revocation OK',flush=True)
         finally:

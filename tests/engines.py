@@ -42,7 +42,7 @@ def check(p, url, target):
     p.wait_for_function("document.querySelector('#engineRow').scrollLeft===0")
     p.set_viewport_size(viewport)
     expect(row.locator('[aria-pressed=true]')).to_have_attribute('data-engine', 'browser')
-    expect(p.locator('#pager .current')).to_have_attribute('aria-label', '第 1 屏，主屏')
+    expect(p.locator('#pager .current')).to_have_attribute('aria-label', '第 1 屏，主屏' if p.evaluate('state.snapGrid') else '桌面 1，主屏')
     p.keyboard.press('Escape')
     assert p.evaluate('state.engine') == 'browser'
     # Jump directly into one option, preserving the current search and destination.

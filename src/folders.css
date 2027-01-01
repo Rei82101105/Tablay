@@ -1,46 +1,54 @@
-#deskMenu #setHome svg+svg{margin-left:auto;color:#017cbc}
+#deskMenu #setHome svg+svg{margin-left:auto;color:var(--active-ink)}
 #deskTools{padding:4px 0;margin:4px 0;border-block:1px solid #eaecf2}
 .gridPreview{position:absolute;pointer-events:none;display:grid;place-items:center}
 .gridPreview::before{
  content:"";width:var(--glyph,64px);aspect-ratio:1;transform:translateY(-12px);
- border-radius:22%;background:rgb(241 248 255 / 32%);box-shadow:inset 0 0 0 2px #ffffff70
+ border-radius:22%;background:color-mix(in srgb,var(--marker) 15%,transparent);
+ box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--marker) 65%,transparent)
 }
-:is(.darkInk,#inside) .gridPreview::before{background:rgb(115 155 210 / 22%);box-shadow:inset 0 0 0 2px #4c92de66}
+:is(.darkInk,#inside) .gridPreview::before{background:color-mix(in srgb,var(--accent) 14%,transparent);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--accent) 44%,transparent)}
 .app{position:absolute;width:var(--tile,108px);height:var(--unit,99px);display:flex;align-items:center;justify-content:center;touch-action:none}
 .app .launch{display:flex;flex-direction:column;align-items:center;justify-content:start;gap:7px;max-width:100%;touch-action:none;-webkit-touch-callout:none;cursor:pointer}
 .app .launch:hover{background:none}
-.app .launch:focus-visible{outline-offset:5px}
+.app .launch:focus-visible{outline-color:var(--marker);outline-offset:5px}
+#inside .launch:focus-visible{outline-color:var(--accent);outline-offset:1px}
+/* A dense desktop can have thousands of faces. Tint them without making
+   each glyph, cover or thumbnail its own backdrop-filter layer. */
 .glyph{height:var(--glyph,64px);width:var(--glyph,64px);border-radius:25%;display:grid;place-items:center;
- color:#1267b0;font-weight:550;font-size:25px;background:white;box-shadow:0 4px 12px #18385412,0 1px 2px #1638520d}
+ color:#424951;font-weight:550;font-size:25px;background:var(--ui-surface);box-shadow:0 4px 12px #18385412,0 1px 2px #1638520d}
 .glyph .mini{width:70%;height:70%;border-radius:16%;pointer-events:none}
-:is(.glyph,.stack i).edgeIcon{overflow:hidden}
-:is(.glyph,.stack i).edgeIcon>.mini{width:100%;height:100%;border-radius:0}
+/* Keep search badges outside the glyph. Clip the artwork itself to its corners. */
+:is(.glyph,.stack i).edgeIcon>.mini{width:100%;height:100%;border-radius:inherit}
 .app .caption{font-weight:400;font-size:13px;line-height:18px;text-shadow:0 1px 3px #061638bc,0 0 7px #03112d77;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-.glyph.stack{background:#fff;box-shadow:inset 0 0 0 1px #ffffff7a,0 3px 9px #18385414;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));padding:calc(var(--glyph,64px)*.08);gap:7%}
-.stack i{width:100%;height:100%;background:white;display:grid;place-items:center;border-radius:25%;font-size:12px;min-width:0;min-height:0;font-style:normal}
-.stack i svg{width:72%;height:72%;color:#216abb}
-.stack>svg{grid-column:span 2;grid-row:span 2;width:60%;height:60%;color:#24619e}
-@media(hover:hover){.launch:hover .glyph{box-shadow:0 0 0 2px #9edaff,0 2px 7px #0a183239}}
+.glyph.stack{box-shadow:inset 0 0 0 1px #ffffff7a,0 3px 9px #18385414;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));padding:calc(var(--glyph,64px)*.08);gap:7%}
+.stack i{width:100%;height:100%;background:var(--ui-surface);display:grid;place-items:center;border-radius:25%;font-size:12px;min-width:0;min-height:0;font-style:normal}
+.stack i svg{width:72%;height:72%;color:#62686f}
+.stack>svg{grid-column:span 2;grid-row:span 2;width:60%;height:60%;color:#62686f}
+@media(hover:hover){.launch:hover .glyph{box-shadow:0 0 0 1px #22283124,0 4px 13px #171c2429}}
 .managing .launch{cursor:grab}
-.managing:not(.selecting,.dragging,.batchPicking) .editFocus .glyph{outline:2px solid #3582f8;outline-offset:3px}
-#folderLayer{position:fixed;inset:0;z-index:7;display:grid;place-items:center;background:#06172a4d}
-#tray{width:min(var(--folder-width,610px),92%);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;background:#fff;color:var(--ink);border-radius:25px;padding:18px;box-shadow:var(--float-shadow)}
-body[data-icon-style=glass] #tray{
- background:rgb(243 243 243 / 80%);backdrop-filter:blur(12px);border-radius:5px;box-shadow:0 10px 36px #111a2824
+.managing:not(.selecting,.dragging,.batchPicking) .editFocus .glyph{outline:2px solid var(--marker);outline-offset:3px}
+#folderLayer{position:fixed;inset:0;z-index:7;display:grid;place-items:center}
+.folderShade{position:absolute;inset:0;z-index:-1;background:#06172a4d;pointer-events:none}
+#tray{
+ width:min(var(--folder-width,610px),92%);max-height:calc(100dvh - 24px);
+ display:flex;flex-direction:column;border-radius:25px;padding:18px;
+ background:var(--ui-surface);backdrop-filter:var(--ui-blur);color:var(--ink);box-shadow:var(--ui-shadow)
 }
+/* Use a tinted sheet behind the explicitly translucent icon preset. */
+body[data-icon-style=glass] #tray{background:var(--ui-sheet)}
 #tray .line{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;gap:6px;margin-bottom:14px}
 #folderBack{grid-column:1}
 #folderClose{grid-column:3}
-#tray #folderBack.merge{background:#cfe9ff;color:var(--ink);outline:2px solid var(--blue)}
-#tray .line button:is(:hover,:focus-visible){background:var(--folder-hover,#deebf9)}
+#tray #folderBack.merge{background:var(--select-bg);color:var(--ink);outline:2px solid var(--blue)}
+#tray .line button:is(:hover,:focus-visible){background:var(--folder-hover,var(--hover))}
 #tray .line button{background:var(--folder-button,#243e5910);width:36px;height:36px;border-radius:50%}
 #tray :is(#folderTitle,#folderRename){
  grid-area:1/2;justify-self:center;min-width:0;max-width:100%;width:auto;height:36px;
  padding:0 10px;border-radius:10px;text-align:center;font-size:16px;font-weight:600;background:none
 }
 #tray #folderTitle{display:block;overflow:hidden;text-overflow:ellipsis}
-#tray #folderTitle:hover{background:var(--folder-hover,#deebf9)}
-#tray #folderRename{width:min(100%,320px);background:white;color:var(--ink);outline:2px solid #69b2fb}
+#tray #folderTitle:hover{background:var(--folder-hover,var(--hover))}
+#tray #folderRename{width:min(100%,320px);background:var(--ui-field);color:var(--ink);outline:2px solid var(--accent)}
 #tray .trayScroll{min-height:0;overscroll-behavior:contain;overflow-y:auto;max-height:56vh;scrollbar-width:thin}
 #inside .caption{text-shadow:none}
 #inside{position:relative;width:100%}
@@ -50,58 +58,85 @@ body[data-icon-style=glass] #tray{
 #dragItem .glyph{box-shadow:0 14px 34px #00153755}
 #dragItem.blocked .glyph{opacity:.6}
 #dragItem .caption,.app.source .caption{visibility:hidden}
-body.dragging{cursor:grabbing;user-select:none}
-.dragging .app{pointer-events:none}
+body.dragging:not(.windowsDesktop){cursor:grabbing;user-select:none}
+/* The grid already resolves drop targets from its slot map. Intercept
+   pointer hits once, without invalidating thousands of launch links. */
+.dragging :is(.plane,#inside:not(:empty))::after{
+ content:"";position:absolute;inset:0;z-index:1;cursor:grabbing;user-select:none
+}
 .app.source{opacity:.16}
 .app.lifted .glyph{transform:scale(1.12);box-shadow:0 8px 30px #06255650}
-.app.merge .glyph{transform:scale(1.12);background:#cce4ff;box-shadow:0 0 0 3px #61b6ff,0 4px 16px #10265344}
+.app.merge .glyph{transform:scale(1.12);background:var(--select-bg);box-shadow:0 0 0 3px var(--marker),0 4px 16px #10265344}
 @media(max-width:850px),(max-height:680px){body{--glyph:52px;--tile:80px;--unit:83px}.app .caption{font-size:12px}.app .launch{gap:6px}}
 @media(max-width:550px){#tray{padding:13px}}
-#dirMenu svg{width:16px;height:16px;stroke-width:var(--small-stroke)}
-#dirMenu{position:fixed;z-index:45;background:white;color:#263249;padding:5px;width:min(186px,calc(100vw - 16px));box-shadow:0 6px 24px #14284233,0 1px 4px #14284214;border-radius:12px;max-height:calc(100dvh - 16px);overflow:auto;scrollbar-width:thin;font-size:13px}
-#dirMenu button{width:100%;height:34px;padding:0 10px;gap:10px;justify-content:start;border-radius:7px}
-#dirMenu button:is(:hover,:focus-visible){background:#ebf4ff;color:#065ec2;outline:none}
+#dirMenu svg{width:16px;height:16px;stroke-width:var(--small-stroke);color:#50565f}
+#dirMenu button:is(.danger,:focus-visible) svg{color:inherit}
+#dirMenu{
+ position:fixed;z-index:45;background:var(--ui-flyout);backdrop-filter:var(--ui-blur);color:var(--ink);padding:6px;
+ width:min(202px,calc(100vw - 16px));box-shadow:var(--ui-shadow);border-radius:17px;
+ max-height:calc(100dvh - 16px);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;font-size:13px
+}
+#dirMenu button{width:100%;min-height:36px;padding:0 11px;gap:10px;justify-content:start;border-radius:10px}
+#dirMenu kbd{margin-left:auto;font:inherit;font-size:12px;color:var(--muted)}
+#dirMenu button.menuBreak:not(:first-child){position:relative;margin-top:9px}
+#dirMenu button.menuBreak:not(:first-child)::before{content:'';position:absolute;top:-5px;inset-inline:6px;height:1px;background:var(--line,#e7eaed)}
+@media(pointer:coarse){#dirMenu button{min-height:43px}#dirMenu kbd{display:none}}
+#dirMenu button:where(:enabled):hover{background:var(--hover)}
+#dirMenu button:focus-visible{background:var(--select-bg);color:var(--active-ink);outline:2px solid transparent;outline-offset:-2px;box-shadow:inset 0 0 0 2px var(--accent)}
 #dirMenu button.danger{color:#bc2f40}
+#dirMenu button.danger:is(:hover,:focus-visible){color:#b22c42;background:#fff0f2}
 #copyFolders label{display:flex;align-items:center;gap:8px;min-height:38px;padding:6px;border-radius:7px;cursor:pointer}
-#copyFolders label:hover,#copyFolders label:has(:checked){background:#edf5ff}
+#copyFolders label:hover{background:var(--hover)}
+#copyFolders label:has(:checked){background:var(--select-bg)}
 #copyFolders span{overflow-wrap:anywhere}
 #copyFolders small{margin:0 0 0 auto;white-space:nowrap}
 .launch:hover .glyph{outline-offset:4px}
 @media(prefers-reduced-motion:no-preference){
+ .motion #dirMenu button{transition:background-color var(--ui-tint),color var(--ui-tint)}
  .motion :is(#folderClose,#folderBack){
-  transition:scale 115ms var(--ease),background-color 135ms,opacity 125ms
+  transition:scale var(--ui-move) var(--ui-settle),background-color var(--ui-tint),opacity var(--ui-tint)
  }
- .motion :is(#folderClose,#folderBack):active{scale:.95}
- .motion .glyph{transition:transform 115ms var(--ease),box-shadow 120ms}
- .motion:not(.dragging) .app:not(.lifted) .launch:active .glyph{transform:scale(.95)}
+ .motion :is(#folderClose,#folderBack):active{scale:.92;transition-duration:var(--ui-press)}
+ .motion .glyph{transition:transform var(--ui-move) var(--ui-settle),box-shadow var(--ui-tint)}
+ .motion:not(.dragging) .app:not(.lifted,.merge) .launch:active .glyph{
+  transform:scale(.92);transition:transform var(--ui-press) var(--ui-flow)
+ }
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ /* The free desktop tints a fixed cell. Its glyph is also the marquee's
+    hit box, so a hover must not move that boundary under the pointer. */
+ .motion:not(.dragging,.managing,.batchPicking,.windowsDesktop,[data-icon-style=glass]) .app:not(.merge,.lifted) .launch:hover:not(:active) .glyph{
+  transform:translateY(-2px)
+ }
 }
 dialog:has(#pageSummary){width:min(348px,94vw);padding:18px}
 #pageSummary{line-height:1.6;color:#506078;margin:0 0 16px}
 #deskMenu #deletePage{color:#bc2f40}
 
 /* Desktop catalog and preset folders share a compact, scrollable picker. */
-dialog:has(.catalogTools){width:min(700px,94vw);padding:18px 20px;border-radius:18px;background:#f1f5fb}
+dialog:has(.catalogTools){width:min(700px,94vw);padding:18px 20px}
 dialog:has(.catalogTools) h2{font-size:17px}
 dialog:has(.catalogTools) #modal{margin-top:10px;overflow:hidden}
 .catalogTools{display:flex;align-items:center;gap:9px;margin:2px 2px 12px}
-.catalogTools label,.catalogTools select,.catalogTools button{margin:0;height:36px;background:white;border-radius:10px}
+.catalogTools label,.catalogTools select,.catalogTools button{margin:0;height:36px;background:var(--ui-field);border-radius:10px}
 .catalogTools label{display:flex;align-items:center;gap:8px;padding:0 11px;flex:1;min-width:0}
-.catalogTools label:focus-within,.catalogTools select:focus{box-shadow:0 0 0 2px #60a5fa}
+.catalogTools label:focus-within,.catalogTools select:focus{box-shadow:0 0 0 2px var(--accent)}
 .catalogTools label svg{width:16px;height:16px;stroke-width:var(--small-stroke);color:#596b83}
 .catalogTools #filter:focus-visible{outline:none}
 .catalogTools input{min-width:0;width:100%;padding:0}
 .catalogTools select{width:auto;max-width:37%;padding:0 8px;cursor:pointer}
-.catalogTools button:hover{background:#dceafe}
+.catalogTools button:hover{background:var(--hover)}
 .catalogList{
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-content:start;
  height:clamp(62px,calc(85dvh - 148px),488px);overflow:auto;overscroll-behavior:contain;
  padding:2px 6px 2px 2px;scrollbar-width:thin;scrollbar-color:#b4c4d9 transparent
 }
 .catalogList p{grid-column:1/-1;text-align:center;color:#63758e;margin:32px 0}
-.catalogEntry{min-height:64px;display:flex;justify-content:start;gap:10px;text-align:left;padding:10px 12px;min-width:0;background:white}
-.catalogEntry:enabled:is(:hover,:focus-visible){background:#dfedff;color:#045ec7;outline-offset:-2px}
+.catalogEntry{min-height:64px;display:flex;justify-content:start;gap:10px;text-align:left;padding:10px 12px;min-width:0;background:var(--ui-surface)}
+.catalogEntry:enabled:is(:hover,:focus-visible){background:var(--select-bg);color:var(--ink);outline-offset:-2px}
 .catalogEntry>svg{width:16px;color:#627b9c;margin-left:auto}
-.catalogEntry:hover>svg,.catalogEntry:disabled>svg{color:#006bd0}
+.catalogEntry:hover>svg{color:var(--ink)}
+.catalogEntry:disabled>svg{color:var(--muted)}
 .catalogEntry:disabled{opacity:.68}
 .catalogText{min-width:0}
 .catalogText strong,.catalogText small{display:block;overflow:hidden;text-overflow:ellipsis}
@@ -110,7 +145,7 @@ dialog:has(.catalogTools) #modal{margin-top:10px;overflow:hidden}
 .catalogLogo{display:grid;flex:none;width:36px;height:36px}
 .catalogLogo i{min-width:0;min-height:0;display:grid;place-items:center;background:white;border-radius:4px}
 .catalogLogo .mini{width:26px;height:26px;border-radius:6px}
-.catalogLogo.mosaic{width:44px;height:44px;padding:3px;gap:2px;grid-template:1fr 1fr / 1fr 1fr;background:#e2ecfa;border-radius:10px}
+.catalogLogo.mosaic{width:44px;height:44px;padding:3px;gap:2px;grid-template:1fr 1fr / 1fr 1fr;background:#e8ebef;border-radius:10px}
 .catalogLogo.mosaic .mini{width:14px;height:14px;border-radius:3px}
 @media(max-width:630px){
  .catalogList{grid-template-columns:minmax(0,1fr)}
@@ -123,7 +158,7 @@ body[data-icon-style=glass] .app .launch{
  border-radius:1px;background:rgb(255 255 255 / 40%);color:#132439;justify-content:center;gap:0;
  box-shadow:none
 }
-body[data-icon-style=glass] #folderLayer{background:#1328441c}
+body[data-icon-style=glass] .folderShade{background:#1328441c}
 body[data-icon-style=glass] #inside .launch{background:rgb(255 255 255 / 40%)}
 body[data-icon-style=glass] .app .launch:hover{background:#ffffff80;box-shadow:inset 0 0 0 2px #ffffffad}
 body[data-icon-style=glass] .app .caption{display:none}
@@ -131,12 +166,12 @@ body[data-icon-style=glass] .app .glyph{width:58%;height:58%;padding:0}
 body[data-icon-style=glass] :is(.glyph,.stack i){background:transparent;box-shadow:none;border-radius:4px}
 body[data-icon-style=glass] :is(.glyph,.stack i)>img.mini{width:80%;height:80%;border-radius:14%}
 body[data-icon-style=glass] .stack i>img.mini{border-radius:16%}
-body[data-icon-style=glass] .app.merge .launch{background:#cce4ff;box-shadow:inset 0 0 0 2px #61b6ff}
+body[data-icon-style=glass] .app.merge .launch{background:var(--select-bg);box-shadow:inset 0 0 0 2px var(--marker)}
 body[data-icon-style=native] :is(.app:not(.merge,.lifted) .glyph,#dragItem .glyph,.stack i):has(>img.mini){
  background:transparent;box-shadow:none
 }
 body[data-icon-style=native] :is(.glyph,.stack i)>img.mini{width:90%;height:90%}
 body[data-icon-style=native] :is(.glyph,.stack i).edgeIcon>img.mini{border-radius:21%}
-body[data-icon-style=native]:not(.darkInk) .plane .glyph:not(.stack)>img.darkMark{filter:brightness(0) invert(1)}
+body[data-icon-style=native]:not(.darkInk,.windowsDesktop) :is(.plane,#dragItem:not(.onTray,.overFolder)) .glyph:not(.stack)>img.darkMark{filter:brightness(0) invert(1)}
 body.hideLabels :is(.plane,#inside) .caption{opacity:0}
 body.hideLabels :is(.plane,#inside) .launch:focus-visible .caption{opacity:1}

@@ -1,4 +1,50 @@
-#studioContent .t-activate{margin:16px 0 0}
+#studioContent :is(#tileMaterialLink,.t-style-link){
+ display:inline;min-height:24px;padding:0 2px;color:var(--active-ink);
+ text-decoration:underline;text-underline-offset:3px;border-radius:3px
+}
+#studioContent :is(#tileMaterialLink,.t-style-link):is(:hover,:focus-visible){background:var(--tint)}
+#studioContent .t-style-link{font:inherit}
+#studioContent .prefRow label[for=tileGlass]{cursor:pointer}
+#studioContent .prefRow .t-glass-state{display:block;margin-top:3px;line-height:1.55;font-size:13px;color:var(--muted)}
+/* The system can change transparency while Settings is open. */
+.t-glass-state>.t-glass-normal{display:var(--normal,none)}
+.t-glass-state>.t-glass-off{display:var(--unsupported,inline)}
+.t-glass-state>.t-glass-reduced{display:var(--reduced,none)}
+.t-glass-state>.t-glass-forced{display:var(--forced,none)}
+@supports(backdrop-filter:blur(1px)){
+ .t-glass-state{--unsupported:none;--normal:inline}
+}
+@media(prefers-reduced-transparency:reduce){
+ .t-glass-state{--unsupported:none;--normal:none;--reduced:inline}
+}
+@media(forced-colors:active){
+ .t-glass-state{--unsupported:none;--normal:none;--reduced:none;--forced:inline}
+}
+#studioContent .t-activate{margin:16px 0 0;color:var(--active-ink);box-shadow:var(--control-shadow)}
+#studioContent .t-activate:not(:hover,:active){background-color:color-mix(in srgb,var(--select-bg),var(--ui-field))}
+#studioContent .t-activate:active{box-shadow:inset 0 0 0 2px var(--accent)}
+#studioContent .t-live-setting{flex-wrap:wrap}
+#studioContent .t-live-setting>div{flex:1 1 180px}
+#studioContent .t-live-setting>select{min-width:0;max-width:min(180px,38%)}
+#studioContent .t-live-setting>button{margin-left:auto}
+#studioContent :is(.t-setting-note,.t-size-outcome):empty{display:none}
+#studioContent .t-setting-note{padding:4px 16px 12px}
+#studioContent .t-size-options{padding:2px 16px 14px}
+#studioContent .t-size-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:9px}
+#studioContent .t-size-choices button{
+ display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;
+ padding:5px 6px;font-size:13px;border-radius:8px;background:var(--ui-field);color:var(--ink)
+}
+#studioContent .t-size-choices button:enabled:is(:hover,:focus-visible){color:var(--active-ink);background:var(--hover)}
+#studioContent .t-size-choices button:disabled{background:var(--select-bg);color:var(--active-ink);cursor:default}
+#studioContent .t-size-choices i{display:flex}
+#studioContent .t-size-choices svg{width:18px;height:18px}
+#studioContent .t-size-outcome{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:8px;font-size:13px}
+@container studio-body (max-width:560px){
+ #studioContent .t-live-setting>div{flex-basis:100%}
+ #studioContent .t-live-setting>select{max-width:50%}
+ #studioContent .t-size-choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 #studioContent .t-range output{font-size:14px;color:var(--value);flex:none}
 #studioContent .t-range{column-gap:12px}
 #studioContent .t-range>label{font:inherit;color:inherit;cursor:pointer;flex:none}
@@ -7,17 +53,20 @@
  #studioContent .t-range:not(:has(.rangeReset)) input{flex:1 1 auto;min-width:54px}
  #studioContent .t-range output{font-size:13px}
 }
-#studioContent .prefRow>.rangeReset:disabled{background:#edf0f4;color:#697484;opacity:1;cursor:default}
+#studioContent .prefRow>.rangeReset:disabled{
+ background:color-mix(in srgb,var(--muted) 10%,var(--ui-field));color:var(--muted);opacity:1;cursor:default
+}
 @container studio-body (max-width:480px){
  #studioContent .prefRow:has(>.rangeReset){
   display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 7px;--range-width:100%
  }
  #studioContent .prefRow:has(>.rangeReset)>label{grid-column:1/-1}
 }
+#studioContent .t-wash-note{display:block}
 #studioContent #tileStartOptions{flex-wrap:wrap;gap:2px 12px}
 #studioContent #tileStartOptions>div{display:flex;flex-wrap:wrap;align-items:center;gap:3px;max-width:100%}
 #studioContent #tileStartOptions select{min-height:40px}
-#studioContent #tileStartOptions p{margin:0;min-width:0;width:100%}
+#studioContent #tileStartHint{margin:0;min-width:0;flex-basis:100%;max-width:none}
 #studioContent #tileStartLayout{max-width:min(100%,14em)}
 #studioContent #tileStartOptions select[name=tileStartMode]{margin-left:auto}
 @container studio-body (max-width:380px){

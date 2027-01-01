@@ -10,8 +10,8 @@
   "defaults": {
     "wallengine": true
   },
-  "about": "浏览本地 Wallpaper Engine 项目，切换视频、场景和网页壁纸。",
-  "keywords": "Wallpaper Engine 本地壁纸 创意工坊 视频 场景 网页 应用 项目 连接 Steam",
-  "removal": "停止本机实时播放，保留已导入的壁纸或静态预览。",
+  "about": "浏览本地 Wallpaper Engine 项目，播放图片、视频和兼容场景。",
+  "keywords": "Wallpaper Engine 本机壁纸库 本地壁纸库 创意工坊 视频 场景 网页 应用 项目 封面 目录 Steam",
+  "removal": "停止项目播放，保留已导入的壁纸或静态预览。",
   "requires": []
 }

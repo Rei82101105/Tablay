@@ -15,8 +15,19 @@ from integration import ROOT, VIEW, desktop_menu, isolated, leave_studio
 def corner_test(p):
     corner = p.locator('#cornerSettings')
     expect(p.locator('#mini, #more, #full')).to_have_count(0)
+    expect(corner).to_have_css('opacity', '1')
+    corner.click()
+    p.locator('[name=pinSettings]').select_option('0')
+    leave_studio(p)
+    p.mouse.move(120,80)
     expect(corner).to_have_css('opacity', '0')
-    p.mouse.move(5, VIEW['height'] - 5)
+    # Start owns the bottom-left corner when installed. Test the adjacent
+    # settings target itself and make sure the hit areas do not overlap.
+    start = p.locator('#tileStart')
+    if start.is_visible():
+        bounds = corner.bounding_box()
+        assert bounds['y'] + bounds['height'] <= start.bounding_box()['y'] + 1
+    corner.hover()
     expect(corner).to_have_css('opacity', '1')
     p.mouse.move(120, 80)
     expect(corner).to_have_css('opacity', '0')
@@ -126,6 +137,10 @@ def paging_test(p):
     p.mouse.move(x - 130, y, steps=8)
     p.mouse.up()
     check_page(p, 1, 'bottom', home=1)
+    p.keyboard.press('PageUp')
+    check_page(p, 0, 'bottom', home=1)
+    p.keyboard.press('PageDown')
+    check_page(p, 1, 'bottom', home=1)
     shortcut_settings(p)
     expect(direction).to_have_value('1')
     direction.select_option(label='上下翻页')
@@ -143,6 +158,7 @@ def follow_test(p, horizontal):
     # triggered only by mouseup cannot pass these checks.
     p.emulate_media(reduced_motion='no-preference')
     p.evaluate("""horizontal=>{
+        state.snapGrid=true
         state.horizontal=horizontal
         state.motion=true
         state.page=0
@@ -215,7 +231,19 @@ def run(ctx, url, target):
     p.on('pageerror', lambda error: errors.append(str(error)))
     p.set_default_timeout(5000)
     p.goto(url)
+    p.wait_for_function('ready')
     corner_test(p)
+    # Keep page geometry independent of the number of built-in shortcuts.
+    p.evaluate("""()=>{
+        state.snapGrid=true
+        state.pages=['First','Second'].map((name,i)=>({uid:Core.uid(),items:[
+            {...site(name,'https://example.test/'+i),slot:0}
+        ]}))
+        state.page=0
+        delete state.home
+        state.placements=[]
+        draw()
+    }""")
     paging_test(p)
     for horizontal in [True,False]:
         follow_test(p,horizontal)

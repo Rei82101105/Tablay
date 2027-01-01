@@ -1,3 +1,3 @@
 .communityDesktop{overflow:auto;min-height:0;padding:12px 16px;overflow-wrap:anywhere}
-.communityDesktop button:hover{background:#4684bd18;border-radius:12px}
+.communityDesktop button:hover{background:var(--hover);border-radius:12px}
 .managing .communityDesktop{pointer-events:none}

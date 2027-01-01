@@ -14,18 +14,17 @@ const markers = {
   directory: ['#directory', '.dirLinks', '.dirResize', '#navWidth', '[name=directoryStyle]'],
   bar: ['#dirLive', '.barCopy'],
   bookmarks: ['#bookmarkPanel', '.barWelcome', '#originalList', '.bookmark .name'],
-  omni: ['.groupHit', '#suggestTabs', '.tabIntro', '#omniBackup', '.view-omni', '#tablay-omnisearch', '#choices'],
-  music: ['#nowPlaying', '.miniPlayer', '.bgm-panel'],
+  omni: ['.groupHit', '#suggestTabs', '.tabIntro', '#sidebarNote', '.view-omni', '#tablay-omnisearch', '#choices'],
   clock: ['#clock', '.miniClock', '.clockFont', '--time-face']
 }
-const plugins = ['full','directory','clock','bookmarks','omni','music','wallpaper','wallengine','tiles']
+const plugins = ['full','directory','clock','bookmarks','omni','wallpaper','wallengine','tiles']
 const read = file => fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8')
 
 test('style groups keep the original core entry and use independent sheets with safe, unique paths', () => {
   assert.deepEqual(Object.keys(groups), ['style.css','studio.css','minimal.css','suggestions.css'])
   const seen = new Set()
   for (const [name, parts] of Object.entries(groups)) {
-    const core = name === 'studio.css' ? ['kernel/studio.css', 'src/studio.css'] : ['src/' + name]
+    const core = name==='studio.css' ? ['kernel/materials.css','kernel/fields.css','kernel/flyouts.css','kernel/studio.css','kernel/motion.css','src/studio.css'] : name==='suggestions.css' ? ['kernel/' + name, 'src/' + name] : ['src/' + name]
     assert.deepEqual(parts.filter(p => !p.when).map(p => p.file), core)
     assert.deepEqual(parts.slice(0, core.length), core.map(file => ({file})))
     for (const {file, when} of parts) {
@@ -41,7 +40,17 @@ test('style groups keep the original core entry and use independent sheets with 
   }
 })
 
-test('all 512 selections include only CSS owned by the selected plugins and their shared views', () => {
+test('all build paths share a single menu and popover definition', () => {
+  const common = read('kernel/flyouts.css')
+  assert.ok(require('../kernel/build.cjs').settingsSource('').includes(common))
+  assert.ok(groups['studio.css'].some(({file,when}) => !when && file==='kernel/flyouts.css'))
+  for (const marker of ['#deskMenu{', 'button.localAction:popover-open{', '#cornerSettings::before{']) {
+    assert.ok(common.includes(marker),marker)
+    for (const file of ['src/style.css','kernel/style.css']) assert.ok(!read(file).includes(marker),file+' '+marker)
+  }
+})
+
+test(`all ${2 ** plugins.length} selections include only CSS owned by the selected plugins and their shared views`, () => {
   const parts = Object.values(groups).flat().map(({file, when}) => ({when, css: read(file)}))
   for (let mask=0; mask<2**plugins.length; mask++) {
     const enabled = new Set(plugins.filter((_, i) => mask & (1 << i)))
@@ -57,6 +66,6 @@ test('all 512 selections include only CSS owned by the selected plugins and thei
       }
     }
     for (const token of ['#cornerSettings', '.miniSearch', '.miniBrand', '.sizeEdge', '#studioContent',
-      '#engineRow', '#suggest', '.wallGrid', '#deskMenu']) assert.ok(css.includes(token), token)
+      '#engineRow', '#suggest', '.wallGrid', '#deskMenu', '.backupActions button>svg+svg:last-child']) assert.ok(css.includes(token), token)
   }
 })

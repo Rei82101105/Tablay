@@ -1,0 +1,126 @@
+/* Settings panels and local editors share controls, values and focus states. */
+/* Caret browsing can place a blinking text cursor inside a button's label
+   or before its icon. Leave focus navigation and copyable text alone. */
+body{caret-color:transparent}
+:where(button,a[href],summary,[role=button],[role=option],[role=tab],[role=menuitem],label:has(input:is([type=checkbox],[type=radio]))){user-select:none}
+:where(input,textarea,[contenteditable]:not([contenteditable=false])){caret-color:auto}
+:is(#studio,.preferenceFields){
+ --paper:#f3f5f8;--text:var(--ink);--muted:#616871;
+ --action:var(--active-ink);--tint:var(--select-bg);
+ --soft-hover:var(--theme-hover,color-mix(in srgb,var(--accent) 16%,white));
+ --tab-track:color-mix(in srgb,var(--accent) 8%,#f2f4f7);
+ --value:#555c65;--down-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 6 4.5 4.5L12.5 6' fill='none' stroke='%238895a3' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ --line:#25395714;--well:color-mix(in srgb,var(--tint) 50%,#f3f4f6);--card-radius:13px;--control-radius:9px;
+ --card-shadow:inset 0 0 0 1px #2539570b,0 1px 2px #203b5308;
+ --control-shadow:0 1px 3px #1e344414,0 0 0 1px #1e344407;
+ font-family:"Segoe UI Variable","Segoe UI","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;
+ font-size:14px;line-height:1.45;
+}
+/* Labels on the glass sheet can sit directly above a dark wallpaper. */
+:root[data-ui=windows] #studio{--muted:#404853}
+/* Settings read as name → current value. Reserve a track for actual switches. */
+:is(#studioContent,.preferenceFields) select{
+ width:auto;max-width:100%;min-width:0;min-height:38px;padding:6px 24px 6px 10px;
+ margin:0;border:0;border-radius:var(--control-radius);box-shadow:none;appearance:none;
+ background:transparent var(--down-arrow) right 1px center/15px no-repeat;
+ color:var(--value);font:inherit;font-size:14px;text-align:right;text-align-last:right;cursor:pointer
+}
+:is(#studioContent,.preferenceFields) select option{font:inherit;color:var(--text);text-align:left;text-align-last:left}
+:is(#studioContent,.preferenceFields) select:disabled{opacity:.55;cursor:default}
+:is(#studioContent,.preferenceFields) select:enabled:is(:hover,:focus-visible){color:var(--action)}
+:is(#studioContent,.preferenceFields) .prefRow:has(>select:enabled,>div:last-child>select:enabled){cursor:pointer}
+:is(#studioContent,.preferenceFields) .prefRow:has(>select:enabled,>div:last-child>select:enabled):hover select:enabled{color:var(--action)}
+:is(#studioContent,.preferenceFields) .prefRow:has(>select){gap:10px}
+:is(#studioContent,.preferenceFields) .prefRow>select{min-width:min(106px,100%)}
+:is(#studioContent,.preferenceFields) .soft:disabled{color:#76818e;background:#f4f6f8;cursor:default}
+@supports (appearance:base-select){
+ :is(#studioContent,.preferenceFields) select,:is(#studioContent,.preferenceFields) select::picker(select){appearance:base-select}
+ :is(#studioContent,.preferenceFields) select{display:inline-flex;align-items:center;justify-content:flex-end}
+ :is(#studioContent,.preferenceFields) select::picker-icon{display:none}
+ :is(#studioContent,.preferenceFields) select:open{color:var(--action)}
+ :is(#studioContent,.preferenceFields) select::picker(select){
+  width:max-content;min-width:min(max(166px,anchor-size(width)),calc(100vw - 24px));
+  max-width:calc(100vw - 24px);max-height:min(344px,60dvh);padding:5px;
+  margin-block:4px;border:1px solid #263d5710;border-radius:var(--control-radius);
+  background:var(--ui-flyout,#fff);backdrop-filter:var(--ui-blur,none);color:var(--text);scrollbar-width:thin;
+  box-shadow:var(--ui-shadow,0 8px 34px #1c334825);
+  inset-inline-start:auto;inset-inline-end:anchor(right);position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline
+ }
+ :is(#studioContent,.preferenceFields) select option{
+  display:flex;align-items:center;gap:16px;min-height:37px;padding:7px 12px;
+  border-radius:calc(var(--control-radius) - 5px);line-height:1.45;cursor:pointer
+ }
+ :is(#studioContent,.preferenceFields) select option:disabled{cursor:default;color:var(--muted)}
+ :is(#studioContent,.preferenceFields) select option:enabled:is(:hover,:focus-visible){background:var(--well)}
+ :is(#studioContent,.preferenceFields) select option:checked{color:var(--active-ink);background:var(--tint);font-weight:500}
+ :is(#studioContent,.preferenceFields) select option::checkmark{order:1;margin-inline-start:auto;color:var(--active-ink)}
+}
+@media(pointer:coarse){
+ :is(#studioContent,.preferenceFields) select,:is(#studioContent,.preferenceFields) select option{min-height:44px}
+}
+@media(forced-colors:active){
+ :is(#studioContent,.preferenceFields) select{appearance:auto;background-image:none;border:1px solid ButtonText;padding-right:8px}
+}
+:is(#studio,.preferenceFields) input[role=switch]{
+ appearance:none;flex:none;--rest:0px;position:relative;width:40px;height:24px;padding:2px;border-radius:99px;
+ background:#c6cdd6;box-shadow:inset 0 0 0 1px #15243806;cursor:pointer;touch-action:pan-y pinch-zoom
+}
+/* The visible track stays small. The hit area includes the surrounding space. */
+:is(#studio,.preferenceFields) input[role=switch]::after{content:"";position:absolute;inset:-7px -3px;border-radius:inherit}
+:is(#studio,.preferenceFields) input[role=switch]::before{
+ content:'';display:block;border-radius:50%;background:#fff;
+ width:20px;height:20px;box-shadow:0 1px 3px #1424332b,0 0 0 .5px #1b31400a;
+ transform:translateX(var(--switch-shift,var(--rest)));transition:none;transform-origin:left
+}
+:is(#studio,.preferenceFields) input[role=switch]:checked{--rest:16px;background:var(--blue)}
+:is(#studio,.preferenceFields) input[role=switch]:checked::before{transform-origin:right}
+:is(#studio,.preferenceFields) input[role=switch]:enabled:active:not([data-dragging])::before{transform:translateX(var(--rest)) scaleX(1.13)}
+:is(#studio,.preferenceFields) input[role=switch][data-dragging]{cursor:grabbing}
+:is(#studio,.preferenceFields) input[role=switch]:disabled{cursor:default;opacity:.48}
+:is(#studio,.preferenceFields) input[role=switch]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+:is(#studioContent,.preferenceFields) label.prefRow:has(input:disabled){cursor:default}
+@media(hover:hover) and (pointer:fine){
+ :is(#studio,.preferenceFields) input[role=switch]:enabled:hover,
+ :is(#studio,.preferenceFields) label:hover>input[role=switch]:enabled{box-shadow:0 0 0 4px var(--hover),inset 0 0 0 1px #15243812}
+}
+@media(prefers-reduced-motion:no-preference){
+ .motion :is(#studio,.preferenceFields) input[role=switch]{transition:background-color var(--ui-tint),box-shadow var(--ui-tint)}
+ .motion :is(#studio,.preferenceFields) input[role=switch]:not([data-dragging])::before{transition:transform var(--ui-move) var(--ui-settle)}
+ .motion :is(#studio,.preferenceFields) input[role=switch]:active:not([data-dragging])::before{transition:transform var(--ui-press) var(--ui-flow)}
+ .motion :is(#studio,.preferenceFields) :is(select,.soft){transition:background-color var(--ui-tint),box-shadow var(--ui-tint),color var(--ui-tint)}
+}
+@media(forced-colors:active){
+ :is(#studio,.preferenceFields) input[role=switch]{forced-color-adjust:none;background:Canvas;box-shadow:inset 0 0 0 1px CanvasText}
+ :is(#studio,.preferenceFields) input[role=switch]::before{background:CanvasText}
+ :is(#studio,.preferenceFields) input[role=switch]:checked{background:Highlight}
+ :is(#studio,.preferenceFields) input[role=switch]:checked::before{background:HighlightText}
+ :is(#studio,.preferenceFields) input[role=switch]:focus-visible{outline-color:Highlight}
+}
+:is(#studioContent,.preferenceFields) .soft{min-height:33px;gap:6px;background:var(--tint);color:var(--ink);padding:0 14px;font-size:13px;border-radius:var(--control-radius);font-weight:500}
+:is(#studioContent,.preferenceFields) .soft:enabled:hover{background:var(--soft-hover);color:var(--active-ink)}
+:is(#studioContent,.preferenceFields) .soft:enabled>svg{color:var(--active-ink)}
+:is(#studioContent,.preferenceFields) .soft svg{width:16px;height:16px;stroke-width:var(--small-stroke)}
+
+/* The native range keeps its complete hit area and keyboard behavior. */
+@media not (forced-colors:active){
+ :is(dialog,.preferenceFields) input.settingRange{
+  appearance:none;background:transparent;padding:0;margin:0;min-width:0;
+  height:32px;cursor:pointer;touch-action:pan-y pinch-zoom;--track:#e5e9ef;--fill:var(--accent,var(--blue))
+ }
+ :is(dialog,.preferenceFields) input.settingRange::-webkit-slider-runnable-track{
+  height:5px;border-radius:5px;
+  background:linear-gradient(to right,var(--fill) var(--range-fill),var(--track) var(--range-fill))
+ }
+ :is(dialog,.preferenceFields) input.settingRange::-webkit-slider-thumb{
+  appearance:none;width:19px;height:19px;margin-top:-7px;border-radius:50%;
+  background:#fff;border:1px solid #12243b20;box-shadow:0 1px 4px #10223724
+ }
+ :is(dialog,.preferenceFields) input.settingRange::-moz-range-track{background:var(--track);height:5px;border-radius:5px}
+ :is(dialog,.preferenceFields) input.settingRange::-moz-range-progress{background:var(--fill);height:5px;border-radius:5px}
+ :is(dialog,.preferenceFields) input.settingRange::-moz-range-thumb{
+  width:17px;height:17px;border-radius:50%;background:#fff;border:1px solid #12243b20;box-shadow:0 1px 4px #10223724
+ }
+ :is(dialog,.preferenceFields) input.settingRange:active::-webkit-slider-thumb{box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 10%,transparent),0 1px 5px #1022372e}
+ :is(dialog,.preferenceFields) input.settingRange:active::-moz-range-thumb{box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 10%,transparent),0 1px 5px #1022372e}
+ :is(dialog,.preferenceFields) input.settingRange:disabled{opacity:.5;cursor:default}
+}

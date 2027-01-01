@@ -68,7 +68,7 @@ def appearance(p):
     p.evaluate("settings('home')")
     theme = p.locator('select[name=windowsSettings]')
     expect(theme).to_have_value('0')
-    theme.select_option(label='Windows')
+    theme.select_option(label='WinUI')
     expect(p.locator('#studio.winSettings')).to_be_visible()
     p.click('#studioClose')
     p.reload()
@@ -89,7 +89,26 @@ def appearance(p):
                     for page in ['clock','full','tiles','directory','wallengine','home']:
                         p.evaluate('s=>settings(s)',page)
                         if page=='full':
+                            # Free placement omits the grid inspector. Exercise
+                            # both layouts through the user-facing control.
+                            layout=p.locator('select[name=snapGrid]')
+                            layout.select_option('0')
+                            expect(p.locator('#gridControls')).to_have_count(0)
+                            assert p.evaluate('content.scrollWidth<=content.clientWidth+1'),(windows,width,'free')
+                            layout.select_option('1')
                             p.evaluate("$('#gridControls').open=true")
+                        if page=='home' and width==1440:
+                            mode = p.locator('#tileStartOptions [name=tileStartMode]')
+                            previous = mode.input_value()
+                            mode.select_option('hide')
+                            expect(p.locator('#tileStartHint')).to_be_visible()
+                            assert mode.evaluate("""e=>{
+                                const b=e.getBoundingClientRect()
+                                const hint=document.querySelector('#tileStartHint').getBoundingClientRect()
+                                return Math.abs(e.closest('.prefRow').getBoundingClientRect().right-b.right)<2 &&
+                                    hint.top>=b.bottom-1
+                            }"""), (windows,'start hint alignment')
+                            mode.select_option(previous)
                         if page=='clock':
                             for sel in ['#timeFont','#dateFont']:
                                 assert p.locator(sel).evaluate("""n=>{

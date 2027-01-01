@@ -1,4 +1,15 @@
-.darkInk :is(.plane .caption,#dragItem .caption){color:#14263b;text-shadow:0 1px 2px #fff4}
+.darkInk :is(.plane .caption,#dragItem .caption){color:var(--ink);text-shadow:0 1px 2px #fff4}
+/* A small local tint keeps captions legible through the wallpaper gradient.
+   No padding, per-icon backdrop layer or geometry change on selection. */
+.mediaPaper:not(.windowsDesktop) :is(.plane,#dragItem:not(.onTray,.overFolder)) .caption{
+ --caption-bg:#04112624;background:var(--caption-bg);border-radius:3px;box-shadow:0 0 0 2px var(--caption-bg);
+ text-shadow:0 1px 2px #06132ee0,0 0 1px #06132ec9
+}
+.mediaPaper.paperDarkInk :is(.plane,#dragItem:not(.onTray,.overFolder)) .caption{color:var(--ink)}
+.mediaPaper.paperDarkInk:not(.windowsDesktop) :is(.plane,#dragItem:not(.onTray,.overFolder)) .caption{
+ --caption-bg:#ffffff29;text-shadow:0 1px 2px #ffffffaf,0 0 1px #fff9
+}
+body[data-icon-style=native].mediaPaper.paperDarkInk :is(.plane,#dragItem:not(.onTray,.overFolder)) .glyph:not(.stack)>img.darkMark{filter:none}
 body.large{--unit:115px;--tile:122px;--glyph:79px}
 #hiddenPanel{padding:6px 0 14px}
 #hiddenPanel .line{flex-wrap:wrap}

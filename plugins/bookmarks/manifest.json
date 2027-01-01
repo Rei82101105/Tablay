@@ -1,17 +1,17 @@
 {
   "apiVersion": 1,
-  "version": "1.0.0",
+  "version": "1.2.1",
   "author": "Tablay",
   "id": "bookmarks",
   "name": "书签管理",
   "symbol": "book",
   "tint": "amber",
   "type": "功能",
-  "about": "管理浏览器书签，为每个桌面选择本地网站、自动同步或手动副本。",
+  "about": "管理浏览器收藏和本机书签库。可在主页搜索，或选择桌面添加入口、复制网站。",
   "defaults": {
     "bookmarks": false
   },
-  "keywords": "收藏夹 网址 导入 HTML 书签栏 图标 低清 增强 实验性",
+  "keywords": "我的收藏 我的书签 收藏夹 网址 导入 文件 HTML JSON CSV Markdown 书签库 副本 书签栏 搜索 图标 低清 增强 实验性",
   "removal": "将关闭书签管理和导入。浏览器收藏及桌面副本都会保留。",
   "requires": []
 }

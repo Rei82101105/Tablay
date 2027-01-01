@@ -1,12 +1,20 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<style>
+html{--paper-base:#dcdddb}
+@media(prefers-color-scheme:dark){html{--paper-base:#151617}}
+html:not(:has(body.painted)){background:var(--paper-base)}
+body:has(#paperIntro):not(.painted){opacity:0}
+</style>
 <title>Tablay · 新标签页</title>
 <link rel="icon" type="image/svg+xml" href="Tablay-Original.svg">
 {{head}}
 <body>
 <canvas id="land"></canvas><img id="photo" alt="" hidden><div id="shade"></div>
+<div id="paperIntro" aria-hidden="true"></div>
 <button id="cornerSettings" title="设置" aria-label="打开 Tablay 设置"></button>
-<nav id="deskMenu" aria-label="桌面操作" hidden>
+<nav id="deskMenu" class="uiMenu" aria-label="桌面操作" hidden>
  <button id="switchMode"></button>
  <button id="deskModes" aria-haspopup="menu" aria-controls="modeMenu" aria-expanded="false">桌面模式</button>
  <div id="layoutActions" hidden></div>
@@ -28,7 +36,7 @@
  <button id="restoreIcons" aria-haspopup="dialog" hidden>恢复隐藏图标</button>
  <button id="settings" aria-label="Tablay 设置">设置</button>
 </nav>
-<div id="modeMenu" role="menu" aria-labelledby="deskModes" hidden>
+<div id="modeMenu" class="uiMenu" role="menu" aria-labelledby="deskModes" hidden>
 </div>
 <main>
 <div id="clock" data-component="clock" class="miniClock"><time></time><div id="date"></div></div>
@@ -45,7 +53,7 @@
 <div id="extras">
 <div id="directory" data-component="directory" hidden></div>
 <div id="pages" data-component="full"></div><nav id="pager" data-component="full" aria-label="切换桌面"></nav>
-<div id="folderLayer" data-component="folders" hidden><section id="tray" role="dialog" aria-label="桌面文件夹"><div class="line"><button id="folderBack" title="返回上一级" aria-label="返回上一级" hidden></button><button id="folderTitle"></button><input id="folderRename" type="text" maxlength="80" aria-label="文件夹名称" enterkeyhint="done" autocomplete="off" hidden><button id="folderClose" title="关闭文件夹"></button></div><div class="trayScroll"><div id="inside"></div></div></section></div>
+<div id="folderLayer" data-component="folders" hidden><div class="folderShade" aria-hidden="true"></div><section id="tray" role="dialog" aria-label="桌面文件夹"><div class="line"><button id="folderBack" title="返回上一级" aria-label="返回上一级" hidden></button><button id="folderTitle"></button><input id="folderRename" type="text" maxlength="80" aria-label="文件夹名称" enterkeyhint="done" autocomplete="off" hidden><button id="folderClose" title="关闭文件夹"></button></div><div class="trayScroll"><div id="inside"></div></div></section></div>
 </div>
 </main>
 <div id="dock">
@@ -54,20 +62,23 @@
 <dialog><div class="line"><h2></h2><i class="spacer"></i><button class="icon" id="close" aria-label="关闭"></button></div><section id="modal"></section></dialog><div id="msg" role="status" aria-atomic="true" hidden></div>
 <dialog id="studio" aria-label="Tablay 设置">
  <aside class="studioSide">
-  <label class="settingFilter"><input type="search" id="findSetting" placeholder="搜索设置" aria-label="搜索设置" autocomplete="off"></label>
+  <div class="settingFilter"><input type="search" id="findSetting" placeholder="搜索设置" aria-label="搜索设置" autocomplete="off"></div>
   <nav id="studioNav" aria-label="设置分类"></nav>
   <p id="noSetting" role="status" hidden>未找到相关设置</p>
   <div class="studioVersion">Tablay <span>{{version}}</span></div>
  </aside>
  <div class="studioBody">
   <div class="studioBar"><h2 id="studioTitle"></h2>
-    <div class="spacer"></div><span id="savedLabel" role="status"></span><div id="studioPower"></div><button id="studioClose" aria-label="关闭设置"></button>
+    <div class="spacer"></div><span id="savedHint" role="status"></span><div id="studioPower"></div><button id="studioClose" aria-label="关闭设置"></button>
+  </div>
+  <div class="settingNotice" hidden>
+   <div id="savedLabel" role="status" aria-atomic="true"></div>
+   <button type="button" aria-label="关闭提示"></button>
   </div>
   <div class="studioWorkspace">
    <div class="studioPane"><div id="studioContent" tabindex="-1"></div></div>
   </div>
  </div>
 </dialog>
-<div id="nowPlaying" data-component="music" hidden></div>
 {{scripts}}
 </body></html>

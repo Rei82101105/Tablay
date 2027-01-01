@@ -1,30 +1,56 @@
-body{--start-width:clamp(48px,2.4vw,62px)}
+body{--start-width:clamp(48px,2.4vw,62px);--start-height:min(var(--start-width),100dvh / 7)}
 @media(max-width:620px){body{--start-width:44px}}
 #tileStart{
- position:fixed;left:0;top:50%;translate:0 -50%;z-index:7;width:var(--start-width);
- height:min(var(--start-width),100dvh / 7);border-radius:0
+ /* Let the SVG stops keep their original defaults until an accent exists. */
+ --start-glint:color-mix(in srgb,var(--theme-fill),white 35%);
+ --start-soft:color-mix(in srgb,var(--theme-fill),white 14%);
+ --start-deep:color-mix(in srgb,var(--theme-fill),black 13%);
+ position:fixed;left:0;bottom:0;z-index:7;width:var(--start-width);
+ height:var(--start-height);border-radius:0
 }
+body:has(#tileStart) #cornerSettings{bottom:var(--start-height);width:var(--start-width);height:var(--start-height)}
+body:has(#tileStart) .tileHome .t-rail{padding-bottom:var(--start-height)}
 #tileStart svg{width:min(32px,11dvh);height:min(32px,11dvh);overflow:visible;pointer-events:none}
-#tileStart:is(:hover,:focus-visible){background:#ffffff38;outline-offset:-3px}
-#tileStart:active{background:#0001}
+/* Keep the idle corner clear, including while a video is playing. */
+#tileStart:hover{background:transparent}
+#tileStart::after{
+ content:"";position:absolute;inset:0;margin:auto;z-index:-1;pointer-events:none;
+ width:min(40px,94%);height:min(40px,94%);border-radius:9px
+}
+#tileStart:is(:hover,:focus-visible,:active,[data-exposed])::after{
+ background:var(--corner-hover);backdrop-filter:var(--corner-blur,none)
+}
+#tileStart:focus-visible{outline:2px solid var(--active-ink);outline-offset:-4px}
+#tileStart:active::after{background:var(--corner-down)}
+#tileStart[aria-pressed=true]{--corner-tone:var(--corner-on-light)}
+#tileStart[aria-pressed=true][data-mode=show]{box-shadow:inset 0 -2px color-mix(in srgb,var(--accent) 75%,transparent)}
 #tileStart svg .startPanes{transform-origin:20px 20px}
 /* Keep the full stationary hit target when hiding just the artwork. */
 body.managing #tileStart{visibility:hidden}
+@media(max-width:680px){
+ body:has(#suggest:not([hidden]),#engineRow:not([hidden])) #tileStart{visibility:hidden}
+}
 body:has(.t-moving) #tileStart{pointer-events:none}
 #tileStart[data-mode=edge]:not(:focus-visible) svg{translate:calc(var(--start-width) / -2) 0}
 #tileStart[data-mode=fade]:not(:focus-visible){opacity:.38}
 #tileStart[data-mode=hide]:not(:focus-visible,[data-exposed]){opacity:0}
-#tileStart[data-exposed]{background:#ffffff80}
 @media(hover:hover){
- #tileStart[data-mode=hide]::before{content:'';position:absolute;left:0;top:50%;translate:0 -50%;width:60px;height:60px}
+ #tileStart[data-mode=hide]::before{content:'';position:absolute;left:0;bottom:0;width:60px;height:100%}
  #tileStart[data-mode=edge]:hover svg{translate:0}
  #tileStart:is([data-mode=fade],[data-mode=hide]):hover{opacity:1}
 }
 @media(hover:none){
  #tileStart[data-mode=hide]:not(:focus-visible,[data-exposed]){clip-path:inset(0 50% 0 0)}
- #tileStart:hover:not(:active,:focus-visible,[data-exposed]){background:transparent}
+ #tileStart:hover:not(:active,:focus-visible,[data-exposed])::after{background-color:transparent;backdrop-filter:none}
 }
 @media(prefers-reduced-motion:no-preference){
- .motion #tileStart{transition:background .15s,opacity .12s ease-out}
- .motion #tileStart svg{transition:translate .18s var(--ease)}
+ .motion #tileStart{transition:box-shadow var(--ui-tint),opacity var(--ui-tint) ease-out}
+ .motion #tileStart::after{transition:background-color var(--ui-tint)}
+ /* The release animation belongs to .startPanes. Keep the hit area still. */
+ .motion #tileStart svg{transition:translate var(--ui-move) var(--ui-flow),scale var(--ui-press) var(--ui-flow)}
+ .motion #tileStart:active svg{scale:.94}
+}
+@media(forced-colors:active){
+ #tileStart path{fill:currentColor}
+ #tileStart:focus-visible{outline-color:Highlight}
 }

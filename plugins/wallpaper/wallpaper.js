@@ -1,6 +1,6 @@
 // Optional sources. Playback, effects and local media belong to the core.
 const Wallpaper=(()=>{
- const {note,apply,still}=PaperMedia
+ const {note,apply,still,imageBlob}=PaperMedia
  function fail(err){
   if(err.name==='TypeError'||err.name==='TimeoutError')note('网络不可用或请求超时，已保留当前壁纸。',true)
   else PaperMedia.fail(err)
@@ -46,10 +46,10 @@ const Wallpaper=(()=>{
   if(u.protocol!=='https:'||!hosts.includes(u.host)||u.username||u.password)throw Error('未识别的图片来源。')
   return u.href
  }
- async function get(src,hosts,json=false){
-  if(!active)throw Error('壁纸库已停用')
+ async function get(src,hosts,json=false,signal){
+  if(!active&&!signal)throw Error('在线壁纸库已停用')
   const r=await fetch(trusted(src,hosts),{credentials:'omit',referrerPolicy:'no-referrer',
-   signal:AbortSignal.any([lifetime.signal,AbortSignal.timeout(json?18000:60000)])})
+   signal:signal||AbortSignal.any([lifetime.signal,AbortSignal.timeout(json?18000:60000)])})
   if(!r.ok)throw Error('图源暂时不可用（'+r.status+'），请稍后再试。')
   trusted(r.url,hosts)
   if(json)return r.json()
@@ -57,8 +57,8 @@ const Wallpaper=(()=>{
   if(!/^image\/(jpeg|webp|png|avif)$/i.test(blob.type))throw Error('图源没有返回有效图片。')
   return blob
  }
- async function archive(){
-  const data=await get('https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=8&mkt=zh-CN',bing,true)
+ async function archive(signal){
+  const data=await get('https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=8&mkt=zh-CN',bing,true,signal)
   const items=(data.images||[]).filter(i=>i.wp!==false&&/^\/th\?id=OHR\./.test(i.url)).map(i=>({
    src:trusted('https://www.bing.com'+i.url,bing),
    original:/^\/th\?id=OHR\./.test(i.urlbase)?trusted('https://www.bing.com'+i.urlbase+'_UHD.jpg',bing):'',
@@ -124,23 +124,42 @@ const Wallpaper=(()=>{
   }
   return {items,cursor:result.cursor,fallback:result.fallback}
  }
- async function download(item,daily,token,valid){
+ async function imageRecord(item,daily,valid,signal){
   let blob
   if(item.page){
    const {pages:[page]}=await wiki({pageids:item.page})
    const original=page?.imageinfo?.[0]?.url
    if(!original)throw Error('找不到该图片的原图。')
-   if(!valid()||token!==PaperMedia.job)return
-   blob=await still(await get(original,commons))
+   if(!valid())return
+   blob=await imageBlob(await get(original,commons))
   }else{
    // Archive links may be smaller than the UHD asset. Never save the gallery thumbnail.
    if(item.original&&item.original!==item.src){
-    try{blob=await still(await get(item.original,bing))}
-    catch(err){if(!active||!valid()||token!==PaperMedia.job)return}
+    try{blob=await still(await get(item.original,bing,false,signal))}
+    catch(err){if(!valid())return}
    }
-   if(!blob)blob=await still(await get(item.src,bing))
+   if(!blob)blob=await imageBlob(await get(item.src,bing,false,signal))
   }
-  await apply({blob,label:item.label,source:item.source,link:item.link,daily,day:today()},token,valid)
+  return {blob,label:item.label,source:item.source,link:item.link,daily,day:today()}
+ }
+ async function download(item,daily,token,valid){
+  const record=await imageRecord(item,daily,()=>active&&valid()&&token===PaperMedia.job)
+  if(record)await apply(record,token,valid)
+ }
+ // Restore only the daily feed. Neither image URLs nor download paths are
+ // read from a backup. The host stages this record before enabling updates.
+ const dailyAccess={origins:bing.map(host=>'https://'+host+'/*')}
+ async function restoreDaily(current){
+  try{
+   await allow(bing,false)
+   if(!current())return
+   const signal=AbortSignal.timeout(18000)
+   const [item]=await archive(signal)
+   if(!current())return
+   const data=await imageRecord(item,true,current,signal)
+   if(data)return {ok:true,data}
+  }catch{}
+  return {error:'无法获取必应每日壁纸，请检查网络或网站权限。'}
  }
  // Once per local day on a visible page, with one refresh across tabs.
  function schedule(){
@@ -227,10 +246,12 @@ const Wallpaper=(()=>{
   }finally{if(valid())area.inert=false}
  }
  function settingsHTML(){
-  const sources=[['lib','在线图库'],...(Platform.extension?[['bing','必应每日']]:[])]
+  const sources=Platform.extension?
+   '<div class="wallTabs"><button id="wallLib" data-source="lib">在线图库</button><button id="wallBing" data-source="bing">必应每日</button></div>':
+   '<h3 id="wallLib">在线图库</h3>'
   return `<div class="surface wallTools">
    ${PaperMedia.currentHTML('<button id="wallStop" hidden>固定此图</button>')}
-   <div class="wallTabs">${sources.map(([id,name])=>'<button id="wall'+id[0].toUpperCase()+id.slice(1)+'" data-source="'+id+'">'+name+'</button>').join('')}</div>
+   ${sources}
    <div id="wallLibPanel" hidden>
     <div class="wallQuery"><input id="wallTerm" type="search" placeholder="搜索维基共享资源" maxlength="64" aria-label="搜索维基共享资源"><button class="soft" id="wallFind">搜索</button></div>
     <div id="wallCategories" role="group" aria-label="图库分类">
@@ -250,10 +271,12 @@ const Wallpaper=(()=>{
    if(item)apply({...item,daily:false},PaperMedia.begin(),()=>active).catch(fail)
   }
   function tab(id,load){
+   const glide=UIMotion.capture(content.querySelector('.wallTabs'))
    gallery++;$('#wallResults').inert=false;$('#wallResults').replaceChildren();note()
    for(const b of content.querySelectorAll('.wallTabs button'))b.setAttribute('aria-pressed',b.dataset.source===id)
    $('#wallLibPanel').hidden=id!=='lib'
    $('.wallLinks').hidden=id!=='lib'
+   glide?.()
    if(load&&id==='bing')loadGallery(id)
   }
   tab('lib')
@@ -273,9 +296,20 @@ const Wallpaper=(()=>{
   input.onsearch=()=>{if(!input.value)search()}
  }
  const paths=[...(Platform.extension?[['必应每日壁纸','#wallBing','bing']]:[]),
-  ['在线图库','#wallLib','免费 维基 Wikimedia']]
- Core.adapters.push({importConfig(next){
-  if(PaperMedia.record?.daily||state.wall&&!PaperMedia.scene(state.wall)&&!PaperMedia.record)next.wallpaper=state.wallpaper&&next.wallpaper
- }})
- return {sync,settingsHTML,bind,paths}
+  ['在线图库',Platform.extension?'#wallLib':'#wallTerm','免费 维基 Wikimedia']]
+ const configuration={
+  describePaper(item){
+   if(item?.daily&&installed('wallpaper'))return {kind:'daily'}
+  },
+  previewConfig({next,paper,ask}){
+   if(paper?.kind!=='daily'||!Core.active(next,'wallpaper')||!Platform.extension)return
+   ask('daily','从必应下载壁纸并每日更新',dailyAccess)
+   return {media:tx=>tx.allowed.has('daily')?restoreDaily(tx.current):{error:'未授权访问必应每日壁纸。'}}
+  },
+  importConfig(next,data){
+   if(data?.paperBackup?.version===1)return
+   if(PaperMedia.record?.daily||state.wall&&!PaperMedia.scene(state.wall)&&!PaperMedia.record)next.wallpaper=state.wallpaper&&next.wallpaper
+  }
+ }
+ return {sync,settingsHTML,bind,paths,dailyAccess,restoreDaily,configuration}
 })()

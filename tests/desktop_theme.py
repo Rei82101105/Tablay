@@ -10,6 +10,8 @@ def check(pw, target):
     p, errors = open_page(ctx, (ROOT / 'dist' / target / 'index.html').as_uri())
     p.evaluate("()=>view(true,'tablet')")
     p.evaluate("""()=>{
+        state.snapGrid=true
+        draw()
         window.originalTile = document.querySelector('.plane .launch')
         window.originalIcon = originalTile.querySelector('img')
         settings('full')

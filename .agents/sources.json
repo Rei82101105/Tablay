@@ -1,0 +1,83 @@
+[
+  {
+    "repo": "GoogleChrome/modern-web-guidance",
+    "ref": "f86bda736bdb4cf7391e097b74adb0c2c8b700d0",
+    "licenses": [
+      "GoogleChrome-modern-web-guidance-LICENSE"
+    ],
+    "skills": [
+      {
+        "path": "skills/chrome-extensions",
+        "files": 24,
+        "sha256": "b78b11c5e3964c2e5eb3350b3da647069f601ec0a8cead912ee4aa90486a1eb5"
+      },
+      {
+        "path": "skills/modern-web-guidance",
+        "files": 218,
+        "sha256": "8f54a7a3f89672ceb1ffa1a6646cb8b84ee893ed4a3dc37ae2a9e08b98da6c9f"
+      }
+    ]
+  },
+  {
+    "repo": "ChromeDevTools/chrome-devtools-mcp",
+    "ref": "c8b74b6ef217e6471ead2cb8eeb490b365ad89ae",
+    "licenses": [
+      "ChromeDevTools-chrome-devtools-mcp-LICENSE"
+    ],
+    "skills": [
+      {
+        "path": "skills/chrome-devtools",
+        "files": 1,
+        "sha256": "0ec41e4be106afa342a9c6c4b1da7348e6b4eed6633051ca1715c1aa670cb569"
+      },
+      {
+        "path": "skills/memory-leak-debugging",
+        "files": 2,
+        "sha256": "6740fcc5780d2084e068df09c0512be8baf867d065090f8bcb880351339f0f90"
+      }
+    ]
+  },
+  {
+    "repo": "emilkowalski/skills",
+    "ref": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+    "licenses": [
+      "emilkowalski-skills-LICENSE"
+    ],
+    "skills": [
+      {
+        "path": "skills/improve-animations",
+        "files": 9,
+        "sha256": "17747e2be12e66a39cd6ec1fba0789ba8c02df3032acf4dce194f7862c1252f8"
+      }
+    ]
+  },
+  {
+    "repo": "testland/qa",
+    "ref": "cfa6817f796fccdc1e7e70aecf3233a848ff83e5",
+    "licenses": [
+      "testland-qa-LICENSE"
+    ],
+    "skills": [
+      {
+        "path": "plugins/qa-property-based/skills/fast-check-testing",
+        "files": 11,
+        "sha256": "2bb1c37dd42df4d4387c6821c596f7f3c1eb185d3f3d0a7385cb205e373ab2c6"
+      }
+    ]
+  },
+  {
+    "repo": "pbakaus/impeccable",
+    "ref": "9675a0585dc029209807bc9cf8ae61a3a0999ca2",
+    "licenses": [
+      "pbakaus-impeccable-LICENSE",
+      "pbakaus-impeccable-NOTICE.md"
+    ],
+    "skills": [
+      {
+        "path": ".agents/skills/impeccable",
+        "files": 68,
+        "sha256": "9295e24a79e4338b74351cf2b4b7bb4b27a14a817a075f55a50a0a59080c69de"
+      }
+    ]
+  }
+]

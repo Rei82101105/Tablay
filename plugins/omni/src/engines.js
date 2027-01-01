@@ -144,7 +144,8 @@
 
     function currentQuery() {
         // 等待搜索页渲染时可能先打开了空面板。提交时重读，用户手动清空的内容除外。
-        return (quick.hidden || (!queryEdited && !queryInput.value) ? getQuery() : queryInput.value).trim();
+        const text = (quick.hidden || (!queryEdited && !queryInput.value) ? getQuery() : queryInput.value).trim();
+        return embedded ? omniKeyword(text) : text;
     }
 
     function search(engine, event) {

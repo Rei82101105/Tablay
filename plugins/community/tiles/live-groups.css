@@ -1,0 +1,34 @@
+/* The hit targets stay in their grid. Only the painting changes. A clip on
+   the existing board wash reveals the original backdrop in screen space. */
+#extras .tileHome.t-live-open{background:transparent!important;backdrop-filter:none!important}
+.t-live-wash,.t-live-layer,.t-live-surface,.t-live-edge{position:absolute;pointer-events:none}
+.t-live-wash{inset:0;z-index:-1}
+.t-live-host{position:relative}
+.t-live-layer{overflow:hidden}
+.t-live-surface{inset:0;opacity:0;overflow:hidden}
+.t-live-edge{
+ opacity:0;backface-visibility:hidden;
+ box-shadow:inset 0 0 0 1px #ffffff54,inset 0 -1px 0 1px #0001;
+ background:linear-gradient(105deg,#fff2,transparent 60%,#08193d12)
+}
+.t-live-layer.is-ready .t-live-edge{background:none}
+.tileHome .t-pin.t-live-front{backface-visibility:hidden;transform-origin:center;transition:none!important}
+.tileHome .t-pin.t-live-hidden{opacity:0!important;transition:none!important}
+.tileHome .t-pin.t-live-reset{transition:none!important}
+
+/* An active group can be adjusted without opening its context menu.
+   The edit affordance only appears alongside the existing group tools. */
+.tileHome .t-head .t-live-action{
+ flex:none;width:32px;height:32px;padding:0;opacity:var(--group-tools);color:var(--tile-note);
+ border-radius:min(9px,var(--book-corner));order:1
+}
+.tileHome .t-head.t-renaming .t-live-action{display:none}
+.tileHome .t-head .t-live-action svg{width:18px;height:18px}
+.tileHome .t-head .t-live-action.is-set{color:var(--active-ink)}
+.tileHome .t-head .t-live-action:is(:hover,:focus-visible){color:var(--active-ink);background:var(--book-paper)}
+.tileHome .t-head .t-live-action:active{background:var(--select-bg)}
+.tileHome .t-menu .t-live-state{margin-left:auto;padding-right:4px;color:var(--active-ink);font-size:12px}
+
+@media(prefers-reduced-motion:no-preference){
+ .motion .tileHome .t-head .t-live-action{transition:opacity var(--ui-tint),background-color var(--ui-tint)}
+}

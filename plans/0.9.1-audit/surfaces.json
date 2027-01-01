@@ -1,0 +1,56 @@
+{
+  "dav320": {
+    "w": 90.97908020019531,
+    "h": 137.81207275390625,
+    "lh": "20.15px",
+    "text": "同步网站与布局、独立书签库、搜索与偏好、磁贴素材和当前本地壁纸。首次连接后选择上传或恢复。",
+    "section": "<div><b>WebDAV</b><p id=\"preference-note-1\"><span id=\"davInfo\" role=\"status\">同步网站与布局、独立书签库、搜索与偏好、磁贴素材和当前本地壁纸。首次连接后选择上传或恢复。</span></p></div>"
+  },
+  "dav390": {
+    "w": 143,
+    "h": 97.5625,
+    "lh": "20.15px",
+    "text": "同步网站与布局、独立书签库、搜索与偏好、磁贴素材和当前本地壁纸。首次连接后选择上传或恢复。",
+    "section": "<div><b>WebDAV</b><p id=\"preference-note-1\"><span id=\"davInfo\" role=\"status\">同步网站与布局、独立书签库、搜索与偏好、磁贴素材和当前本地壁纸。首次连接后选择上传或恢复。</span></p></div>"
+  },
+  "dav1280": {
+    "w": 585,
+    "h": 17,
+    "lh": "20.15px",
+    "text": "同步网站与布局、独立书签库、搜索与偏好、磁贴素材和当前本地壁纸。首次连接后选择上传或恢复。",
+    "section": "<div><b>WebDAV</b><p id=\"preference-note-1\"><span id=\"davInfo\" role=\"status\">同步网站与布局、独立书签库、搜索与偏好、磁贴素材和当前本地壁纸。首次连接后选择上传或恢复。</span></p></div>"
+  },
+  "tablet": {
+    "style": "tablet",
+    "delayMs": 39,
+    "running": 4,
+    "nodes": 414,
+    "idleAnimations": 0
+  },
+  "directory": {
+    "style": "directory",
+    "delayMs": 30,
+    "running": 3,
+    "nodes": 416,
+    "idleAnimations": 0
+  },
+  "tiles": {
+    "style": "tiles",
+    "delayMs": 38,
+    "running": 27,
+    "nodes": 537,
+    "idleAnimations": 0
+  },
+  "early": {
+    "style": "tiles",
+    "effects": 25,
+    "start": 3,
+    "reduce": false
+  },
+  "late": {
+    "style": "tiles",
+    "effects": 25,
+    "start": 0,
+    "reduce": true
+  }
+}

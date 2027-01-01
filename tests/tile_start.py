@@ -27,7 +27,7 @@ def check(ctx, url, touch=False):
         expect(start.locator('svg')).to_be_visible()
         assert start.evaluate("""s=>{
             const b=s.getBoundingClientRect()
-            return Math.abs(b.left)<1 && Math.abs(b.top+b.height/2-innerHeight/2)<1 &&
+            return Math.abs(b.left)<1 && Math.abs(b.bottom-innerHeight)<1 &&
                 s.contains(document.elementFromPoint(b.left+6,b.top+b.height/2))
         }"""), (target, start.bounding_box(), page.viewport_size)
         if target == 'tiles':
@@ -36,7 +36,10 @@ def check(ctx, url, touch=False):
             # landscape viewport, must still have their own hit targets.
             assert rail.evaluate("""nav=>{
                 const start=document.querySelector('#tileStart').getBoundingClientRect()
-                return [...nav.querySelectorAll('button:not([hidden])')].every(button=>{
+                const settings=nav.querySelector('[aria-label=设置]').getBoundingClientRect()
+                const expanded=nav.querySelector('[aria-label=菜单]').getAttribute('aria-expanded')==='true'
+                return Math.abs(settings.bottom-start.top)<1&&[...nav.querySelectorAll('button:not([hidden])')].every(button=>{
+                    if(button.matches(expanded?'.t-more':'.t-secondary'))return !button.getClientRects().length
                     const b=button.getBoundingClientRect()
                     return (b.bottom<=start.top+1||b.top>=start.bottom-1) &&
                         button.contains(document.elementFromPoint(start.width/2,b.top+b.height/2))
@@ -73,7 +76,7 @@ def check(ctx, url, touch=False):
         page.set_viewport_size(dict(width=width, height=height))
         round_trip()
     page.set_viewport_size(dict(width=390, height=844) if touch else dict(width=1280, height=800))
-    y = page.viewport_size['height']/2
+    y = page.viewport_size['height']-start.bounding_box()['height']/2
 
     def rest(mode):
         # The full mouse target stays stationary. Only the icon is half-clipped.
@@ -132,8 +135,8 @@ def check(ctx, url, touch=False):
             exposed()
         elif not touch:
             if mode == 'hide':
-                # The 60 x 60 hot area extends beyond the normal 48px button.
-                page.mouse.move(57, y+27)
+                # The hot area extends horizontally only, clear of Settings.
+                page.mouse.move(57, y)
                 exposed()
                 page.mouse.move(65, y)
                 rest(mode)

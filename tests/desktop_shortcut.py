@@ -118,19 +118,21 @@ def check(ctx, url):
         start.click()
         on(source)
 
-    # A new tab and a reload should keep the same in-progress return target.
+    # Start is local to this tab. New tabs and reloads keep the underlying desktop.
     kb.press(default)
     on('tiles')
     peer = ctx.new_page()
     peer.goto(url)
     expect(peer.locator('body.painted')).to_be_attached()
-    expect(peer.locator('#tileStart')).to_have_attribute('aria-label', '切回网页导航')
+    assert peer.evaluate('currentStyleId()') == 'directory'
     peer.close()
     page.bring_to_front()
     page.reload()
     expect(page.locator('body.painted')).to_be_attached()
+    on('directory')
+    expect(start).to_have_attribute('aria-label', '打开开始菜单')
+    kb.press(default)
     on('tiles')
-    expect(start).to_have_attribute('aria-label', '切回网页导航')
     kb.press(default)
     on('directory')
     assert page.evaluate("!Object.hasOwn(state,'returnLayout')")
@@ -299,7 +301,7 @@ def check(ctx, url):
     kb.press(default)
     on('tiles')
     page.evaluate("()=>{Core.setEnabled(state,'full',false);draw()}")
-    expect(start).to_have_attribute('aria-label', '切回极简')
+    expect(start).to_have_attribute('aria-label', '关闭开始菜单')
     kb.press(default)
     on('minimal')
     # Tile and minimal have different widgets. Fade in the restored widgets

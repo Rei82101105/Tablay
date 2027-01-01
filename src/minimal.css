@@ -3,34 +3,34 @@ main .miniSearch{
  position:fixed;left:var(--bar-x);top:var(--bar-y);transform:translate(-50%,-50%);
  display:flex;align-items:center;width:var(--bar-width);height:var(--bar-height);
  border-radius:100px;margin:0;padding:0 8px 0 12px;gap:3px;
- background:#ffffffee;color:var(--ink);font-size:var(--field-size);
- box-shadow:0 6px 24px #2e517117,0 1px 4px #39587810,inset 0 0 0 1px #ffffffcf
+ background:var(--ui-flyout,#fff);color:var(--ink);font-size:var(--field-size);
+ box-shadow:0 6px 24px #2e517117,0 1px 4px #39587810,inset 0 0 0 1px var(--ui-edge)
 }
 main .miniSearch:focus-within{
- background:#fff;box-shadow:0 0 0 1.5px #629efa96,0 6px 22px #19365418
+ box-shadow:0 0 0 1.5px var(--active-ink),0 0 0 3px #ffffffad,0 6px 22px #19365418
 }
 main .miniSearch :is(#engine,.engineCopy){
  display:flex;align-items:center;gap:4px;padding:0 3px 0 5px;height:100%;border-radius:24px
 }
-main .miniSearch :is(#engine,.engineCopy) :is(img,svg:first-child){width:1.4em;width:round(nearest,1.4em,4px);height:auto;aspect-ratio:1;color:#355374}
-main .miniSearch :is(#engine,.engineCopy) svg:last-child{width:14px;height:14px;color:#435771}
+main .miniSearch :is(#engine,.engineCopy) :is(img,svg:first-child){width:1.4em;width:round(nearest,1.4em,4px);height:auto;aspect-ratio:1;color:#41464d}
+main .miniSearch :is(#engine,.engineCopy) svg:last-child{width:14px;height:14px;color:#545960}
 body :is(#q,.miniSearch input){flex:1;min-width:0;font-size:inherit;text-align:left;padding:0 4px;height:auto}
 body :is(#q,.miniSearch input){height:100%}
-body :is(#q,.miniSearch input)::placeholder{color:#596f84}
+body :is(#q,.miniSearch input)::placeholder{color:var(--hint,var(--muted))}
 body :is(#go,.goCopy){
- color:#36506a;background:transparent;box-shadow:none;border-radius:50%;margin:0;height:34px;width:34px
+ color:#41464d;background:transparent;box-shadow:none;border-radius:50%;margin:0;height:34px;width:34px
 }
-body :is(#go,.goCopy):hover{color:#0b59cc;background:#4277ad16}
+body :is(#go,.goCopy):is(:hover,:focus-visible){color:var(--active-ink);background:var(--select-bg)}
 body :is(#go,.goCopy) svg{width:1.38em;width:round(nearest,1.38em,4px);height:auto;aspect-ratio:1}
 body .compactBar :is(#q,.miniSearch input){font-size:14px}
 body .compactBar :is(#engine,.engineCopy){padding-inline:0}
 :is(#brand,.miniBrand)[role=button]{cursor:pointer}
 :is(#brand,.miniBrand):focus-visible{outline:2px solid white;outline-offset:6px}
-.darkInk :is(#brand,.miniBrand):focus-visible{outline-color:#14263b}
+.darkInk :is(#brand,.miniBrand):focus-visible{outline-color:var(--ink)}
 /* The outline and hit targets sit outside the content and never change its metrics. */
 body.managing main :is(.miniSearch,.miniBrand).editFocus::after{
  content:"";position:absolute;inset:-6px;pointer-events:none;border-radius:inherit;
- border:2px solid #4286ef;box-shadow:0 0 0 1px #ffffff8a
+ border:2px solid var(--accent);box-shadow:0 0 0 1px #ffffff8a
 }
 .sizeEdge{position:absolute;touch-action:none;user-select:none;display:grid;place-items:center}
 .sizeEdge:is(.w,.e){top:3px;bottom:3px;width:14px;cursor:ew-resize}
@@ -43,19 +43,21 @@ body.managing main :is(.miniSearch,.miniBrand).editFocus::after{
 .sizeEdge:is(.s,.sw,.se){bottom:-11px}
 .sizeEdge::before{
  content:"";width:6px;height:6px;border-radius:50%;background:white;
- box-shadow:0 0 0 1.5px #3985f6;opacity:0;z-index:1
+ box-shadow:0 0 0 1.5px var(--accent);opacity:0;z-index:1
 }
 .managing .miniSearch.editFocus>.sizeEdge:is(.w,.e,.n,.s)::before,
 .managing .miniBrand.editFocus>.sizeEdge:is(.nw,.ne,.sw,.se)::before,
 .managing .editFocus>.sizeEdge:hover::before{opacity:1}
 .sizeEdge:hover::before{transform:scale(1.35)}
 
-body.managing :is(:is(#brand,.miniBrand),main .miniSearch){cursor:grab;touch-action:none;user-select:none}
-body.managing :is(:is(#brand,.miniBrand),main .miniSearch) > :not(.sizeEdge){pointer-events:none}
+/* Change the hit targets inside each widget. A body-wide child wildcard
+   would invalidate thousands of unrelated shortcuts on every edit. */
+body.managing :is(:is(#brand,.miniBrand),main .miniSearch){cursor:grab;touch-action:none;user-select:none;--editing-hit:none}
+:is(:is(#brand,.miniBrand),main .miniSearch) > :not(.sizeEdge){pointer-events:var(--editing-hit,inherit)}
 body.managing :is(:is(#brand,.miniBrand),main .miniSearch).movingWidget{cursor:grabbing}
 main.snapCenter::before{
  content:"";position:fixed;inset:0 auto 0 50%;width:1px;z-index:2;
- background:#68caff;box-shadow:0 0 2px #1a5caa88;pointer-events:none
+ background:var(--marker);box-shadow:0 0 2px #2225;pointer-events:none
 }
 
 main .miniBrand{
@@ -92,6 +94,22 @@ body #deskMenu[data-widget-kind],body:not(.managing) #deskMenu.compactMenu[data-
 #deskMenu[data-submenu]>:not(#layoutActions){display:none!important}
 #deskMenu[data-submenu] #layoutActions{border:0;margin:0;padding:0}
 #deskMenu [data-back]{margin-bottom:4px;color:#4d647d}
-#layoutActions button small+svg{color:#086bb6}
+#actionFlyout{
+ position:fixed;inset:auto;margin:0;border:0;max-height:calc(100dvh - 16px);overflow:auto;
+ width:min(164px,calc(100vw - 16px));padding:6px;border-radius:17px;font:inherit;color:var(--ink);
+ background:var(--ui-flyout);backdrop-filter:var(--ui-blur);box-shadow:var(--ui-shadow);
+ overscroll-behavior:contain;scrollbar-width:thin
+}
+#deskMenu #actionFlyout button{gap:6px;padding-inline:8px}
+#deskMenu #actionFlyout [aria-pressed=true]{color:var(--active-ink);font-weight:600}
+#deskMenu[data-submenu] [data-view-mode] svg+svg{margin-left:auto}
+#deskMenu[data-submenu] [data-view-mode][aria-checked=false] svg+svg{visibility:hidden}
+@media(max-width:400px){
+ #actionFlyout{width:min(149px,calc(100vw - 16px))}
+ body:not(.managing) #deskMenu.compactMenu #layoutActions{min-width:0}
+ #deskMenu.compactMenu #layoutActions button{gap:5px;padding-inline:6px}
+}
+@media(forced-colors:active){#actionFlyout{outline:1px solid CanvasText}}
+#layoutActions button small+svg{color:var(--active-ink)}
 #layoutActions [data-mark=sogou] .markPreview{transform:scale(1.55);transform-origin:30% center}
 #deskMenu #layoutActions button:disabled{opacity:.52;cursor:default;background:none;color:inherit}

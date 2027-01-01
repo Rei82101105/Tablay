@@ -25,27 +25,20 @@ const ProjectVideo=(()=>{
   }catch{}finally{clearTimeout(timer);channel.port1.close()}
  }
  function supported(item){
-  return !!(item.ready&&item.kind==='video'&&(item.native?
-   ['video/mp4','video/webm'].includes(item.mime):/\.(webm|mp4|m4v)$/i.test(item.file?.name)))
+  return !!(item.ready&&item.kind==='video'&&/\.(webm|mp4|m4v)$/i.test(item.file?.name))
  }
- function available(item){
-  return !!(item.native&&item.mime&&item.movieSize>0&&Platform.extension&&!Platform.firefox&&
-   !privateHost&&navigator.serviceWorker?.controller)
- }
- function create(item,connect,decode){
+ function create(entry,mime){
   const el=document.createElement('video')
   el.muted=true;el.playsInline=true;el.loop=true;el.preload='auto'
   const remote=Platform.api.runtime.getURL('_tablay_video/'+crypto.randomUUID())
-  // Offset is explicit on each read. A browser seek or loop can reuse the
-  // same file and process instead of re-scanning Steam for each range.
-  let closed=false,host
+  let closed=false
   const readers=new Set()
   function request(e){
    if(closed||e.source!==navigator.serviceWorker.controller||e.data?.type!=='tablay-video'||e.data.url!==remote)return
    const port=e.ports[0]
    if(!port)return
-   const size=item.movieSize,bytes=range(e.data.range,size)
-   const headers={'Content-Type':item.mime,'Accept-Ranges':'bytes','Cache-Control':'no-store'}
+   const size=entry.size,bytes=range(e.data.range,size)
+   const headers={'Content-Type':mime,'Accept-Ranges':'bytes','Cache-Control':'no-store'}
    if(!bytes){
     port.postMessage({status:416,headers:{...headers,'Content-Range':'bytes */'+size},stream:null})
     port.close();return
@@ -64,8 +57,7 @@ const ProjectVideo=(()=>{
      if(done||closed)return controller.close()
      try{
       const length=Math.min(end-offset+1,480*1024)
-      const chunk=item.readRange?await item.readRange(offset,length):
-       decode(await (host??=connect()).call('stream',{id:item.id,offset:String(offset),length}))
+      const chunk=await entry.readRange(offset,length)
       if(done||closed)return controller.close()
       if(!chunk.byteLength||chunk.byteLength>length)throw Error('视频已更改')
       offset+=chunk.byteLength
@@ -83,7 +75,6 @@ const ProjectVideo=(()=>{
   function stop(){
    if(closed)return
    closed=true
-   host?.close();host=null
    navigator.serviceWorker.removeEventListener('message',request)
    for(const finish of readers)finish()
    el.onerror=el.onloadeddata=null
@@ -105,7 +96,7 @@ const ProjectVideo=(()=>{
   await attach()
   if(!valid()||!navigator.serviceWorker?.controller)throw Error('无法打开本地视频，请重新载入标签页。')
   const mime=/\.webm$/i.test(entry.name)?'video/webm':'video/mp4'
-  return create({mime,movieSize:entry.size,readRange:entry.readRange})
+  return create(entry,mime)
  }
  function playback(el,src,release){
   let abort,done=false
@@ -113,17 +104,23 @@ const ProjectVideo=(()=>{
    if(done)return
    done=true;abort?.();release()
   }
-  function ready(){
+  function ready(at){
    return new Promise((resolve,reject)=>{
+    let cancel
     const timer=setTimeout(()=>end(false),14000)
     function end(ok){
+     cancel?.()
      clearTimeout(timer);abort=null;el.onloadeddata=el.onerror=null
      if(ok&&el.videoWidth&&el.videoHeight)resolve()
      else reject(Error('浏览器无法直接播放此视频。'))
     }
-    abort=el.onerror=()=>end(false)
-    el.onloadeddata=()=>end(true)
-    el.src=src
+    abort=()=>end(false)
+    if(at>0)cancel=PaperMedia.reopenVideo(el,src,at,end)
+    else{
+     el.onerror=abort
+     el.onloadeddata=()=>end(true)
+     el.src=src
+    }
    })
   }
   async function poster(){
@@ -137,5 +134,5 @@ const ProjectVideo=(()=>{
   }
   return {el,ready,poster,stop}
  }
- return {create,local,disk,supported,available,range,attach}
+ return {local,disk,supported,range}
 })()

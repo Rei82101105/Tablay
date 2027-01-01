@@ -15,6 +15,7 @@ def seed(p, case):
     p.evaluate("""async scenario=>{
       await view(true,'tablet')
       Core.setEnabled(state,'tiles',true)
+      state.tileDesktopPinned=true
       state.motion=true
       const site=name=>({uid:Core.uid(),name,url:'https://example.org/'+name})
       const folder={uid:Core.uid(),name:'Folder',items:Array.from({length:11},(_,i)=>site('Nested'+i))}
@@ -31,6 +32,8 @@ def seed(p, case):
       state.pages=[{uid:Core.uid(),name:'Sites',items}]
       state.page=0
       state.desktopData={tiles:JSON.stringify({
+        // Boundary cases below need 100px square tiles on a 104px pitch.
+        sitePreset:'m',
         timeCard:'off',searchCard:'off',auto:false,size:100,columns:4,groups,
         lanes:scenario==='single_tile_header'?1:0
       })}

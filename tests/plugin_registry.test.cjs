@@ -3,6 +3,29 @@ const assert=require('node:assert/strict')
 const Core=require('../src/core.js')
 const {plugins,registry,apiVersion}=require('../src/plugins.js')
 
+test('a plugin cannot shadow the shared conditions that gate removed scripts',()=>{
+ const desktop=plugins.find(m=>m.layout==='tablet')
+ for(const id of ['workspace','catalog','folders','community','desktops','bar']){
+  const addon={...desktop,id,layout:id,community:true,defaults:{['addon'+id]:false}}
+  assert.throws(()=>registry([desktop,addon]),/插件清单无效/,id)
+ }
+})
+
+test('startup excludes transitive dependents even when only the base was removed',()=>{
+ const desktop=plugins.find(m=>m.layout==='tablet')
+ const child=(id,requires)=>({...desktop,id,layout:id,defaults:{['addon'+id]:false},requires})
+ const list=registry([child('reader',['cards']),child('cards',['full']),desktop])
+ assert.deepEqual(list.map(m=>m.id),['full','cards','reader'])
+ const boot=require('node:fs').readFileSync(require.resolve('../src/boot.js'),'utf8')
+ const profile=require('node:vm').runInNewContext(boot+'\n;RuntimeProfile',{
+  window:{},TablayPlugins:{plugins:list},TablayBundle:{},profileFeatures:require('../src/profile-features.js'),
+  startupPaper:{data:{uninstalled:['full']}},Core:{removed:data=>data.uninstalled}
+ })
+ assert.deepEqual(list.filter(m=>profile.has(m.id)),[])
+ assert.equal(profile.matches({uninstalled:['full','cards','reader']}),true)
+ assert.equal(profile.matches({uninstalled:[]}),false)
+})
+
 test('registry accepts new desktop styles, freezes metadata and orders dependencies first',()=>{
  const phone=plugins.find(m=>m.layout==='tablet')
  const example={...phone,id:'cards',name:'卡片',layout:'cards',defaults:{cardsEnabled:false},requires:[phone.id]}

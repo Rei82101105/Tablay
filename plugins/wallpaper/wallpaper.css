@@ -1,38 +1,42 @@
 .wallQuery,.wallLinks{display:flex;align-items:center;gap:12px}
-.wallTabs{background:#f0f3f8;border-radius:11px;padding:4px;gap:3px;display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr))}
-.wallTabs button{padding:9px 4px;border-radius:8px;font-size:13px;color:#51647e}
-.wallTabs button[aria-pressed=true]{color:#086da8;box-shadow:0 1px 4px #12345716;background:white;font-weight:600}
+.wallTools h3#wallLib{margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:14px;font-weight:600}
+.wallTabs{background:var(--tab-track);border-radius:calc(var(--control-radius) + 4px);padding:4px;gap:4px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.wallTabs button{white-space:normal;min-height:40px;padding:6px 4px;border-radius:var(--control-radius);font-size:13px;color:var(--value)}
+.wallTabs button[aria-pressed=false]:hover{background:var(--hover);color:var(--ink)}
+.wallTabs button[aria-pressed=true]{color:var(--active-ink);box-shadow:var(--control-shadow);background:var(--ui-field,#fff);font-weight:600}
+.motion .wallTabs{position:relative;isolation:isolate}
+.motion .wallTabs button{transition:color var(--ui-tint)}
 .wallGallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
 .wallGallery button{height:clamp(72px,11vh,112px);align-items:end;justify-content:start;border-radius:10px;color:white}
 .wallGallery span{display:block;position:relative;width:100%;font-size:13px;text-align:left;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #12243b70;background:linear-gradient(transparent,#081c3d6b);padding:18px 12px 9px}
 .wallGallery{grid-template-columns:repeat(4,minmax(0,1fr))}
 .wallGallery button{position:relative;background:#546988;overflow:hidden}
-.wallGallery img{position:absolute;inset:0;object-fit:cover;width:100%;height:100%;transition:transform .22s}
-.wallGallery button:hover img{transform:scale(1.06)}
+.wallGallery img{position:absolute;inset:0;object-fit:cover;width:100%;height:100%}
+@media(prefers-reduced-motion:no-preference){
+ .motion .wallGallery img{transition:transform var(--ui-move) var(--ui-flow)}
+ .motion .wallGallery button:hover img{transform:scale(1.06)}
+}
 .wallLinks,.wallQuery,#wallWEPanel{margin:12px 0;flex-wrap:wrap}
-.wallQuery input{border-radius:9px;background:#f1f4f9;flex:1;min-width:82px;padding:9px 12px}
+.wallQuery input{border-radius:var(--control-radius);background:var(--ui-field,#fff);box-shadow:var(--control-shadow);flex:1;min-width:82px;padding:9px 12px}
+.wallQuery input::placeholder{color:var(--muted);opacity:1}
 .wallDaily{margin-top:10px}
 #wallResults:not(:empty){margin:10px 0}
 @media(max-width:740px){
  .wallGallery{grid-template-columns:repeat(2,minmax(0,1fr))}
- .wallTabs{grid-template-columns:1fr 1fr 1.45fr}
  .wallTabs button{font-size:12px}
  .wallGallery{gap:8px}
  .wallGallery span{padding:14px 6px 7px;font-size:12px}
  .wallLinks{gap:9px;font-size:12px}
 }
-.wallTabs button{white-space:normal;min-height:40px}
 #studioContent .wallTools .wallQuery input{min-width:100px}
 @container studio-body (max-width:355px){
- .wallTabs:has(:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
- .wallTabs:has(:nth-child(3)){grid-template-columns:1fr 1fr}
- .wallTabs:has(:nth-child(3)) [data-source=we]{grid-column:1/-1}
  .wallTools .wallTabs button{font-size:12px;padding:8px 1px}
 }
 
 #wallCategories,.wallPager{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-#wallCategories button,.wallPager button{padding:7px 12px;border-radius:16px;background:#f1f5fa;color:#3c526e;font-size:13px;min-height:34px}
-#wallCategories [aria-pressed=true]{background:#e0efff;color:#0764c9;font-weight:600}
+#wallCategories button,.wallPager button{padding:7px 12px;border-radius:16px;background:var(--wash);color:var(--value);font-size:13px;min-height:34px}
+#wallCategories button:hover,.wallPager button:enabled:hover{color:var(--active-ink);background:var(--hover)}
+#wallCategories button[aria-pressed=true]{background:var(--tint);color:var(--active-ink);font-weight:600}
 .wallPager{justify-content:center;font-variant-numeric:tabular-nums}
 .wallPager button:first-child svg{transform:rotate(180deg)}
 .wallPager button:disabled{opacity:.35}

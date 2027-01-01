@@ -59,6 +59,10 @@
 
     function placeQuick() {
         const rect = dock.getBoundingClientRect();
+        const horizontal = !isManager && across(position.side);
+        // 优先压缩结果区，给工具栏和快搜之间保留 10 px。小高度窗口允许覆盖。
+        const room = app.clientHeight - rect.height - 20;
+        quick.style.maxHeight = horizontal && room >= 236 ? room + 'px' : '';
         const w = quick.offsetWidth, h = quick.offsetHeight;
         const {width, height} = embedded ? {width:innerWidth,height:innerHeight} : viewport();
         if (isManager) {
@@ -66,18 +70,28 @@
             quick.style.top = (height - h) / 2 + 'px';
             return;
         }
-        const covered = (position.side === 'right' ? rect.left : width - rect.right) < w + 20;
+        const covered = horizontal ? room < h : (position.side === 'right' ? rect.left : width - rect.right) < w + 20;
         dock.classList.toggle('covered', covered);
-        const x = covered ? (width - w) / 2 : position.side === 'right' ? rect.left - w - 10 : rect.right + 10;
+        const x = covered ? (width - w) / 2 : horizontal ? rect.left + (rect.width - w) / 2 :
+            position.side === 'right' ? rect.left - w - 10 : rect.right + 10;
+        const y = covered ? (height - h) / 2 : !horizontal ? rect.top + (rect.height - h) / 2 :
+            position.side === 'bottom' ? rect.top - h - 10 : rect.bottom + 10;
         quick.style.left = clamp(x, 10, width - w - 10) + 'px';
-        quick.style.top = clamp(rect.top + (rect.height - h) / 2, 10, height - h - 10) + 'px';
+        quick.style.top = clamp(y, 10, height - h - 10) + 'px';
     }
 
     function selectChoice(index) {
-        const items = choices.map(c => c.button);
-        selected = (index + items.length) % items.length;
-        items.forEach((item, i) => item.classList.toggle('selected', i === selected));
-        items[selected].scrollIntoView({block:'nearest'});
+        if (!choices.length) return;
+        const previous = choices[selected]?.button;
+        selected = (index + choices.length) % choices.length;
+        const current = choices[selected].button;
+        if (previous !== current) {
+            previous?.classList.remove('selected');
+            previous?.removeAttribute('aria-current');
+        }
+        current.classList.add('selected');
+        current.setAttribute('aria-current','true');
+        current.scrollIntoView({block:'nearest'});
     }
 
     function searchGroup(group, event, subset, confirmed = false) {
@@ -209,11 +223,17 @@
             el('div','grow'),button('管理中心','settings',openSettings,'text')
         );
         quick.hidden = false;
-        if (embedded && !quick.open) quick.showModal();
+        if (embedded && !quick.open) {
+            // The embedded dialog is centred. Set its origin before native
+            // autofocus can flush the starting style, even on rapid re-entry.
+            const trigger = root.activeElement || document.activeElement;
+            quick.inert = false;
+            UIMotion.show(quick, trigger === document.body ? document.querySelector('#q') : trigger);
+        }
         placeQuick();
         const index = choices.findIndex(c => c.id === (id || active));
-        selectChoice(index < 0 ? (groupsFirst ? groups.length : 0) : index);
         if (!id) options.scrollTop = 0;
+        selectChoice(index < 0 ? (groupsFirst ? groups.length : 0) : index);
         queryInput.focus({preventScroll:true});
         queryInput.select();
     }
@@ -224,8 +244,11 @@
         dock.classList.remove('covered');
         if (embedded) {
             quick.close();
+            quick.inert = true;
             inputText = queryInput.value;
-            if (restore) document.querySelector('#q')?.focus({preventScroll:true});
+            // Native close restores the exact trigger, including a manager
+            // button inside this shadow root. Only fall back for a page hotkey.
+            if (restore && document.activeElement === document.body) document.querySelector('#q')?.focus({preventScroll:true});
         } else if (isManager) queueMicrotask(() => {
             if (!dialog.hasAttribute('open') && quick.hidden) openSettings('groups');
         });
@@ -234,12 +257,12 @@
     }
 
     queryInput.onkeydown = e => {
-        if (e.isComposing) return;
+        if (e.isComposing || e.keyCode === 229) return;
         if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
             e.preventDefault();
             selectChoice(selected + (e.key === 'ArrowUp' ? -1 : 1));
         } else if (e.key === 'Enter') {
             e.preventDefault();
-            choices[selected]?.run(e);
+            if (!e.repeat) choices[selected]?.run(e);
         }
     };

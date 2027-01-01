@@ -4,6 +4,11 @@ main .miniClock{
  white-space:nowrap;transform:translate(-50%,-50%) scale(var(--clock-scale));
  text-shadow:0 1px 5px #071b3777;transition:none;line-height:1
 }
+main .miniClock[data-clock-city]::before{
+ content:attr(data-clock-city);display:block;margin-bottom:4px;
+ font:500 clamp(12px,var(--date-size),18px)/1.3 var(--date-face);
+ max-width:24em;overflow:hidden;text-overflow:ellipsis
+}
 main .miniClock time{
  display:block;font:var(--time-weight) var(--time-size)/1.04 var(--time-face);
  font-variant-numeric:tabular-nums;letter-spacing:-.032em
@@ -18,14 +23,14 @@ main .miniClock :is(#date,.dateCopy){
 :is(#clock,.miniClock){user-select:none;border-radius:10px}
 :is(#clock,.miniClock)[role=button]{cursor:pointer}
 :is(#clock,.miniClock):focus-visible{outline:2px solid white;outline-offset:6px}
-.darkInk :is(#clock,.miniClock):focus-visible{outline-color:#14263b}
+.darkInk :is(#clock,.miniClock):focus-visible{outline-color:var(--ink)}
 .darkInk main .miniClock,.darkInk .miniClock :is(#date,.dateCopy){color:var(--ink);text-shadow:none}
 body.managing main .miniClock.editFocus::after{
  content:"";position:absolute;inset:-6px;pointer-events:none;border-radius:inherit;
- border:2px solid #4286ef;box-shadow:0 0 0 1px #ffffff8a
+ border:2px solid var(--marker);box-shadow:0 0 0 1px #ffffff8a
 }
 .managing .miniClock.editFocus>.sizeEdge:is(.nw,.ne,.sw,.se)::before{opacity:1}
-body.managing :is(#clock,.miniClock){cursor:grab;touch-action:none;user-select:none}
-body.managing :is(#clock,.miniClock) > :not(.sizeEdge){pointer-events:none}
+body.managing :is(#clock,.miniClock){cursor:grab;touch-action:none;user-select:none;--editing-hit:none}
+:is(#clock,.miniClock) > :not(.sizeEdge){pointer-events:var(--editing-hit,inherit)}
 body.managing :is(#clock,.miniClock).movingWidget{cursor:grabbing}
 main [data-placement].miniClock{z-index:2;user-select:none}

@@ -1,0 +1,92 @@
+/* Lazy, local-only preview for the tile source. */
+dialog.tileDescriptions[open]{
+ --td-radius:var(--control-radius,9px);--td-gap:16px;--td-line:var(--line,#25395714);
+ position:fixed;inset:0;margin:auto;width:min(710px,95vw);max-width:none;max-height:none;
+ height:min(750px,92dvh);border:0;border-radius:22px;box-sizing:border-box;
+ display:flex;flex-direction:column;gap:12px;padding:22px 24px;
+ background:var(--ui-sheet,#f3f5f8);backdrop-filter:var(--ui-blur,none);
+ color:var(--ink);box-shadow:var(--float-shadow);
+ text-align:left;font-size:14px;line-height:1.45;overflow:hidden
+}
+.tileDescriptions [hidden]{display:none!important}
+.tileDescriptions :is(h2,p){margin:0}
+.tileDescriptions :is(.td-top,.td-bar,.td-footer,.td-pager,.td-option,.td-all){
+ display:flex;align-items:center;gap:10px;flex:none
+}
+dialog.tileDescriptions .td-top h2{font-size:20px;font-weight:650;flex:1}
+.tileDescriptions :is(.td-note,.td-status,.td-tally,.td-source,.td-pager,.td-text){color:var(--muted);font-size:13px}
+.tileDescriptions :is(.td-status,.td-tally,.td-pager){font-variant-numeric:tabular-nums}
+.tileDescriptions .td-note{margin-top:-6px;line-height:1.6}
+.tileDescriptions button{cursor:pointer;border:0;white-space:nowrap;color:inherit;background:transparent;
+ font:inherit;font-weight:500;padding:0 12px;min-height:34px;border-radius:var(--td-radius)}
+.tileDescriptions button:enabled:hover{background:var(--hover);color:var(--active-ink)}
+.tileDescriptions button:disabled{opacity:.46;cursor:default}
+.tileDescriptions button.td-close{background:var(--ui-surface,white);padding:0;width:34px;flex:none;border-radius:50%;font:22px/1 system-ui;box-shadow:var(--control-shadow)}
+.tileDescriptions.win .td-close{box-shadow:none;background:transparent}
+.tileDescriptions.win .td-close:enabled:hover{background:#c42b1c;color:white}
+.tileDescriptions button.td-primary{color:white;background:var(--primary-fill);min-height:38px;padding:0 19px;font-weight:600}
+.tileDescriptions button.td-primary:enabled:hover{color:white;background:var(--primary-fill);filter:brightness(.95)}
+.tileDescriptions button.td-primary:disabled{opacity:1;background:var(--ui-surface,white);color:var(--muted)}
+.tileDescriptions :is(input,button):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tileDescriptions .td-find{min-width:0;flex:1;font:inherit;border-radius:var(--td-radius);
+ color:inherit;caret-color:var(--active-ink);background:var(--ui-surface,white);border:1px solid var(--td-line);height:38px;padding:0 13px}
+.tileDescriptions .td-find::placeholder{color:var(--muted);opacity:1}
+.tileDescriptions .td-find:focus-visible{outline-offset:-2px}
+.tileDescriptions.win .td-find{box-shadow:inset 0 -1px #0006}
+@media not (forced-colors:active){
+ .tileDescriptions.win .td-find:focus-visible{outline:0;box-shadow:inset 0 -2px var(--accent)}
+}
+.tileDescriptions input[type=checkbox]{
+ appearance:auto;width:16px;height:16px;flex:none;margin:0;cursor:pointer;
+ accent-color:var(--accent)
+}
+.tileDescriptions input[type=checkbox]::before,.tileDescriptions input[type=checkbox]::after{content:none}
+.tileDescriptions .td-all{padding-inline:6px}
+.tileDescriptions :is(.td-all,.td-option):has(:enabled){cursor:pointer}
+.tileDescriptions :is(.td-all,.td-option):has(:checked,:indeterminate),.tileDescriptions .td-all:has(:checked,:indeterminate)+.td-tally{color:var(--active-ink);font-weight:500}
+.tileDescriptions .td-list{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;
+ background:var(--ui-surface,white);border-radius:var(--card-radius,13px);box-shadow:var(--card-shadow);padding:4px 6px;scrollbar-width:thin;scroll-padding-block:10px}
+.tileDescriptions .td-row{display:flex;align-items:center;gap:12px;padding:11px calc(var(--td-gap) - 6px);cursor:pointer}
+.tileDescriptions .td-row+.td-row{border-top:1px solid var(--td-line)}
+.tileDescriptions .td-row:has(input:focus-visible),.tileDescriptions .td-row:has(input:enabled):hover{
+ background:var(--hover);border-radius:min(10px,var(--td-radius))
+}
+.tileDescriptions .td-row:has(input:enabled):hover b{color:var(--active-ink)}
+.tileDescriptions .td-row:has(input:disabled),.tileDescriptions input:disabled{cursor:default;color:var(--muted)}
+.tileDescriptions .td-copy{display:grid;gap:3px;flex:1;min-width:0}
+.tileDescriptions .td-copy :is(b,span,small){line-height:1.48;display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tileDescriptions .td-copy b{font-size:15px;font-weight:600}
+.tileDescriptions .td-copy small{font-size:12px;color:var(--muted);margin:0}
+.tileDescriptions .td-copy .td-text:not(:last-child){white-space:normal;overflow-wrap:anywhere;color:var(--ink);font-size:14px}
+.tileDescriptions .td-source{font-size:12px;padding:3px 8px;border-radius:var(--td-radius);background:var(--wash);white-space:nowrap}
+.tileDescriptions .td-row:has(:checked) .td-source{background:var(--select-bg);color:var(--active-ink)}
+.tileDescriptions .td-empty{display:grid;place-items:center;height:100%;padding:1em;text-align:center;color:var(--muted)}
+.tileDescriptions .td-pager{justify-content:center;margin-block:-6px}
+.tileDescriptions .td-footer{padding-top:12px;border-top:1px solid var(--td-line)}
+.tileDescriptions .td-status{flex:1;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){
+ /* Progress can repaint the list four times a second. Animate controls only. */
+ .motion .tileDescriptions :is(.td-row,.td-source,.td-all,.td-tally,.td-option,button){
+  transition:background-color var(--ui-tint),color var(--ui-tint),box-shadow var(--ui-tint)
+ }
+ .motion .tileDescriptions .td-primary:enabled:active{filter:brightness(.89)}
+}
+@media(max-width:560px),(max-height:540px){
+ dialog.tileDescriptions[open]{--td-gap:10px;gap:8px;max-height:96dvh;height:96dvh;padding:12px;overflow:auto}
+ .tileDescriptions .td-list{min-height:96px}
+ .tileDescriptions .td-footer{flex-wrap:wrap;justify-content:end;gap:4px;padding-top:8px}
+ .tileDescriptions .td-status{min-width:44%}
+ .tileDescriptions .td-row{gap:9px}
+ .tileDescriptions .td-all{padding:0}
+ dialog.tileDescriptions .td-top h2{font-size:18px}
+}
+@media(max-width:460px){
+ .tileDescriptions .td-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:4px}
+ .tileDescriptions .td-find{grid-column:1/-1;width:100%}
+ .tileDescriptions .td-all{justify-self:start;min-height:30px}
+ .tileDescriptions .td-status{flex-basis:100%}
+}
+@media(forced-colors:active){
+ .tileDescriptions :is(button,.td-list){border:1px solid ButtonText}
+ .tileDescriptions .td-source{border:1px solid currentColor}
+}

@@ -32,7 +32,7 @@ function guarded({file,when},code){
 function selectedPage(plugins){
  const {assemble,imageData}=require('./tools/compose.cjs')
  const {files,head,scripts,styles,html,has}=assemble({plugins,version,via:true})
- if(has('omni')||has('music'))throw Error('该插件不支持 Via')
+ if(has('omni'))throw Error('该插件不支持 Via')
  const css=styles.map(({file,when})=>{
   const add='document.head.appendChild(document.createElement("style")).textContent='+JSON.stringify(files.get(file))
   return when?'if(RuntimeProfile.needs('+JSON.stringify(when)+'))'+add:add
@@ -62,6 +62,7 @@ function buildVia({dir,plugins=supported}){
   .replace('__APP__',()=>header+separator+app)
  new Script(userscript,{filename:'Tablay.user.js'})
  fs.mkdirSync(dir,{recursive:true})
+ if(plugins.includes('tiles'))fs.writeFileSync(path.join(dir,'tile-licenses.txt'),require('./community-build.cjs')().licenses())
  fs.writeFileSync(path.join(dir,'Tablay.html'),standalone)
  fs.writeFileSync(path.join(dir,'Tablay.user.js'),userscript)
  for(const [from,to] of [['assets/icon-license.txt','icon-license.txt'],['assets/wordmarks/sources.txt','wordmark-sources.txt'],[plugins.length?'via/README.md':'via/kernel-readme.md','README.md']]){

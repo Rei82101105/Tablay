@@ -87,6 +87,7 @@ const ViaBookmarks=(()=>{
  function panel(el){
   el.innerHTML='<div class="surface backupActions">'+
    '<button id="viaOpenBookmarks">'+icon('book')+'打开 Via 书签</button>'+
+   '<button id="viaBookFiles">'+icon('folder')+'本机书签库</button>'+
    '<button id="viaImport">'+icon('upload')+'合并书签 HTML</button>'+
    '<input type="file" id="viaFile" accept=".html,.htm,text/html" hidden></div>'+
    '<p class="backupWarning" id="viaStatus" role="status"></p>'+
@@ -106,6 +107,7 @@ const ViaBookmarks=(()=>{
   button.disabled=!Core.canView(state,state.layout)
   report(button.disabled?'请先启用桌面插件，再合并书签。':'仅补充缺少的书签，不会删除或覆盖原件。')
   find('viaOpenBookmarks').onclick=()=>location.assign('via://bookmarks')
+  find('viaBookFiles').onclick=()=>BookmarkFiles.show()
   button.onclick=()=>input.click()
   input.onchange=async()=>{
    const file=input.files[0]

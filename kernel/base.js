@@ -19,14 +19,87 @@ const TablayBase = (() => {
     return url.replaceAll('%s',encodeURIComponent(word.trim()))
   }
   function check(value){if(!value)throw Error('文件格式、网址或引用无效，未覆盖本机数据')}
+  // Browser and wallpaper colors stay local. Only the selected source and
+  // the user's own swatch travel in a backup.
+  function uiAccent(value){
+    if(value===undefined)return {mode:'default',color:'#3269d9'}
+    check(value&&['default','browser','wallpaper','custom'].includes(value.mode))
+    check(typeof value.color==='string'&&/^#[0-9a-f]{6}$/i.test(value.color))
+    return {mode:value.mode,color:value.color.toLowerCase()}
+  }
   const nameOK=v=>typeof v==='string'&&v.trim()&&v.length<=256
   const idOK=v=>typeof v==='string'&&/^[\w-]{1,100}$/.test(v)&&!Object.hasOwn(Object.prototype,v)
+  function normalizeWeather(value){
+    const name=typeof value?.name==='string'&&value.name.trim()
+    if(!name||name.length>48||Array.isArray(value))return
+    const {lat,lon}=value
+    if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return
+    return {name,lat:+lat.toFixed(3),lon:+lon.toFixed(3)}
+  }
+  // Keep local clocks on the native path. Creating a formatter per tick is
+  // expensive, especially when several placements share a zone.
+  const zoneFormats=new Map()
+  function zoneFormat(zone){
+    if(zoneFormats.has(zone))return zoneFormats.get(zone)
+    const format=new Intl.DateTimeFormat('en-GB',{
+      timeZone:zone,hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit',
+      year:'numeric',month:'2-digit',day:'2-digit'
+    })
+    if(zoneFormats.size>=64)zoneFormats.delete(zoneFormats.keys().next().value)
+    zoneFormats.set(zone,format)
+    return format
+  }
+  function timeZone(value){
+    if(typeof value!=='string'||value.length>80||!/^[A-Za-z][A-Za-z0-9_+/-]*$/.test(value))return
+    try{zoneFormat(value);return value}catch{return}
+  }
+  function zoneParts(date,zone){
+    if(!zone)return {year:date.getFullYear(),month:date.getMonth()+1,day:date.getDate(),weekday:date.getDay(),
+      hour:date.getHours(),minute:date.getMinutes(),second:date.getSeconds()}
+    const values={}
+    for(const {type,value} of zoneFormat(zone).formatToParts(date)){
+      if(type!=='literal')values[type]=Number(value)
+    }
+    values.weekday=new Date(Date.UTC(values.year,values.month-1,values.day)).getUTCDay()
+    return values
+  }
+  const zoneCities={
+    UTC:'协调世界时','Asia/Shanghai':'北京 / 上海','Asia/Hong_Kong':'香港','Asia/Taipei':'台北',
+    'Asia/Tokyo':'东京','Asia/Seoul':'首尔','Asia/Singapore':'新加坡','Asia/Bangkok':'曼谷',
+    'Asia/Kolkata':'新德里','Asia/Dubai':'迪拜','Australia/Sydney':'悉尼','Pacific/Auckland':'奥克兰',
+    'Europe/London':'伦敦','Europe/Paris':'巴黎','Europe/Berlin':'柏林','Europe/Moscow':'莫斯科',
+    'America/New_York':'纽约','America/Chicago':'芝加哥','America/Los_Angeles':'洛杉矶',
+    'America/Toronto':'多伦多','America/Vancouver':'温哥华','America/Sao_Paulo':'圣保罗'
+  }
+  function zoneLabel(zone){
+    if(!zone)return '本地时间'
+    return Object.hasOwn(zoneCities,zone)?zoneCities[zone]:zone.split('/').pop().replaceAll('_',' ')
+  }
+  function timeZones(current){
+    const zones=new Set(Object.keys(zoneCities))
+    for(const id of Intl.supportedValuesOf?.('timeZone')||[])zones.add(id)
+    if(current&&!zones.has(current)&&timeZone(current))zones.add(current)
+    return [['','本地时间'],...Array.from(zones,id=>[id,Object.hasOwn(zoneCities,id)?zoneLabel(id)+' · '+id:id])]
+  }
   function target(e){
     check(e&&nameOK(e.name)&&idOK(e.id)&&template(e.url))
     return {id:e.id,name:e.name,url:e.url}
   }
   const defaults=['browser','baidu','google','bing','bilibili','github']
-  function validateEngines(data,out){
+  const suggestionDefaults={suggestSource:'bing',suggestRows:6,fitSuggestions:true}
+  function validateEngines(data,out,tabs=out){
+    // Old backups without a source predate online completion. Only new
+    // installs start with Bing. Keep the legacy fixed heights portable.
+    const {suggestSource='local',suggestRows=6,fitSuggestions=suggestRows===6}=data
+    check(['local','bing','google','baidu'].includes(suggestSource))
+    check([4,6,8].includes(suggestRows)&&typeof fitSuggestions==='boolean')
+    Object.assign(out,{suggestSource,suggestRows,fitSuggestions})
+    // An older panel could hide suggestions while leaving the basic switch
+    // on. Carry the opt-out into the shared setting, even in a minimal build.
+    if(Array.isArray(tabs.hiddenTabs)&&tabs.hiddenTabs.includes('words')){
+      out.basicSuggestions=false
+      tabs.hiddenTabs=tabs.hiddenTabs.filter(id=>id!=='words')
+    }
     if(data.engineOptions!==undefined){
       const options=data.engineOptions,seen=new Set()
       check(Array.isArray(options)&&options.length<=1000)
@@ -138,8 +211,9 @@ const TablayBase = (() => {
       next.wallPaused = !!current.wallPaused
     }else if(current.bg && !next.wall) next.bg = current.bg
   }
-  return {uid,web,template,query,check,nameOK,idOK,target,defaults,validateEngines,
-    scenes,scene,restoreMedia,exportMedia,importMedia,mergeMinimalLists,
+  return {uid,web,template,query,check,uiAccent,nameOK,idOK,target,defaults,suggestionDefaults,validateEngines,
+    normalizeWeather,timeZone,zoneParts,timeZones,zoneLabel,
+    scenes,scene,localFile,restoreMedia,exportMedia,importMedia,mergeMinimalLists,
     wallpapers,defaultWallpaper,palettes,legacyWalls,newBrand,marks,backupLimit,canImport,backupText}
 })()
 if(typeof module!=='undefined')module.exports=TablayBase

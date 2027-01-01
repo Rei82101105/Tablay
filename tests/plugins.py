@@ -7,7 +7,7 @@ from integration import (ROOT, desktop_menu, isolated, leave_studio, plugin_list
                          plugin_nav, studio, toggle, workspace)
 
 
-PLUGINS = ('tiles', 'full', 'directory', 'bookmarks', 'music', 'omni', 'clock', 'wallpaper', 'wallengine')
+PLUGINS = ('tiles', 'full', 'directory', 'bookmarks', 'omni', 'clock', 'wallpaper', 'wallengine')
 
 
 def check(p, url, target):
@@ -40,7 +40,7 @@ def check(p, url, target):
 
     # Activating plugins alone does not select a desktop style.
     assert not p.evaluate('state.full')
-    for key, name in [('full', '手机桌面'), ('directory', '网页导航'), ('bookmarks', '书签管理')]:
+    for key, name in [('full', '桌面'), ('directory', '网页导航'), ('bookmarks', '书签管理')]:
         expect(p.locator(f'#pluginNav [data-section={key}]')).to_have_text(name)
         navigate(key)
         expect(p.locator('#studioTitle')).to_have_text(name)
@@ -49,10 +49,6 @@ def check(p, url, target):
     p.click('[data-style=tablet]')
     expect(p.locator('#pages .launch').first).to_be_visible()
     # Change real settings in independently stored modules as well as the dashboard.
-    navigate('music')
-    loop = p.locator('.bgm-modes button[data-mode=loop]')
-    loop.click()
-    expect(loop).to_have_attribute('aria-pressed', 'true')
     navigate('omni')
     manager = workspace(p)
     manager.locator('nav [data-page=favorites]').click()
@@ -76,6 +72,8 @@ def check(p, url, target):
     for key in PLUGINS:
         panel = card(key)
         trigger = panel.locator(f'[data-uninstall="{key}"]')
+        # Measure after any scroll needed to reach a card outside the viewport.
+        panel.scroll_into_view_if_needed()
         before = panel.bounding_box()
         trigger.click()
         confirm = panel.locator(f'[data-confirm-remove="{key}"]')
@@ -104,8 +102,6 @@ def check(p, url, target):
             expect(card('bookmarks').locator('.barCopy')).to_have_count(0)
         if key == 'bookmarks':
             expect(panel.locator('.barCopy')).to_be_hidden()
-        if key == 'music':
-            expect(p.locator('#nowPlaying')).to_be_hidden()
     leave_studio(p)
 
     for fresh in (False, True):
@@ -147,8 +143,6 @@ def check(p, url, target):
     for key in PLUGINS:
         expect(card(key).locator(f'[data-toggle="{key}"]')).not_to_be_checked()
         toggle(p, key, True)
-    navigate('music')
-    expect(loop).to_have_attribute('aria-pressed', 'true')
     navigate('omni')
     manager = workspace(p)
     manager.locator('nav [data-page=favorites]').click()
@@ -159,8 +153,6 @@ def check(p, url, target):
     expect(p.locator('#pages .launch').first).to_be_visible()
     leave_studio(p)
     expect(p.locator('#clock')).to_be_visible()
-    # The fixed player is replaced by per-page instances on the phone desktop.
-    expect(p.locator('main .miniPlayer').first).to_be_visible()
     expect(p.locator('#pages .launch').filter(has_text='保留的收藏夹副本')).to_be_visible()
     assert p.evaluate('state.pages') == pages
     assert not errors, errors
@@ -196,9 +188,11 @@ def cross_tab(ctx, url):
     assert b.evaluate("typeof TablayOmni === 'undefined' && typeof PhoneEdit === 'undefined'")
     for page in (a,b):
         assert not page.locator('script[src^="omni/"],script[src^="plugins/omni/"],script[src^="plugins/full/"]').count()
+        assert not page.locator('script[src^="launch-"],link[href="launch.css"]').count()
     b.keyboard.press('Alt+m')
     expect(b.locator('#directory')).to_be_visible()
-    a.wait_for_function("state.full && state.layout==='directory'")
+    expect(a.locator('#directory')).to_be_visible()
+    assert a.evaluate("state.full && state.layout==='directory'")
     a.click('#studioNav [data-section=home]')
     expect(a.locator('#studioContent [data-style=tablet]')).to_have_count(0)
     expect(a.locator('#studioContent [data-style=directory]')).to_have_attribute('aria-pressed', 'true')
@@ -207,7 +201,19 @@ def cross_tab(ctx, url):
     expect(a.locator('.pluginGrid article:visible')).to_have_count(2)
     a.click('[data-section=data]')
     a.set_input_files('#backup',dict(name='old.json', mimeType='application/json',buffer=old.encode()))
+    # A raw backup from an older Full build can request bookmark access.
+    # The native permission sheet has no operator in headless Chromium.
+    # Take the optional skip path unless this disposable profile has access.
+    bookmarks = a.locator('[data-restore=bookmarks]')
+    expect(bookmarks).to_be_checked()
+    granted = a.evaluate("() => chrome.permissions.contains({permissions:['bookmarks']})")
+    if not granted:
+        bookmarks.uncheck()
+        expect(a.locator('[data-restore=icons]')).to_be_disabled()
     a.click('#apply')
+    expect(a.locator('#modal')).to_be_hidden()
+    expect(a.locator('#msg button')).to_have_text('撤销')
+    assert a.evaluate('state.bookmarks') == granted
     assert a.evaluate("!state.full&&!state.omni&&!installed('full')&&!installed('omni')")
     assert not errors, errors
     # Exercise every lifecycle transition with two live pages.

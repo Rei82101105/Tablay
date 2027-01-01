@@ -17,6 +17,38 @@ function start(){
 }
 const sync=(s,root,mode='auto',targets=['tablet','directory'])=>C.syncToolbar(s,root,{},'my-profile',mode,targets)
 const names=s=>s.pages.flatMap(p=>p.items.map(i=>i.name))
+test('descriptions belong to individual website copies and survive sync and config round trips',()=>{
+ let s=sync(start(),first).state
+ const site=s.pages[0].items[0].items[0]
+ site.description='  项目文档与发布记录  '
+ const original=JSON.stringify(changed)
+ s=restore(sync(restore(s),changed).state)
+ const after=s.pages[0].items[0].items[0]
+ assert.equal(after.name,'Alpha')
+ assert.equal(after.description,'项目文档与发布记录')
+ assert.equal(JSON.stringify(changed),original)
+ assert.ok(!s.siteStamp.includes('项目文档'))
+ assert.ok(!JSON.stringify(s.otherDesktop).includes('项目文档'))
+ after.description='   '
+ assert.ok(!('description' in restore(s).pages[0].items[0].items[0]))
+})
+test('a large import previews removals, old titles and changed destinations before new sites',()=>{
+ const s=sync(start(),first).state
+ const many=Array.from({length:19},(_,i)=>link(String(100+i),'new '+i))
+ const result=sync(s,tree(...many,dir('3','目录',{...link('4','A2'),url:'https://another.example/'},link('5','B'))))
+ assert.deepEqual(result.counts,{added:19,updated:1,removed:1})
+ const [removed,changed]=result.preview
+ assert.equal(removed.kind,'removed')
+ assert.equal(removed.name,'C')
+ assert.equal(changed.kind,'updated')
+ assert.equal(changed.before,'A')
+ assert.equal(changed.name,'A2')
+ assert.equal(changed.previousUrl,'https://example.org/4')
+ assert.equal(changed.url,'https://another.example/')
+ assert.equal(result.preview.length,21)
+ assert.equal(result.preview.at(-1).name,'new 18')
+ assert.deepEqual(names(s),['目录','C'])
+})
 test('selectable shared sources do not overwrite the existing desktop or one another',()=>{
  const original=start()
  const s=sync(original,first,'auto',['tablet']).state
@@ -66,7 +98,11 @@ test('delta preview changes only browser-owned items and preserves layout and lo
  assert.deepEqual(removed.pages[0].items[0].items.map(x=>x.name),['本地补充'])
  assert.equal(removed.pages[0].items[0].bookmarkId,undefined)
  assert.throws(()=>sync(updated,{children:[]}))
- assert.throws(()=>C.syncToolbar(updated,changed,{},'different','auto',['tablet']))
+ const relink=C.syncToolbar(updated,changed,{},'different','auto',['tablet'])
+ assert.equal(relink.restored,true)
+ assert.deepEqual(relink.counts,{added:0,updated:0,removed:0})
+ assert.equal(JSON.parse(relink.state.siteStamp).profile,'different')
+ assert.equal(relink.state.pages[0].items[0].items[0].slot,13)
  assert.throws(()=>sync(updated,changed,'auto',[]))
 })
 test('manual refresh of an inactive library leaves the current desktop untouched',()=>{
@@ -97,7 +133,11 @@ test('skip Firefox separators and unsupported protocols but reject truncated and
  const stamp=JSON.parse(bad.siteStamp)
  stamp.entries.push({...stamp.entries[0],id:'4'})
  bad.siteStamp=JSON.stringify(stamp)
- assert.throws(()=>sync(bad,first))
+ const repaired=sync(bad,first)
+ assert.equal(repaired.restored,true)
+ assert.equal(repaired.counts.removed,0)
+ assert.equal(repaired.state.pages[0].items[0].name,'A')
+ assert.deepEqual(sync(repaired.state,first).counts,{added:0,updated:0,removed:0})
  assert.deepEqual(names(bad),['A'])
 })
 test('updating just the web address keeps the site ID, slot and locally edited title',()=>{

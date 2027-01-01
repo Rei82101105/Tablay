@@ -1,6 +1,7 @@
 const $=s=>document.querySelector(s),q=$('#q'),dlg=$('dialog'),box=$('#modal'),sug=$('#suggest')
 const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 Object.assign(icons,{
+ tileBrush:symbol20('M2.4 2.4H8V8H2.4ZM12 2.4h5.6V8H12ZM2.4 12H8v5.6H2.4ZM11.2 18.4l.6-2.8 4.8-4.8 2.2 2.2-4.8 4.8Z'),
  gallery:symbol20('M6.4 2.4h10.4q1.6 0 1.6 1.6v9.6q0 1.6-1.6 1.6H6.4q-1.6 0-1.6-1.6V4q0-1.6 1.6-1.6ZM4.8 12.8l3.8-3.9 3 3 2.6-2.6 4.2 4.2M13.2 6.1h.25M1.6 6.4v10.4q0 1.6 1.6 1.6h11.2'),
  mini:symbol20('M4 10h12'),
  arrow:symbol20('M2.4 10h15.2M12 4.4l5.6 5.6-5.6 5.6'),
@@ -12,20 +13,29 @@ Object.assign(icons,{
  grid:symbol20('M2.4 2.4h5.6V8H2.4zM12 2.4h5.6V8H12zM2.4 12H8v5.6H2.4zM12 12h5.6v5.6H12z')
 })
 icons.full=icons.grid
-const storeKey='tablay.config.v1'
+const configStore=createConfigStore(()=>localStorage,raw=>PaperMedia.retire(raw),
+ (current,next,previous)=>{if(typeof BookStore!=='undefined')BookStore.beforePublish?.(current,next,previous)})
+const ConfigIndex=createConfigIndex(ConfigEnvelope,Core.backupLimit)
+const storeKey=configStore.key
 const privateHost=window.frameElement?.tablaySession
-const readDesktop=()=>privateHost?privateHost.read():localStorage.getItem(storeKey)
+const configRepository=createConfigRepository(configStore,{
+ storage:()=>localStorage,database:createConfigDatabase(),model:ConfigBlocks,shape:workspaceSchema,uid:Core.uid,enabled:!Core.via&&!privateHost,
+ maintenance:Core.via||privateHost?undefined:createConfigMaintenance()
+})
+const readDesktop=()=>privateHost?privateHost.read():configStore.read()
 const byId=Object.create(null),builtin=Object.create(null)
 let state=Core.initial(),groups=[],loading,notice,ready=false
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
-const motionEnabled=()=>state.motion&&!reducedMotion.matches
-const motionEase='cubic-bezier(.22,.76,.24,1)'
+const motionEnabled=()=>UIMotion.enabled()
 function centerDelta(from,to){
  return {x:from.left-to.left+(from.width-to.width)/2,y:from.top-to.top+(from.height-to.height)/2}
 }
 const installed=id=>Core.installed(state,id)
 const hasDesktop=()=>Core.layouts(state).length>0
 const styles=()=>[{layout:'minimal',name:'极简模式',symbol:'minimal'},...Core.layouts(state)]
+const homeStyles=()=>styles().filter(m=>m.layout!=='tiles'||state.tileDesktopPinned)
+const hasHomeDesktop=()=>homeStyles().length>1
+const homeStyleId=()=>currentStyleId()==='tiles'&&!state.tileDesktopPinned?state.returnLayout||'minimal':currentStyleId()
 const currentStyleId=()=>state.full?state.layout:'minimal'
 function register(entries){
  for(const e of entries)builtin[e.id]=byId[e.id]=e
@@ -59,6 +69,7 @@ function msg(t,undo){
   b.textContent='撤销'
   b.onclick=()=>{
    if(saved!==version||readDesktop()!==version)return msg('配置已更改，无法撤销旧操作')
+   if(undo.kind&&!LayoutHistory.owns(undo))return msg('请回到原桌面撤销操作')
    if(tracked)return LayoutHistory.step()
    undo()
    if(draw())el.hidden=true
@@ -67,65 +78,21 @@ function msg(t,undo){
  }
  notice=setTimeout(()=>el.hidden=true,5200)
 }
-function pop(title,content){
- hidePanel();$('h2').textContent=title;box.innerHTML=content
- if(!dlg.open)dlg.showModal()
- box.scrollTop=0
-}
 function img(e){return e?.icon?'<img draggable="false" class="mini'+(e.id==='github'?' darkMark':'')+'" alt="" loading="lazy" decoding="async" src="'+esc(e.icon)+'">':icon('globe')}
-// Keep the trigger and the affected item in place, even inside a scrolled list.
-function actionButton(trigger,label,detail,apply){
- const action=document.createElement('button')
- action.type='button'
- action.className='localAction'
- action.popover='auto'
- const note=document.createElement('small')
- note.textContent=detail
- action.append(Engines.symbol('trash'),label,note)
- action.setAttribute('aria-label',label)
- action.setAttribute('aria-description',detail)
- trigger.type='button'
- trigger.popoverTargetElement=action
- trigger.after(action)
- action.onbeforetoggle=e=>{
-  if(e.newState==='closed')return
-  action.style.visibility='hidden'
-  requestAnimationFrame(()=>{
-   if(!action.matches(':popover-open'))return
-   const r=trigger.getBoundingClientRect(),w=action.offsetWidth,h=action.offsetHeight
-   action.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+'px'
-   const y=r.bottom+h+14>innerHeight?r.top-h-6:r.bottom+6
-   action.style.top=Math.max(8,Math.min(innerHeight-h-8,y))+'px'
-   action.style.visibility='visible'
-   action.focus({preventScroll:true})
-  })
- }
- action.onkeydown=e=>{
-  if(e.key==='Escape'){
-   e.preventDefault()
-   e.stopPropagation()
-   action.hidePopover()
-   trigger.focus({preventScroll:true})
-  }
- }
- action.onclick=()=>{action.hidePopover();apply()}
- return action
-}
-function closeLocalAction(){
- document.querySelector('.localAction:popover-open')?.hidePopover()
-}
-window.addEventListener('resize',closeLocalAction)
-document.addEventListener('scroll',closeLocalAction,true)
 
 let opened=null,organizing=false,drag=null
 const current=()=>state.pages[state.page]
+const windowsDesktop=()=>state.full&&state.layout==='tablet'&&!state.snapGrid
+function pageRenderer(action){
+ return action?.kind==='pages'&&typeof paintEditedPages==='function'?paintEditedPages:paint
+}
 function finish(text,undo){
- if(!draw())return false
+ if(!commitView(pageRenderer(undo)))return false
  dlg.close()
  if(text)msg(text,undo)
  return true
 }
-const homeIndex=()=>state.home?Math.max(0,state.pages.findIndex(p=>p.uid===state.home.uid)):0
+const homeIndex=(s=state)=>s.home?Math.max(0,s.pages.findIndex(p=>p.uid===s.home.uid)):0
 function organize(on){
  if(on&&choosing)toggleSelect()
  if(!on&&organizing){
@@ -148,19 +115,18 @@ function organize(on){
  document.body.classList.toggle('managing',on)
  for(const el of [q,$('#go'),$('#engine'),$('#cornerSettings')])if(el)el.inert=on
  for(const el of [$('#folderTitle'),$('#folderRename')])if(el)el.inert=on&&currentStyleId()!=='tablet'
- for(const child of $('#nowPlaying')?.children||[])child.inert=on
- for(const child of document.querySelectorAll('main .miniSearch:not(form)>:not(.sizeEdge),main .miniPlayer>button'))child.inert=on
+ for(const child of document.querySelectorAll('main .miniSearch:not(form)>:not(.sizeEdge),main .miniWeather>button'))child.inert=on
  syncMenuPlugins()
  const toggle=$('#editMode')
  toggle.setAttribute('aria-pressed',String(on))
- toggle.innerHTML=icon(on?'check':'edit')+(on?'退出编辑模式':'编辑模式')
+ toggle.innerHTML=icon(on?'check':'edit')+(on?'退出编辑模式':windowsDesktop()?'编辑小组件':'编辑模式')
 }
 function focusSearch(){
  if(q.form.hidden)return
  if(feature('full')&&DesktopWidgets.active()){
   const sheet=DesktopWidgets.focusLocal()
   const rect=q.form.getBoundingClientRect()
-  if(sheet&&(pages.children[sheetIndex]!==sheet||rect.bottom<=0||rect.top>=innerHeight))goPage([...pages.children].indexOf(sheet),false)
+  if(sheet&&(pages.children[sheetIndex]!==sheet||rect.bottom<=0||rect.top>=innerHeight))goPage([...pages.children].indexOf(sheet),false,true)
  }
  q.focus({preventScroll:true})
 }
@@ -173,7 +139,11 @@ const LayoutHistory=(()=>{
  back.innerHTML=next.innerHTML=icon('history')
  back.onclick=()=>step()
  next.onclick=()=>step(true)
- let revision=0,latest=0,session
+ let revision=0,latest=0,session,pendingMerge
+ // Opening Start can mount a different site library without changing the
+ // persisted home or its revision. Never replay a snapshot into that tree.
+ const scope=()=>currentStyleId()+'/'+Core.siteSource(state)
+ const owns=action=>action?.scope===scope()
  const pageKeys=['pages','home','barOnly','placements']
  const widgetKeys=['minimal','desktopPosition','desktopStyle','sharedClockStyle','brand','tabletBrand','directoryBrand','hiddenWidgets','placements','widgetTargets']
  const sessionKeys=[...new Set([...pageKeys,...widgetKeys,'iconStyle'])]
@@ -182,7 +152,7 @@ const LayoutHistory=(()=>{
  // not clone or serialize thousands of icons, even for an empty edit.
  function editSession(on){
   session=on&&currentStyleId()==='tablet'&&saved?
-   {owner:state,raw:saved,page:state.page,part:currentPart(),last:revision}:null
+   {owner:state,raw:saved,load:configRepository.capture(saved),page:state.page,part:currentPart(),last:revision}:null
  }
  function canRestore(){
   return organizing&&session?.owner===state&&session.last===revision&&saved!==session.raw&&currentStyleId()==='tablet'
@@ -191,7 +161,7 @@ const LayoutHistory=(()=>{
   if(!canRestore()||drag||choosing)return
   if(readDesktop()!==saved)return reportSaveError('其他页面已修改桌面，请重试。')
   const undo=capture('session',state.page,null,currentPart())
-  const original=Core.validate(JSON.parse(session.raw),TARGET_INDEX)
+  const original=Core.validate(session.load(),TARGET_INDEX)
   Minimal.cancelGesture()
   DeskBatch.clear()
   closeFolder()
@@ -204,12 +174,22 @@ const LayoutHistory=(()=>{
   if(draw())msg('已恢复编辑前的布局',undo)
  }
  function sync(){
-  back.hidden=next.hidden=!organizing||latest!==revision||!(past.length||future.length)
-  back.disabled=!past.length
-  next.disabled=!future.length
+  back.disabled=!owns(past.at(-1))
+  next.disabled=!owns(future.at(-1))
+  back.hidden=next.hidden=!organizing||latest!==revision||back.disabled&&next.disabled
  }
  function changed(){
   revision++
+  if(pendingMerge){
+   const {after,undo}=pendingMerge
+   pendingMerge=null
+   // Another tab's work is the new baseline. Only attach an undo if
+   // this page actually mounted the exact revision that it wrote.
+   if(saved===after&&owns(undo)){
+    past.length=0
+    record(undo)
+   }
+  }
   sync()
  }
  function capture(kind='widgets',page=state.page,folder=opened,part=0){
@@ -223,9 +203,28 @@ const LayoutHistory=(()=>{
    data.folder=folder?.uid
    data.scroll=folder?folderOffsets.get(folder)||0:0
   }
-  return checkpoint(JSON.stringify(data),keys,kind,revision)
+  // Removing a site also prunes its pin when a community desktop mounts.
+  // Restore just that layout alongside the page tree, at its original cell.
+  const key=kind==='pages'&&typeof desktopSession!=='undefined'&&desktopSession?.key
+  return checkpoint(JSON.stringify(data),keys,kind,revision,key?desktop(key):null)
  }
- function checkpoint(raw,keys,kind,start){
+ // A desktop owns one serialized layout per website source. Keep just that
+ // string so undo cannot roll back the other desktops or browser bookmarks.
+ function desktop(key,source=state.desktopData){
+  const raw=source?.[key]
+  function restore(){
+   if(raw===undefined){
+    const {[key]:removed,...others}=state.desktopData||{}
+    state.desktopData=others
+   }
+   else state.desktopData={...state.desktopData,[key]:raw}
+  }
+  return Object.assign(restore,{kind:'desktop',key,scope:scope(),start:revision,cost:raw?.length||0})
+ }
+ function mergedDesktop(key,before,after){
+  pendingMerge={after,undo:desktop(key,before||{})}
+ }
+ function checkpoint(raw,keys,kind,start,layout){
   const restorePages=kind==='pages'||kind==='session'
   function restore(){
    const data=JSON.parse(raw)
@@ -234,6 +233,7 @@ const LayoutHistory=(()=>{
     if(k in data)state[k]=data[k]
     else delete state[k]
    }
+   layout?.()
    if(restorePages){
     state.page=data.page
     parts.set(current(),data.part)
@@ -243,7 +243,7 @@ const LayoutHistory=(()=>{
     }
    }
   }
-  return Object.assign(restore,{kind,start,cost:raw.length})
+  return Object.assign(restore,{kind,scope:scope(),start,cost:raw.length+(layout?.cost||0)})
  }
  function push(stack,action){
   stack.push(action)
@@ -262,13 +262,16 @@ const LayoutHistory=(()=>{
  }
  function step(redo=false){
   const from=redo?future:past
-  if(!from.length||drag||choosing||latest!==revision||readDesktop()!==saved)return false
   const action=from.at(-1)
+  if(!owns(action)||drag||choosing||latest!==revision||readDesktop()!==saved)return false
   Minimal.cancelGesture()
   if(workspace)deskBatch()?.clear()
-  const inverse=action.kind==='pages'?snapshot():action.kind==='session'?capture('session',state.page,null,currentPart()):capture(action.kind)
+  const inverse=action.kind==='desktop'?desktop(action.key):
+   action.kind==='pages'?snapshot():action.kind==='session'?capture('session',state.page,null,currentPart()):capture(action.kind)
+  const previous=action.kind==='desktop'?state.desktopData:undefined
   action()
-  if(action.kind==='iconStyle'?commitView(applyIconStyle):draw()){
+  const render=action.kind==='iconStyle'?applyIconStyle:action.kind==='desktop'?()=>renderDesktopHistory(action.key):pageRenderer(action)
+  if(commitView(render,previous)){
    from.pop()
    push(redo?past:future,inverse)
    $('#msg').hidden=true
@@ -283,7 +286,7 @@ const LayoutHistory=(()=>{
   return true
  }
  function commit(label,apply,render=paint){
-  if(!organizing||drag||currentStyleId()!=='tablet')return false
+  if(drag||currentStyleId()!=='tablet'||(!organizing&&!windowsDesktop()&&!deskBatch()?.active()))return false
   if(readDesktop()!==saved)return reportSaveError('其他页面已修改桌面，请重试。')
   const undo=snapshot()
   apply()
@@ -293,5 +296,5 @@ const LayoutHistory=(()=>{
   else record(undo)
   return true
  }
- return {capture,record,commit,changed,sync,keys,step,editSession,canRestore,restoreSession}
+ return {capture,desktop,mergedDesktop,record,commit,changed,sync,keys,step,owns,editSession,canRestore,restoreSession}
 })()

@@ -1,27 +1,31 @@
 # Paths relative to the project root. Only release inputs belong in this list.
-. package.json Tablay-Manager.cmd Tablay-Plugins.cmd Tablay-Wallpaper.cmd build.cjs community-build.cjs omni-build.cjs via-build.cjs
-tools README.md compose.cjs styles.cjs plugin-manager.cjs plugin-ui.cjs plugin-ui.ps1 plugin-ui.xaml kit-inputs.txt package-kit.py store.py
-docs local-plugin-manager.md plugin-development.md wallpaper-engine.md
-kernel output.cjs app.js base.js basic.json brand.js build.cjs common.js completion.js core.js
-kernel engines.js index.html land.js menu.js minimal.css minimal.js paper-media.css paper-media.js
-kernel symbols.js controls.js platform.js studio.css studio.js style.css suggestions.css suggestions.js
-src site-ids.json app.js boot.js brand.js common.js community-desktop.css core.js desk-context.js desktop-actions.js
-src desktop-host.js desktop-layout.css desktop-shortcut.js desktop.js folder-settings.css folders.css hidden-settings.js host-model.js
+. package.json package-lock.json tsconfig.json Tablay-Manager.cmd Tablay-Plugins.cmd build.cjs community-build.cjs omni-build.cjs via-build.cjs
+tools README.md scene-adapter.cjs compose.cjs styles.cjs plugin-manager.cjs plugin-ui.cjs plugin-ui.ps1 plugin-ui.xaml kit-inputs.txt package-kit.py store.py
+docs scene-adapter.md local-plugin-manager.md plugin-development.md wallpaper-engine.md
+kernel return-tab.js output.cjs app.js config-store.js config-blocks.js config-repository.js config-database.js config-records.js backup.js base.js basic.json brand.js build.cjs common.js completion.js core.js
+kernel engines.js index.html land.js local-action.js menu.js minimal.css minimal.js motion.css motion.js modal.js page-standby.js paper-media.css paper-media.js recovery.js
+kernel materials.css fields.css flyouts.css symbols.js wallpaper-palette.js accent.js controls.js platform.js studio.css studio.js style.css suggestions.css suggestions.js
+src local-query.js webdav-boot.js webdav-rate.js webdav-transport.js webdav-history.js webdav-pack.js webdav-engine.js webdav-snapshot.js webdav-vault.js webdav-resources.js webdav-local.js webdav-sync.js webdav-ui.js webdav-main.js webdav.css
+src site-ids.json app.js boot.js brand.js common.js config-storage.js config-index.js config-transfer.js community-desktop.css core.js desk-context.js desktop-actions.js
+src desktop-host.js desktop-layout.css desktop-shortcut.js desktop-geometry.js desktop.js folder-settings.css folders.css hidden-settings.js site-libraries.js site-reader.js host-model.js
 src index.html installation.css lifecycle.js load-styles.js local-results.css local-results.js menu.js minimal.css
-src minimal.js paper-media.js platform.js plugin-settings.js plugins.js profile-features.js site-icons.js startup.js
-src studio.css studio.js style.css suggestions.css suggestions.js widget-editor.css widget-editor.js widgets.js
+src minimal.js paper-media.js platform.js plugin-runtime.js plugin-settings.js plugins.js profile-features.js site-icons.js startup.js
+src studio.css studio.js style.css suggestions.css suggestions.js weather-widget.css weather-widget.js widget-editor.css widget-editor.js widgets.js
 src workspace-settings.css workspace.css
 plugins builtins.json
-plugins/bookmarks access.js editor.js icon-cache.js library-settings.css library.css library.js live-bar.js live-toolbar-settings.css
+plugins/bookmarks access.js editor.js catalog-raster.js icon-handoff.js icon-cache.js icon-library.js icon-panel.js library-settings.css library.css library.js live-bar.js live-toolbar-settings.css
 plugins/bookmarks live-toolbar.css manifest.json matches.js model.js sync-model.js sources.js settings.css settings.js
+plugins/bookmarks file-model.js file-formats.js file-store.js file-ui.js file-ui.css
 plugins/clock clock-face.css clock-settings.css desktop-time.css manifest.json settings.js widget.css widget.js
 plugins/community enabled.json
-plugins/community/tiles desktop.css desktop.js manifest.json start-button.css start-settings.css start.js
+plugins/community/tiles art.js assets.js brands.json imagetracer.js tile-licenses.txt trace.js workshop.css workshop.js
+plugins/community/tiles layout.js model.js widgets.js viewport.js catalog.js catalog-view.js side-list.js pages.js menus.js motion.js drop-target.js drag.js settings.js bridge.js
+plugins/community/tiles materials.css desktop.css desktop.js media.js media-editor.js pictures.js live-groups.js live-editor.js media.css live-groups.css manifest.json start-button.css start-settings.css start.js
+plugins/community/tiles description-source.js descriptions.css descriptions.js
 plugins/directory directory.js manifest.json navigation-settings.css navigation.css settings.js
-plugins/full batch.css batch.js calendar.js desktop-widgets.js grid.js manifest.json model.js phone-edit.css
+plugins/full arrange.js batch.css batch.js calendar.js weather.js desktop-widgets.js free-tools.js grid.js manifest.json model.js phone-edit.css
 plugins/full phone-edit.js phone-grid.css phone-settings.css phone-wallpaper.css phone-wallpaper.js phone-widgets.css phone.js private-gesture.js
-plugins/full private-space.js private-store.js private.css settings.js widget-picker.css widget-picker.js
-plugins/music manifest.json music.css player-menu.css player-widget.css player.js settings.js widget.css widget.js
+plugins/full private-space.js private-store.js private.css settings.js widget-picker.css widget-picker.js windows.js
 plugins/omni bridge.js controller.js desktop-search.css engines.js group-results.css manifest.json metadata.json model.js
 plugins/omni multi-search.js omni-settings.css settings.js suggestions.js tabs.js
 plugins/omni/extension actions.js client.js content.js gate.js manager.js storage.js worker.js
@@ -29,9 +33,8 @@ plugins/omni/src backup.css backup.js base.css engines.js events.js filters.js g
 plugins/omni/src groups.js helpers.js library.js manager.css manager.js model.js plans.css plans.js
 plugins/omni/src preferences.js presets.js quick.js recommendations.js routes.js sidebar.js tablay.css
 plugins/wallpaper manifest.json origins.json settings.js wallpaper.css wallpaper.js
-plugins/wallengine manifest.json settings.js projects.js discovery.js clip.js video.js browser.js stream-worker.js engine.js channel.html scene.html scene.js library.js library.css
-plugins/wallengine/vendor webwallgl.global.min.js webwallgl-license.txt
-tools/wallpaper-engine build.ps1 setup.ps1 Host.cs Capture.cs Library.cs VideoSource.cs Player.cs Setup.cs
+plugins/wallengine manifest.json settings.js projects.js discovery.js clip.js video.js preferences.js signal.js playback.js browser.js editor.js stream-worker.js scene.html scene.js images.js bank.js clock.js motion.js library.js library.css
+plugins/wallengine/runtime webwallgl.global.min.js webwallgl-license.txt
 examples/reading desktop.js manifest.json
 via README.md bookmarks.css bookmarks.js directory.css folders.css kernel-platform.js kernel-readme.md kernel.cjs
 via library.js mobile.js userscript.template.js

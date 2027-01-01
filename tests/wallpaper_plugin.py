@@ -31,7 +31,17 @@ def check(ctx, url, target):
     expect(p.locator('.pluginGrid article:visible')).to_have_count(1)
     expect(p.locator('.pluginGrid article:visible')).to_have_attribute('data-module','wallengine')
     p.fill('#findPlugin','')
-    p.click('#pluginNav [data-section=wallpaper]')
+    # The old search term must still lead to both distinct destinations.
+    results = p.locator('#settingResults [role=option]')
+    p.fill('#findSetting','壁纸库')
+    expect(results.filter(has_text='在线壁纸库')).to_be_visible()
+    results.filter(has_text='本机壁纸库').click()
+    expect(p.locator('#weBrowse')).to_have_text('本机壁纸库')
+    p.click('#weTune')
+    expect(p.locator('#wePickCurrent')).to_have_text('前往本机壁纸库')
+    p.fill('#findSetting','壁纸库')
+    results.filter(has_text='在线壁纸库').click()
+    expect(p.locator('#studioTitle')).to_have_text('在线壁纸库')
     expect(p.locator('#wallSample')).to_be_visible()
     if target != 'extension':
         expect(p.locator('#wallBing')).to_have_count(0)
@@ -42,6 +52,8 @@ def check(ctx, url, target):
             expect(p.locator(selector)).to_be_visible()
             expect(p.locator(missing)).to_have_count(0)
             assert p.evaluate('content.scrollWidth<=content.clientWidth'), (target, width, plugin)
+            label = p.locator('#weBrowse' if plugin == 'wallengine' else '#studioTitle')
+            assert label.evaluate('el=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1'), (target,width,plugin)
     p.click('#studioNav [data-section=home]')
     p.click('[data-scene=aurora]')
     expect(p.locator('#wallMedia.aurora.still')).to_have_count(1)
@@ -75,7 +87,9 @@ def check(ctx, url, target):
     p.locator('#wallBlur').press('Home')
     p.evaluate("closeStudio()")
     p.set_viewport_size(dict(width=390,height=780))
-    p.evaluate("()=>view(true,'tablet')")
+    # The quick picker belongs to the phone layout. Start it explicitly
+    # now that fresh desktop profiles use Windows by default.
+    p.evaluate("()=>{state.snapGrid=true;return view(true,'tablet')}")
     p.evaluate("organize(true)")
     p.click('#phoneWallpaper')
     p.click('#phoneWallPlugin')
@@ -122,8 +136,24 @@ def check(ctx, url, target):
             p.wait_for_function("!$('#wallMedia video').paused")
             p.click('#wallPause')
             assert p.evaluate("$('#wallMedia video').paused")
+            # Even instant/reduced-motion startup has to wait for a frame.
+            p.add_init_script("""(()=>{
+                const media=HTMLMediaElement.prototype
+                const src=Object.getOwnPropertyDescriptor(media,'src')
+                Object.defineProperty(media,'src',{...src,set(value){
+                    if(this.tagName==='VIDEO'&&value.startsWith('blob:')&&!window.startMovie){
+                        window.startMovie=()=>src.set.call(this,value)
+                        document.documentElement.dataset.movie='pending'
+                    }else src.set.call(this,value)
+                }})
+            })()""")
             p.reload()
+            p.locator('html[data-movie=pending]').wait_for(state='attached')
+            p.wait_for_timeout(350)
+            expect(p.locator('#paperIntro.waitForMedia')).to_be_visible()
+            p.evaluate('startMovie()')
             p.wait_for_function("ready&&$('#wallMedia video')?.readyState>=2")
+            expect(p.locator('#paperIntro')).to_have_count(0)
             assert p.evaluate("state.wallPaused&&$('#wallMedia video').paused")
             p.evaluate("settings('wallengine')")
     p.click('#studioPower input')

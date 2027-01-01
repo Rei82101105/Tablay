@@ -15,15 +15,12 @@ function reportSaveError(text){
  }else statusText(text,true)
  return false
 }
-function save(){
+function save(_previous,prepared){
  if(!ready)return reportSaveError('本地配置未加载，无法保存。')
  try{
-  const next=JSON.stringify(Core.serialize(state))
-  const old=readConfig()
-  if(old!==saved)return reportSaveError('其他页面已修改配置，请关闭当前操作后重试。')
+  const next=configRepository.commit(saved,()=>Core.serialize(state),undefined,undefined,prepared)
+  if(!next)return reportSaveError('其他页面已修改配置，请关闭当前操作后重试。')
   if(next===saved)return true
-  if(old)localStorage.setItem(storeKey+'.previous',old)
-  localStorage.setItem(storeKey,next)
   saved=next
   LayoutHistory.sync()
   statusText('已保存')
@@ -32,9 +29,9 @@ function save(){
 }
 
 function draw(){return commitView(paint)}
-function commitView(render){
- if(!save()){
-  state=saved?Core.validate(JSON.parse(saved)):Core.initial()
+function commitView(render,previous,prepared){
+ if(!save(previous,prepared)){
+  state=saved?Core.validate(configRepository.value(saved)):Core.initial()
   paint()
   return false
  }
@@ -42,7 +39,9 @@ function commitView(render){
  return true
 }
 function paint(){
- document.body.classList.toggle('motion',state.motion)
+ syncMaterial()
+ TablayAccent.sync(state.uiAccent)
+ UIMotion.sync()
  $('#cornerSettings')?.classList.toggle('pinned',state.pinSettings)
  applyWallpaperTone()
  syncMenu()
@@ -74,103 +73,30 @@ async function search(id=state.engine,input=q.value){
   }
  }catch(e){msg(e.message)}
 }
-function renderEngine(){
- const engine=state.engine==='browser'?null:Engines.find(state.engine)
- engineButton.replaceChildren(Engines.labelParts('',engine?.icon)[0],Engines.symbol('down'))
- engineButton.title='切换默认搜索引擎 · '+(engine?.name||'浏览器默认搜索')
- engineButton.setAttribute('aria-label',engineButton.title)
- q.placeholder=engine?.name||'输入搜索内容'
-}
-function closeEngines(){
- if(engineRow.hidden)return
- engineRow.hidden=true
- engineButton.setAttribute('aria-expanded','false')
-}
-function positionEngines(){
- if(engineRow.hidden)return
- const bar=q.form.getBoundingClientRect()
- const panel=$('#engineBar')
- panel.classList.toggle('up',bar.bottom+panel.offsetHeight+16>innerHeight)
-}
-function picker(){
- if(!engineRow.hidden)return closeEngines()
- Suggestions.close()
- engineRow.replaceChildren()
- for(const {id,name,icon:logo} of Engines.list()){
-  const b=document.createElement('button')
-  b.type='button'
-  b.dataset.engine=id
-  b.title=name
-  b.setAttribute('aria-label',b.title)
-  b.setAttribute('aria-pressed',String(state.engine===id))
-  b.append(...Engines.labelParts(id==='browser'?'默认':name,logo))
-  b.onclick=()=>{
-   const previous=state.engine
-   state.engine=id
-   if(!save())state.engine=previous
-   renderEngine()
-   q.focus({preventScroll:true})
-   closeEngines()
-  }
-  b.oncontextmenu=e=>{
-   e.preventDefault()
-   Engines.quick(id)
-  }
-  engineRow.append(b)
- }
- engineRow.hidden=false
- engineButton.setAttribute('aria-expanded','true')
- positionEngines()
- engineRow.querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'nearest'})
-}
-function scrollEngines(e){
- if(e.ctrlKey||e.metaKey)return
- const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY
- if(!delta||engineRow.scrollWidth<=engineRow.clientWidth)return
- e.preventDefault()
- const unit=e.deltaMode===1?16:e.deltaMode===2?engineRow.clientWidth:1
- engineRow.scrollLeft+=delta*unit
-}
+const {picker,closeEngines,renderButton:renderEngine}=Engines
 
-function restore(raw){
- const data=startupPaper?.raw===raw?startupPaper.data:raw===null?null:JSON.parse(raw)
+async function restore(raw,deferIfEditing){
+ const loaded=await configRepository.open(raw,startupPaper?.raw===raw?startupPaper.data:undefined)
  startupPaper=null
- state=raw===null?Core.initial():Core.validate(data)
+ // A modal can open during the database read. Keep its original revision
+ // until close so a conflicting save still fails.
+ if(deferIfEditing&&(readConfig()!==raw||deferIfEditing()))return false
+ state=raw===null?Core.initial():Core.validate(loaded.data)
+ configRepository.accept(loaded)
  saved=raw
+ return true
 }
-function boot(){
+async function boot(){
  for(const [id,key] of Object.entries({settings:'settings',go:'lens',close:'close'})){
   $('#'+id).insertAdjacentHTML('afterbegin',icon(key))
  }
  $('#settings').onclick=()=>settings()
  const corner=$('#cornerSettings')
  if(corner){
-  corner.innerHTML=icon('settings')
+  corner.innerHTML=icon('cornerSettings')
   corner.onclick=()=>settings()
  }
- engineButton.onclick=picker
- engineButton.oncontextmenu=e=>{
-  e.preventDefault()
-  Engines.quick(state.engine)
- }
- const manage=$('#manageEngines')
- manage.append(Engines.symbol('edit'),document.createTextNode('管理'))
- manage.onclick=()=>Engines.quick()
- engineRow.addEventListener('wheel',scrollEngines,{passive:false})
- engineButton.onkeydown=e=>{
-  if(e.key!=='ArrowDown')return
-  e.preventDefault()
-  if(engineRow.hidden)picker()
-  engineRow.querySelector('[aria-pressed=true]').focus()
- }
- engineRow.onkeydown=e=>{
-  if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return
-  e.preventDefault()
-  const items=[...engineRow.children],i=items.indexOf(e.target)
-  const next=e.key==='Home'?0:e.key==='End'?items.length-1:i+(e.key==='ArrowLeft'? -1:1)
-  items[(next+items.length)%items.length].focus()
- }
- window.addEventListener('resize',positionEngines)
+ Engines.setupPicker()
  $('#close').onclick=()=>dlg.close()
  $('form').onsubmit=e=>{e.preventDefault();if(!organizing&&!Suggestions.composing)search()}
  // Chromium can mark even the final input event as composing. Always read
@@ -200,44 +126,49 @@ function boot(){
  })
  let issue=''
  try{
-  try{restore(readConfig())}catch(error){
-   // Never replace a newer configuration with an older snapshot on downgrade.
-   if(error.code==='NEWER_CONFIG')throw error
-   const previous=localStorage.getItem(storeKey+'.previous')
-   if(!previous)throw error
-   restore(previous)
-   localStorage.setItem(storeKey,previous)
-   issue='已恢复上一次可用的配置'
-  }
+  const raw=readConfig()
+  if(await configRepository.startup(raw,restore))issue='已恢复上一次可用的配置'
+  if(saved===null)Completion.firstRun()
   ready=true
  }catch(error){
-  issue=error.code==='NEWER_CONFIG'?error.message:'本地配置读取失败，未覆盖原数据。请先检查存储空间。'
+  issue=error.code==='NEWER_CONFIG'||error.code==='CONFIG_IO'?error.message:'本地配置读取失败，未覆盖原数据。请先检查存储空间。'
  }
  Minimal.setupWidgets()
  organize(false)
  const closeMenu=setupMenu()
  Platform.setup?.(closeMenu)
- if(ready)draw()
+ if(ready&&!configRepository.preserveOnBoot(saved))draw()
  else paint()
  if(issue)msg(issue)
 
  // Do not discard edits in a modal. Its save will reject a stale revision.
  let pending=false
- function sync(){
-  if(dlg.open){pending=true;return}
+ function deferIfEditing(){
+  if(!dlg.open)return false
+  pending=true
+  return true
+ }
+ async function sync(){
+  let raw
+  if(deferIfEditing())return
   pending=false
   try{
-   const raw=readConfig()
+   raw=readConfig()
    if(ready&&raw===saved)return
-   restore(raw)
+   if(!await restore(raw,deferIfEditing))return
+   if(!ready)statusText('')
    ready=true
    closeMenu()
    $('#msg').hidden=true
    paint()
-   if(studio.open)renderStudio()
-  }catch{msg('其他标签页的配置不可用，未覆盖本机数据。')}
+   syncStudioView()
+  }catch{
+   try{if(raw!==undefined&&readConfig()!==raw)return}catch{}
+   msg('其他标签页的配置不可用，未覆盖本机数据。')
+  }
  }
  dlg.addEventListener('close',()=>{if(pending)sync()})
  window.addEventListener('storage',event=>{if(event.key===storeKey||event.key===null)sync()})
+ if(ready&&readConfig()!==saved)sync()
 }
-boot()
+if(!document.documentElement.hasAttribute('data-startup-failed'))boot()

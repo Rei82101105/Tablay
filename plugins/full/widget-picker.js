@@ -1,17 +1,17 @@
 // The catalog belongs to the providers. Each configured copy belongs to its
 // own desktop, including the settings changed before its first placement.
 const WidgetPicker=(()=>{
- const aliases={clock:'时间 日期 date time',search:'搜索 引擎',music:'播放器 音乐 player',brand:'标志 logo'}
+ const aliases={clock:'时间 日期 时区 城市 date time',search:'搜索 引擎',weather:'地点 气温 城市',brand:'标志 logo'}
  const match=(text,query)=>text.toLowerCase().includes(query)
  const {preview,showError,mountEditor,watch,markNames}=WidgetEditor
  const calendars=[['week','周历'],['month','月历']]
  const labelFor=(entry,row)=>{
   switch(row.type){
    case 'brand':return Brand.choices[row.mode]
-   case 'clock':return clockSettings(row).clock?'时钟':'日期'
+   case 'clock':return (clockSettings(row).clock?'时钟':'日期')+(row.timeZone?' · '+TablayBase.zoneLabel(row.timeZone):'')
+   case 'weather':return row.weather?.name||entry.name
    case 'calendar':return row.mode==='week'?'周历':'月历'
-   case 'search':return '搜索'
-   case 'music':return '音乐'
+   case 'search':return row.engine?'搜索 · '+Engines.find(Engines.current(row)).name:'搜索'
    default:return entry.name
   }
  }
@@ -114,7 +114,7 @@ const WidgetPicker=(()=>{
     if(!sheet)continue
     const name=labelFor(entry,row)
     const page=pageName(state.pages[sheet.page])+(sheet.screenPart?' · 第 '+(1+sheet.screenPart)+' 屏':'')
-    if(!match([row.type,entry.name,aliases[row.type],name,row.mode,page].join(' '),query))continue
+    if(!match([row.type,entry.name,aliases[row.type],name,row.mode,row.timeZone,page].join(' '),query))continue
     const item=document.createElement('div')
     item.className='widgetInstance'
     item.dataset.uid=row.uid
@@ -159,6 +159,14 @@ const WidgetPicker=(()=>{
   }
   function edit(entry,mode,row,trigger){
    if(!available(entry,row))return
+   // Weather consent and the placement are one action. Do not stage
+   // permission in a nested draft that the outer editor could discard.
+   if(entry.id==='weather')return WeatherWidget.edit(trigger,row?.weather,weather=>{
+    if(!available(entry,row))return false
+    const ok=row?DesktopWidgets.configure(row,{...row,weather}):DesktopWidgets.add({type:'weather',weather})
+    if(ok)dlg.close()
+    return ok
+   })
    const scroll=box.scrollTop
    browse.hidden=true
    editor.hidden=false
@@ -191,6 +199,7 @@ const WidgetPicker=(()=>{
    box.scrollTop=0
   }
   function switchTab(tab){
+   const glide=UIMotion.capture(tab.parentElement,'button[aria-selected=true]')
    manage=tab===tabs[1]
    for(const b of tabs){
     b.tabIndex=b===tab?0:-1
@@ -199,6 +208,8 @@ const WidgetPicker=(()=>{
    results.setAttribute('aria-labelledby',tab.id)
    input.value=''
    render()
+   const direction=glide?.()
+   if(direction)UIMotion.shift(results,direction,true)
   }
   for(const tab of tabs){
    tab.onclick=()=>switchTab(tab)

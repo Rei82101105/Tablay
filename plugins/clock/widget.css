@@ -6,6 +6,10 @@
   radial-gradient(ellipse 105% 59% at 105% 118%,#4066c8 0 86%,transparent 87%),
   linear-gradient(156deg,#244cb3 3%,#6a92ea 56%,#ffc7ac 103%)
 }
+.widgetPreview[data-clock-city]::before{
+ content:attr(data-clock-city);display:block;max-width:90%;overflow:hidden;text-overflow:ellipsis;
+ font:500 min(7cqi,16px,12cqh)/1.25 var(--date-face)
+}
 .widgetPreview time{
  font:var(--time-weight) min(var(--time-limit),var(--preview-time),52cqh)/1.06 var(--time-face);
  font-variant-numeric:tabular-nums;letter-spacing:-.032em;text-shadow:0 2px 8px #0e25551a

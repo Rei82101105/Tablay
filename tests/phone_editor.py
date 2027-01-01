@@ -11,7 +11,7 @@ def check(pw, target):
     p.set_default_timeout(4500)
     p.evaluate("""async()=>{
         await view(true,'tablet')
-        state.snapGrid=false
+        state.snapGrid=true
         state.pages=[{uid:'a',items:slots([site('A','https://a.test'),site('B','https://b.test')])},
                      {uid:'b',items:[]}]
         state.page=0
@@ -60,10 +60,10 @@ def check(pw, target):
     tile='#pages .app a:has-text("A")'
     before=p.locator(tile).first.bounding_box()
     p.evaluate("window.originalTile=pages.querySelector('.app')")
-    drag(tile,32,110)
+    drag(tile,0,110)
     after=p.locator(tile).first.bounding_box()
-    assert abs(after['x']-before['x']-32)<2 and abs(after['y']-before['y']-110)<2,(before,after)
-    assert p.evaluate('!DeskBatch.active() && !!current().items.find(x=>x.name==="A").pos')
+    assert abs(after['x']-before['x'])<2 and abs(after['y']-before['y']-110)<50,(before,after)
+    assert p.evaluate('!DeskBatch.active() && current().items.find(x=>x.name==="A").slot>1')
     assert p.evaluate('originalTile.isConnected')
     assert p.locator('#layoutRedo').is_disabled()
     drag('#clock',0,100)
@@ -79,19 +79,19 @@ def check(pw, target):
     assert p.evaluate('state.placements[0].y')==14
     p.locator('#doneEditing').tap()
     expect(p.locator('#phoneTools')).to_be_hidden()
-    pos=p.evaluate('current().items.find(x=>x.name==="A").pos')
+    slot=p.evaluate('current().items.find(x=>x.name==="A").slot')
     p.set_viewport_size(dict(width=844,height=390))
     p.wait_for_timeout(230)
     p.set_viewport_size(dict(width=390,height=844))
     p.wait_for_timeout(230)
-    assert pos==p.evaluate('current().items.find(x=>x.name==="A").pos')
+    assert slot==p.evaluate('current().items.find(x=>x.name==="A").slot')
     assert p.evaluate("""()=>{
       const rects=[...document.querySelectorAll('#pages .app,#clock,main form')].map(el=>el.getBoundingClientRect())
       return rects.every((a,i)=>rects.slice(i+1).every(b=>a.bottom<=b.top||a.top>=b.bottom||a.right<=b.left||a.left>=b.right))
     }""")
     p.reload()
     p.wait_for_function('ready')
-    assert pos==p.evaluate('current().items.find(x=>x.name==="A").pos')
+    assert slot==p.evaluate('current().items.find(x=>x.name==="A").slot')
     assert not errors,errors
     browser.close()
 

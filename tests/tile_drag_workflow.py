@@ -15,6 +15,7 @@ def seed(p, animate=False):
     p.evaluate("""async motion=>{
       await view(true,'tablet')
       Core.setEnabled(state,'tiles',true)
+      state.tileDesktopPinned=true
       state.motion=motion
       const items=[]
       const group=(lane,name,letters)=>{
@@ -86,17 +87,11 @@ def clean(p):
 
 
 def merging(p, count):
-    preview = p.locator('.t-pin.t-join > .t-join-preview')
-    expect(preview).to_be_visible()
-    expect(preview.locator(':scope > i')).to_have_count(count)
-    expect(p.locator('.t-join-hint')).to_have_count(0)
-    expect(p.locator('.t-ghost')).to_be_hidden()
-    expect(p.locator('.t-join > .t-label')).to_be_hidden()
-    assert preview.evaluate("""el=>{
-      const boxes=[...el.children].map(c=>c.getBoundingClientRect())
-      return boxes.every((a,i)=>a.width>0&&a.height>0&&boxes.slice(i+1).every(b=>
-        a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top))
-    }""")
+    target = p.locator('.t-pin.t-join')
+    expect(target).to_have_count(1)
+    expect(p.locator('.t-ghost')).to_be_visible()
+    expect(p.locator('.t-join-hint,.t-join-preview,.t-target')).to_have_count(0)
+    expect(target.locator('.t-mark > *')).to_have_count(count-1)
 
 
 def transfer(p, animate):
@@ -119,13 +114,13 @@ def transfer(p, animate):
     expect(marker).to_be_hidden()
     if animate:
         # Freeze the slide mid-flight. A horizontal move must keep that same
-        # animation alive, even above the old location of the '+' grip.
+        # animation alive when moving horizontally along the bottom edge.
         tools.evaluate("""el=>{
           window.slide=el.getAnimations().find(a=>a.effect.getKeyframes().some(f=>f.translate))
           slide.pause()
           slide.currentTime=85
         }""")
-    for dx, dy in [(50, 28), (102, 46), (102, 63), (387, 36), (155, 50)]:
+    for dx, dy in [(50, 9), (102, 12), (387, 8), (155, 10)]:
         p.mouse.move(left + dx, bottom + dy)
         expect(marker).to_be_hidden()
         expect(target).to_be_visible()
@@ -151,17 +146,30 @@ def transfer(p, animate):
     settle(p)
     assert abs(pin(p, 'E').bounding_box()['y'] - expected['y']) < 1
     assert abs(center(pin(p, 'F'))[1] - center(pin(p, 'A'))[1] - 104) < 1
-    # A quick centre drop inserts into an occupied row, no dwell, no folder.
-    start(p, 'I', center(pin(p, 'R')), 1)
+    # An edge release inserts, even when the pointer goes straight there.
+    x,y = center(pin(p,'R'))
+    start(p, 'I', (x+42, y), 1)
     p.mouse.up()
     settle(p)
     expect(tools.locator('.t-pin')).to_have_count(5)
     expect(tools.locator('.is-folder')).to_have_count(0)
     assert abs(center(pin(p, 'R'))[1] - center(pin(p, 'I'))[1] - 104) < 1
-    # The + handle is the explicit way to split between the two full groups.
-    start(p, 'A', center(tools.locator('.t-grip')), 1)
+    # A full row may preview an append before crossing into the split band.
+    box = full.locator('.t-grid').bounding_box()
+    bottom = box['y'] + box['height']
+    start(p, 'A', (left + 40, bottom + 8), 1)
+    expect(target).to_be_visible()
+    for dx in (40, 205, 390):
+        p.mouse.move(left + dx, bottom + 28)
+        expect(marker).to_be_visible()
+        expect(marker).to_have_text('')
+        expect(target).to_have_count(0)
+        assert tools.locator('.t-grip').evaluate("g=>getComputedStyle(g,'::before').content") != '"+"'
+    p.mouse.move(left + 205, bottom + 8)
+    expect(target).to_be_visible()
+    expect(marker).to_be_hidden()
+    p.mouse.move(left + 205, bottom + 28)
     expect(marker).to_be_visible()
-    expect(marker).to_have_text('新建分组')
     p.mouse.up()
     settle(p)
     expect(p.locator('.t-column').last.locator('.t-section')).to_have_count(3)
@@ -192,15 +200,16 @@ def folders(p):
     dest = center(pin(p, 'N'))
     start(p, '我的站点', dest)
     merging(p, 2)
-    assert p.evaluate("""()=>[...document.querySelectorAll('.t-join-preview img')].every((img,i)=>img===joinIcons[i])""")
-    # A tiny tremor across the entry threshold must keep the same preview
-    # alive, without hiding the mosaic or starting a second dwell timer.
-    p.evaluate("window.initialPreview=document.querySelector('.t-join-preview')")
+    assert p.evaluate("""()=>joinIcons[0].closest('.t-join')!==null&&joinIcons[1].closest('.t-ghost')!==null""")
+    # Reaching the centre must not move the target or hide the dragged tile.
     for dx, dy in ((24,0), (26,0), (23,2), (0,27), (-26,1), (0,-26)):
         p.mouse.move(dest[0] + dx, dest[1] + dy)
-        assert p.evaluate("initialPreview.isConnected && initialPreview.matches('.t-join-preview')")
+        assert p.evaluate("joinIcons[0].closest('.t-join')!==null")
+    p.wait_for_timeout(430)
+    assert center(pin(p,'N')) == dest
+    merging(p, 2)
     p.mouse.move(dest[0] + 42, dest[1])
-    expect(p.locator('.t-join-preview')).to_have_count(0)
+    expect(p.locator('.t-join')).to_have_count(0)
     p.keyboard.press('Escape')
     p.mouse.up()
     clean(p)
@@ -236,7 +245,7 @@ def folders(p):
     expect(p.locator('.t-content')).to_have_count(0)
     start(p, 'A', center(folder))
     merging(p, 3)
-    assert p.evaluate("""()=>joinIcons.every(img=>img.closest('.t-join-preview'))""")
+    assert p.evaluate("""()=>joinIcons.every(img=>img.closest('.t-join,.t-ghost'))""")
     p.keyboard.press('Escape')
     p.mouse.up()
     clean(p)
@@ -265,6 +274,40 @@ def folders(p):
     p.reload()
     expect(pin(p, 'E')).to_be_visible()
     expect(p.locator('.t-board .t-pin')).to_have_count(21)
+    assert p.evaluate('state.pages') == original
+
+
+def mixed_conversion(p):
+    p.evaluate("""async()=>{
+      await view(true,'tablet')
+      const site=name=>({uid:Core.uid(),name,url:'https://example.org/'+name})
+      const a=site('A'),b=site('B'),c=site('C')
+      const sub={uid:Core.uid(),name:'子目录',items:[a,b]}
+      state.pages=[{uid:Core.uid(),items:[sub,c]}]
+      state.page=0
+      const pins=[{card:'timeCard',size:'w'}, {uid:a.uid,size:'s'}, {uid:sub.uid,size:'m'}, {uid:c.uid,size:'w'}]
+      state.desktopData={tiles:JSON.stringify({auto:false,size:100,searchCard:'off',groups:[{name:'组合',pins}]})}
+      await view(true,'tiles')
+    }""")
+    original = p.evaluate('state.pages')
+    section(p,'组合').locator('.t-header').click(button='right')
+    p.locator('.t-menu [aria-label=转为文件夹]').click()
+    p.reload()
+    expect(p.locator('.t-board .t-widget')).to_have_count(1)
+    pin(p,'组合').click()
+    expect(p.locator('.t-content .t-pin')).to_have_count(3)
+    pin(p,'子目录').click()
+    expect(p.locator('.t-content .t-label')).to_have_text(['A','B'])
+    p.keyboard.press('Escape')
+    pin(p,'子目录').click(button='right')
+    p.locator('.t-menu [aria-label=转为分组]').click()
+    p.reload()
+    expect(section(p,'子目录').locator('.t-label')).to_have_text(['A','B'])
+    pin(p,'组合').click(button='right')
+    p.locator('.t-menu [aria-label=转为分组]').click()
+    expect(section(p,'组合').locator('.t-label')).to_have_text(['C'])
+    expect(pin(p,'C')).to_have_attribute('data-size','w')
+    expect(p.locator('.t-board .t-widget')).to_have_count(1)
     assert p.evaluate('state.pages') == original
 
 
@@ -304,11 +347,43 @@ def duplicate_pin(p):
     assert p.evaluate('state.pages') == original
 
 
+def conversion(p):
+    original = seed(p)
+    def choose(el, title):
+        el.click(button='right')
+        p.locator(f'.t-menu [aria-label="{title}"]').click()
+        settle(p)
+
+    choose(section(p, '满行').locator('.t-header'), '转为文件夹')
+    folder = pin(p, '满行')
+    expect(folder.locator('.is-folder i')).to_have_count(4)
+    p.reload()
+    folder.click()
+    expect(p.locator('.t-content .t-label')).to_have_text(list('NOPQ'))
+    p.keyboard.press('Escape')
+    rename(p, folder, '学习')
+    choose(pin(p, '学习'), '转为分组')
+    expect(section(p, '学习').locator('.t-label')).to_have_text(list('NOPQ'))
+    expect(p.locator('.t-column').last.locator('.t-head .t-header')).to_have_text(['学习','工具'])
+    p.reload()
+    expect(section(p, '学习').locator('.t-label')).to_have_text(list('NOPQ'))
+    start(p, 'O', center(pin(p, 'N')))
+    p.mouse.up()
+    expect(p.locator('.t-content .t-label')).to_have_text(['N','O'])
+    p.keyboard.press('Escape')
+    choose(pin(p,'文件夹'), '转为分组')
+    expect(section(p,'学习').locator('.t-label')).to_have_text(['P','Q'])
+    expect(section(p,'文件夹').locator('.t-label')).to_have_text(['N','O'])
+    assert p.evaluate('state.pages') == original
+
+
 def check(ctx, url):
     p, errors = open_page(ctx, url)
     for motion in (False, True):
         transfer(p, motion)
     folders(p)
+    conversion(p)
+    mixed_conversion(p)
     duplicate_pin(p)
     assert not errors, errors
     p.close()

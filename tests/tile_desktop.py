@@ -1,7 +1,20 @@
 """Optional tile desktop in the installed extension and the single-page Via build."""
 import sys
 from playwright.sync_api import sync_playwright, expect
-from integration import ROOT, isolated
+from integration import ROOT, arrange_tiles, isolated, tile_tool
+
+
+def fill_alpha(element):
+    # Compare the rendered opacity independently of the theme's RGB color
+    # and the browser's choice of CSS color serialization.
+    return element.evaluate("""el=>{
+      const canvas=document.createElement('canvas')
+      canvas.width=canvas.height=1
+      const ctx=canvas.getContext('2d')
+      ctx.fillStyle=getComputedStyle(el).backgroundColor
+      ctx.fillRect(0,0,1,1)
+      return ctx.getImageData(0,0,1,1).data[3]
+    }""")
 
 
 def folder_motion(p):
@@ -136,10 +149,10 @@ def cards(p,touch):
     p.click('.t-menu [role=menuitem]')
     expect(clock).to_have_count(0)
     expect(search).to_have_count(1)
-    market=p.locator('.t-rail [aria-label=小组件市场]')
-    market.click()
+    tile_tool(p,'小组件市场').click()
     offers=p.locator('.t-offer')
-    expect(offers).to_have_count(4)
+    expect(offers).to_have_count(5)
+    expect(offers.filter(has_text='天气')).to_have_count(1)
     find=p.locator('.t-market-tools input')
     find.fill('词条')
     expect(offers).to_have_count(1)
@@ -170,7 +183,7 @@ def cards(p,touch):
     expect(search.first.locator('.t-searchcard')).to_have_attribute('data-skin','night')
     expect(search.last.locator('.t-searchcard')).to_have_attribute('data-skin','classic')
     assert search.evaluate_all("els=>els[0].entry.engine!==els[1].entry.engine")
-    market.click()
+    tile_tool(p,'小组件市场').click()
     p.click('[aria-label=已添加]')
     p.locator('[aria-label=移除网页搜索]').first.click()
     expect(offers).to_have_count(4)
@@ -178,10 +191,10 @@ def cards(p,touch):
     expect(search).to_have_count(1)
     expect(clock).to_have_count(1)
     assert p.evaluate('state.pages')==original
-    # Restore a site-only fixture for the original drag and folder geometry tests.
+    # Restore the square grid these drag coordinates and size menus exercise.
     p.evaluate("""async()=>{
       await view(true,'tablet')
-      state.desktopData.tiles=JSON.stringify({timeCard:'off',searchCard:'off'})
+      state.desktopData.tiles=JSON.stringify({timeCard:'off',searchCard:'off',sitePreset:'m'})
       await view(true,'tiles')
     }""")
     expect(board.locator('.t-widget')).to_have_count(0)
@@ -197,7 +210,7 @@ def geometry(p, touch):
       first[1]=folder(11)
       first[1].items[0]=folder(2)
       first[2]=folder(4)
-      state.desktopData.tiles=JSON.stringify({timeCard:'off',searchCard:'off'})
+      state.desktopData.tiles=JSON.stringify({timeCard:'off',searchCard:'off',sitePreset:'m'})
       await view(true,'tiles')
     }""")
     root=p.locator('.t-board')
@@ -278,6 +291,8 @@ def geometry(p, touch):
     side=folder.bounding_box()['width']
     p.locator('.t-scale input').press('End')
     assert icon.bounding_box()['width']>normal and folder.bounding_box()['width']==side
+    p.select_option('select[aria-label=磁贴背景]',label='显示壁纸')
+    expect(p.locator('.tileHome')).to_have_attribute('data-tile-background','wallpaper')
     shade=p.locator('.t-shade input')
     expect(shade).to_have_value('80')
     shade.press('Home')
@@ -291,10 +306,8 @@ def geometry(p, touch):
     # The library and its letter index keep the default wash across the
     # entire viewport. Only the pinned view follows the opacity slider.
     def check_wash(n):
-        assert p.locator('.tileHome').evaluate("""(el,n)=>{
-            const bg=getComputedStyle(el).backgroundColor
-            return n===0?bg.endsWith(', 0)'):bg==='rgba(243, 243, 243, '+n/100+')'
-        }""",n)
+        alpha=fill_alpha(p.locator('.tileHome'))
+        assert abs(alpha-n*255/100)<=1, (n,alpha)
         for selector in ('.t-rail','.t-scroll','.t-catalog','.t-results','.t-keys'):
             expect(p.locator(selector)).to_have_css('background-color','rgba(0, 0, 0, 0)')
 
@@ -351,7 +364,7 @@ def disband_and_drag(p,touch):
        folder('Page',site('A'),folder('Outer',folder('Empty'),folder('Pair',site('B'),site('C')),site('D')),folder('Blank'),site('E')),
        folder('Other',site('F'),site('G'))
       ]
-      state.desktopData.tiles=JSON.stringify({timeCard:'off',searchCard:'off'})
+      state.desktopData.tiles=JSON.stringify({timeCard:'off',searchCard:'off',sitePreset:'m'})
       await view(true,'tiles')
     }""")
     original=p.evaluate('state.pages')
@@ -375,7 +388,7 @@ def disband_and_drag(p,touch):
     p.keyboard.press('Escape')
     disband('Outer')
     disband('Blank')
-    assert p.locator('.t-section').first.locator('.t-pin').evaluate_all('els=>els.map(el=>el.title)')==list('ABCDE')
+    assert p.locator('.t-section').first.locator('.t-pin').evaluate_all("els=>els.map(el=>el.getAttribute('aria-label'))")==list('ABCDE')
     assert p.evaluate('state.pages')==original
     if touch:return
     target=tile('G').bounding_box()
@@ -387,6 +400,7 @@ def disband_and_drag(p,touch):
     expect(bar).to_be_hidden()
     expect(p.locator('.t-ghost')).to_be_visible()
     expect(tile('G')).to_have_css('outline-style','none')
+    expect(p.locator('.t-target')).to_be_visible()
     moved=tile('G').bounding_box()
     assert abs(target['x']-moved['x'])+abs(target['y']-moved['y'])>25
     p.keyboard.press('Escape')
@@ -533,7 +547,11 @@ def library(p,touch):
             rows.first.click(button='right',position={'x':18,'y':18})
         expect(menu).to_be_visible()
         expect(p.locator('#deskMenu')).to_be_hidden()
-        assert menu.evaluate('e=>getComputedStyle(e).borderRadius==="0px" && e.getBoundingClientRect().right<=innerWidth')
+        expect(menu).to_have_css('border-radius','11px')
+        assert menu.evaluate("""e=>{
+            const r=e.getBoundingClientRect()
+            return r.left>=0 && r.top>=0 && r.right<=innerWidth && r.bottom<=innerHeight
+        }""")
     context()
     add=menu.get_by_text('固定到“开始”屏幕',exact=True)
     remove=menu.get_by_text('从“开始”屏幕取消固定',exact=True)
@@ -602,14 +620,14 @@ def tile_names(p,touch):
     expect(p.locator('.t-content')).to_be_visible()
     check('center')
     p.click('.t-rail [aria-label=设置]')
-    p.locator('input[aria-label=显示磁贴名称]').uncheck()
+    p.locator('input[aria-label=图标下方的名称]').uncheck()
     p.click('#studioClose')
     expect(p.locator('.t-label')).to_have_count(0)
     p.reload()
     expect(p.locator('.t-pin[data-size=s]')).to_be_visible()
     expect(p.locator('.t-label')).to_have_count(0)
     p.click('.t-rail [aria-label=设置]')
-    p.locator('input[aria-label=显示磁贴名称]').check()
+    p.locator('input[aria-label=图标下方的名称]').check()
     p.select_option('select[aria-label=磁贴大小]',label='手动')
     p.locator('.t-scale input').press('End')
     p.locator('.t-size input').press('Home')
@@ -653,6 +671,7 @@ def independent_folders(p):
       state.desktopData.tiles=JSON.stringify({timeCard:'off',searchCard:'off',
         groups:[{name:'保留',pins:[{uid:folder.uid},{uid:d.uid},{uid:b.uid,size:'w'}]}]})
       state.showLabels=false
+      state.snapGrid=true
       state.iconStyle='glass'
       Core.setTileHidden(a,'tablet',true)
       Core.setTileHidden(folder,'tablet',true)
@@ -711,6 +730,14 @@ def independent_folders(p):
     assert p.evaluate("current().items[0].items.map(x=>x.name)")==['子组','Bravo']
     assert p.evaluate("current().items[0].hidden")=='tablet'
     assert p.evaluate("document.body.classList.contains('hideLabels') && document.body.dataset.iconStyle==='glass'")
+    # Windows shows native marks but must not replace the phone preference.
+    p.evaluate("settings('full')")
+    style=p.locator('select[name=snapGrid]')
+    for name,value in [('Windows 桌面','native'),('手机桌面','glass')]:
+        style.select_option(label=name)
+        expect(p.locator('body')).to_have_attribute('data-icon-style',value)
+        assert p.evaluate("state.iconStyle==='glass' && document.body.classList.contains('hideLabels')")
+    p.click('#studioClose')
 
 
 def check(ctx, url, touch):
@@ -720,16 +747,31 @@ def check(ctx, url, touch):
     p.set_default_timeout(4500)
     p.goto(url)
     p.wait_for_function('ready')
-    p.evaluate("""async()=>{state.motion=false;Core.setEnabled(state,'tiles',false);await view(true,'tablet');settings('plugins')}""")
+    # Exercise an existing user's explicit two-line preference through
+    # disable/enable. The fresh mixed starter board is covered in tile_mixed.
+    p.evaluate("""async()=>{
+        state.motion=false
+        Core.setEnabled(state,'tiles',false)
+        await view(true,'tablet')
+        state.desktopData={...state.desktopData,tiles:JSON.stringify({sitePreset:'full'})}
+        settings('plugins')
+    }""")
     original = p.evaluate('state.pages')
     assert not p.evaluate("enabled('tiles')")
     p.click('[data-plugin=tiles]')
+    p.locator('input[aria-label=仅作为开始菜单]').uncheck()
     p.get_by_role('button',name='使用磁贴桌面').click()
     expect(p.locator('.tileHome')).to_be_visible()
     assert p.evaluate("currentStyleId()==='tiles' && enabled('tiles')")
-    expect(p.locator('.t-pin:not(.t-widget) .t-label').first).to_be_visible()
-    expect(p.locator('.t-widget .t-label')).to_have_count(0)
-    assert p.locator('.t-pin').first.evaluate("b=>getComputedStyle(b).backgroundColor==='rgba(255, 255, 255, 0.4)'")
+    expect(p.locator('.t-board .t-pin:not(.t-widget):not([data-size=full])')).to_have_count(0)
+    first_site=p.locator('.t-pin:not(.t-widget)').first
+    expect(first_site).to_have_attribute('data-size','full')
+    expect(first_site.locator('.t-name')).to_be_visible()
+    expect(first_site.locator('.t-name')).to_have_text(first_site.get_attribute('aria-label'))
+    expect(first_site.locator('.t-detail')).to_be_visible()
+    expect(p.locator('.t-widget :is(.t-label,.t-name)')).to_have_count(0)
+    expect(p.locator('html')).to_have_attribute('data-ui','modern')
+    assert fill_alpha(first_site)==255
     cards(p,touch)
     folder = p.locator('.t-pin:has(.is-folder)').first
     folder.click()
@@ -738,9 +780,9 @@ def check(ctx, url, touch):
     pins = p.locator('.t-pin')
     groups = p.locator('.t-section')
     initial = groups.count()
-    first = pins.first.get_attribute('title')
+    first = pins.first.get_attribute('aria-label')
     if touch:
-        p.locator('[aria-label=整理磁贴]').tap()
+        done = arrange_tiles(p,touch=True)
         pins.first.tap()
     else:
         pins.first.click(button='right')
@@ -772,11 +814,12 @@ def check(ctx, url, touch):
     expect(p.locator('.t-menu')).to_be_hidden()
     expect(pins.first).to_have_attribute('data-size','w')
     if touch:
-        p.locator('[aria-label=整理磁贴]').tap()
-    pins.first.drag_to(groups.nth(1).locator('.t-pin').first)
-    expect(groups.nth(1).locator('.t-pin').first).to_have_attribute('title',first)
+        done.tap()
+        expect(done).to_be_hidden()
+    pins.first.drag_to(groups.nth(1).locator('.t-pin').first,target_position={'x':8,'y':8})
+    expect(groups.nth(1).locator('.t-pin').first).to_have_attribute('aria-label',first)
     groups.nth(1).locator('.t-header').drag_to(groups.first.locator('.t-header'))
-    expect(pins.first).to_have_attribute('title',first)
+    expect(pins.first).to_have_attribute('aria-label',first)
     if not touch:
         # The first lane now contains both groups. Aim below a short lane,
         # not at a fixed coordinate which may be occupied by the second grid.
@@ -800,7 +843,7 @@ def check(ctx, url, touch):
     assert p.evaluate('state.pages') == original
     p.click('.t-rail [aria-label=设置]')
     p.select_option('select[aria-label=每组列数]',label='3 列')
-    p.locator('input[aria-label=显示磁贴名称]').check()
+    p.locator('input[aria-label=图标下方的名称]').check()
     p.click('#studioClose')
     expect(p.locator('.t-label').first).to_be_visible()
     p.evaluate("()=>view(true,'tablet')")

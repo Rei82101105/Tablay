@@ -1,5 +1,0 @@
-.widgetPreview[data-preview=music]{background:linear-gradient(120deg,#18264e,#765aa4 68%,#ce729b)}
-.widgetPlayer{display:flex;align-items:center;justify-content:center;gap:5%;width:76%;max-width:260px;color:#fff}
-.widgetPlayer svg:first-child{width:26%;height:auto}
-.widgetPlayer svg:last-child:not(:only-child){width:69%;height:auto}
-.widgetPlayer svg:only-child{width:52px;height:52px;background:#ffffff24;border-radius:50%;padding:11px}

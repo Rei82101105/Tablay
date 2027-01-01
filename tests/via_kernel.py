@@ -109,7 +109,7 @@ def check(browser, folder, script):
                          '#nowPlaying,#folderLayer,#pluginNav')).to_have_count(0)
         p.fill('#q', 'ff')
         expect(p.locator('.wordLine .result').first).to_have_text('FFmpeg')
-        expect(p.locator('#suggest .provider')).to_have_text('本地联想')
+        expect(p.locator('#suggest .panelFoot')).to_have_count(0)
         back(p)
         expect(p.locator('#suggest')).to_be_hidden()
         p.fill('#q', '')

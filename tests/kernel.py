@@ -101,11 +101,14 @@ def check_consent(p):
     # Never contact a provider. A configuration alone cannot grant permission.
     p.evaluate("""() => {
         window.calls=[]
+        localStorage.removeItem('tablay.suggestions.provider')
         Platform.extension=true
         Platform.api={permissions:{contains:async()=>true,request:async()=>true}}
         window.fetch=async (url,opts)=>{
             calls.push([url,opts.credentials,opts.referrerPolicy])
-            return {ok:true,json:async()=>[null,['<img src=x onerror=alert(1)>']]}
+            return {ok:true,json:async()=>({AS:{Results:[{Suggests:[
+                {Txt:'<img src=x onerror=alert(1)>'}
+            ]}]}})}
         }
         state.suggestSource='bing'
         draw()
@@ -122,9 +125,9 @@ def check_consent(p):
     p.wait_for_timeout(320)
     assert p.evaluate('calls') == []
     p.fill('#q', '中文联想')
-    expect(p.locator('#suggest .provider')).to_have_text('必应联想')
-    expect(p.locator('#suggest img')).to_have_count(0)
+    expect(p.locator('#suggest .panelFoot')).to_have_count(0)
     expect(p.locator('#suggest .result').first).to_have_text('<img src=x onerror=alert(1)>')
+    expect(p.locator('#suggest img')).to_have_count(0)
     assert p.evaluate('calls.length===1 && calls[0][1]==="omit" && calls[0][2]==="no-referrer"')
     section(p, 'search')
     p.select_option('#suggestSource', 'local')
@@ -240,6 +243,8 @@ def check_other_tab(ctx, p, url):
     assert p.evaluate('readConfig()!==saved')
     quick.get_by_role('button', name='保存').click()
     expect(p.locator('[data-write-error]')).to_contain_text('其他页面')
+    # The unsaved draft must be deliberately discarded before applying the other tab.
+    p.once('dialog', lambda dialog: dialog.accept())
     p.click('#close')
     expect(p.locator('#q')).to_have_attribute('placeholder', 'Google')
     assert p.evaluate("state.engine==='google' && readConfig()===saved")

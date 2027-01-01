@@ -21,7 +21,7 @@ def check(pw, target):
     def center(locator):
         r=locator.bounding_box()
         return r['x']+r['width']/2,r['y']+r['height']/2
-    p.evaluate("()=>view(true,'tablet')")
+    p.evaluate("async()=>{await view(true,'tablet');state.snapGrid=true;draw()}")
     # A phone keyboard can shrink the viewport during inline renaming.
     p.locator('#pages .launch').filter(has_text='编程开发').first.tap()
     p.locator('#folderTitle').tap()

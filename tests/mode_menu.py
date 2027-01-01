@@ -50,7 +50,7 @@ def check(ctx, url):
     expect(p.locator('#pages')).to_be_visible()
     desktop_menu(p)
     trigger.click()
-    expect(checked).to_have_text('手机桌面')
+    expect(checked).to_have_text('桌面')
     minimal.click()
     p.wait_for_function('!state.full')
     p.keyboard.press('Alt+m')
@@ -88,6 +88,15 @@ def check(ctx, url):
     p.keyboard.press('Escape')
     p.keyboard.press('Alt+m')
     assert not p.evaluate('state.full')
+    p.evaluate("settings('home')")
+    # A transient Start menu can still be made the permanent home here.
+    choices = p.locator('#layoutStyles button')
+    expect(choices).to_have_count(2)
+    expect(choices.first).to_have_attribute('data-style', 'minimal')
+    expect(choices.first).to_have_attribute('aria-pressed', 'true')
+    expect(choices.last).to_have_attribute('data-style', 'tiles')
+    expect(p.locator('#desktopShortcut')).to_be_visible()
+    expect(p.locator('#showTileStart')).to_be_visible()
     assert not errors, errors
 
 

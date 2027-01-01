@@ -72,7 +72,6 @@ function New-TablayCard($Plugin) {
     $id = $Plugin.id
     $icon = switch ($id) {
         'omni'      { 'E721', '#E0EFFF', '#2165C1' }
-        'music'     { 'E8D6', '#F0E8FF', '#7346CA' }
         'full'      { 'E8EA', '#E7E9FF', '#5056CC' }
         'directory' { 'E774', '#DFF4F0', '#107B71' }
         'bookmarks' { 'E734', '#FFF0D7', '#B6680B' }

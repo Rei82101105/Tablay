@@ -41,15 +41,15 @@ test('a UI confirmation applies exactly one checked plan and rejects stale or in
   assert.equal(session({...target,action:'recover'}).ok,false)
   assert.equal(preview(['../bad']).ok,false)
   const old = preview(['clock'])
-  preview(['music'])
+  preview(['bookmarks'])
   assert.equal(session({action:'commit',revision:old.revision}).ok,false)
   const next = preview(['clock'])
   assert.deepEqual(session({action:'commit',revision:next.revision}).current,['clock'])
   assert.equal(session({action:'commit',revision:next.revision}).ok,false)
   const stale = preview([])
-  manager.run({command:'install',args:['music']})
+  manager.run({command:'install',args:['bookmarks']})
   assert.equal(session({action:'commit',revision:stale.revision}).ok,false)
-  assert.deepEqual(manager.run({command:'list'}).plugins,['music','clock'])
+  assert.deepEqual(manager.run({command:'list'}).plugins,['bookmarks','clock'])
 })
 
 test('the local UI uses manager validation and includes all dependencies in its confirmation', t => {
@@ -90,13 +90,13 @@ test('Windows PowerShell renders and operates an invisible WPF window in a tempo
     publishDistribution({root,browser:'edge',...builder})
     publishDistribution({root,browser:'chrome',...builder})
     const recipe = path.join(root,'我的安装清单 & 选择.json')
-    fs.writeFileSync(recipe,JSON.stringify({format:'tablay-plugin-selection',version:1,plugins:['omni','music','full','wallpaper']}))
+    fs.writeFileSync(recipe,JSON.stringify({format:'tablay-plugin-selection',version:1,plugins:['omni','full','bookmarks','wallpaper']}))
     const result = spawnSync('powershell.exe',[
       '-NoLogo','-NoProfile','-NonInteractive','-STA','-File',path.join(__dirname,'plugin_ui_wpf.ps1'),'-Project',root
     ],{cwd:root,windowsHide:true,env:{...process.env,TABLAY_JSON:recipe},encoding:'utf8',timeout:60000})
     assert.equal(result.status,0,result.stderr+result.stdout)
     assert.deepEqual(manager.run({command:'list'}).plugins,[])
-    assert.deepEqual(manager.run({command:'list',browser:'chrome',inPlace:true}).plugins,['omni','music','full','wallpaper'])
+    assert.deepEqual(manager.run({command:'list',browser:'chrome',inPlace:true}).plugins,['omni','full','bookmarks','wallpaper'])
     assert.deepEqual(manager.run({command:'list',browser:'firefox'}).plugins,['clock'])
     const save = process.env.TABLAY_UI_PREVIEW === '1' ? fs.mkdtempSync(path.join(os.tmpdir(),'tablay-ui-preview-')) : null
     for (const name of ['selection.png','compact.png','standard.png','edge.png']) {

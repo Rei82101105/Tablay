@@ -5,6 +5,7 @@ python -X utf8 tests/grid.py [edge chrome firefox extension]
 
 import argparse
 import re
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -18,7 +19,7 @@ PLANE = '#pages .sheet:first-child .plane'
 def menu_test(p):
     menu = p.locator('#deskMenu')
     desktop_menu(p)
-    expect(menu.locator('#gridMode')).to_have_text('切换到自由摆放')
+    expect(menu.locator('#gridMode')).to_have_text('切换到 Windows 桌面')
     p.keyboard.press('Escape')
     expect(menu).to_be_hidden()
 
@@ -62,10 +63,9 @@ def menu_test(p):
     p.click('#settings')
     plugin_nav(p, 'full', True)
     plugin_nav(p, 'omni', p.evaluate('TablayBundle.fullEdition'))
-    plugin_nav(p, 'music', False)
     p.fill('#findSetting','网格')
     p.press('#findSetting','Enter')
-    expect(p.locator('[name=snapGrid] option:checked')).to_have_text('对齐网格')
+    expect(p.locator('[name=snapGrid] option:checked')).to_have_text('手机桌面')
     expect(p.locator('#gridColumns')).to_be_focused()
     p.fill('#findSetting','')
     plugin_nav(p, 'full', True)
@@ -166,6 +166,7 @@ def grid_test(p):
     assert p.evaluate("loadedIcons.every(i=>i.isConnected&&i.complete&&i.naturalWidth)")
     moved = {**before, 'GitHub': [x, y]}
     check_positions(p, moved)
+    p.clock.install()
     p.reload()
     expect(tile(p, 'GitHub')).to_be_visible()
     check_positions(p, moved)
@@ -175,10 +176,17 @@ def grid_test(p):
     expect(p.locator('#msg')).to_be_visible()
     p.locator('#msg').get_by_role('button', name='撤销').click()
     check_positions(p, moved)
-    drag_to(p, moved, moved['B站'])
-    expect(p.locator(PLANE + ' .app.merge .caption')).to_have_text('B站')
-    expect(preview).to_have_count(0)
-    p.mouse.up()
+    # This is the immediate drop. The phone layout switches to insertion
+    # after a 500 ms hold (covered separately in drop_intent.py). Observe
+    # both indicators and release at one instant, even on a busy runner.
+    p.clock.pause_at(datetime.now(timezone.utc) + timedelta(seconds=1))
+    try:
+        drag_to(p, moved, moved['B站'])
+        expect(p.locator(PLANE + ' .app.merge .caption')).to_have_text('B站')
+        expect(preview).to_have_count(0)
+        p.mouse.up()
+    finally:
+        p.clock.resume()
     folder = tile(p, '新文件夹')
     expect(folder.locator('.stack i')).to_have_count(2)
     remaining = {name: point for name, point in moved.items() if name not in ('GitHub', 'B站')}
@@ -292,14 +300,11 @@ def set_dimensions(p):
     if not p.locator('#pluginNav').is_visible():
         p.click('#studioNav [data-section=plugins]')
     p.click('#pluginNav [data-section=full]')
-    expect(p.locator('[name=snapGrid] option:checked')).to_have_text('对齐网格')
+    expect(p.locator('[name=snapGrid] option:checked')).to_have_text('手机桌面')
     width = p.get_by_role('combobox', name='区域宽度')
-    expect(width).to_have_value('1')
+    expect(width).to_have_count(0)
     first = p.locator(PLANE).bounding_box()
     assert abs(first['x'] * 2 + first['width'] - p.viewport_size['width']) < 2
-    width.select_option(label='适应屏幕')
-    assert p.locator(PLANE).bounding_box()['width'] > first['width']
-    width.select_option(label='居中限宽')
     expect(p.locator('#iconSpacing')).to_be_hidden()
     p.click('#gridControls summary')
     expect(p.locator('#iconSpacing')).to_be_visible()
@@ -473,9 +478,10 @@ def run(ctx, url, target):
     p.goto(url)
     p.click('#clock')
     expect(tile(p, 'GitHub')).to_be_visible()
-    p.evaluate("()=>{state.menuItems.push('gridMode','tidyDesktop','newPage','setHome','deletePage');draw()}")
+    assert p.evaluate('state.snapGrid === false')
+    p.evaluate("()=>{state.snapGrid=true;state.menuItems.push('gridMode','tidyDesktop','newPage','setHome','deletePage');draw()}")
     menu_test(p)
-    print(target, 'default grid, menu boundaries, keyboard and native input context menu')
+    print(target, 'grid mode, menu boundaries, keyboard and native input context menu')
     grid_test(p)
     print(target, 'snap preview, stable neighbours, reload, stack and undo')
     desktop_flow(p)

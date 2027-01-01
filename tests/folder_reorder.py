@@ -90,6 +90,7 @@ def regression(ctx,url):
     p.emulate_media(reduced_motion='no-preference')
     p.evaluate("()=>view(true,'tablet')")
     p.evaluate("""()=>{
+        state.snapGrid=true
         state.motion=true
         const f=foldersOn(current())[0]
         f.items=slots(f.items.slice(0,2))
@@ -143,17 +144,51 @@ def regression(ctx,url):
     check(p)
     assert p.evaluate("inside.parentElement.scrollTop===160 && opened.items.at(-1).slot===13")
 
-    # Free positioning should also keep the tray and its images.
+    # Interrupt a closing tray, then let the next close finish. Only the
+    # completed close can discard the controls and their icon grid.
+    assert p.evaluate("""async()=>{
+        const folder=opened,button=folderButton(pages,folder)
+        closeFolder(true)
+        trayMotion.pause()
+        if(inside.model!==folder||!inside.childElementCount)return false
+        openFolder(folder,button)
+        await trayMotion.finished
+        return inside.model===folder&&inside.parentElement.scrollTop===160
+    }""")
+    p.click('#folderClose')
+    expect(p.locator('#folderLayer')).to_be_hidden()
+    expect(p.locator('#inside .app')).to_have_count(0)
+    assert p.evaluate('inside.metrics===null && inside.model===null')
+    p.keyboard.press('Enter')
+    expect(p.locator('#inside .app')).to_have_count(39)
+    assert p.evaluate('inside.parentElement.scrollTop===160')
+
+    # Windows uses the same regular slots in the tray and preserves its images.
     p.evaluate("""()=>{
         state.snapGrid=false
         opened.items=opened.items.slice(0,2)
         draw()
         inside.parentElement.scrollTop=0
     }""")
+    assert p.evaluate("inside.metrics.cols") == 3
+    watch(p)
+    move(p,0,2)
+    check(p)
+    assert p.evaluate("opened.items.at(-1).slot===2 && !opened.items.at(-1).pos")
+    # A swap inside the tray must update the cover without remounting images.
+    watch(p)
+    move(p,2,1)
+    check(p)
+    assert p.evaluate("""()=>{
+        const tile=[...pages.querySelectorAll('.app')].find(t=>t.item===opened)
+        return [...tile.querySelectorAll('.stack i')].map(i=>i.previewItem.slot)
+    }""")==[1,2]
+    p.evaluate("()=>{opened.items[0].slot=0;opened.items[1].slot=4;draw()}")
+    assert p.evaluate("inside.metrics.cols") == 5
     watch(p)
     move(p,0,3)
     check(p)
-    assert p.evaluate("opened.items.at(-1).pos[0]>.5")
+    assert p.evaluate("opened.items.at(-1).slot===3 && !opened.items.at(-1).pos")
 
     # Local directory rows use native dragging, independent of the tray.
     p.click('#folderClose')

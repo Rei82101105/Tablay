@@ -40,7 +40,9 @@ def check(ctx, url):
         const [y0,o0]=sample(0),[y1,o1]=sample(55),[y2,o2]=sample(180),[end]=sample(450)
         check(o0===0&&o1>0&&o1<1&&o2===1,'fade must finish before translation')
         check(y0>y1&&y1>y2&&y2>end&&Math.abs(y0-end-40)<1,'rise and settle')
-        check(!anim(rail).length,'rail must remain stationary')
+        // Changing the selected button tints its background without moving the rail.
+        check(anim(rail).every(a=>a.transitionProperty==='background-color' &&
+            a.effect.target.matches('button')),'rail must remain stationary')
       }
       // All visible tiles expand from one screen-space pivot, lower rows
       // getting a head start. The backdrop and Start rail never zoom.

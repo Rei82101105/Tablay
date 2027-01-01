@@ -151,6 +151,18 @@ def run(ctx, url, target):
     expect(p.locator('[data-style=minimal]')).to_have_attribute('aria-pressed', 'true')
     p.click('[data-style=tablet]')
     leave_studio(p)
+    # Windows edits widgets in place. A cancelled drag must not change either
+    # desktop's positions. Switch styles explicitly before testing phone cards.
+    expect(p.locator('body.windowsDesktop')).to_have_count(1)
+    start_edit(p)
+    expect(p.locator('.editingCurrent')).to_have_count(0)
+    move(p,'#clock',.63*VIEW['width'],.25*VIEW['height'],cancel=True)
+    if p.locator('#doneEditing').is_visible():
+        p.click('#doneEditing')
+    same_layout(layout(p),default_desktop)
+    p.evaluate("settings('full')")
+    p.locator('[name=snapGrid]').select_option(label='手机桌面')
+    leave_studio(p)
     start_edit(p)
     # The phone editor scales the entire desktop. Aim at the same relative
     # coordinates in the live card, then verify unscaled positions below.

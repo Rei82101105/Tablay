@@ -29,12 +29,13 @@ const ProjectClip=(()=>{
    return file.readRange(start+offset,length)
   }}
  }
- async function find(file,valid=()=>true){
+ async function indexOfPackage(file,valid,entries){
   if(!valid()||file.size<16)return null
   const decoder=new TextDecoder()
   let index=await bytes(file,0,65536),view=new DataView(index.buffer)
   if(view.getUint32(0,true)!==8||!/^PKGV\d{4}$/.test(decoder.decode(index.subarray(4,12))))return null
   const count=view.getUint32(12,true),media=[]
+  let scene
   if(count>100000)return null
   let pos=16
   for(let i=0;i<count;i++){
@@ -51,8 +52,26 @@ const ProjectClip=(()=>{
    pos+=len
    const offset=view.getUint32(pos,true),size=view.getUint32(pos+4,true)
    pos+=8
+   if(entries&&size&&name.length<=512&&!/[\\:\x00-\x1f]|(?:^|\/)\.\.?(?:\/|$)/.test(name)&&!name.startsWith('/')){
+    entries.set(name.toLowerCase(),{offset,size})
+   }
+   if(/^scene\.json$/i.test(name))scene={offset,size}
    if(size>=24&&/\.(tex|mp4|m4v)$/i.test(name))media.push({offset,size})
   }
+  return {pos,media,scene}
+ }
+ async function projection(file){
+  const table=await indexOfPackage(file,()=>true)
+  if(!table?.scene)return
+  const {offset,size}=table.scene
+  if(size>4*1024*1024||table.pos+offset+size>file.size)return
+  const json=new TextDecoder().decode(await bytes(file,table.pos+offset,size))
+  return JSON.parse(json)?.general?.orthogonalprojection
+ }
+ async function find(file,valid=()=>true){
+  const table=await indexOfPackage(file,valid)
+  if(!table)return null
+  const {pos,media}=table
   let best=null
   for(const {offset,size} of media.sort((a,b)=>b.size-a.size).slice(0,2048)){
    if(!valid()||size<=best?.size)break
@@ -67,5 +86,22 @@ const ProjectClip=(()=>{
   }
   return valid()?best:null
  }
- return {find}
+ async function archive(file){
+  const entries=new Map()
+  const table=await indexOfPackage(file,()=>true,entries)
+  if(!table?.scene)return
+  function lookup(name,max){
+   const entry=typeof name==='string'&&entries.get(name.toLowerCase())
+   if(!entry||entry.size>max)return
+   const start=table.pos+entry.offset,end=start+entry.size
+   if(end<=file.size)return {start,end}
+  }
+  const read=(name,max=4194304,type='')=>{
+   const range=lookup(name,max)
+   if(range)return file.slice(range.start,range.end,type)
+  }
+  read.has=(name,max)=>!!lookup(name,max)
+  return read
+ }
+ return {find,projection,archive}
 })()

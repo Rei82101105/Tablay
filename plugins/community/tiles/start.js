@@ -3,9 +3,16 @@
 function pulseTileStart(){
  const panes=$('#tileStart .startPanes')
  if(!panes||!motionEnabled())return
+ const start=getComputedStyle(panes).transform
  for(const animation of panes.getAnimations())animation.cancel()
- panes.animate([[0,1],[42,.9],[85,.82],[165,.82],[255,1],[320,1.07],[415,1.025],[540,1]]
-  .map(([time,scale])=>({offset:time/540,transform:'scale('+scale+')'})),540)
+ const {press,open}=UIMotion.time
+ UIMotion.play(panes,[
+  {transform:start,easing:UIMotion.flow},
+  {offset:press/(press+open),transform:'scale(.82)'},
+  {offset:.27,transform:'scale(.82)',easing:'cubic-bezier(.25,.7,.32,1)'},
+  {offset:.64,transform:'scale(1.045)',easing:'ease-in-out'},
+  {transform:'scale(1)'}
+ ],{duration:press+open,easing:'linear'})
 }
 // One stationary Start target lives outside both desktop renderers. It
 // survives the switch and stays clickable while the other view is entering.
@@ -14,6 +21,45 @@ function tileReturnTarget(){
  const current=currentStyleId()
  const previous=current==='tiles'?state.returnLayout:current
  return Core.canView(state,previous)?previous:'minimal'
+}
+// Keep transient Start state local to the tab. Save all edits, including
+// bookmark source changes, against the desktop underneath the menu.
+let tileBaseLayout,tileSettingsOverlay
+function tileMenuOnly(){
+ return !state.tileDesktopPinned||tileSettingsOverlay===state
+}
+function underlyingLayout(){
+ return [state.returnLayout,tileBaseLayout,...Core.layouts(state).map(m=>m.layout)]
+  .find(id=>id&&id!=='tiles'&&Core.canView(state,id))
+}
+function tileHomeState(){
+ if(!tileMenuOnly()||currentStyleId()!=='tiles')return state
+ const layout=underlyingLayout()
+ const home=layout?structuredClone(state):{...state}
+ home.full=!!state.returnLayout&&layout===state.returnLayout
+ delete home.returnLayout
+ if(layout)Core.switchLayout(home,layout)
+ return home
+}
+// Another tab saves the home underneath Start. Recreate only our local
+// overlay before restoring the per-source history. Never write it as home.
+function resumeTileMenu(source){
+ // A settings preview ends with its dialog. A concurrent save can be
+ // restored by the dialog's close event before the preview promise settles.
+ if(tileSettingsOverlay||!tileMenuOnly()||!Core.canView(state,'tiles')||Core.siteSource(state,'tiles')!==source)return
+ if(currentStyleId()==='tiles')return
+ tileBaseLayout=state.layout
+ if(state.full)state.returnLayout=state.layout
+ else delete state.returnLayout
+ Core.switchLayout(state,'tiles')
+ state.full=true
+}
+function closeTileMenu(){
+ if(tileMenuOnly()&&currentStyleId()==='tiles'&&requestedStyleId()==='tiles'){
+  toggleTileStart()
+  return true
+ }
+ return false
 }
 function toggleTileStart(){
  const target=requestedStyleId()==='tiles'?tileReturnTarget():'tiles'
@@ -33,14 +79,15 @@ function syncTileStart(){
  if(!start){
   start=document.createElement('button')
   start.id='tileStart'
+  start.className='cornerFeedback'
   // Each pane has a distinct diagonal gradient. Keep the cross transparent
   // and round only the four outside corners of the 40-unit silhouette.
   start.innerHTML=`<svg aria-hidden="true" viewBox="0 0 40 40">
    <defs>
-    <linearGradient id="startNW" x2="102%" y2="98%"><stop stop-color="#4fd4ff"/><stop offset="1" stop-color="#24a2e9"/></linearGradient>
-    <linearGradient id="startNE" x2="105%" y2="95%"><stop stop-color="#2fafee"/><stop offset="1" stop-color="#0c84da"/></linearGradient>
-    <linearGradient id="startSW" x2="102%" y2="98%"><stop stop-color="#27a6e9"/><stop offset=".92" stop-color="#0078d3"/></linearGradient>
-    <linearGradient id="startSE" x2="100%" y2="100%"><stop stop-color="#0f89dd"/><stop offset=".96" stop-color="#0078d3"/></linearGradient>
+    <linearGradient id="startNW" x2="102%" y2="98%"><stop stop-color="var(--start-glint,#4fd4ff)"/><stop offset="1" stop-color="var(--start-soft,#24a2e9)"/></linearGradient>
+    <linearGradient id="startNE" x2="105%" y2="95%"><stop stop-color="var(--start-soft,#2fafee)"/><stop offset="1" stop-color="var(--theme-fill,#0c84da)"/></linearGradient>
+    <linearGradient id="startSW" x2="102%" y2="98%"><stop stop-color="var(--start-soft,#27a6e9)"/><stop offset=".92" stop-color="var(--start-deep,#0078d3)"/></linearGradient>
+    <linearGradient id="startSE" x2="100%" y2="100%"><stop stop-color="var(--theme-fill,#0f89dd)"/><stop offset=".96" stop-color="var(--start-deep,#0078d3)"/></linearGradient>
    </defs>
    <g class="startPanes">
     <path fill="url(#startNW)" d="M2 0H19V19H0V2A2 2 0 0 1 2 0Z"/>
@@ -73,7 +120,8 @@ function syncTileStart(){
  start.dataset.mode=mode
  start.removeAttribute('data-exposed')
  const name=open&&Core.desktopFor(tileReturnTarget())?.name
- start.setAttribute('aria-label',start.title=open?'切回'+(name||'极简'):'打开磁贴桌面')
+ start.setAttribute('aria-label',start.title=tileMenuOnly()?(open?'关闭开始菜单':'打开开始菜单'):
+  open?'切回'+(name||'极简'):'打开磁贴桌面')
  start.setAttribute('aria-pressed',String(open))
 }
 function bindTileStartModes(){
@@ -90,7 +138,7 @@ function bindTileStartModes(){
   $('#tileStartOffNote').hidden=toggle.checked
   const text={
    edge:touch?'轻触左侧露出的图标即可切换。':'指针靠近左侧时，图标会滑出。',
-   hide:touch?'轻触左侧边缘中部唤出图标，再点一次切换。':'鼠标移到左侧边缘中部或按 Tab 聚焦时显示。',
+   hide:touch?'轻触左下角唤出图标，再点一次切换。':'鼠标移到左下角或按 Tab 聚焦时显示。',
    off:'此桌面不显示图标，也不响应边缘操作。'
   }[mode]
   hint.hidden=!text

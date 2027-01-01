@@ -6,12 +6,18 @@ from integration import isolated, ROOT
 
 def run(ctx, url):
     errors = []
+    def loaded(p):
+        # Large v2 restores can finish after navigation. Wait on the rendered
+        # document without repeatedly evaluating strings under extension CSP.
+        expect(p.locator('body.painted')).to_be_attached()
+        assert p.evaluate('ready'), p.locator('#msg').text_content()
+
     def new():
         p = ctx.new_page()
         p.set_default_timeout(5000)
         p.on('pageerror', lambda error: errors.append(str(error)))
         p.goto(url)
-        p.wait_for_function('ready')
+        loaded(p)
         return p
 
     a = new()
@@ -26,7 +32,7 @@ def run(ctx, url):
     b.click('#ok')
     expect(b.locator('dialog[open] #ok')).to_have_count(0)
     b.reload()
-    b.wait_for_function('ready')
+    loaded(b)
     assert b.evaluate('[current().items[0].name,state.shade]') == ['Edited',28]
     a.wait_for_function("current().items[0].name==='Edited'")
     edit(b,'B')
@@ -94,8 +100,13 @@ def run(ctx, url):
     assert b.evaluate("localStorage.getItem(storeKey)") == original
     b.evaluate("() => { Storage.prototype.setItem=realSet }")
     b.click('#apply')
+    # A click starts the async import. Reload only after the transaction
+    # has committed, and check both live and persisted state.
+    expect(b.locator('#modal')).to_be_hidden()
+    expect(b.locator('#msg button')).to_have_text('撤销')
+    assert b.evaluate('[current().items.length,current().items[499].name,state.home.part]')==[501,'例子499',1]
     b.reload()
-    b.wait_for_function('ready')
+    loaded(b)
     assert b.evaluate('[current().items.length,current().items[499].name,state.home.part]')==[501,'例子499',1]
     for key in ['pages','engine','home','uninstalled','full','omni']:
         assert b.evaluate('key=>state[key]',key)==json.loads(payload)[key],key

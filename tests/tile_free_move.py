@@ -24,13 +24,14 @@ def check(ctx, url):
     p.evaluate("""async()=>{
       await view(true,'tablet')
       Core.setEnabled(state,'tiles',true)
+      state.tileDesktopPinned=true
       state.motion=false
       const group=(name,names)=>({uid:Core.uid(),name,items:[...names].map(name=>
         ({uid:Core.uid(),name,url:'https://example.org/'+name}))})
       state.pages=[group('Left','ABCDEF'),group('Right','GHIJKL')]
       state.page=0
       state.desktopData={tiles:JSON.stringify({
-        timeCard:'off',searchCard:'off',auto:false,size:100,columns:4
+        timeCard:'off',searchCard:'off',auto:false,size:100,columns:4,sitePreset:'m'
       })}
       await view(true,'tiles')
     }""")
@@ -96,11 +97,11 @@ def check(ctx, url):
           return moved ? delta>40 : delta<1
         }""", arg=[neighbor['x'] + 50, neighbor['y'] + 50, moved])
 
-    drag('C', 0, 2, 0)
+    drag('C', 0, 1, 0)
     displaced(True)
     p.mouse.move(neighbor['x'] + 50 - 2 * PITCH, neighbor['y'] + 50)
     displaced(False)
-    p.mouse.move(neighbor['x'] + 50, neighbor['y'] + 50)
+    p.mouse.move(neighbor['x'] + 50 - PITCH, neighbor['y'] + 50)
     displaced(True)
     assert p.evaluate('readDesktop()') == saved
     p.keyboard.press('Escape')
@@ -142,6 +143,7 @@ def check_motion(ctx, url):
     p.evaluate("""async()=>{
       await view(true,'tablet')
       Core.setEnabled(state,'tiles',true)
+      state.tileDesktopPinned=true
       state.motion=true
       const items=[...'ABCDEFGHIJKL'].map(name=>({uid:Core.uid(),name,url:'https://test.example/'+name}))
       state.pages=[{uid:Core.uid(),items}]
@@ -165,7 +167,7 @@ def check_motion(ctx, url):
     def row_positions():
         return board.evaluate("""b=>Object.fromEntries([...b.querySelectorAll('.t-pin')].map(el=>{
             const r=el.getBoundingClientRect()
-            return [el.title,[r.left+r.width/2,r.top+r.height/2]]
+            return [el.getAttribute('aria-label'),[r.left+r.width/2,r.top+r.height/2]]
         }))""")
 
     settled()
@@ -180,12 +182,12 @@ def check_motion(ctx, url):
       window.framesY=[]
       function sample(){
         framesY.push(coords())
-        if(framesY.length<80&&b.getAnimations().some(a=>a.playState==='running'))requestAnimationFrame(sample)
+        if(framesY.length<80&&(Math.abs(framesY.at(-1)-framesY[0])<1||b.getAnimations().some(a=>a.playState==='running')))requestAnimationFrame(sample)
       }
       requestAnimationFrame(sample)
     },{once:true})""")
     p.mouse.move(x + PITCH, y)
-    p.wait_for_function('()=>window.framesY?.length')
+    p.wait_for_function('()=>window.framesY?.some(y=>y>framesY[0]+2)')
     settled()
     frames = p.evaluate('window.framesY')
     assert any(y+2<value<y+102 for value in frames), frames

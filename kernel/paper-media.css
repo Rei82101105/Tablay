@@ -1,3 +1,11 @@
+/* Keep the same neutral surface from the HTML head until the first media frame. */
+body{color-scheme:light}
+#paperIntro,.paperControlsIntro,.paperIntroDemo{position:fixed;inset:0;z-index:20;pointer-events:none;overflow:hidden;background:var(--paper-base)}
+#paperIntro,.paperControlsIntro{display:var(--paper-intro,block)}
+.paperIntroDemo{position:absolute}
+.paperRibbon{position:absolute;inset:0 auto 0 0;width:300%;max-width:none;height:100%}
+#paperIntro.waitForMedia{display:block;z-index:-1}
+@media(prefers-reduced-motion:reduce){#paperIntro,.paperControlsIntro,.paperIntroDemo{display:none}}
 #wallMedia{position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden}
 #wallMedia video,.paperSample{display:block;width:100%;height:100%;object-fit:cover}
 #wallMedia:empty:not(.wallArt){display:none}
@@ -17,11 +25,10 @@
 .wallCurrent{padding:14px 0}
 #wallSample{flex:none;position:relative;width:96px;aspect-ratio:1.7;overflow:hidden;border-radius:9px}
 #wallSample::after{content:"";position:absolute;inset:0;background:var(--wall-overlay)}
-.paperSample{filter:blur(var(--sample-blur,0px));transform:scale(1.06)}
-#wallSample .paperSample{transform:scale(1.24)}
+.paperSample{filter:blur(var(--sample-blur,0px));transform:scale(var(--sample-zoom,1))}
 .wallInfo{flex:1;min-width:0}
 #wallName{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wallTools a,.wallActions button{color:#0969b1}
+.wallTools a,.wallActions button{color:var(--ink)}
 .wallTools a:hover{text-decoration:underline}
 .wallActions{flex-wrap:wrap;justify-content:flex-end}
 .wallActions button{padding:6px 4px}
@@ -35,7 +42,7 @@
 #studioContent #wallNote.bad{color:#ad3150}
 .wallTools>.prefRow{border-top:1px solid #ecedf3}
 .wallTools output{width:45px;text-align:right;font-variant-numeric:tabular-nums;color:#536580}
-.wallTools input[type=range]{accent-color:#087cc1;width:42%}
+.wallTools input[type=range]{accent-color:var(--accent);width:42%}
 @media(max-width:740px){
  .wallCurrent{flex-wrap:wrap;gap:8px;padding:6px 0 12px}
  #wallSample{width:66px}
@@ -53,14 +60,23 @@
 }
 .wallScenes button:hover{background:var(--sky);box-shadow:0 4px 12px #142e4e26}
 
-#wallSample{padding:0;isolation:isolate}
+#wallSample{padding:0;isolation:isolate;container-type:inline-size;cursor:zoom-in}
 #wallSample .paperSample{position:absolute;inset:0}
-#wallSample .wallView{position:absolute;inset:0;z-index:1;display:grid;place-items:center;background:#071c351a;font-size:12px;color:white;text-shadow:0 1px 3px #0006}
-#wallSample:hover .wallView{background:#071c356e}
-#studio.wallPeeking{opacity:0;animation:none;pointer-events:none}
+#wallSample .wallView{
+ position:absolute;right:5px;bottom:5px;z-index:1;display:flex;align-items:center;gap:5px;
+ padding:5px;border-radius:18px;background:#162331a8;color:white;font-size:12px;
+ opacity:0;pointer-events:none;transition:opacity var(--ui-tint)
+}
+#wallSample:is(:hover,:focus-visible) .wallView{opacity:1}
+@media(pointer:coarse){#wallSample .wallView{opacity:1}}
+@container (min-width:168px){
+ #wallSample .wallView{right:10px;bottom:10px;padding:6px 10px}
+ #wallSample .wallView::after{content:'按住预览'}
+}
+#studio.wallPeeking{opacity:0;animation:none;pointer-events:none;backdrop-filter:none}
 #studio.wallPeeking::backdrop{background:transparent}
 #wallSample{touch-action:none;user-select:none;-webkit-touch-callout:none}
-#wallSample .wallView svg{width:17px;height:17px;filter:drop-shadow(0 1px 3px #0007)}
+#wallSample .wallView svg{width:14px;height:14px;stroke-width:var(--small-stroke)}
 #studioContent .wallTools input[type=range]{min-width:0;width:42%;max-width:270px;height:28px;cursor:pointer}
 #studioContent .wallTools .wallActions:empty{display:none}
 @container studio-body (max-width:355px){
@@ -68,8 +84,10 @@
 }
 
 
-/* Put the selected wallpaper in context. Keep every swatch one click away. */
+/* Wide panes keep all swatches in view. In narrow panes let the user
+   adjust the current wallpaper without scrolling past the palette. */
 .wallPicker{padding-block:16px;display:grid;gap:16px;align-items:center}
+.wallPicker #wallPresets{display:none}
 .wallPicker .wallCurrent{padding:0;min-width:0}
 .wallPicker .wallActions:not(:has(button:not([hidden]))){display:none}
 .wallPicker .wallInfo{max-width:100%}
@@ -84,11 +102,6 @@
 }
 .wallPicker .wallScenes button{height:48px}
 .wallPicker #wallSample{box-shadow:0 0 0 1px #24395212,0 2px 5px #162e460a}
-.wallPicker #wallSample .paperSample{transform:none}
-.wallPicker #wallSample .wallView{background:transparent;transition:background .15s}
-.wallPicker #wallSample .wallView svg{opacity:0;transition:opacity .15s}
-.wallPicker #wallSample:is(:hover,:focus-visible) .wallView{background:#11243840}
-.wallPicker #wallSample:is(:hover,:focus-visible) .wallView svg{opacity:1}
 @container studio-body (min-width:780px){
  .wallPicker{grid-template-columns:minmax(0,30%) minmax(0,1fr);gap:clamp(24px,3.5cqi,44px);padding-block:20px}
  .wallPicker .wallCurrent{flex-direction:column;align-items:stretch;gap:11px}
@@ -106,6 +119,13 @@
  .wallPicker .wallScenes span{padding-inline:5px;text-align:center}
 }
 @container studio-body (max-width:450px){
+ .wallPicker #wallPresets{
+  display:flex;justify-content:space-between;align-items:center;padding:0 10px;min-height:42px;
+  font-size:13px;border-radius:var(--control-radius);color:var(--ink);background:var(--hover)
+ }
+ .wallPicker #wallPresets svg{width:16px;height:16px;color:var(--muted)}
+ .wallPicker #wallPresets[aria-expanded=true] svg{transform:rotate(90deg)}
+ .wallPicker #wallPresets[aria-expanded=false]+.wallOptions:not(:focus-within){display:none}
  .wallPicker .wallRow{grid-template-columns:minmax(0,1fr)}
  .wallPicker .wallOptions{gap:12px}
  .wallPicker .wallGrid button{height:clamp(30px,10cqi,44px)}
@@ -125,3 +145,13 @@
 #studioContent .paperEffects .prefRow{border:0}
 #studioContent .paperEffects .prefRow input[type=range]{width:54%;flex:0 1 54%;max-width:300px}
 #studioContent .paperEffects .prefRow output{flex:none;color:var(--muted);font-size:13px}
+#studioContent .paperEffects+.prefRow{border-top:1px solid var(--line);flex-wrap:wrap;row-gap:6px}
+#paperEntrance{display:flex;gap:2px;padding:3px;background:var(--paper);border-radius:calc(var(--control-radius) + 3px);margin-left:auto;max-width:100%}
+#paperEntrance button{min-height:30px;padding:0 14px;border-radius:var(--control-radius);font-size:13px;color:var(--muted)}
+#paperEntrance button:hover{color:var(--text)}
+#paperEntrance button[aria-pressed=true]{color:var(--active-ink);background:#fff;box-shadow:0 1px 3px #14264420;font-weight:600}
+@container (max-width:440px){#paperEntrance button{padding:0 9px}}
+@container studio-body (max-width:230px){
+ #paperEntrance{width:100%;flex-wrap:wrap}
+ #paperEntrance button{flex:1 1 auto;padding:0 4px}
+}

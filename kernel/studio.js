@@ -1,30 +1,21 @@
 const studio=$('#studio'), content=$('#studioContent')
 bindPreferenceRows(studio)
-let section='home',statusTimer,searchOrigin
+let section='home',searchOrigin
 const navPages=[
  ['home','主页外观','paint'],['search','基础搜索','lens'],['menu','右键菜单','context'],
  ['data','数据与备份','archive']
 ]
-function statusText(text,error=false){
- if(!studio.open){if(error)msg(text);return}
- const label=$('#savedLabel')
- label.textContent=text;label.classList.toggle('error',error)
- clearTimeout(statusTimer)
- if(!error)statusTimer=setTimeout(()=>label.textContent='',2200)
-}
-let sectionMotion
+const statusText=bindSettingStatus(studio,Engines.dirty)
 function settings(page='home'){
  if(!navPages.some(([id])=>id===page))page='home'
  if(studio.open&&section===page)return
  hidePanel()
- const switching=studio.open&&page!==section
+ const enter=studio.open&&page!==section&&UIMotion.beginPage()
+ if(page!==section||!studio.open)statusText('')
  section=page
- if(!studio.open){searchOrigin=null;findSetting.value='';studio.showModal();$('#studioClose').focus({preventScroll:true})}
+ if(!studio.open){searchOrigin=null;findSetting.value='';UIMotion.show(studio);$('#studioClose').focus({preventScroll:true})}
  renderStudio()
- if(switching&&state.motion&&!reducedMotion.matches){
-  sectionMotion?.cancel()
-  sectionMotion=content.animate([{opacity:.55},{opacity:1}],{duration:120,easing:'ease-out'})
- }
+ if(enter)enter(content)
 }
 const hasCorner=!!$('#cornerSettings')
 const settingsKeywords={
@@ -41,71 +32,42 @@ $('#studioNav').onmousedown=e=>{
  if(document.activeElement===findSetting)e.preventDefault()
 }
 findSetting.setAttribute('aria-label','搜索设置')
-findSetting.parentElement.title='搜索设置'
+findSetting.title='搜索设置'
 $('#studioTitle').title=$('.studioVersion').textContent.trim()
-function placeSettingSearch(){
- const filter=findSetting.parentElement
- if(compactStudio.matches)$('#studioNav').before(filter)
- else $('#studioClose').before(filter)
-}
-placeSettingSearch()
-compactStudio.addEventListener('change',placeSettingSearch)
 findSetting.parentElement.insertAdjacentHTML('afterbegin',icon('lens'))
+const finder=bindSettingFinder(findSetting,$('#studioNav'),compactStudio,studioNav,()=>{searchOrigin=null})
 const controlPaths={
- home:[
-  ['壁纸','.wallGrid [aria-pressed=true]','浅色 深色 明亮 纯色 渐变 无壁纸 '+[...Core.palettes.values()].map(p=>p.name).join(' ')],
-  ['壁纸遮罩','#shadeLevel'],['图片与视频','#wallPick','本地 导入 mp4 webm'],
-  ['动态壁纸','[data-scene]','渐变 潮汐 晚霞 极光'],['高斯模糊','#wallBlur'],
-  ...(hasCorner?[['设置按钮','[name=pinSettings]','常驻 左下角 自动隐藏 始终显示']]:[]),
-  ['设置风格','[name=windowsSettings]','设置界面 窗口 外观 Tablay Windows Win 风格'],['界面动效','[data-toggle=motion]','动画 过渡']
- ],
- search:[
-  ['管理备选引擎','#engineSettings button, #engineSettings input','添加 自定义 回车 搜索引擎'],
-  ...(Platform.showSource===false?[]:[['联想词来源','#suggestSource','搜索建议 关联词']]),
-  ['面板高度','#suggestRows'],
-  ['搜索框位置与大小','#editSearch','位置 大小 标志 编辑模式']
- ],
+ // Via may switch to image-only storage during setup, after this script loads.
+ get home(){return appearancePaths(hasCorner,!PaperMedia.accept.includes('video/'))},
+ search:basicSearchPaths(Platform.showSource!==false),
  menu:[['编辑模式','[data-menu=editMode]','右键菜单']],
- data:[['导出配置','#export','备份'],['导入配置','#import','恢复 迁移']],
+ data:backupPaths(),
 }
 function locateSetting(page,selector){
  settings(page)
- if(!selector)return
+ if(section!==page)return
+ if(!selector){
+  const heading=$('#studioTitle')
+  heading.tabIndex=-1
+  heading.focus({preventScroll:true})
+  return
+ }
  let control=content.querySelector(selector)
- if(!control&&page==='home')control=$('#wallPick')
+ if(control&&!control.matches('input,select,button,textarea,[tabindex]'))
+  control=control.querySelector('[aria-pressed=true],:checked')||control.querySelector('input,button,select,textarea')||control
+ if(!control&&page==='search')control=content.querySelector('#engineSettings input,#engineSettings button')
+ if(!control&&page==='home')control=paperSettingFallback(selector)
  if(!control)return
- control.scrollIntoView({block:'center',inline:'nearest'})
- control.focus({preventScroll:true})
- control.classList.add('settingMatch')
- setTimeout(()=>control.classList.remove('settingMatch'),1500)
+ revealSettingControl(control)
 }
-function searchResults(nav,word){
+function searchResults(word){
  for(const [id,label,symbol] of navPages){
-  const matches=controlPaths[id].filter(([title,,terms=''])=>(title+' '+terms).toLowerCase().includes(word))
-  if(!matches.length){
-   if(!(label+' '+settingsKeywords[id]).toLowerCase().includes(word))continue
-   matches.push([''])
-  }
-  for(const [title,selector] of matches){
-   const result=document.createElement('button')
-   result.dataset.section=id
-   result.textContent=label+(title?' › '+title:'')
-   result.title=result.textContent
-   result.insertAdjacentHTML('afterbegin',icon(symbol))
-   result.onclick=()=>{
-    // A collapsed result list would otherwise leave a rail of identical icons.
-    if(compactStudio.matches){
-     findSetting.blur()
-     findSetting.value=''
-     searchOrigin=null
-     studioNav()
-    }
-    locateSetting(id,selector)
-   }
-   nav.append(result)
+  const matches=settingMatches(word,label,controlPaths[id],settingsKeywords[id])
+  for(const [title,selector,rank] of matches){
+   finder.add(id,label,title,symbol,rank,()=>locateSetting(id,selector))
   }
  }
- $('#noSetting').hidden=!!nav.childElementCount
+ finder.results()
 }
 findSetting.oninput=()=>{
  if(findSetting.value.trim()){
@@ -121,15 +83,6 @@ findSetting.oninput=()=>{
  if(section===origin.section)content.scrollTop=origin.scroll
  findSetting.focus({preventScroll:true})
 }
-findSetting.onkeydown=e=>{
- if(e.isComposing)return
- if(e.key==='Escape'&&findSetting.value){
-  e.preventDefault();findSetting.value='';findSetting.oninput()
- }
- if(e.key==='Enter'){
-  e.preventDefault();$('#studioNav button')?.click()
- }
-}
 function sectionLink(id,label,symbol){
  const b=document.createElement('button')
  b.dataset.section=id
@@ -142,28 +95,17 @@ function sectionLink(id,label,symbol){
  }
  return b
 }
-function highlightSection(nav,id){
- for(const button of nav.querySelectorAll('button')){
-  const current=button.dataset.section===id?'page':'false'
-  if(button.getAttribute('aria-current')!==current)button.setAttribute('aria-current',current)
- }
- nav.querySelector('[aria-current=page]')?.scrollIntoView({block:'nearest',inline:'nearest'})
-}
 function studioNav(){
- const s=$('#studioNav'),word=findSetting.value.trim().toLowerCase()
- const wasSearching=s.classList.contains('results')
- s.classList.toggle('results',!!word)
- if(word){
-  s.replaceChildren()
-  return searchResults(s,word)
- }
- $('#noSetting').hidden=true
- if(wasSearching||!s.childElementCount)s.replaceChildren(...navPages.map(([id,name,symbol])=>sectionLink(id,name,symbol)))
+ const s=$('#studioNav')
+ const word=finder.begin()
+ if(word)return searchResults(word)
+ if(!s.childElementCount)s.replaceChildren(...navPages.map(([id,name,symbol])=>sectionLink(id,name,symbol)))
+ Engines.syncDraft()
  highlightSection(s,section)
 }
 function renderStudio(){
  studio.classList.remove('wallPeeking')
- studio.classList.toggle('winSettings',state.windowsSettings)
+ syncMaterial()
  studioNav()
  $('#studioTitle').textContent=navPages.find(([id])=>id===section)[1]
  content.scrollTop=0
@@ -175,11 +117,13 @@ function renderStudio(){
   input.onchange=()=>{
    const key=input.dataset.toggle||input.name
    state[key]=input.matches('select')?input.value==='1':input.checked
+   if(key==='basicSuggestions')Completion.setEnabled(input.checked)
    if(!draw()){
     if(input.matches('select'))input.value=Number(state[key])
     else input.checked=state[key]
+    if(key==='basicSuggestions')Completion.setEnabled(input.checked)
    }
-   if(key==='windowsSettings')studio.classList.toggle('winSettings',state.windowsSettings)
+   if(key==='windowsSettings')syncMaterial()
   }
  }
 }
@@ -201,8 +145,10 @@ studio.addEventListener('cancel',e=>{
 studio.addEventListener('close',()=>{
  if(studio.open)return
  if($('#wallFile')){PaperMedia.blur(state.wallBlur);applyWallpaperTone()}
- content.replaceChildren()
- $('#savedLabel').textContent=''
+ UIMotion.afterClose(studio,()=>{
+  content.replaceChildren()
+  statusText('')
+ })
 })
 studio.addEventListener('click',e=>{
  if(e.target!==studio)return
@@ -248,11 +194,11 @@ function homePage(){
  const paperRows=Object.entries(Core.wallpapers).map(([group,rows])=>
   '<div class="wallRow" role="group" aria-label="'+group+'"><span>'+group+'</span><div class="wallGrid">'+rows.map(tile).join('')+'</div></div>'
  ).join('')
- content.innerHTML=PaperMedia.settingsHTML(paperRows)+
- '<div class="sectionTitle">界面与操作</div><div class="surface">'+
-  choiceRow('windowsSettings','设置风格',{Tablay:false,Windows:true})+
+ content.innerHTML='<div class="surface appearanceSummary">'+materialRow()+TablayAccent.row()+'</div>'+
+  PaperMedia.settingsHTML(paperRows)+
+ '<div class="sectionTitle">显示与操作</div><div class="surface">'+
  (hasCorner?choiceRow('pinSettings','设置按钮',{[matchMedia('(pointer:coarse)').matches?'隐藏':'悬停显示']:false,始终显示:true}):'')+
- flagRow('motion','界面动效',reducedMotion.matches?'已跟随系统减少动态效果。':'')+'</div>'
+ UIMotion.preference()+'</div>'
  for(const b of content.querySelectorAll('[data-mode]')){
   const mode=b.dataset.mode
   b.style.backgroundImage=wallpaperThumb(mode)
@@ -264,6 +210,7 @@ function homePage(){
    content.querySelector('[data-mode="'+mode+'"]')?.focus({preventScroll:true})
   }
  }
+ TablayAccent.bind(content)
  PaperMedia.bind()
 }
 function dataPage(){
@@ -271,45 +218,22 @@ function dataPage(){
   '<button id="export">'+icon('downfile')+'导出配置（JSON）</button>'+
   '<button id="import">'+icon('upload')+'导入配置</button>'+
   '</div><input type="file" id="backup" accept=".json" hidden>'+
-  '<p class="backupWarning">备份不包含本地壁纸文件。</p>'
- $('#export').onclick=()=>{
-  if(!ready)return statusText('配置未能读取，无法导出。原数据已保留。',true)
-  const data=Core.exportConfig(state)
-  let text
-  try{text=Core.backupText(data)}catch(err){statusText(err.message,true);return}
-  const a=document.createElement('a')
-  a.download='Tablay.json';a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}))
-  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
- }
- $('#import').onclick=()=>$('#backup').click()
- $('#backup').onchange=async e=>{
-  const file=e.target.files[0];if(!file)return
-  e.target.value=''
-  try{
-   if(!Core.canImport(file.size))throw Error('配置文件超过 8 MB')
-   const raw=await file.text()
-   if(!e.target.isConnected||!studio.open)return
-   const data=JSON.parse(raw)
+  '<p class="backupWarning">备份包含搜索和外观设置。从完整版导入后，还可能包含网址、书签副本、图片磁贴和插件设置。壁纸只保存匹配信息。请妥善保管备份。</p>'
+ ConfigBackup.bind({
+  read:readConfig,exportConfig:Core.exportConfig,
+  prepare:(expected,next,apply)=>configRepository.withStaged(expected,Core.serialize(next),apply),
+  preview(data){
    if(data?.schemaVersion===undefined)throw Error('请选择 Tablay 导出的配置文件')
-   const old=state,next=Core.importConfig(data,old)
-   const message='用备份中的搜索、外观和其他设置替换当前配置。'
-   pop('导入预览','<p>'+message+'</p><small>保留本机壁纸文件，导入后可以撤销。</small>'+
-    '<button id="apply" class="btn primary wide">确认导入</button>')
-   $('#apply').onclick=()=>{
-    state=next
-    if(!save()){state=old;return}
-    closeAfterApply()
-    dlg.close()
-    paint()
-    msg('已导入',()=>{state=old;if(draw())$('#msg').hidden=true})
-   }
-  }catch(err){pop('无法导入','<p>'+esc(err.message)+'</p><small>原配置未改变。</small>')}
- }
+   // Revalidate on a retry to keep the opaque fields attached to this copy.
+   const fresh=()=>Core.importConfig(data,state)
+   return {next:fresh(),fresh,summary:'用备份中的搜索、外观和其他设置替换当前配置。'}
+  }
+ })
 }
 
 function searchPage(){
  content.innerHTML='<div id="engineSettings"></div>'+Suggestions.preferences()+'<div class="sectionTitle">搜索框</div><div class="surface">'+
- row('位置与大小','','<button class="soft" id="editSearch" aria-label="进入编辑模式" title="进入编辑模式">'+icon('edit')+'</button>')+
+ row('位置与大小','拖动搜索框移动位置，拖动边缘调整大小。松手即保存。','<button class="soft" id="editSearch">'+icon('edit')+'进入编辑</button>')+
  '</div>'
  $('#editSearch').onclick=editLayout
  Suggestions.bindPreferences()

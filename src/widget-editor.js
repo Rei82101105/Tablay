@@ -12,10 +12,8 @@ const WidgetEditor=(()=>{
    case 'search':{
     const field=document.createElement('span')
     field.className='widgetSearch'
-    if(engineButton.firstElementChild)field.append(engineButton.firstElementChild.cloneNode(true))
-    const text=document.createElement('span')
-    text.textContent=q.placeholder
-    field.append(text)
+    const engine=Engines.find(Engines.current(row))
+    field.append(...Engines.labelParts(engine.id==='browser'?'输入搜索内容':engine.name,engine.icon))
     field.insertAdjacentHTML('beforeend',icon('lens'))
     if(large){
      // A logarithmic scale keeps both ends of the 280–2048 px slider visible.
@@ -104,6 +102,7 @@ const WidgetEditor=(()=>{
    const el=document.createElement('input')
    const [min,max,defaultValue]=key==='size'?Brand.ranges.size:Core.minimalRanges[key]
    el.type='range'
+   el.dataset.rangeThumb='17'
    el.min=min
    el.max=max
    el.name=key
@@ -140,10 +139,14 @@ const WidgetEditor=(()=>{
      range('size','大小')
      break
     case 'search':
+     if(phone){
+      if(draft.engine&&!Engines.find(draft.engine))delete draft.engine
+      select('engine','搜索引擎',[['','跟随默认 · '+Engines.find(state.engine).name],...Engines.list().map(e=>[e.id,e.name])])
+     }
      range('searchWidth','宽度')
      range('searchHeight','高度')
      break
-    default:entry.controls?.({select,range,phone})
+    default:entry.controls?.({select,range,phone,draft})
    }
    if(['brand','clock'].includes(type)&&['tablet','minimal','directory'].includes(layout)&&WidgetSwitch.configurable())select('widgetTarget','点击切换到')
    repaint()
@@ -184,8 +187,9 @@ const WidgetEditor=(()=>{
   if(draw()){LayoutHistory.record(undo);return true}
   return false
  }
- function inspect(entry,placement){
-  if(studio.open||dlg.open||drag||opened||!entry.available())return
+ function inspect(entry,placement,{fromSettings=false}={}){
+  if(studio.open&&!(fromSettings&&section==='search'&&entry.id==='search'))return
+  if(dlg.open||drag||opened||!entry.available())return
   const owner=state,layout=currentStyleId()
   if((feature('full')&&DesktopWidgets.active())!==!!placement||!placement&&!sizeKeys[entry.id])return
   const row=placement||slot(entry.id)
@@ -228,7 +232,7 @@ const WidgetEditor=(()=>{
    clearInterval(timer)
    dlg.removeEventListener('click',dismiss)
    if(cancel)dlg.removeEventListener('cancel',cancel)
-   root.remove()
+   UIMotion.afterClose(dlg,()=>root.remove())
   },{once:true})
  }
  return {inspect,preview,showError,mountEditor,watch,markNames}

@@ -4,17 +4,28 @@ function tick(){
  if(preview)paintClock(preview,state,now)
  return typeof DesktopWidgets!=='undefined'&&DesktopWidgets.active()?DesktopWidgets.clocks(now):paintClock($('#clock'),state,now)
 }
-function paintClock(el,{clock,date,use24,seconds},t){
+function paintClock(el,{clock,date,use24,seconds,timeZone},t){
  const time=el.querySelector('time')||el.querySelector('.clockDigits'),label=el.querySelector('#date,.dateCopy')
+ const zoned=timeZone&&TablayBase.zoneParts(t,timeZone)
  let changed=time.hidden!==!clock||label.hidden!==!date
  if(changed){
   time.hidden=!clock
   label.hidden=!date
  }
+ if(el.dataset.timeZone!==timeZone){
+  if(timeZone){
+   el.dataset.timeZone=timeZone
+   el.dataset.clockCity=TablayBase.zoneLabel(timeZone)
+  }else{
+   delete el.dataset.timeZone
+   delete el.dataset.clockCity
+  }
+  changed=true
+ }
  if(clock){
-  const pad=n=>String(n).padStart(2,'0'),hours=t.getHours()
-  const digits=[use24?hours:hours%12||12,t.getMinutes()]
-  if(seconds)digits.push(t.getSeconds())
+  const pad=n=>String(n).padStart(2,'0'),hours=zoned?.hour??t.getHours()
+  const digits=[use24?hours:hours%12||12,zoned?.minute??t.getMinutes()]
+  if(seconds)digits.push(zoned?.second??t.getSeconds())
   const value=digits.map(pad).join(':'),suffix=use24?'':hours<12?'AM':'PM'
   if(time.dataset.value!==value||time.dataset.period!==suffix){
    time.dataset.value=value
@@ -30,7 +41,7 @@ function paintClock(el,{clock,date,use24,seconds},t){
   }
  }
  if(date){
-  const value=(t.getMonth()+1)+'月'+t.getDate()+'日'+'　星期'+'日一二三四五六'[t.getDay()]
+  const value=(zoned?.month??t.getMonth()+1)+'月'+(zoned?.day??t.getDate())+'日'+'　星期'+'日一二三四五六'[zoned?.weekday??t.getDay()]
   if(label.textContent!==value){label.textContent=value;changed=true}
  }
  return changed
@@ -38,6 +49,7 @@ function paintClock(el,{clock,date,use24,seconds},t){
 function clockSettings(row={}){
  const display=row.clockDisplay
  return {
+  timeZone:row.timeZone,
   clock:display?display!=='date':state.clock,
   date:display?display!=='clock':state.date,
   use24:row.use24??state.use24,
@@ -143,19 +155,26 @@ function clockPage(el,target){
  refresh()
  el.addEventListener('change',refreshPreview)
 }
-let clockTimer
+let clockTimer,clockEnabled=false
+function refreshClock(){
+ if(!tick())return
+ Minimal.apply()
+ if(feature('full')&&state.full&&state.snapGrid&&state.layout==='tablet')scheduleDeskLayout()
+}
 function syncClock(on){
- if(on&&!clockTimer){
-  clockTimer=setInterval(()=>{
-   if(!tick())return
-   Minimal.apply()
-   if(feature('full')&&state.full&&state.snapGrid&&state.layout==='tablet')scheduleDeskLayout()
-  },1000)
- }else if(!on&&clockTimer){
+ clockEnabled=on
+ if(on&&!document.hidden){
+  if(!clockTimer)clockTimer=setInterval(refreshClock,1000)
+ }else if(clockTimer){
   clearInterval(clockTimer)
   clockTimer=null
  }
 }
+document.addEventListener('visibilitychange',()=>{
+ const stopped=!clockTimer
+ syncClock(clockEnabled)
+ if(stopped&&clockTimer)refreshClock()
+})
 registerPlugin('clock',{settings:clockPage,sync:syncClock,
  paths:[
   ...(!privateHost&&Core.desktops.some(m=>['tablet','directory'].includes(m.layout))?

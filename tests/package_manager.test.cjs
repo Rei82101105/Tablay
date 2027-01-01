@@ -8,7 +8,7 @@ const { createManager } = require('../tools/plugin-manager.cjs')
 
 function listPlugins() {
   return [
-    { id: 'full', name: '手机桌面' },
+    { id: 'full', name: '桌面' },
     { id: 'tiles', name: '磁贴桌面', requires: ['full'] },
     { id: 'cards', name: '卡片', requires: ['tiles'] },
     { id: 'music', name: '音乐' }

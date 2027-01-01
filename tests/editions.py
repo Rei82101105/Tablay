@@ -13,9 +13,10 @@ from integration import (ROOT, VIEW, desktop_menu, expect, isolated, leave_studi
 
 DIST = ROOT / 'dist'
 LITE = DIST / 'lite'
-SUGGEST_HOSTS = {'https://api.bing.com/*', 'https://suggestqueries.google.com/*',
+SUGGEST_HOSTS = {'https://suggestqueries.google.com/*',
                  'https://suggestion.baidu.com/*'}
 CORE_SCRIPTS = [
+    'recovery.js',
     'base.js', 'core.js', 'land.js', 'basic.js', 'platform.js', 'common.js', 'engines.js',
     'paper-media.js', 'controls.js', 'studio.js', 'brand.js', 'minimal.js', 'menu.js', 'completion.js',
     'suggestions.js', 'app.js'
@@ -32,8 +33,9 @@ def check_packages(lite_dir=LITE):
         assert manifest['name'] == 'Tablay Lite'
         assert manifest['permissions'] == ['search'], manifest
         assert set(manifest.get('optional_host_permissions', [])) == SUGGEST_HOSTS
+        assert manifest['host_permissions'] == ['https://api.bing.com/*']
         for key in ('background', 'content_scripts', 'optional_permissions',
-                    'web_accessible_resources', 'host_permissions'):
+                    'web_accessible_resources'):
             assert not manifest.get(key), (target, key)
         if target == 'firefox':
             assert manifest['browser_specific_settings']['gecko']['id'] == 'tablay-lite@rei82101105.github.io'
@@ -147,7 +149,8 @@ def check_minimal(p, lite):
     if lite:
         for word in ('OmniSearch','壁纸库','Wallpaper Engine','背景音乐','时钟与日期','网页侧栏','插件'):
             p.fill('#findSetting',word)
-            expect(p.locator('#studioNav [data-section]')).to_have_count(0)
+            expect(p.locator('#settingResults [role=option]')).to_have_count(0)
+            expect(p.locator('#noSetting')).to_be_visible()
         p.fill('#findSetting','')
     expect(p.locator('#engineSettings')).to_be_visible()
     expect(p.locator('#suggestSource')).to_be_visible()

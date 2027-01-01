@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Tablay 0.9.1 · 并行任务分派</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#1c2938;--soft:#4c6072;--blue:#174ebd;--edge:#dce4ee;--paper:white;--surface:#f4f7fb;--tint:#e8efff;--good:#096150;--mint:#def4ec;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--ink:#edf2f8;--soft:#bccce2;--edge:#344052;--paper:#192331;--surface:#111822;--blue:#a8caff;--tint:#233c65;--good:#99e7cf;--mint:#1b463d}}
+body{margin:0;color:var(--ink);background:var(--surface);font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(100% - 36px,970px);margin:40px auto 90px}
+header{padding:0 0 18px}
+header b{color:var(--blue);font-size:15px;letter-spacing:.04em}
+h1{font-size:clamp(26px,4vw,36px);letter-spacing:-.03em;margin:7px 0}
+p{margin:7px 0}
+header p,.tip,#count{color:var(--soft)}
+aside{border-left:3px solid var(--blue);padding:7px 16px;margin:14px 0 0;background:var(--tint);font-size:14px}
+nav{display:flex;gap:5px;align-items:center;flex-wrap:wrap;padding:10px 0;background:var(--surface);position:sticky;top:0;z-index:1}
+button{cursor:pointer;background:transparent;color:var(--soft);border:1px solid transparent;border-radius:8px;min-height:36px;font:inherit;font-size:14px;font-weight:500;line-height:1.5;padding:7px 13px}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+button:hover,summary:hover{color:var(--blue);background:var(--tint)}
+button:focus-visible,summary:focus-visible,pre:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#count{margin-left:auto;padding:4px 12px;font-size:13px}
+article{border:1px solid var(--edge);background:var(--paper);margin:0 0 12px;border-radius:12px;padding:16px 20px}
+[hidden]{display:none!important}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.id{font-weight:700;font-size:15px;letter-spacing:.03em;color:var(--blue);font-variant-numeric:tabular-nums;min-width:25px}
+h2{font-size:18px;line-height:1.4;margin:0;letter-spacing:-.01em}
+.tag{font-size:12px;background:var(--surface);color:var(--soft);border-radius:5px;padding:2px 7px}
+.seen{color:var(--good);background:var(--mint)}
+.copy{margin-left:auto;border-color:var(--edge);background:var(--paper);color:var(--blue);font-weight:600}
+.content{padding-left:37px}
+.scope{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0}
+code{font:13px/1.6 ui-monospace,Consolas,monospace;background:var(--surface);padding:2px 7px;border-radius:5px;overflow-wrap:anywhere;min-width:0}
+.tip,summary{font-size:14px}
+summary{cursor:pointer;color:var(--blue);width:fit-content;padding:2px 6px 2px 0}
+pre{border-top:1px solid var(--edge);padding:13px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 system-ui,"Microsoft YaHei",sans-serif;user-select:text}
+#status{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);font-size:14px;padding:9px 16px;border-radius:9px;width:max-content;max-width:92%;box-shadow:0 4px 18px #0001}
+#status:empty{display:none}
+@media(max-width:600px){main{width:calc(100% - 24px);margin-top:22px}.bar{gap:8px}.content{padding:0}article{padding:14px}h2{font-size:16px;flex:1 1 calc(100% - 38px)}nav{position:static}button{padding:7px 9px}#count{margin:0;padding-left:6px}}
+@media print{nav,.copy,#status{display:none}article{break-inside:avoid}main{width:100%;margin:0}}
+</style>
+</head>
+<body><main>
+<header><b>Tablay　/　0.9.1</b>
+<h1>并行任务分派</h1>
+<p>先确认 00，再把 01 至 04 分给四位开发者。01、02 可复现，03、04 先测后改。点“复制任务”获取范围、限制、验收及命令。</p>
+<aside><strong>先核对版本</strong>　调查时 HEAD 仍是 0.9.0。请以确认过的 0.9.1 工作副本为准，每人使用独立工作树。性能计时单独排队。</aside>
+</header>
+<nav aria-label="按任务批次筛选">
+<button aria-pressed="true">全部</button>
+<button aria-pressed="false">统筹</button>
+<button aria-pressed="false">首轮</button>
+<button aria-pressed="false">可加开</button>
+<button aria-pressed="false">专项</button>
+<span id="count" aria-live="polite">15 张任务卡</span>
+</nav>
+<section aria-label="可分派任务">
+<article id="n00" data-group="统筹"><div class="bar"><span class="id">00</span><h2>统一基线与合并验收</h2><span class="tag ">已核对</span><button class="copy">复制任务</button></div><div class="content"><p>给所有人同一份可构建的 0.9.1，并在合并后做一次统一回归。</p><div class="scope"><code>基线 · 测试排期 · 合并</code></div><div class="pair"><p class="tip">在开发前统一基线，合并后独占跑回归</p><details><summary>完整任务</summary><pre tabindex="0"># 00 · 统一基线与合并验收
+
+统筹　/　已核对　/　先做
+
+## 交给你的任务
+
+给所有人同一份可构建的 0.9.1，并在合并后做一次统一回归。
+
+你负责协调基线和验收，其他任务按编号认领。请先阅读同包的总表。
+
+## 已知情况
+
+调查时工作树版本 0.9.1，HEAD 58ab59d 对应 0.9.0。排除技能与本报告另有 117 项工作树差异。dist/store 下仍有 0.8.1。
+
+## 修改边界
+
+你可以汇总各任务的测试结果。公共接口、版本号、构建脚本、共享测试脚手架和文档由你协调，未另行分配前保持原样。
+
+不代替各模块修改实现，不替用户提交现有改动、覆盖工作树或发布。公共文件出现新需求时先登记具体符号和唯一负责人。
+
+## 执行顺序
+
+1. 在真实 Tablay 根目录运行核对脚本，审阅改动和未跟踪测试。由维护者确定一个包含这些改动的本地基线提交，或分发同一份受控工作副本。记录其编号。新建分支只包含提交过的文件。
+2. 每位开发者使用独立工作树，派发报告与项目技能。构建出基线版并单独保留 dist/edge 的副本供后续比较。新分支开工前分别核对基线。
+3. 按总表的小批次合入，每批运行相应测试，失败先定位首个失败批次。最后由一人独占机器运行内存、滚动和当前交互回归，保留原始报告。
+
+最后一条将 ../tablay-base/dist/edge 换成独立的基线构建路径。严格比较留在合并后。发布前另跑完整质量门，当前任务不发版。
+
+## 验收
+
+所有人报同一基线和零差异，记录逐批测试与未测项。仅在合并候选稳定后做三对严格比较，性能阈值沿用项目标准，失败不得通过放宽阈值解决。
+
+## 建议验证命令
+
+在 Tablay 根目录执行。核对脚本也可以放在仓库外，通过最后一个参数指定待检查目录。
+
+```sh
+python -B -X utf8 plans/0.9.1-audit/check_base.py
+node .agents/tools/verify.mjs
+npm run check
+npm run test:tab-memory -- --build dist/edge --tabs 2 --seconds 18 --repeat 1 --tiles
+npm run test:tile-perf -- --baseline ../tablay-base/dist/edge --candidate dist/edge --runs 3
+```
+
+向维护者交回基线编号、每批合入顺序、通过与未通过项、未测平台以及回退点。</pre></details></div></div></article>
+<article id="n01" data-group="首轮"><div class="bar"><span class="id">01</span><h2>窄窗设置与信息层级</h2><span class="tag seen">已复现</span><button class="copy">复制任务</button></div><div class="content"><p>让窄窗口里能一眼读懂 WebDAV 的同步范围和首次操作，保留两套材质的相同布局。</p><div class="scope"><code>src/studio.css</code></div><div class="pair"><p class="tip">独立。同步说明的前端排版只归 01</p><details><summary>完整任务</summary><pre tabindex="0"># 01 · 窄窗设置与信息层级
+
+首轮　/　已复现　/　优先
+
+## 交给你的任务
+
+让窄窗口里能一眼读懂 WebDAV 的同步范围和首次操作，保留两套材质的相同布局。
+
+你负责 Tablay 0.9.1 的 01 号任务。先核对分发的基线，在自己的独立工作树内复现。复现后在下列范围内做最小修复。
+
+## 已知情况
+
+src/studio.css:2–4 与 src/webdav-boot.js:78–89。320×540 下 #davInfo 宽约 91 px，约 7 行。390×844 也只有 143 px。未出现容器溢出，问题在行内空间分配。
+
+## 修改边界
+
+可改的产品或测试文件仅限以下列表。其余文件只读。
+
+- `src/studio.css`
+- 新增回归用例使用 `tests/audit01_*.py` 或 `tests/audit01_*.test.cjs`，独立运行，避免并行编辑同一测试。
+
+不改 WebDAV 请求、文案与权限，不改 kernel/studio.css、全局主题、OmniSearch 内部样式或其他设置页 DOM。
+
+## 执行顺序
+
+1. 阅读 edge-320-data.png 和 edge-390-data.png，用 320、390、1280 宽及实色和 Windows 材质各截一组对照。使用实际 innerWidth 核对。
+2. 优先对这行局部处理。空间紧张时让说明占满行，操作放下一行。检查未连接、已连接、同步中、长错误、键盘焦点和 125% 缩放。
+3. 保留宽窗口原排列。记录其他设置页发现的截断，不把顺手重画其他页面塞进来。
+
+## 验收
+
+320 宽未连接态说明目标不超过 4 行且不省略，操作可见、焦点可达。宽窗无多余换行。两种材质下同一视口的结构一致，提交前后截图。
+
+## 建议验证命令
+
+以下是起点。先用 `python -B -X utf8 plans/0.9.1-audit/check_base.py` 核对分配的原始基线。任务包在仓库外时换成脚本的绝对路径。打开项目根的 AGENTS.md，按本模块选择本地技能。源码变动后在自己的工作树 `npm run build`，再测该工作树的产物。新用例也要单独跑。
+
+```sh
+python -B -X utf8 tests/settings_tasks.py
+python -B -X utf8 tests/setting_journeys.py
+python -B -X utf8 tests/dav_dialog.py --target edge
+```
+
+## 交回内容
+
+报基线编号、复现步骤、修复前后证据、改动文件、实际运行的命令与结果、未测项。跨界问题用“所需行为、涉及符号、最小样本、建议负责人”交给 00。限合成数据、临时浏览器和本地模拟。只在独立工作树构建，不触及日常资料、真实网盘或发布渠道。</pre></details></div></div></article>
+<article id="n02" data-group="首轮"><div class="bar"><span class="id">02</span><h2>磁贴动画中断与反向操作</h2><span class="tag seen">已复现</span><button class="copy">复制任务</button></div><div class="content"><p>系统在展开过程中要求减少动效时让磁贴及时落到正确终态，同时保留常规开合的原点和手感。</p><div class="scope"><code>plugins/community/tiles/motion.js</code></div><div class="pair"><p class="tip">独立。只管理磁贴动画，不接管拖拽</p><details><summary>完整任务</summary><pre tabindex="0"># 02 · 磁贴动画中断与反向操作
+
+首轮　/　已复现　/　优先
+
+## 交给你的任务
+
+系统在展开过程中要求减少动效时让磁贴及时落到正确终态，同时保留常规开合的原点和手感。
+
+你负责 Tablay 0.9.1 的 02 号任务。先核对分发的基线，在自己的独立工作树内复现。复现后在下列范围内做最小修复。
+
+## 已知情况
+
+plugins/community/tiles/motion.js:6–27、55–105、152–154 自管 entering 集合。kernel/motion.js:13–29 管理共享动效。在 Edge 展开约 80 ms 后切换偏好，约 60 ms 后仍有 25 个磁贴动画运行，开始按钮已归零。预先开启减少动效则正常。
+
+## 修改边界
+
+可改的产品或测试文件仅限以下列表。其余文件只读。
+
+- `plugins/community/tiles/motion.js`
+- 新增回归用例使用 `tests/audit02_*.py` 或 `tests/audit02_*.test.cjs`，独立运行，避免并行编辑同一测试。
+
+只处理磁贴自身持有的效果。不改 kernel/motion.js、desktop.js、drag.js、媒体播放、全局动画时长，不调用整页动画取消。
+
+## 执行顺序
+
+1. 先用临时浏览器复现，记录偏好切换前后运行状态。区分普通展开、收起中重开和已移交拖动的效果。
+2. 让中途开关和初始开关收敛到一致状态。按挂载生命周期解除监听，确保关闭回调仅执行一次，保留列表位置和焦点。
+3. 检查快速连按开始按钮、分组收折、切到目录、展开时立即按住磁贴、关闭后重开。
+
+## 验收
+
+偏好生效后两个绘制帧内不再有本模块非必要入场动画，最终位置可点击，未残留透明或错位磁贴。正常模式可反向、手势不中断，重复挂载无新增常驻监听。
+
+## 建议验证命令
+
+以下是起点。先用 `python -B -X utf8 plans/0.9.1-audit/check_base.py` 核对分配的原始基线。任务包在仓库外时换成脚本的绝对路径。打开项目根的 AGENTS.md，按本模块选择本地技能。源码变动后在自己的工作树 `npm run build`，再测该工作树的产物。新用例也要单独跑。
+
+```sh
+python -B -X utf8 tests/tile_menu_motion.py edge
+python -B -X utf8 tests/tile_gesture_motion.py edge
+python -B -X utf8 tests/ui_motion.py edge
+```
+
+## 交回内容
+
+报基线编号、复现步骤、修复前后证据、改动文件、实际运行的命令与结果、未测项。跨界问题用“所需行为、涉及符号、最小样本、建议负责人”交给 00。限合成数据、临时浏览器和本地模拟。只在独立工作树构建，不触及日常资料、真实网盘或发布渠道。</pre></details></div></div></article>
+<article id="n03" data-group="首轮"><div class="bar"><span class="id">03</span><h2>磁贴编辑保存耗时</h2><span class="tag ">源码线索</span><button class="copy">复制任务</button></div><div class="content"><p>量出编辑一个磁贴时，序列化、持久化和重新绘制分别花了多久。只优化最慢且可复现的一段。</p><div class="scope"><code>plugins/community/tiles/desktop.js</code><code>plugins/community/tiles/model.js</code></div><div class="pair"><p class="tip">独立测编辑。带调用样本交 11 拆分耗时</p><details><summary>完整任务</summary><pre tabindex="0"># 03 · 磁贴编辑保存耗时
+
+首轮　/　源码线索　/　先测
+
+## 交给你的任务
+
+量出编辑一个磁贴时，序列化、持久化和重新绘制分别花了多久。只优化最慢且可复现的一段。
+
+你负责 Tablay 0.9.1 的 03 号任务。先核对分发的基线，在自己的独立工作树内复现。如未能复现问题，交测量或回归用例即可。不要为了有代码改动而重写现有逻辑。
+
+## 已知情况
+
+plugins/community/tiles/desktop.js:256–272 的 save() 会序列化含 folders 的模型，成功后另存 groups 字符串用于回滚，常规视图随后 paint()。两份数据用途不同，目前没有证据表明其中一份可以直接删掉。
+
+## 修改边界
+
+可改的产品或测试文件仅限以下列表。其余文件只读。
+
+- `plugins/community/tiles/desktop.js`
+- `plugins/community/tiles/model.js`
+- 新增回归用例使用 `tests/audit03_*.py` 或 `tests/audit03_*.test.cjs`，独立运行，避免并行编辑同一测试。
+
+不改数据格式、kernel/config-*、src/config-storage.js、WebDAV、拖拽、动效及媒体接口。若瓶颈来自下层，以样本和调用栈交给 11。
+
+## 执行顺序
+
+1. 固定合成的 100 与 5,000 站点，在热缓存下对比改名、跨组移动、删除、撤销、提交失败。分别测序列化字节数及耗时、change、paint、到下一帧耗时，避免重复计算嵌套计时。
+2. 先报告每个操作的中位数、慢样本及测量次数。用失败注入检查回滚和重开，再考虑局部复用或减少重复计算。
+3. 若无可重复收益，仅交测量和回归用例。性能测试与 00 排队，勿与浏览器压测同时运行。
+
+## 验收
+
+给出同机同数据前后表。重载后的分组、排序、图片引用与撤销一致，失败不丢原布局，未改图标不闪。若优化导致额外全量深拷贝或失去回滚，停止合入。
+
+## 建议验证命令
+
+以下是起点。先用 `python -B -X utf8 plans/0.9.1-audit/check_base.py` 核对分配的原始基线。任务包在仓库外时换成脚本的绝对路径。打开项目根的 AGENTS.md，按本模块选择本地技能。源码变动后在自己的工作树 `npm run build`，再测该工作树的产物。新用例也要单独跑。
+
+```sh
+node --test tests/tile_modules.test.cjs tests/tile_layout.test.cjs
+python -B -X utf8 tests/tile_icon_continuity.py edge
+python -B -X utf8 tests/tile_merge_continuity.py edge
+```
+
+## 交回内容
+
+报基线编号、复现步骤、修复前后证据、改动文件、实际运行的命令与结果、未测项。跨界问题用“所需行为、涉及符号、最小样本、建议负责人”交给 00。限合成数据、临时浏览器和本地模拟。只在独立工作树构建，不触及日常资料、真实网盘或发布渠道。</pre></details></div></div></article>
+<article id="n04" data-group="首轮"><div class="bar"><span class="id">04</span><h2>WebDAV 冲突与附件恢复</h2><span class="tag ">覆盖缺口</span><button class="copy">复制任务</button></div><div class="content"><p>用本地双设备模拟补齐冲突、缺失附件和中途切后台的恢复场景，保护当前可用的数据。</p><div class="scope"><code>src/webdav-snapshot.js</code><code>src/webdav-resources.js</code><code>src/webdav-sync.js</code><code>src/webdav-main.js</code></div><div class="pair"><p class="tip">只用本地服务。与 11、13 共享最小样本</p><details><summary>完整任务</summary><pre tabindex="0"># 04 · WebDAV 冲突与附件恢复
+
+首轮　/　覆盖缺口　/　先测
+
+## 交给你的任务
+
+用本地双设备模拟补齐冲突、缺失附件和中途切后台的恢复场景，保护当前可用的数据。
+
+你负责 Tablay 0.9.1 的 04 号任务。先核对分发的基线，在自己的独立工作树内复现。如未能复现问题，交测量或回归用例即可。不要为了有代码改动而重写现有逻辑。
+
+## 已知情况
+
+src/webdav-snapshot.js:44–70 将布局和图片归入 workspace，src/webdav-resources.js:1–27 处理已导入书签库及资源。src/webdav-main.js:107–118 有锁和中断逻辑。48 个随机输入只验证了部分数据性质。
+
+## 修改边界
+
+可改的产品或测试文件仅限以下列表。其余文件只读。
+
+- `src/webdav-snapshot.js`
+- `src/webdav-resources.js`
+- `src/webdav-sync.js`
+- `src/webdav-main.js`
+- 新增回归用例使用 `tests/audit04_*.py` 或 `tests/audit04_*.test.cjs`，独立运行，避免并行编辑同一测试。
+
+只用本机模拟服务，不使用真人账号、网盘或真实浏览器收藏。不改云端格式、限流策略、存储结构、UI、凭据管理和本地 JSON 导入语义。
+
+## 执行顺序
+
+1. 建立两端同起点的合成数据，分别覆盖两端结果相同、独立偏好、同工作区不同改动、删除与编辑竞争。写清现行冲突粒度再断言。
+2. 在资源缺失、损坏、自动同步中途隐藏、恢复后重试、两页同时发起时记录提交点。检查回滚后旧数据可读、重试幂等和权限状态。
+3. 先写失败用例并保留随机种子。只修复确认的编排或判定错误，碰到本地原子提交问题交给 11。
+
+## 验收
+
+等价结果不重复提示，独立更改按现有规则合并，冲突无静默覆盖，附件不完整不发布半份状态。给出操作矩阵、重试次数与请求顺序，不输出敏感字段。
+
+## 建议验证命令
+
+以下是起点。先用 `python -B -X utf8 plans/0.9.1-audit/check_base.py` 核对分配的原始基线。任务包在仓库外时换成脚本的绝对路径。打开项目根的 AGENTS.md，按本模块选择本地技能。源码变动后在自己的工作树 `npm run build`，再测该工作树的产物。新用例也要单独跑。
+
+```sh
+npm --prefix .agents/tools test
+node --test tests/dav_snapshot.test.cjs tests/dav_reconcile.test.cjs tests/dav_rate.test.cjs
+python -B -X utf8 tests/dav_browser.py --target edge --standard
+python -B -X utf8 tests/dav_auto.py --target chrome
+```
+
+## 交回内容
+
+报基线编号、复现步骤、修复前后证据、改动文件、实际运行的命令与结果、未测项。跨界问题用“所需行为、涉及符号、最小样本、建议负责人”交给 00。限合成数据、临时浏览器和本地模拟。只在独立工作树构建，不触及日常资料、真实网盘或发布渠道。</pre></details></div></div></article>
+<article id="n05" data-group="可加开"><div class="bar"><span class="id">05</span><h2>插件接口、生命周期与类型检查</h2><span class="tag ">源码线索</span><button class="copy">复制任务</button></div><div class="content"><p>让插件注册、设置挂载与卸载的一组接口在编译检查和运行时保持一致。</p><div class="scope"><code>src/plugin-runtime.js</code><code>tsconfig.json</code></div><div class="pair"><p class="tip">只做兼容扩展。接口变更须先协调 00 和 14</p><details><summary>完整任务</summary><pre tabindex="0"># 05 · 插件接口、生命周期与类型检查
+
+可加开　/　源码线索　/　先测
+
+## 交给你的任务
+
+让插件注册、设置挂载与卸载的一组接口在编译检查和运行时保持一致。
+
+你负责 Tablay 0.9.1 的 05 号任务。先核对分发的基线，在自己的独立工作树内复现。如未能复现问题，交测量或回归用例即可。不要为了有代码改动而重写现有逻辑。
+
+## 已知情况
+
+当前原生 JS 组合构建，tsconfig.json 开启 checkJs、strict、noEmit，直接列入 29 个 JS 文件。src/plugin-runtime.js:15–42 有专用配置接口和运行时校验，src/studio.js:241–261 仍有 OmniSearch 和书签分支。
+
+## 修改边界
+
+可改的产品或测试文件仅限以下列表。其余文件只读。
+
+- `src/plugin-runtime.js`
+- `tsconfig.json`
+- 新增回归用例使用 `tests/audit05_*.py` 或 `tests/audit05_*.test.cjs`，独立运行，避免并行编辑同一测试。
+
+不迁移框架，不改拼接顺序、插件 ID、现有插件实现、src/studio.js 或其他任务负责的源文件。不整批打开检查再用 any 或忽略标记压错。
+
+## 执行顺序
+
+1. 对照 PluginHandlers 和 register 的实际约束，挑一个高频契约，如 settings 返回值、可选回调、挂载销毁。确认配置缺失及插件卸载的现行行为。
+2. 用最小假插件重复挂载、销毁、重装，验证迟到回调与重复注册。加一组能拦住错误调用的类型或单测，保持正确插件兼容。
+3. 把宿主专属分支列成依赖清单。需要跨文件改变签名时只提交兼容接口提案和失败样例给 00，等待其他使用者确认。
+
+## 验收
+
+现有类型检查通过，新负例能被正确拦截。无插件、禁用、卸载重装后可打开设置，重复销毁无多余监听。说明新增检查覆盖的调用方，避免以文件数量作为唯一目标。
+
+## 建议验证命令
+
+以下是起点。先用 `python -B -X utf8 plans/0.9.1-audit/check_base.py` 核对分配的原始基线。任务包在仓库外时换成脚本的绝对路径。打开项目根的 AGENTS.md，按本模块选择本地技能。源码变动后在自己的工作树 `npm run build`，再测该工作树的产物。新用例也要单独跑。
+
+```sh
+npm run typecheck
+node --test tests/plugin_runtime.test.cjs tests/plugin_registry.test.cjs
+python -B -X utf8 tests/plugin_resume.py
+```
+
+## 交回内容
+
+报基线编号、复现步骤、修复前后证据、改动文件、实际运行的命令与结果、未测项。跨界问题用“所需行为、涉及符号、最小样本、建议负责人”交给 00。限合成数据、临时浏览器和本地模拟。只在独立工作树构建，不触及日常资料、真实网盘或发布渠道。</pre></details></div></div></article>
+<article id="n06" data-group="可加开"><div class="bar"><span class="id">06</span><h2>普通桌面自由摆放与选中</h2><span class="tag ">源码线索</span><button class="copy">复制任务</button></div><div class="content"><p>确认框选、拖动、窗口缩放和编辑保存后，用户的选中、位置、图标和滚动状态是否稳定。</p><div class="scope"><code>plugins/full/phone.js</code><code>plugins/full/batch.js</code></div><div class="pair"><p class="tip">单独重放桌面操作。图标层线索交 09</p><details><summary>完整任务</summary><pre tabindex="0"># 06 · 普通桌面自由摆放与选中
+
+可加开　/　源码线索　/　先测
+
+## 交给你的任务
+
+确认框选、拖动、窗口缩放和编辑保存后，用户的选中、位置、图标和滚动状态是否稳定。
+
+你负责 Tablay 0.9.1 的 06 号任务。先核对分发的基线，在自己的独立工作树内复现。如未能复现问题，交测量或回归用例即可。不要为了有代码改动而重写现有逻辑。
+
+## 已知情况
+
+plugins/full/phone.js:344–355、405–430、555–609 处理相邻页挂载、重算和容器替换。plugins/full/batch.js 有指针取消逻辑。容器替换本身不足以证明闪烁。
+
+## 修改边界
+
+可改的产品或测试文件仅限以下列表。其余文件只读。
+
+- `plugins/full/phone.js`
+- `plugins/full/batch.js`
+- 新增回归用例使用 `tests/audit06_*.py` 或 `tests/audit06_*.test.cjs`，独立运行，避免并行编辑同一测试。
+
+不改宿主 src/desktop.js、全局快捷键、共享几何算法、存储协议、图标缓存或网页导航。保持普通单击打开、空白框选和 Ctrl 点选。
+
+## 执行顺序
+
+1. 准备长桌面、多页及小组件混排样本，框选后跨可视区拖动，插入缩放、失焦、指针取消或右键操作。
+2. 测同一页改名、移动、删除后焦点、目标坐标和未动图标的空帧。把真实闪烁与有意卸载相邻页分开。
+3. 只有复现后才修改桌面层状态交接，保留窗口缩回后可找回图标、横纵排列自动换行和现有多桌面切换入口。
+
+## 验收
+
+无误打开、残留选框、失焦后继续拖动、跳页或布局丢失。给出缩放前后坐标及逐帧证据。移除和隐藏仍可区分。
+
+## 建议验证命令
+
+以下是起点。先用 `python -B -X utf8 plans/0.9.1-audit/check_base.py` 核对分配的原始基线。任务包在仓库外时换成脚本的绝对路径。打开项目根的 AGENTS.md，按本模块选择本地技能。源码变动后在自己的工作树 `npm run build`，再测该工作树的产物。新用例也要单独跑。
+
+```sh
+python -B -X utf8 tests/desktop_edit_race.py edge
+python -B -X utf8 tests/desktop_icon_continuity.py edge
+python -B -X utf8 tests/desktop_feedback.py edge
+```
+
+## 交回内容
+
+报基线编号、复现步骤、修复前后证据、改动文件、实际运行的命令与结果、未测项。跨界问题用“所需行为、涉及符号、最小样本、建议负责人”交给 00。限合成数据、临时浏览器和本地模拟。只在独立工作树构建，不触及日常资料、真实网盘或发布渠道。</pre></details></div></div></article>
+<article id="n07" data-group="可加开"><div class="bar"><span class="id">07</span><h2>网页导航的焦点、滚动与返回</h2><span class="tag ">源码线索</span><button class="copy">复制任务</button></div><div class="content"><p>保证查看深层文件夹、编辑条目、切换入口再返回时能接着阅读，键盘也能完成同一流程。</p><div class="scope"><code>plugins/directory/directory.js</code><code>plugins/directory/navigation.css</code></div><div class="pair"><p class="tip">单独重放导航操作。图标层线索交 09</p><details><summary>完整任务</summary><pre tabindex="0"># 07 · 网页导航的焦点、滚动与返回
+
+可加开　/　源码线索　/　先测
+
+## 交给你的任务
+
+保证查看深层文件夹、编辑条目、切换入口再返回时能接着阅读，键盘也能完成同一流程。
+
+你负责 Tablay 0.9.1 的 07 号任务。先核对分发的基线，在自己的独立工作树内复现。如未能复现问题，交测量或回归用例即可。不要为了有代码改动而重写现有逻辑。
+
+## 已知情况
+
+plugins/directory/directory.js:24–50、93、241–245、410、427 既有局部复用也有区域替换。需要通过实际焦点和滚动位置判断有无损失。
+
+## 修改边界
+
+可改的产品或测试文件仅限以下列表。其余文件只读。
+
+- `plugins/directory/directory.js`
+- `plugins/directory/navigation.css`
+- 新增回归用例使用 `tests/audit07_*.py` 或 `tests/audit07_*.test.cjs`，独立运行，避免并行编辑同一测试。
+
+只处理网页导航，不改浏览器书签、图标服务、普通桌面、全局导航键和共享样式。若输入数据已错，报告来源与最小样本。
+
+## 执行顺序
+
+1. 对 3 层文件夹和长列表，分别用鼠标与键盘执行进入、返回、改名、删除当前项、切走再返回、窗口变窄。
+2. 记录 activeElement、首个可见条目 ID、滚动相对偏移和未动节点的图标状态。父列表确需重排时按条目定位。
+3. 验证重复开合后旧视图未继续响应，长标题与同名不同网址可区分。仅在出现问题时局部修复。
+
+## 验收
+
+返回后原条目仍在可见区域。目标删除后焦点有合理归宿，无整页回顶、重复回调或空白帧。交付操作序列和焦点轨迹。
+
+## 建议验证命令
+
+以下是起点。先用 `python -B -X utf8 plans/0.9.1-audit/check_base.py` 核对分配的原始基线。任务包在仓库外时换成脚本的绝对路径。打开项目根的 AGENTS.md，按本模块选择本地技能。源码变动后在自己的工作树 `npm run build`，再测该工作树的产物。新用例也要单独跑。
+
+```sh
+python -B -X utf8 tests/directory_lifecycle.py edge
+python -B -X utf8 tests/surface_navigation.py edge
+```
+
+## 交回内容
+
+报基线编号、复现步骤、修复前后证据、改动文件、实际运行的命令与结果、未测项。跨界问题用“所需行为、涉及符号、最小样本、建议负责人”交给 00。限合成数据、临时浏览器和本地模拟。只在独立工作树构建，不触及日常资料、真实网盘或发布渠道。</pre></details></div></div></article>
+<article id="n08" data-group="可加开"><div class="bar"><span class="id">08</span><h2>搜索联想、输入法与权限切换</h2><span class="tag ">源码线索</span><button class="copy">复制任务</button></div><div class="content"><p>验证中文输入法、键盘导航、本地与在线结果乱序返回时，用户看到和提交的仍是当前搜索意图。</p><div class="scope"><code>kernel/completion.js</code><code>kernel/suggestions.js</code><code>src/local-results.js</code><code>plugins/omni/suggestions.js</code></div><div class="pair"><p class="tip">本地桩独立测试。权限声明问题交 12</p><details><summary>完整任务</summary><pre tabindex="0"># 08 · 搜索联想、输入法与权限切换
+
+可加开　/　源码线索　/　先测
+
+## 交给你的任务
+
+验证中文输入法、键盘导航、本地与在线结果乱序返回时，用户看到和提交的仍是当前搜索意图。
+
+你负责 Tablay 0.9.1 的 08 号任务。先核对分发的基线，在自己的独立工作树内复现。如未能复现问题，交测量或回归用例即可。不要为了有代码改动而重写现有逻辑。
+
+## 已知情况
+
+kernel/completion.js:157–201 已有取消、权限判断和延时。kernel/suggestions.js 与 src/local-results.js 另有行选择和异步本地结果。多个来源交错时仍值得验证。
+
+## 修改边界
+
+可改的产品或测试文件仅限以下列表。其余文件只读。
+
+- `kernel/completion.js`
+- `kernel/suggestions.js`
+- `src/local-results.js`
+- `plugins/omni/suggestions.js`
+- 新增回归用例使用 `tests/audit08_*.py` 或 `tests/audit08_*.test.cjs`，独立运行，避免并行编辑同一测试。
+
+不改默认搜索引擎、网络授权范围、书签索引格式、OmniSearch 管理器、设置样式和全局事件。不要把用户的实际搜索词发给外部服务。
+
+## 执行顺序
+
+1. 用本地桩模拟早请求晚返回。穿插中文合成、退格、切引擎、撤销授权、关闭面板、键盘上下键、Enter 和 Esc。
+2. 记录输入版本、来源、当前高亮行、提交目标和请求数。分别跑 Full 与 Lite，对照本地查询插入时高亮能否稳定。
+3. 若复现错位，优先修正过期结果接收或焦点交接。保留现有防抖和输入法语义，勿全局加延时。
+
+## 验收
+
+合成中不误提交，旧请求不覆盖新结果，撤权后无新外发，Esc 关闭后迟到结果不再弹出。鼠标与键盘选中一致。
+
+## 建议验证命令
+
+以下是起点。先用 `python -B -X utf8 plans/0.9.1-audit/check_base.py` 核对分配的原始基线。任务包在仓库外时换成脚本的绝对路径。打开项目根的 AGENTS.md，按本模块选择本地技能。源码变动后在自己的工作树 `npm run build`，再测该工作树的产物。新用例也要单独跑。
+
+```sh
+node --test tests/local_query.test.cjs tests/suggestion_preferences.test.cjs
+python -B -X utf8 tests/suggestion_privacy.py
+python -B -X utf8 tests/search_feedback.py edge lite-edge
+```
+
+## 交回内容
+
+报基线编号、复现步骤、修复前后证据、改动文件、实际运行的命令与结果、未测项。跨界问题用“所需行为、涉及符号、最小样本、建议负责人”交给 00。限合成数据、临时浏览器和本地模拟。只在独立工作树构建，不触及日常资料、真实网盘或发布渠道。</pre></details></div></div></article>
+<article id="n09" data-group="专项"><div class="bar"><span class="id">09</span><h2>跨桌面图标缓存与加载调度</h2><span class="tag ">源码线索</span><button class="copy">复制任务</button></div><div class="content"><p>查清空白图标、重复解码或页面切换后等待的来源，让图标服务与具体桌面解耦。</p><div class="scope"><code>plugins/bookmarks/icon-cache.js</code><code>plugins/bookmarks/icon-handoff.js</code><code>plugins/bookmarks/catalog-raster.js</code></div><div class="pair"><p class="tip">先建样本，结合 03、06、07 再判定归属</p><details><summary>完整任务</summary><pre tabindex="0"># 09 · 跨桌面图标缓存与加载调度
+
+专项　/　源码线索　/　先测
+
+## 交给你的任务
+
+查清空白图标、重复解码或页面切换后等待的来源，让图标服务与具体桌面解耦。
+
+你负责 Tablay 0.9.1 的 09 号任务。先核对分发的基线，在自己的独立工作树内复现。如未能复现问题，交测量或回归用例即可。不要为了有代码改动而重写现有逻辑。
+
+## 已知情况
+
+plugins/bookmarks/icon-cache.js:264 仍用 drag 和 #pages.panning 决定是否等待 80 ms。已有专用缓存与交接模块。未确认该分支实际造成卡顿。
+
+## 修改边界
+
+可改的产品或测试文件仅限以下列表。其余文件只读。
+
+- `plugins/bookmarks/icon-cache.js`
+- `plugins/bookmarks/icon-handoff.js`
+- `plugins/bookmarks/catalog-raster.js`
+- 新增回归用例使用 `tests/audit09_*.py` 或 `tests/audit09_*.test.cjs`，独立运行，避免并行编辑同一测试。
+
+不改页面 DOM、拖动手势、用户图标优先级、远程服务和权限。需要桌面提供忙闲信号时先交接口提案。勿扩大缓存预算掩盖问题。
+
+## 执行顺序
+
+1. 复用 03、06、07 提供的操作序列，制作相同域名、多种尺寸、失效地址、内嵌图标、自定义图标的离线样本。
+2. 记录冷启动与热编辑的命中、解码、请求、占位图帧数、离屏释放。用时间线判断等待是否影响可见图标。
+3. 先保留现有调度作为对照。只有证明存在重复或错误清理才修，检查三个桌面与大列表的热路径。
+
+先用合成数据建观测。与 03、06、07 的页面层改动分开合并，逐项排除上游来源。
+
+## 验收
+
+三类视图同一数据集对照。已加载图标不因无关编辑变回空白，同批重复图标不无故反复请求。用户自设图标优先级不变，内存测量由 00 复核。
+
+## 建议验证命令
+
+以下是起点。先用 `python -B -X utf8 plans/0.9.1-audit/check_base.py` 核对分配的原始基线。任务包在仓库外时换成脚本的绝对路径。打开项目根的 AGENTS.md，按本模块选择本地技能。源码变动后在自己的工作树 `npm run build`，再测该工作树的产物。新用例也要单独跑。
+
+```sh
+node --test tests/icon_viewport.test.cjs tests/icon_library.test.cjs
+python -B -X utf8 tests/icon_raster.py edge
+python -B -X utf8 tests/tile_icon_continuity.py edge
+```
+
+## 交回内容
+
+报基线编号、复现步骤、修复前后证据、改动文件、实际运行的命令与结果、未测项。跨界问题用“所需行为、涉及符号、最小样本、建议负责人”交给 00。限合成数据、临时浏览器和本地模拟。只在独立工作树构建，不触及日常资料、真实网盘或发布渠道。</pre></details></div></div></article>
+<article id="n10" data-group="专项"><div class="bar"><span class="id">10</span><h2>动态磁贴、壁纸与后台占用</h2><span class="tag ">短样本</span><button class="copy">复制任务</button></div><div class="content"><p>分辨离屏、后台待机和恢复过程中是否仍有无用解码、计时器或监听器。优先保证唤醒速度和首帧稳定。</p><div class="scope"><code>plugins/community/tiles/media.js</code><code>plugins/community/tiles/live-groups.js</code><code>plugins/wallengine/playback.js</code><code>plugins/wallengine/signal.js</code></div><div class="pair"><p class="tip">与 00 预约独占测量时段，勿与 03 并测</p><details><summary>完整任务</summary><pre tabindex="0"># 10 · 动态磁贴、壁纸与后台占用
+
+专项　/　短样本　/　先测
+
+## 交给你的任务
+
+分辨离屏、后台待机和恢复过程中是否仍有无用解码、计时器或监听器。优先保证唤醒速度和首帧稳定。
+
+你负责 Tablay 0.9.1 的 10 号任务。先核对分发的基线，在自己的独立工作树内复现。如未能复现问题，交测量或回归用例即可。不要为了有代码改动而重写现有逻辑。
+
+## 已知情况
+
+kernel/page-standby.js:23–27 有待机宽限期。plugins/community/tiles/media.js:152–166、live-groups.js:356、403 与 plugins/wallengine/playback.js、signal.js 分别处理可见性。现有两页短测无视频，无法证明动态场景的长期表现。
+
+## 修改边界
+
+可改的产品或测试文件仅限以下列表。其余文件只读。
+
+- `plugins/community/tiles/media.js`
+- `plugins/community/tiles/live-groups.js`
+- `plugins/wallengine/playback.js`
+- `plugins/wallengine/signal.js`
+- 新增回归用例使用 `tests/audit10_*.py` 或 `tests/audit10_*.test.cjs`，独立运行，避免并行编辑同一测试。
+
+不改 kernel/page-standby.js 的全局时限、WebWallGL 产物、媒体文件格式、动画偏好和全局缓存。不要同时更改两个播放端来猜原因。
+
+## 执行顺序
+
+1. 向 00 预约独占时段。固定页数和站点，按静态、仅本地视频壁纸、仅同源多磁贴、两者并存逐一加变量。把离屏滚动、短暂切走和超过待机时限分开。
+2. 记录进程数、私有内存、JS 堆、节点、监听器、播放实例、后台 CPU 和恢复两帧延迟。回到同一状态多轮采样，单次高峰不能判泄漏。
+3. 仅当基线持续上升才追堆快照或媒体资源保留路径。按证据选一个端修，确认重复挂载正常、用户主动播放策略未丢失。
+
+最后一条需要 FFmpeg，只测脚本生成的本地视频场景。动态磁贴和真实场景引擎另列，不把普通视频结果外推。
+
+## 验收
+
+交付等场景对照表，区分进程内存与 JS 堆、单页与共享进程。无持续上升证据时给出复测方法即可。修复必须无黑帧、双播、静音状态漂移或明显唤醒退化。
+
+## 建议验证命令
+
+以下是起点。先用 `python -B -X utf8 plans/0.9.1-audit/check_base.py` 核对分配的原始基线。任务包在仓库外时换成脚本的绝对路径。打开项目根的 AGENTS.md，按本模块选择本地技能。源码变动后在自己的工作树 `npm run build`，再测该工作树的产物。新用例也要单独跑。
+
+```sh
+python -B -X utf8 tests/tile_media.py edge
+python -B -X utf8 tests/live_tile_groups.py edge
+python -B -X utf8 tests/wallpaper_standby.py edge
+npm run test:tab-memory -- --tabs 2 --seconds 18 --repeat 2 --tiles --video
+```
+
+## 交回内容
+
+报基线编号、复现步骤、修复前后证据、改动文件、实际运行的命令与结果、未测项。跨界问题用“所需行为、涉及符号、最小样本、建议负责人”交给 00。限合成数据、临时浏览器和本地模拟。只在独立工作树构建，不触及日常资料、真实网盘或发布渠道。</pre></details></div></div></article>
+<article id="n11" data-group="专项"><div class="bar"><span class="id">11</span><h2>本地分区、备份与失败回滚</h2><span class="tag ">源码线索</span><button class="copy">复制任务</button></div><div class="content"><p>验证新旧配置、局部更新、失败恢复与多页写入的一致性，测量实际写入放大。</p><div class="scope"><code>src/config-storage.js</code><code>kernel/config-blocks.js</code><code>kernel/config-repository.js</code><code>src/config-transfer.js</code></div><div class="pair"><p class="tip">可先写测试。拿到 03、04 样本再做下层调整</p><details><summary>完整任务</summary><pre tabindex="0"># 11 · 本地分区、备份与失败回滚
+
+专项　/　源码线索　/　先测
+
+## 交给你的任务
+
+验证新旧配置、局部更新、失败恢复与多页写入的一致性，测量实际写入放大。
+
+你负责 Tablay 0.9.1 的 11 号任务。先核对分发的基线，在自己的独立工作树内复现。如未能复现问题，交测量或回归用例即可。不要为了有代码改动而重写现有逻辑。
+
+## 已知情况
+
+kernel/config-blocks.js:181–216 已有分块差异处理，src/config-storage.js:4–28 有针对 desktopData 的尾部替换和回退。src/config-transfer.js:62–99 的文件备份范围与云端存在有意差别。
+
+## 修改边界
+
+可改的产品或测试文件仅限以下列表。其余文件只读。
+
+- `src/config-storage.js`
+- `kernel/config-blocks.js`
+- `kernel/config-repository.js`
+- `src/config-transfer.js`
+- 新增回归用例使用 `tests/audit11_*.py` 或 `tests/audit11_*.test.cjs`，独立运行，避免并行编辑同一测试。
+
+不改磁贴序列化、WebDAV 冲突规则、书签原件、同步权限、数据库版本和导出格式。任何迁移先给 00 提案，不强求文件备份与网盘载荷相等。
+
+## 执行顺序
+
+1. 用同一份合成配置分别改一个偏好、一个布局和一张媒体引用，记录写了哪些块、字节数和回退次数。对照 03 的上层调用。
+2. 补尾部结构不匹配、旧版导入、配额不足、多页旧版本覆盖、提交中断和重启读取。保留随机种子、最小样本和最后可读版本。
+3. 分别断言文件备份与云同步承诺的字段，检查本地路径、私密区和授权不会随数据被直接恢复。仅针对有证据的恢复问题修复。
+
+可与 03、04 同时编写测试，若涉及持久化语义调整，等两边的调用样本和失败场景确认后再改。
+
+## 验收
+
+失败后旧版可读，无半新半旧或无声覆盖，旧配置可迁移，后续再次保存成功。交付按数据块统计的实测结果，保留兼容回退。
+
+## 建议验证命令
+
+以下是起点。先用 `python -B -X utf8 plans/0.9.1-audit/check_base.py` 核对分配的原始基线。任务包在仓库外时换成脚本的绝对路径。打开项目根的 AGENTS.md，按本模块选择本地技能。源码变动后在自己的工作树 `npm run build`，再测该工作树的产物。新用例也要单独跑。
+
+```sh
+node --test tests/config_records.test.cjs tests/config_repository.test.cjs tests/config_transfer.test.cjs tests/backup.test.cjs
+python -B -X utf8 tests/portable_compat.py
+python -B -X utf8 tests/partition_transactions.py
+python -B -X utf8 tests/config_quota.py
+```
+
+## 交回内容
+
+报基线编号、复现步骤、修复前后证据、改动文件、实际运行的命令与结果、未测项。跨界问题用“所需行为、涉及符号、最小样本、建议负责人”交给 00。限合成数据、临时浏览器和本地模拟。只在独立工作树构建，不触及日常资料、真实网盘或发布渠道。</pre></details></div></div></article>
+<article id="n12" data-group="专项"><div class="bar"><span class="id">12</span><h2>MV3 权限、构建和版本核验</h2><span class="tag ">已核对</span><button class="copy">复制任务</button></div><div class="content"><p>降低误测旧包和不同浏览器功能错配的风险，优先建立只读产物清单核对。</p><div class="scope"><code>tests/build_output.test.cjs</code><code>tests/store_package.py</code></div><div class="pair"><p class="tip">先分析清单。合并后只验证本次新构建</p><details><summary>完整任务</summary><pre tabindex="0"># 12 · MV3 权限、构建和版本核验
+
+专项　/　已核对　/　先查
+
+## 交给你的任务
+
+降低误测旧包和不同浏览器功能错配的风险，优先建立只读产物清单核对。
+
+你负责 Tablay 0.9.1 的 12 号任务。先核对分发的基线，在自己的独立工作树内复现。如未能复现问题，交测量或回归用例即可。不要为了有代码改动而重写现有逻辑。
+
+## 已知情况
+
+tools/compose.cjs:256–294 按插件和浏览器组合清单。当前 Edge、Chrome Full 有 wallpaper-worker.js，Lite 无该后台入口。dist/store 是旧目录，当前 QA 解包并非旧版。
+
+## 修改边界
+
+可改的产品或测试文件仅限以下列表。其余文件只读。
+
+- `tests/build_output.test.cjs`
+- `tests/store_package.py`
+- 新增回归用例使用 `tests/audit12_*.py` 或 `tests/audit12_*.test.cjs`，独立运行，避免并行编辑同一测试。
+
+第一轮限核验脚本与测试，不改构建器、权限、清单、版本号、签名或上架状态。不要删除旧目录或发布。实际修复跨构建器时由 00 另排单独批次。
+
+## 执行顺序
+
+1. 对同一提交生成的 Full、Lite、商店 ZIP 分别核对 manifest 版本、插件表、可选权限、后台入口和资源实际存在性。Firefox 与 Via 按各自构建方式另列适用性。
+2. 测试脚本输入旧目录时应在运行前明确暴露版本不符。对当前包测试拒绝书签、撤销站点访问、临时后台重启后的降级和恢复，记录实测浏览器。
+3. 检查技能、调试脚本、测试数据没进入用户包。区分清单静态检查与真正的浏览器安装验证。
+
+第二条需要同版本商店 ZIP 与校验清单。新工作树若无产物，由 00 提供明确路径。不得把历史包当成新提交的构建。
+
+## 验收
+
+给出浏览器 × 版本 × 构建类型矩阵，附清单差异解释。当前包能核验，错版能被明确识别，没跑过的目标标为未测。不增加必选权限。
+
+## 建议验证命令
+
+以下是起点。先用 `python -B -X utf8 plans/0.9.1-audit/check_base.py` 核对分配的原始基线。任务包在仓库外时换成脚本的绝对路径。打开项目根的 AGENTS.md，按本模块选择本地技能。源码变动后在自己的工作树 `npm run build`，再测该工作树的产物。新用例也要单独跑。
+
+```sh
+node --test tests/build_output.test.cjs tests/profiles.test.cjs
+python -B -X utf8 tests/store_package.py dist/store-v0.9.1
+```
+
+## 交回内容
+
+报基线编号、复现步骤、修复前后证据、改动文件、实际运行的命令与结果、未测项。跨界问题用“所需行为、涉及符号、最小样本、建议负责人”交给 00。限合成数据、临时浏览器和本地模拟。只在独立工作树构建，不触及日常资料、真实网盘或发布渠道。</pre></details></div></div></article>
+<article id="n13" data-group="专项"><div class="bar"><span class="id">13</span><h2>书签来源、切换与同步副本</h2><span class="tag ">源码线索</span><button class="copy">复制任务</button></div><div class="content"><p>复核当前浏览器原件、手动副本、自动副本与独立 HTML 库的边界，避免换源后重复导入、反复提示或回写错误目标。</p><div class="scope"><code>plugins/bookmarks/sources.js</code><code>plugins/bookmarks/sync-model.js</code><code>plugins/bookmarks/file-store.js</code></div><div class="pair"><p class="tip">先测来源，复用 04、11 样本，不改云端策略</p><details><summary>完整任务</summary><pre tabindex="0"># 13 · 书签来源、切换与同步副本
+
+专项　/　源码线索　/　先测
+
+## 交给你的任务
+
+复核当前浏览器原件、手动副本、自动副本与独立 HTML 库的边界，避免换源后重复导入、反复提示或回写错误目标。
+
+你负责 Tablay 0.9.1 的 13 号任务。先核对分发的基线，在自己的独立工作树内复现。如未能复现问题，交测量或回归用例即可。不要为了有代码改动而重写现有逻辑。
+
+## 已知情况
+
+plugins/bookmarks/sync-model.js:61–75、172 起处理恢复身份与来源匹配，plugins/bookmarks/sources.js:21–36 区分不同恢复路径。旧会话的问题不能直接认定在 0.9.1 仍存在。
+
+## 修改边界
+
+可改的产品或测试文件仅限以下列表。其余文件只读。
+
+- `plugins/bookmarks/sources.js`
+- `plugins/bookmarks/sync-model.js`
+- `plugins/bookmarks/file-store.js`
+- 新增回归用例使用 `tests/audit13_*.py` 或 `tests/audit13_*.test.cjs`，独立运行，避免并行编辑同一测试。
+
+只用隔离配置与虚构书签。不改 UI、WebDAV 协议、源文件解析格式或本地分区架构。不把浏览器原件编辑权限扩展到副本。
+
+## 执行顺序
+
+1. 分别把同一合成库分给普通桌面、网页导航、磁贴。覆盖同网址不同名、同名不同文件夹、无分组、嵌套文件夹和身份不同但编号相同。
+2. 分别测试文件恢复、云端快照交入后恢复、撤权再授权、自动模式和手动更新。对新增、改名、删除过程逐项比较原件与各副本。
+3. 记录来源切换前后项目计数、用户本地排序及下一轮同步提示。仅在有确定差异时调整身份匹配或恢复状态。
+
+用 04、11 提供的同一份最小数据交叉验证。只在来源模块内部改动。
+
+## 验收
+
+同一份重复同步不新增重复项，不误删无关本地数据。副本整理不回写原件，手动模式尊重用户触发，真实冲突保留可恢复副本，独立库删除不串库。
+
+## 建议验证命令
+
+以下是起点。先用 `python -B -X utf8 plans/0.9.1-audit/check_base.py` 核对分配的原始基线。任务包在仓库外时换成脚本的绝对路径。打开项目根的 AGENTS.md，按本模块选择本地技能。源码变动后在自己的工作树 `npm run build`，再测该工作树的产物。新用例也要单独跑。
+
+```sh
+node --test tests/bookmark_sources.test.cjs tests/restore_bookmarks.test.cjs tests/book_cache_lifecycle.test.cjs
+python -B -X utf8 tests/bookmark_journeys.py edge
+python -B -X utf8 tests/bookmark_review.py edge
+```
+
+## 交回内容
+
+报基线编号、复现步骤、修复前后证据、改动文件、实际运行的命令与结果、未测项。跨界问题用“所需行为、涉及符号、最小样本、建议负责人”交给 00。限合成数据、临时浏览器和本地模拟。只在独立工作树构建，不触及日常资料、真实网盘或发布渠道。</pre></details></div></div></article>
+<article id="n14" data-group="专项"><div class="bar"><span class="id">14</span><h2>设置入口、焦点与快速重开</h2><span class="tag ">源码线索</span><button class="copy">复制任务</button></div><div class="content"><p>确认从桌面、搜索或磁贴进入设置，快速关闭、返回和重新打开时，用户仍能接着上一步操作。</p><div class="scope"><code>src/studio.js</code></div><div class="pair"><p class="tip">先看 01 截图。保持 05 的既有签名</p><details><summary>完整任务</summary><pre tabindex="0"># 14 · 设置入口、焦点与快速重开
+
+专项　/　源码线索　/　先测
+
+## 交给你的任务
+
+确认从桌面、搜索或磁贴进入设置，快速关闭、返回和重新打开时，用户仍能接着上一步操作。
+
+你负责 Tablay 0.9.1 的 14 号任务。先核对分发的基线，在自己的独立工作树内复现。如未能复现问题，交测量或回归用例即可。不要为了有代码改动而重写现有逻辑。
+
+## 已知情况
+
+src/studio.js:27–45、241–263、296–324 有首开焦点、单独保留 OmniSearch、重建其他内容和关闭分支。内核已有统一动效。需要检查过渡中不同入口的交接。
+
+## 修改边界
+
+可改的产品或测试文件仅限以下列表。其余文件只读。
+
+- `src/studio.js`
+- 新增回归用例使用 `tests/audit14_*.py` 或 `tests/audit14_*.test.cjs`，独立运行，避免并行编辑同一测试。
+
+只改设置宿主的路由、焦点与关闭清理。不要改变数据保存、主题、导航文案、插件契约、通用动效、CSS 或插件内部实现。
+
+## 执行顺序
+
+1. 从开始菜单、桌面、搜索设置入口和设置内检索分别进入。用键盘、鼠标、Esc，在打开和关闭动画中途切页或重开。
+2. 记录焦点所在元素、目标页、滚动、输入草稿与激活来源。检查失效入口的可预期回退，以及键盘可见焦点和减少动效模式。
+3. 对比普通设置页和 OmniSearch 内层操作。若发现迟到清理影响新视图，只在宿主范围补处理。若问题在通用动画协调，交给 00 单独安排。
+
+先拿 01 的基准截图。不合并 05 的接口变更，跨层问题单独记录。
+
+## 验收
+
+最后一次有效操作获胜，未完成的旧关闭动作不清空新面板，焦点可回到入口或有效替代项。两套材质同样可用，无需重复点击或额外固定等待。
+
+## 建议验证命令
+
+以下是起点。先用 `python -B -X utf8 plans/0.9.1-audit/check_base.py` 核对分配的原始基线。任务包在仓库外时换成脚本的绝对路径。打开项目根的 AGENTS.md，按本模块选择本地技能。源码变动后在自己的工作树 `npm run build`，再测该工作树的产物。新用例也要单独跑。
+
+```sh
+python -B -X utf8 tests/setting_switch_race.py
+python -B -X utf8 tests/studio_continuity.py edge
+python -B -X utf8 tests/ui_origin.py edge
+python -B -X utf8 tests/field_gestures.py edge
+```
+
+## 交回内容
+
+报基线编号、复现步骤、修复前后证据、改动文件、实际运行的命令与结果、未测项。跨界问题用“所需行为、涉及符号、最小样本、建议负责人”交给 00。限合成数据、临时浏览器和本地模拟。只在独立工作树构建，不触及日常资料、真实网盘或发布渠道。</pre></details></div></div></article>
+</section>
+<div id="status" role="status"></div>
+</main>
+<script>
+const cards=[...document.querySelectorAll('article')], groups=[...document.querySelectorAll('nav button')],statusLine=document.querySelector('#status')
+let timeout
+function say(message){
+ statusLine.textContent=message
+ clearTimeout(timeout)
+ timeout=setTimeout(()=>statusLine.textContent='',2900)
+}
+for(const button of groups)button.onclick=()=>{
+ const chosen=button.textContent
+ for(const el of groups)el.setAttribute('aria-pressed',String(el===button))
+ for(const el of cards)el.hidden=chosen!=='全部'&&el.dataset.group!==chosen
+ document.querySelector('#count').textContent=cards.filter(el=>!el.hidden).length+' 张任务卡'
+ window.scrollTo(0,0)
+}
+for(const card of cards){
+ const button=card.querySelector('.copy'), block=card.querySelector('pre'), id=card.querySelector('.id').textContent
+ button.setAttribute('aria-label','复制 '+id+' '+card.querySelector('h2').textContent+' 任务')
+ button.onclick=async()=>{
+  try{await navigator.clipboard.writeText(block.textContent);say('已复制 '+id+' 号完整任务')}
+  catch{
+   card.querySelector('details').open=true
+   block.focus()
+   const range=document.createRange()
+   range.selectNodeContents(block)
+   const selection=window.getSelection()
+   selection.removeAllRanges()
+   selection.addRange(range)
+   say('已选中完整任务，按 Ctrl+C 或 ⌘C 复制')
+  }
+ }
+}
+</script>
+</body></html>

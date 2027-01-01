@@ -3,7 +3,7 @@
 // replaces the extension directory and its manifest when physical removal is desired.
 const PluginLifecycle=(()=>{
  const resumeKey='tablay.install.return.v1'
- let pending=false
+ let pending=false,restoring
  function remember(change){
   if(!change)return
   try{
@@ -24,12 +24,19 @@ const PluginLifecycle=(()=>{
    const m=moduleFor(id)
    if(!m||installed(id)!==present||!(Math.abs(Date.now()-time)<60000))return
    studio.dataset.filter=typeof filter==='string'?filter:''
-   studio.dataset.tab=['全部','已启用','已停用','已移除'].includes(tab)?tab:'全部'
-   settings('plugins')
+   const current=['全部','已启用','已停用','已移除'].includes(tab)?tab:'全部'
+   // Keep matching searches and the All list. A restored card no longer
+   // belongs to Removed, even when another tab has already enabled it.
+   studio.dataset.tab=present&&current!=='全部'?(enabled(id)?'已启用':'已停用'):current
+   restoring=present?id:undefined
+   try{settings('plugins')}finally{restoring=undefined}
    content.scrollTop=Number(y)||0
-   const focus=content.querySelector('[data-module="'+id+'"]:not([hidden]) '+(present?'input':'[data-install]'))
-   ;(focus||$('#segments [aria-pressed=true]'))?.focus({preventScroll:true})
-   statusText(m.name+(present?' 已恢复，可打开开关启用':' 已移除，个人数据已保留'))
+   const card=content.querySelector('[data-module="'+id+'"]:not([hidden])')
+   const action=card?.querySelector('[data-activate]')
+   const focus=action||card?.querySelector(present?'input':'[data-install]')||$('#segments [aria-pressed=true]')
+   if(!action)statusText(m.name+(!present?' 已移除，个人数据已保留':enabled(id)?' 已启用':' 已恢复，尚未启用'))
+   card?.scrollIntoView({block:'nearest',inline:'nearest'})
+   focus?.focus()
   }catch{}
  }
  async function restart(next,change){
@@ -49,12 +56,14 @@ const PluginLifecycle=(()=>{
  }
  function change(id,present){
   if(pending||privateHost||!moduleFor(id)||installed(id)===present)return
+  if(Engines.dirty()&&!window.confirm('更改插件会重新加载页面。放弃尚未保存的备选引擎修改？'))return
   const before=state
   state=structuredClone(before)
   if(!Core.setInstalled(state,id,present)||!save()){
    state=before
    return
   }
+  Engines.discard()
   restart(state,{id,present})
  }
  function download(){
@@ -67,5 +76,5 @@ const PluginLifecycle=(()=>{
   link.click()
   setTimeout(()=>URL.revokeObjectURL(url),2000)
  }
- return {resume,change,restart,download,get pending(){return pending}}
+ return {resume,change,restart,download,get pending(){return pending},get restoring(){return restoring}}
 })()

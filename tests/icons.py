@@ -18,9 +18,9 @@ def check(pw, folder):
                     "require('./build.cjs').buildProfile({dir:process.argv[1],browser:'chrome',plugins:['bookmarks']})",
                     str(ext)], cwd=ROOT, check=True)
     scripts = ('plugins.js','core.js','land.js','boot.js','platform.js','plugins/bookmarks/access.js',
-               'basic.js','common.js','site-icons.js','plugins/bookmarks/icon-cache.js')
+               'basic.js','common.js','site-icons.js','plugins/bookmarks/icon-handoff.js','plugins/bookmarks/icon-cache.js')
     (ext / 'basic.js').write_text('const BASIC=[];let saved=null')
-    (ext / 'index.html').write_text('<!doctype html><meta charset="utf-8"><body><button id="layoutUndo"></button><button id="layoutRedo"></button>' + ''.join(f'<script src="{s}"></script>' for s in scripts))
+    (ext / 'index.html').write_text('<!doctype html><meta charset="utf-8"><body><dialog id="modal"></dialog><button id="layoutUndo"></button><button id="layoutRedo"></button>' + ''.join(f'<script src="{s}"></script>' for s in scripts))
     ctx = pw.chromium.launch_persistent_context(
         str(folder / 'profile'), channel='chromium', headless=True,
         args=[f'--disable-extensions-except={ext}', f'--load-extension={ext}'])
@@ -113,6 +113,28 @@ def check(pw, folder):
         }""")
         for name, size in [('warm96',96),('warm32',128),('warm64',128),('packaged',128),('cold',128)]:
             expect(p.locator(f'#{name} img')).to_have_js_property('naturalWidth',size)
+        # Reopening Start should immediately reuse the decoded image, even
+        # for a bookmark that never entered the top-level warmup batch.
+        p.evaluate("""()=>{
+            window.startItem={uid:'sample',name:'Sample',url:'https://local64.example/other',bookmarkId:'cold'}
+            window.startBoard=document.body.appendChild(document.createElement('div'))
+            window.startSession=new AbortController()
+            startBoard.id='firstBoard'
+            siteIcon.renderer(startBoard,startSession.signal)(startBoard,startItem)
+        }""")
+        expect(p.locator('#firstBoard img')).to_have_js_property('naturalWidth',128)
+        assert p.evaluate("""()=>{
+            const original=startBoard.querySelector('img')
+            startSession.abort()
+            startBoard.remove()
+            const board=document.body.appendChild(document.createElement('div'))
+            const next=new AbortController()
+            siteIcon.renderer(board,next.signal)(board,startItem)
+            const same=board.firstChild===original&&original.complete&&original.naturalWidth===128
+            next.abort()
+            siteIcon.renderer(board,new AbortController().signal)(board,{...startItem,url:'https://local32.example/'})
+            return same&&!board.contains(original)
+        }""")
         assert not p.evaluate('sent')
         p.evaluate("""() => {
             state.bookmarks=false
@@ -234,7 +256,7 @@ def compare(pw, target, folder):
             loadCatalog(entries,[{}])
             window.showIcons=online=>{
                 state.onlineIcons=online
-                document.body.innerHTML=entries.map(siteIcon).join('')
+                document.body.innerHTML=entries.map(item=>siteIcon(item)).join('')
             }
             showIcons(false)
         }""")

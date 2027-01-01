@@ -42,8 +42,9 @@ function directoryPage(el){
   }
  }
  const width=$('#navWidth'),label=$('#navWidthValue'),reset=$('#resetNavWidth')
- function display(automatic){
-  label.textContent=automatic?'自动':width.value+' px'
+ let automaticValue
+ function display(){
+  label.textContent=width.value===automaticValue?'自动':width.value+' px'
   width.setAttribute('aria-valuetext',label.textContent)
   paintRange(width)
  }
@@ -52,10 +53,11 @@ function directoryPage(el){
   width.max=Directory.maxWidth()
   width.min=Directory.minWidth()
   width.value=state.directoryWidth||Math.round(Math.min(1050,.92*innerWidth))
+  automaticValue=state.directoryWidth?null:width.value
   reset.disabled=!state.directoryWidth
-  display(!state.directoryWidth)
+  display()
  }
- width.oninput=()=>display(false)
+ width.oninput=display
  width.onpointercancel=refresh
  width.onchange=()=>{state.directoryWidth=width.valueAsNumber;commitView(()=>Directory.applyWidth());refresh()}
  reset.onclick=()=>{delete state.directoryWidth;commitView(()=>Directory.applyWidth());refresh()}

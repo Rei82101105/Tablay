@@ -16,7 +16,7 @@
         presets:['预设中心','compass',presetsPage],
         preferences:['外观与交互','settings',preferencePage],
         keys:['快捷键','keyboard',keysPage],
-        data:['数据与备份','database',dataPage]
+        data:[embedded ? '仅备份搜索配置' : '数据与备份','database',dataPage]
     };
 
     let leaveCheck = null;
@@ -36,6 +36,7 @@
     function refreshManager(changed) {
         if (!dialog.hasAttribute('open') || leaveCheck || section.querySelector('form')) return;
         if (section.dataset.page === 'preferences' ||
+            (section.dataset.page === 'favorites' && changed.includes('position')) ||
             changed.some(key => !['collapsed','position'].includes(key))) showPage(section.dataset.page);
     }
     function onLeave(check) { leaveCheck = check; }
@@ -83,14 +84,17 @@
     };
 
     for (const [key,[title,glyph]] of Object.entries(pages)) {
-        const btn = button(title,glyph,() => showPage(key),'page');
+        const label = embedded && key === 'data' ? '搜索备份' : title;
+        const btn = button(label,glyph,() => showPage(key),'page');
         btn.title = title;
         btn.dataset.page = key;
         nav.append(btn);
     }
     function showPage(key, ...args) {
         if (!canLeave()) return false;
-        for (const btn of nav.children) {
+        const motion = embedded && typeof UIMotion !== 'undefined' && key !== section.dataset.page;
+        const glide = motion && UIMotion.capture(nav);
+        for (const btn of nav.querySelectorAll('button.page')) {
             btn.setAttribute('aria-pressed',String(btn.dataset.page === key));
             if (btn.dataset.page === key) btn.scrollIntoView({block:'nearest',inline:'nearest'});
         }
@@ -99,6 +103,7 @@
         section.dataset.page = key;
         section.scrollTop = 0;
         pages[key][2](...args);
+        if (glide) UIMotion.shift(section,glide() || 1,true);
         return true;
     }
     function openSettings(key = 'favorites') {
@@ -172,9 +177,12 @@
             section.append(status);
         }
         const layout = el('div','fav-layout');
+        layout.dataset.side = position?.side || 'left';
+        layout.classList.toggle('horizontal',across(position?.side));
         const box = el('div','fav-list');
         const side = el('aside','fav-preview');
         const railView = el('div','surface sample-rail');
+        railView.addEventListener('wheel',scrollAcross,{passive:false});
         railView.append(icon('mark'),el('div','divider'));
         side.append(el('div','muted','侧栏预览'),railView);
         engines.forEach((engine,i) => {
@@ -202,7 +210,7 @@
             locate.append(logo(engine));
             row.addEventListener('focusin',() => {
                 locate.classList.add('located');
-                locate.scrollIntoView({block:'nearest'});
+                locate.scrollIntoView({block:'nearest',inline:'nearest'});
             });
             row.addEventListener('focusout',() => locate.classList.remove('located'));
             railView.append(locate);
@@ -211,11 +219,12 @@
         if (pinnedGroups.length) railView.append(el('div','divider'));
         for (const group of pinnedGroups) {
             const btn = button('编辑搜索组「'+group.name+'」',null,() => openEditor(group,() => showPage('favorites')),'tool rail-group');
-            btn.append(groupSymbol(group));
+            btn.append(groupSymbol(group),el('span','group-name crop',group.name));
             railView.append(btn);
         }
         railView.append(el('div','divider'),icon('settings'),icon('pin'));
-        layout.append(box,side);
+        if (position?.side === 'top') layout.append(side,box);
+        else layout.append(box,side);
         const foot = el('div','line');
         foot.append(button('恢复顺序','reset',() => {
                 write('order',null);

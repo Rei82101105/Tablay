@@ -11,7 +11,8 @@ def check(ctx):
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.on('request', lambda r: requests.append(r.url) if r.url.startswith('http') else None)
     p.goto('chrome://newtab/')
-    p.wait_for_function('ready')
+    expect(p.locator('body.painted')).to_be_attached()
+    assert p.evaluate('ready')
     seed(p)
     p.evaluate("""async () => {
         const [folder]=await chrome.bookmarks.search('测试资料')
@@ -32,6 +33,9 @@ def check(ctx):
         ]})
         state.pages[1].items[0].slot=252
         state.layout='tablet'
+        // This suite verifies the explicit local-only search path. New
+        // extension installs have an independent online completion default.
+        state.suggestSource='local'
         state.bookmarks=false
         draw()
         window.queries=[]
@@ -40,14 +44,32 @@ def check(ctx):
         Platform.api.permissions.request=async()=>{grants++;return false}
         window.reads=[]
         const lookup=Platform.api.bookmarks.search
-        Platform.api.bookmarks.search=async text=>{reads.push(text);return lookup(text)}
+        window.held=new Promise(done=>{window.release=done})
+        Platform.api.bookmarks.search=async text=>{
+            reads.push(text)
+            if(text==='论文索引')await held
+            return lookup(text)
+        }
     }""")
     hits = p.locator('#suggest .localHit')
-    for term in ['私有', '只在导航显示', '论文索引']:
+    for term in ['私有', '只在导航显示', '论文索引', '私有目录 记录', '私有 private.test']:
         p.fill('#q',term)
         expect(hits).to_have_count(0)
     p.wait_for_timeout(220)
     assert p.evaluate('reads.length') == 0
+    for term in ['藏书 项目', 'SITE.test   清单', '资料清单 项目']:
+        p.fill('#q',term)
+        expect(hits).to_have_count(1)
+        expect(hits.locator('span')).to_have_text('项目 <img>')
+        expect(hits.locator('small')).to_have_text('第 2 页 / 藏书 / 资料清单')
+        expect(hits.locator('img')).to_have_count(0)
+        expect(hits).to_have_attribute('title', '第 2 页 / 藏书 / 资料清单\nhttps://site.test/a')
+    p.fill('#q','藏书 清单')
+    expect(hits).to_have_count(1)
+    expect(hits.locator('span')).to_have_text('资料清单')
+    p.fill('#q','镜像 藏书')
+    expect(hits).to_have_count(0)
+    assert p.evaluate('[queries.length,reads.length,grants]') == [0,0,0]
     p.fill('#q','SITE.test')
     expect(hits).to_contain_text('项目 <img>')
     expect(hits.locator('img')).to_have_count(0)
@@ -70,6 +92,13 @@ def check(ctx):
     p.fill('#q','只在导航显示')
     expect(hits).to_have_count(1)
     p.fill('#q','论文索引')
+    # Moving over a result should postpone layout changes, not discard a
+    # bookmark which arrived while the pointer was over a different row.
+    p.locator('.wordLine .result').first.hover()
+    p.evaluate("release()")
+    p.wait_for_timeout(360)
+    expect(hits).to_have_count(0)
+    p.locator('#q').hover()
     expect(hits).to_contain_text('书签')
     assert p.evaluate('reads.includes("论文索引") && !grants')
     p.fill('#q','资料清单')
@@ -125,8 +154,9 @@ def check(ctx):
     expect(hits).to_have_count(0)
     p.evaluate("""()=>{
         restore()
-        state.phoneEnabled=false
-        state.directory=false
+        // Full also enables Tiles. Ensure no desktop can contribute a local result.
+        for(const desktop of Core.layouts(state))Core.setEnabled(state,desktop.id,false)
+        if(Core.layouts(state).length)throw Error('Expected no active desktop')
         draw()
     }""")
     p.fill('#q','资料清单')

@@ -74,11 +74,9 @@ test('only browser video formats can be opened directly, before reading their da
  const {items}=await Projects.files(names.flatMap((file,i)=>project('videos/'+i,{type:'video',file},[file,'preview.png'])))
  assert.deepEqual(Array.from(items,item=>video.supported(item)),[true,true,true,false,false,false,false,false,false])
  for(const item of items.slice(3))assert.ok(item.ready&&item.cover)
- const native={kind:'video',native:true,ready:true,mime:''}
- assert.equal(video.supported(native),false)
- assert.equal(video.supported({...native,mime:'video/mp4'}),true)
+ assert.equal(video.supported({kind:'video',ready:true,mime:'video/mp4'}),false)
 })
-test('bounded native video ranges include seeks beyond 2 GiB and suffixes',()=>{
+test('bounded disk video ranges include seeks beyond 2 GiB and suffixes',()=>{
  const size=2691647613
  const valid=(header,expected)=>assert.deepEqual(Array.from(range(header,size)),expected)
  valid(null,[0,size-1])

@@ -1,4 +1,4 @@
-.barWelcome .barCopy{background:#087cc1;color:white;border-radius:8px;padding:9px 14px}
-.barWelcome .barCopy:hover{background:#086da6}
+.barWelcome .barCopy{background:var(--select-bg);color:var(--active-ink);border-radius:8px;padding:9px 14px}
+.barWelcome .barCopy:hover{background:var(--hover)}
 
 #studioContent .barCopy svg{width:16px;height:16px;stroke-width:var(--small-stroke)}

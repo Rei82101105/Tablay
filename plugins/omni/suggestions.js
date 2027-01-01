@@ -1,7 +1,7 @@
 // Enhanced search owns the extra tabs, their ranking and their settings.
 ;(()=>{
  const titles={engines:'常用引擎',groups:'搜索组'}
- const tabVisible=id=>!state.hiddenTabs.includes(id)&&(id!=='words'||state.basicSuggestions)
+ const tabVisible=id=>id==='words'?state.basicSuggestions:!state.hiddenTabs.includes(id)
  Suggestions.tabVisible=tabVisible
  Suggestions.refreshOmni=()=>{if(state.omni)Suggestions.refresh()}
  Suggestions.configureTabs({
@@ -21,7 +21,7 @@
  })
  function engines(list,word,button){
   for(const e of [{name:'浏览器默认搜索',id:'browser'},...(omniData?.engines||BASIC)]){
-   button(list,'result',img(e)+'<span>'+esc(e.name)+'</span>',async()=>{
+   const row=button(list,'result',img(e)+'<span>'+esc(e.name)+'</span>',async()=>{
     if(e.id==='browser')return search('browser')
     const url=Core.query(e.url,word)
     if(!url)return msg('该入口的搜索模板不可用')
@@ -29,6 +29,7 @@
     if(omniData?.newTab)await Platform.open(url).catch(()=>msg('未能打开标签页'))
     else location.assign(url)
    })
+   row.title=e.name
   }
  }
  function groups(list,word,match,button){
@@ -46,11 +47,23 @@
   }).sort((a,b)=>b.score-a.score)
   if(starter)ranked.length=Math.min(ranked.length,8)
   for(const {group,members} of ranked){
-   const logos=members.slice(0,4).map(img).join('')
+   const logos=members.length<=4?members.map(img).join(''):
+    members.slice(0,3).map(img).join('')+'<span>+'+(members.length-3)+'</span>'
    const row=button(list,'result groupHit',icon(['book','globe','shopping','code','video','data','image'].includes(group.icon)&&Object.hasOwn(icons,group.icon)?group.icon:'group')+'<span>'+esc(group.name)+'</span><i>'+logos+'</i>',
-    ()=>preview(group.name,members,targets))
-   row.title=members.map(e=>e.name).join('、')
-   if(starter)row.querySelector('span').insertAdjacentHTML('afterend','<small>预设</small>')
+    ()=>{
+     const offset=list.scrollTop
+     preview(group.name,members,targets,()=>{
+      Suggestions.resume('groups')
+      const restored=[...sug.querySelectorAll('.groupHit')].find(b=>b.dataset.group===String(group.id))
+      if(!restored)return
+      restored.parentElement.scrollTop=offset
+      restored.focus({preventScroll:true})
+     })
+    })
+   row.dataset.group=group.id
+   const label=(starter?'预设搜索组 · ':'')+group.name
+   row.title=label+'\n'+members.map(e=>e.name).join('、')
+   row.setAttribute('aria-label',label)
   }
   if(!ranked.length){
    const note=document.createElement('p')

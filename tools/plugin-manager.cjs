@@ -157,7 +157,7 @@ function readBundle(dir) {
   try { return JSON.parse(/^const TablayBundle=(.+)$/.exec(header)[1]) }
   catch { fail('无法读取生成的插件资源清单') }
 }
-function checkBuild(dir, files, plugins, installTokens) {
+function checkBuild(dir, files, plugins, installTokens, {staged = false} = {}) {
   const manifest = readJSON(path.join(dir, 'manifest.json'))
   if (manifest?.manifest_version !== 3 || !manifest.name || !manifest.version ||
       manifest.chrome_url_overrides?.newtab !== 'index.html' || !files.get('index.html'))
@@ -179,8 +179,18 @@ function checkBuild(dir, files, plugins, installTokens) {
       if (!Array.isArray(list) || list.length !== plugins.length ||
           !plugins.every(id => list.some(item => item?.id === id))) fail('生成的插件清单与安装选择不符')
     }
-    if (!Array.isArray(bundle.scripts) || !Array.isArray(bundle.styles)) fail('生成的插件资源清单无效')
-    for (const item of [...bundle.scripts, ...bundle.styles]) references.push(item?.file)
+    for (const assets of bundle.launch ? [bundle, bundle.launch] : [bundle]) {
+      if (!Array.isArray(assets.scripts) || !Array.isArray(assets.styles)) fail('生成的插件资源清单无效')
+      for (const item of [...assets.scripts, ...assets.styles]) references.push(item?.file)
+    }
+    // On-demand tools are intentionally absent from the startup lists.
+    // Existing installations are verified against their own file receipts:
+    // earlier releases may have inlined the editors or predated WebDAV.
+    if (staged) {
+      if (plugins.includes('tiles'))
+        references.push('plugins/tiles/editors.js','plugins/tiles/workshop.js','plugins/tiles/descriptions.js')
+      if (bundle.fullEdition) references.push('webdav.js','webdav.css')
+    }
   }
   references.push(...Object.values(manifest.icons || {}), ...(manifest.background?.scripts || []))
   for (const {js = [], css = []} of manifest.content_scripts || []) references.push(...js, ...css)
@@ -220,10 +230,11 @@ function importDistribution(p, old, managed) {
   // Keep the original folder in the archive, never copy its extras into a
   // new extension. This is only used on first adoption of a verified release.
   const omni = ['omni/bridge.js','omni/manager.js'].every(name => old.get(name) && managed.get(name))
+  // Only discard an unreferenced player file if it exactly matches the retired release.
+  const oldPlayer = '7e9d1384a391574de50d66c52d097450145b2bbea883b42f3791d1ee87e29390'
   const retired = name => !managed.has(name) && (
-    (omni && /^omni\/(?:sites|locales?|_locales)(?:\/|$)/.test(name)) ||
-    // The old player loaded lazily and moved to a new path.
-    (name === 'music.js' && old.get(name) && old.get(name) === managed.get('plugins/music/player.js'))
+    (['music.js','plugins/music/player.js'].includes(name) && old.get(name) === oldPlayer) ||
+    (omni && /^omni\/(?:sites|locales?|_locales)(?:\/|$)/.test(name))
   )
   if ([...managed].every(([name, hash]) => old.get(name) === hash) && ![...old.keys()].some(retired)) {
     preserve(p, old, managed, {files:managed})
@@ -247,7 +258,7 @@ function importDistribution(p, old, managed) {
   const oldLinks = new Set([...html.matchAll(/<(?:script|link)\b[^>]*?\s(?:src|href)=["']([^"']+)["']/gi)].map(m => m[1]))
   if (oldLinks.has('startup.js')) {
     const bundle = readBundle(p.dir)
-    for (const list of [bundle?.scripts, bundle?.styles]) {
+    for (const list of [bundle?.scripts, bundle?.styles, bundle?.launch?.scripts, bundle?.launch?.styles]) {
       if (Array.isArray(list)) for (const item of list) oldLinks.add(item?.file)
     }
   }
@@ -285,7 +296,7 @@ function publish(p, previous, plugins, buildProfile, mode) {
     if (installTokens) options.installTokens = {...installTokens}
     buildProfile(options)
     const managed = snapshot(staged)
-    checkBuild(staged, managed, plugins, installTokens)
+    checkBuild(staged, managed, plugins, installTokens, {staged:true})
     if (previous) {
       old = snapshot(dir)
       if (previous.legacy) archive = importDistribution(p, old, managed)
@@ -371,6 +382,7 @@ function createManager({root, buildProfile, listPlugins, inputBase = process.cwd
   const catalog = listPlugins()
   const byId = new Map(catalog.map(m => [m.id, m]))
   const ids = [...byId.keys()]
+  const supported = id => id !== 'music' || byId.has(id)
   function resolve(requested) {
     if (!Array.isArray(requested)) fail('清单中的 plugins 必须是数组')
     const chosen = new Set(), visiting = new Set()
@@ -406,31 +418,32 @@ function createManager({root, buildProfile, listPlugins, inputBase = process.cwd
       verify(snapshot(p.dir), previous.files)
       checkBuild(p.dir, new Map(previous.files), before, previous.installTokens)
     }
-    const result = {browser, dir: p.dir, plugins: before, installed: !!previous, inPlace, mode}
+    const installed = before.filter(supported)
+    const result = {browser, dir: p.dir, plugins: installed, installed: !!previous, inPlace, mode}
     if (command === 'list') return {...result, mode:previous?.mode}
     if (!previous && ['update','uninstall'].includes(command)) fail('当前浏览器尚未生成本地版本，请先安装')
     let requested
     if (withIds) resolve(args)
     switch (command) {
-      case 'install': requested = before.concat(args); break
+      case 'install': requested = installed.concat(args); break
       case 'uninstall': {
-        const removed = before.filter(id => resolve([id]).some(dep => args.includes(dep)))
+        const removed = installed.filter(id => resolve([id]).some(dep => args.includes(dep)))
         const extra = removed.filter(id => !args.includes(id))
         if (extra.length && !cascade) fail('还将卸载依赖它的插件 ' + extra.join('、') + '，请确认后加 --cascade')
-        requested = before.filter(id => !removed.includes(id))
+        requested = installed.filter(id => !removed.includes(id))
         break
       }
       case 'set': requested = args; break
       case 'all': requested = ids; break
       case 'core': requested = []; break
-      case 'update': requested = before; break
+      case 'update': requested = installed; break
       case 'apply': {
         const file = args[0]
         if (!/\.json$/i.test(file) || /^(?:\\\\|\/\/)/.test(file)) fail('请选择本地 JSON 文件')
         const selection = readJSON(path.resolve(inputBase, file), 1024 * 1024)
         if (selection?.format !== 'tablay-plugin-selection' || selection.version !== 1)
           fail('请选择 Tablay 导出的插件清单（版本 1）')
-        requested = selection.plugins
+        requested = Array.isArray(selection.plugins) ? selection.plugins.filter(supported) : selection.plugins
         break
       }
       default: fail('未知命令，请查看 --help')

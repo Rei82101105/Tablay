@@ -63,7 +63,7 @@ const Brand=(()=>{
    const top=overClock?cy+ch/2+16:16
    const gap=Math.min(30,innerHeight*.035)
    const clockBelow=clock&&cy>layout.sy&&Math.abs(cx-sx)<(cw+barWidth)/2+16
-   const bottom=clockBelow?cy-ch/2-16:innerHeight-(Widgets.visible('music')||!clock?Math.min(83,innerHeight*.17):12)
+   const bottom=clockBelow?cy-ch/2-16:innerHeight-(!clock?Math.min(83,innerHeight*.17):12)
    const room=bottom-top-gap-barHeight
    if(room>=24){
     const factor=Math.min(1,room/height)

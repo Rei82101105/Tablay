@@ -1,11 +1,18 @@
+.dirOriginal{
+ flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 6px 0 0;padding:4px 6px 4px 12px;
+ font-size:13px;line-height:1.5;text-align:left;color:var(--ink);background:var(--select-bg);border-radius:10px
+}
+.dirOriginal strong{color:var(--active-ink);font-weight:600;white-space:nowrap}
+.dirOriginal button{flex:none;padding:6px 9px;min-height:32px;color:var(--active-ink);font-weight:600;border-radius:7px}
+.dirOriginal button:hover{background:var(--hover)}
 .dirPath{display:flex;align-items:center;min-width:0}
 .dirPath button{font-weight:500;flex:none;border-radius:9px;height:33px;min-width:32px;gap:6px}
 .dirPath svg{width:16px;height:16px;stroke-width:var(--small-stroke)}
-.dirBookmarks #dirLive.active{color:#12664f}
-.dirPath{gap:10px;padding:6px 10px;color:#346286}
+.dirPath{gap:10px;padding:6px 10px;color:var(--muted)}
 .dirPath button{min-width:0;flex:0 1 auto;overflow:hidden;justify-content:start}
+#dirLive:focus-visible,.dirPath button:focus-visible{color:var(--active-ink)}
 #directory[data-style=cards] .dirPath{
- background:var(--dirPaper);backdrop-filter:blur(22px) saturate(125%);border:1px solid #ffffffa6;border-radius:15px
+ background:var(--ui-surface,white);backdrop-filter:var(--ui-blur,none);border:1px solid #ffffffa6;border-radius:15px
 }
 #directory[data-style=cards] .dirPath{padding-inline:10px;margin-right:6px}
 @container (max-width:700px){

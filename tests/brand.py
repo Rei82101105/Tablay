@@ -22,7 +22,7 @@ def check(ctx,url):
         p.click(f'#layoutActions [data-mark="{key}"]')
         p.wait_for_function("document.querySelector('#brand img').naturalWidth>0")
         assert widget.locator('img').get_attribute('src').startswith('wordmark-'+key+'.')
-        assert p.evaluate('Core.validate(state,TARGET_INDEX).brand.mode')==key
+        assert p.evaluate('(Core.lite?Core.validate(state):Core.validate(state,TARGET_INDEX)).brand.mode')==key
     resize(p,'#brand','e',23,0)
     expect(widget).to_be_visible()
     p.wait_for_function('document.querySelector("#brand img").naturalWidth>0')

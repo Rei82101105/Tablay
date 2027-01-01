@@ -1,4 +1,4 @@
-"""Offline regression for the Tablay plugin centre, OmniSearch and BGM.
+"""Offline regression for the Tablay plugin centre, OmniSearch.
 
 Run after building with python -X utf8 tests/integration.py [edge chrome firefox extension].
 The extension target loads Chromium with a disposable profile. No real songs,
@@ -18,6 +18,26 @@ ROOT = Path(__file__).resolve().parents[1]
 TERM = '中文 C++ # &'
 STORE = 'tablay.config.v1'
 VIEW = {'width': 1440, 'height': 900}
+
+
+def tile_tool(page, label):
+    rail = page.locator('.t-rail')
+    expect(rail).to_be_visible()
+    tool = rail.locator(f'[aria-label="{label}"]')
+    if not tool.is_visible():
+        rail.locator('[aria-label=更多工具]').click()
+    expect(tool).to_be_visible()
+    return tool
+
+
+def arrange_tiles(page, touch=False):
+    page.locator('.t-pages [aria-pressed=true]').click(button='right')
+    enter = page.locator('.t-menu [aria-label=触控整理]')
+    enter.tap() if touch else enter.click()
+    done = page.locator('.t-rail [aria-label=完成整理]')
+    expect(done).to_be_visible()
+    expect(page.locator('.tileHome.editing')).to_be_visible()
+    return done
 
 
 @contextmanager
@@ -122,7 +142,7 @@ def pure_search(p):
     assert not p.evaluate('state.full')
     for key in ('full', 'directory'):
         plugin_nav(p, key, True)
-    for key in ('clock', 'music', 'omni', 'bookmarks'):
+    for key in ('clock', 'omni', 'bookmarks'):
         plugin_nav(p, key, False)
     expect(p.locator('#studioNav [data-section=plugins]')).to_be_visible()
     p.keyboard.press('Escape')
@@ -142,10 +162,10 @@ def free_positioning(p):
     if not p.locator('#pluginNav').is_visible():
         p.click('#studioNav [data-section=plugins]')
     p.click('#pluginNav [data-section=full]')
-    grid = p.get_by_role('combobox',name='排列方式')
+    grid = p.get_by_role('combobox',name='桌面风格')
     expect(grid).to_be_visible()
     if grid.input_value()=='1':
-        grid.select_option(label='自由摆放')
+        grid.select_option(label='Windows 桌面')
     expect(grid).to_have_value('0')
     leave_studio(p)
 
@@ -194,54 +214,18 @@ def drag_test(p):
     p.mouse.move(original['x'] + 26, original['y'] + 29)
     p.mouse.down()
     p.mouse.move(end_x, end_y, steps=12)
+    preview = p.locator('#pages .gridPreview.openTarget').bounding_box()
+    assert preview and abs(preview['x']+preview['width']/2-end_x)<70
     p.mouse.up()
     for reload in (False, True):
         if reload:
             p.reload()
             expect(git).to_be_visible()
         pos = git.bounding_box()
-        assert abs(pos['x'] + 26 - end_x) < 3 and abs(pos['y'] + 29 - end_y) < 3, pos
+        landed=git.evaluate("el=>el.closest('.app').getBoundingClientRect().toJSON()")
+        assert all(abs(landed[k]-preview[k])<1 for k in ['x','y','width','height']), (landed,preview)
         assert sibling.bounding_box() == stationary, 'A neighbour moved during free positioning'
     return pos
-
-
-def music_test(p):
-    assert p.evaluate("typeof window.TablayMusic") == "undefined"
-    plugin_list(p)
-    expect(p.locator('#studioContent [data-toggle=music]')).not_to_be_checked()
-    plugin_nav(p, 'music', False)
-    p.click('#studioContent [data-plugin=music]')
-    expect(p.locator('#studioPower [data-toggle=music]')).not_to_be_checked()
-    toggle(p, 'music', True, '#studioPower')
-    expect(p.locator('#studioContent input[type=file]').first).to_be_attached()
-    mode = p.locator('.bgm-modes button[data-mode=loop]')
-    mode.click()
-    expect(mode).to_have_attribute('aria-pressed', 'true')
-    assert mode.evaluate("b=>parseFloat(getComputedStyle(b).paddingLeft)>0")
-    small = p.get_by_role('button',name='仅唱片图标')
-    small.click()
-    expect(small).to_have_attribute('aria-pressed', 'true')
-    expect(p.locator('#nowPlaying')).to_have_class(re.compile('bgm-compact'))
-    leave_studio(p)
-    # Enabling music makes the widget available. Only a placed player is visible.
-    player = p.locator('main .miniPlayer')
-    expect(player).to_have_count(0)
-    desktop_menu(p)
-    p.click('#editMode')
-    p.click('#phoneWidgets')
-    p.click('#widgetPicker [data-widget=music]')
-    p.click('#doneEditing')
-    expect(player).to_be_visible()
-    assert p.evaluate('window.playAttempts') == 0, 'BGM tried to play without a user command'
-    p.reload()
-    expect(player).to_be_visible()
-    assert p.evaluate('window.playAttempts') == 0
-    plugin_list(p)
-    expect(p.locator('#studioContent [data-toggle=music]')).to_be_checked()
-    toggle(p, 'music', False)
-    leave_studio(p)
-    expect(p.locator('#nowPlaying')).to_be_hidden()
-    expect(player).to_be_hidden()
 
 
 def workspace(p, section=None):
@@ -307,11 +291,7 @@ def manager_test(p):
     expect(group.locator('.g-menu')).to_be_hidden()
     manager.locator('nav [data-page=presets]').click()
     # Disabled plugins remain configurable via the catalogue, without enabling them.
-    plugin_nav(p, 'music', False)
     plugin_list(p)
-    p.click('#studioContent [data-plugin=music]')
-    expect(p.locator('#studioPower [data-toggle=music]')).not_to_be_checked()
-    plugin_nav(p, 'music', False)
     expect(manager).to_be_hidden()
     if not p.locator('#pluginNav').is_visible():
         p.click('#studioNav [data-section=plugins]')
@@ -421,7 +401,6 @@ def bookmark_test(p):
     manager.locator('nav [data-page=presets]').click()
     workspace(p, 'presets')
     plugin_nav(p, 'omni', True)
-    plugin_nav(p, 'music', False)
     plugin_nav(p, 'bookmarks', False)
     p.set_viewport_size(VIEW)
     plugin_list(p)
@@ -507,8 +486,6 @@ def run(ctx, url, target):
     pure_search(p)
     first_pos = drag_test(p)
     print(target, 'legacy config, keyboard and drag')
-    music_test(p)
-    print(target, 'music lifecycle')
     ids = manager_test(p)
     p.reload()
     expect(p.locator('#quickOpen, #hint')).to_have_count(0)

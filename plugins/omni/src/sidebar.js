@@ -2,6 +2,7 @@
     const paths = {
         layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
         grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+        dock:'M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2ZM7 8v8',
         tag:'M3 4a1 1 0 0 1 1-1h8l9 9-9 9-9-9zM8 8h.1',
         star:'M12 2l3 6.5 7 .9-5.2 5 1.3 7.1-6.1-3.4-6.1 3.4 1.3-7.1L2 9.4l7-.9z',
         compass:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM16 8l-2.4 5.6L8 16l2.4-5.6Z',
@@ -156,10 +157,55 @@
     const quickButton = button('编辑关键词', 'mark', () => quick.hidden ? openQuick() : closeQuick(true), 'mark');
     rail.append(quickButton, el('div', 'divider'));
     const list = part('engines', rail);
+    // 横向停靠时，滚轮只在列表超宽时接管滚动。触控板的横向手势仍由浏览器处理。
+    function scrollAcross(e) {
+        const strip = e.currentTarget;
+        if (!strip.closest('.horizontal') || e.ctrlKey || e.shiftKey ||
+            Math.abs(e.deltaX) >= Math.abs(e.deltaY) || strip.scrollWidth <= strip.clientWidth) return;
+        e.preventDefault();
+        const unit = e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? strip.clientWidth : 1;
+        strip.scrollLeft += e.deltaY * unit;
+    }
+    list.addEventListener('wheel', scrollAcross, {passive:false});
     const settings = button('设置', 'settings', openSettings);
     const pin = button('固定侧栏', 'pin', () => setPinned(!pinned));
     pin.id = 'pin';
     rail.append(el('div', 'divider'), settings, pin);
+    // 仅当横排溢出时把两个分隔符变为翻页按钮，不挤占列表本身的空间。
+    const arrows = [-1,1].map(direction => {
+        const arrow = button(direction < 0 ? '向左滚动' : '向右滚动',direction < 0 ? 'up' : 'down',() => {
+            list.scrollBy({left:direction * Math.max(40,list.clientWidth*.8),
+                behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+        },'tool rail-arrow');
+        arrow.hidden = true;
+        (direction < 0 ? list.previousElementSibling : list.nextElementSibling).append(arrow);
+        return arrow;
+    });
+    function scrollState() {
+        const end = dock.classList.contains('horizontal') ? list.scrollWidth - list.clientWidth : 0;
+        for (const arrow of arrows) arrow.hidden = end <= 1;
+        arrows[0].disabled = list.scrollLeft < 1;
+        arrows[1].disabled = list.scrollLeft >= end-1;
+    }
+    list.onscroll = () => { hideTip(); scrollState(); };
+    list.onkeydown = e => {
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || dragging) return;
+        const horizontal = across(position.side);
+        const items = [...list.querySelectorAll('.engine')];
+        const index = items.indexOf(e.target);
+        if (index === -1) return;
+        let next;
+        if (e.key === 'Home') next = 0;
+        else if (e.key === 'End') next = items.length-1;
+        else if (e.key === (horizontal ? 'ArrowLeft' : 'ArrowUp')) next = index-1;
+        else if (e.key === (horizontal ? 'ArrowRight' : 'ArrowDown')) next = index+1;
+        else return;
+        e.preventDefault();
+        e.stopPropagation();
+        const item = items[clamp(next,0,items.length-1)];
+        item.focus({preventScroll:true});
+        item.scrollIntoView({block:'nearest',inline:'nearest'});
+    };
     const tooltip = part('tooltip');
     // Previewing a group from Tablay's modal studio must stay in the top layer.
     const quick = el(embedded ? 'dialog' : 'div', 'surface enter');
@@ -191,7 +237,7 @@
     let pinned = !read('collapsed', true);
     let position = read('position', null);
     let rightGap = read('rightGap', 'auto');
-    let dragging = false;
+    let dragging = false, cancelDockGesture;
     let openTimer, hideTimer, settleTimer, tipTimer;
     let keyboardOpen = false;
     let blockHover = false;
@@ -202,29 +248,37 @@
         const width = app.clientWidth, height = app.clientHeight;
         const overlay = width === innerWidth && document.scrollingElement?.scrollHeight > height;
         const extra = rightGap === 'auto' ? (overlay ? 16 : 0) : parseInt(rightGaps[rightGap], 10) || 0;
-        const right = Math.max(0, width - dock.offsetWidth - extra);
-        return {width, height, right};
+        return {width, height, rightGap:extra};
+    }
+
+    function orient(side, view) {
+        if (dock.dataset.side !== side) {
+            const horizontal = across(side);
+            dock.dataset.side = side;
+            dock.classList.toggle('right',side === 'right');
+            dock.classList.toggle('horizontal',horizontal);
+            hideTip();
+        }
+        dock.classList.toggle('inset',side === 'right' && view.rightGap > 0);
     }
 
     function place(animate = false) {
         if (dragging || !host.isConnected) return;
         const view = viewport();
-        const h = dock.offsetHeight;
-        if (!position?.side) {
+        if (!validPosition(position)) {
             const old = Number.isFinite(position?.left) && Number.isFinite(position?.top);
             position = {
                 side: old && position.left > view.width / 2 ? 'right' : 'left',
-                center: old ? clamp((position.top + h / 2) / view.height, 0, 1) : .5
+                center: old && view.height ? clamp((position.top + dock.offsetHeight / 2) / view.height, 0, 1) : .5
             };
         }
-        const right = position.side === 'right';
-        const top = clamp(position.center * view.height - h / 2, 8, view.height - h - 8);
+        orient(position.side,view);
+        const {x,y} = dockPoint(view,position.side,position.center,dock.offsetWidth,dock.offsetHeight);
         clearTimeout(settleTimer);
         dock.classList.toggle('settle', animate);
-        dock.classList.toggle('right', right);
-        dock.classList.toggle('inset', view.right + dock.offsetWidth < view.width);
-        dock.style.left = (right ? view.right : 0) + 'px';
-        dock.style.top = Math.round(top) + 'px';
+        dock.style.left = x + 'px';
+        dock.style.top = y + 'px';
+        scrollState();
         if (animate) settleTimer = setTimeout(() => dock.classList.remove('settle'), 340);
         if (!quick.hidden) placeQuick();
     }
@@ -284,7 +338,7 @@
         blockHover = false;
         deferHide();
     };
-    dock.onfocusout = deferHide;
+    dock.addEventListener('focusout', deferHide);
 
     function hideTip() {
         clearTimeout(tipTimer);
@@ -300,9 +354,13 @@
                 tooltip.textContent = text();
                 tooltip.hidden = false;
                 const rect = btn.getBoundingClientRect();
-                const x = position.side === 'right' ? rect.left - tooltip.offsetWidth - 17 : rect.right + 17;
+                const side = position.side, horizontal = across(side);
+                const x = horizontal ? rect.left + (rect.width - tooltip.offsetWidth) / 2 :
+                    side === 'right' ? rect.left - tooltip.offsetWidth - 17 : rect.right + 17;
+                const y = !horizontal ? rect.top + (rect.height - tooltip.offsetHeight) / 2 :
+                    side === 'bottom' ? rect.top - tooltip.offsetHeight - 17 : rect.bottom + 17;
                 tooltip.style.left = clamp(x, 6, app.clientWidth - tooltip.offsetWidth - 6) + 'px';
-                tooltip.style.top = clamp(rect.top + (rect.height - tooltip.offsetHeight) / 2, 6, app.clientHeight - tooltip.offsetHeight - 6) + 'px';
+                tooltip.style.top = clamp(y, 6, app.clientHeight - tooltip.offsetHeight - 6) + 'px';
             }, 280);
         };
         btn.onpointerenter = show;
@@ -315,7 +373,7 @@
 
     // 一次手势只执行一种操作。捕获指针后即使移出图标也能继续拖动。
     function gesture(target, event, begin) {
-        if (!event.isPrimary || event.button !== 0 || dragging) return;
+        if (!event.isPrimary || event.button !== 0 || dragging || cancelDockGesture) return;
         clearTimeout(openTimer);
         hideTip();
         const start = performance.now();
@@ -335,10 +393,16 @@
         }
         function end(e) {
             if (e.pointerId !== id) return;
+            finish(e.type === 'pointerup');
+        }
+        const cancel = () => finish(false);
+        function finish(commit) {
+            if (cancelDockGesture === cancel) cancelDockGesture = null;
             target.removeEventListener('pointermove', move);
             target.removeEventListener('pointerup', end);
             target.removeEventListener('pointercancel', end);
             target.removeEventListener('lostpointercapture', end);
+            if (!commit && target.hasPointerCapture(id)) target.releasePointerCapture(id);
             if (!action) return;
             // 指针释放后浏览器仍可能合成 click，阻止误搜索。
             const suppress = click => {
@@ -348,9 +412,10 @@
             root.addEventListener('click', suppress, true);
             setTimeout(() => root.removeEventListener('click', suppress, true), 0);
             dragging = false;
-            action.finish(e.type === 'pointerup');
+            action.finish(commit);
             deferHide();
         }
+        if (dock.contains(target)) cancelDockGesture = cancel;
         target.addEventListener('pointermove', move);
         for (const name of ['pointerup','pointercancel','lostpointercapture']) target.addEventListener(name, end);
     }
@@ -364,25 +429,39 @@
             dock.classList.remove('settle');
             dock.classList.add('dragging');
             if (folded) reveal();
-            const w = dock.offsetWidth, h = dock.offsetHeight;
+            const origin = position.side;
+            let side = origin, center = position.center;
             preview.hidden = false;
-            preview.style.height = h + 'px';
-            let right = position.side === 'right', top = rect.top;
             return {
                 move(ev, dx, dy) {
                     const view = viewport();
-                    top = clamp(rect.top + dy, 8, view.height - h - 8);
-                    const x = clamp(rect.left + dx, 0, view.right);
-                    if (Math.abs(ev.clientX - view.width / 2) > 16) right = ev.clientX > view.width / 2;
-                    preview.style.left = (right ? view.right : w - rail.offsetWidth) + 'px';
-                    preview.style.top = dock.style.top = top + 'px';
-                    dock.style.left = x + 'px';
+                    if (!view.width || !view.height) return;
+                    const previous = side;
+                    side = dockSide(view,previous,ev.clientX,ev.clientY);
+                    orient(side,view);
+                    if (side !== previous) scrollState();
+                    const w = dock.offsetWidth, h = dock.offsetHeight;
+                    // 同向拖动保留抓取点，转向或拖动折叠把手时以指针为中心。
+                    const same = !folded && across(side) === across(origin);
+                    const x = same ? rect.left + dx : ev.clientX - w/2;
+                    const y = same ? rect.top + dy : ev.clientY - h/2;
+                    const horizontal = across(side);
+                    const fraction = horizontal ? (x+w/2)/view.width : (y+h/2)/view.height;
+                    const snap = dockPoint(view,side,clamp(fraction,0,1),w,h);
+                    center = horizontal ? (snap.x+w/2)/view.width : (snap.y+h/2)/view.height;
+                    preview.dataset.side = side;
+                    preview.style.width = rail.offsetWidth + 'px';
+                    preview.style.height = rail.offsetHeight + 'px';
+                    preview.style.left = (snap.x + rail.offsetLeft) + 'px';
+                    preview.style.top = (snap.y + rail.offsetTop) + 'px';
+                    dock.style.left = (horizontal ? snap.x : clamp(x,0,view.width-w)) + 'px';
+                    dock.style.top = (horizontal ? clamp(y,0,view.height-h) : snap.y) + 'px';
                 },
                 finish(commit) {
                     preview.hidden = true;
                     dock.classList.remove('dragging');
                     if (commit) {
-                        position = {side:right ? 'right' : 'left', center:(top + h / 2) / app.clientHeight};
+                        position = {side,center};
                         write('position', position);
                     }
                     place(true);
@@ -406,43 +485,54 @@
 
     function sortIcon(btn, from, event, isGroup = false) {
         gesture(btn, event, elapsed => {
-            const scroll = list.scrollTop;
-            const overflow = list.scrollHeight > list.clientHeight;
+            const horizontal = across(position.side);
+            const point = horizontal ? 'clientX' : 'clientY';
+            const axis = horizontal ? 'left' : 'top';
+            const scrollKey = horizontal ? 'scrollLeft' : 'scrollTop';
+            const translate = distance => (horizontal ? 'translateX(' : 'translateY(') + distance + 'px)';
+            const scroll = list[scrollKey];
+            const overflow = horizontal ? list.scrollWidth > list.clientWidth : list.scrollHeight > list.clientHeight;
             if (event.pointerType === 'touch' && overflow && elapsed < 240) {
-                return {move: (_, dx, dy) => list.scrollTop = scroll - dy, finish() {}};
+                return {move: (_, dx, dy) => list[scrollKey] = scroll - (horizontal ? dx : dy), finish() {}};
             }
             const selector = isGroup ? '[data-rail-group]' : '[data-engine-id]';
             const items = [...list.querySelectorAll(selector)];
-            const step = items[1] ? items[1].offsetTop - items[0].offsetTop : btn.offsetHeight;
+            const metrics = items.map(item => horizontal ? {start:item.offsetLeft,size:item.offsetWidth} :
+                {start:item.offsetTop,size:item.offsetHeight});
+            const offsets = sortOffsets(metrics,from);
+            const gap = metrics.length > 1 ? metrics[1].start - metrics[0].start - metrics[0].size : 0;
+            const step = metrics[from].size + gap;
             const bounds = list.getBoundingClientRect();
             rail.classList.add('reorder');
             btn.classList.add('sorting');
-            let to = from, frame, y = event.clientY;
+            let to = from, frame, pointer = event[point];
             function layout() {
-                const delta = clamp(y - event.clientY + list.scrollTop - scroll, -from * step, (items.length - 1 - from) * step);
-                to = from + Math.round(delta / step);
+                const delta = clamp(pointer - event[point] + list[scrollKey] - scroll, offsets[0], offsets.at(-1));
+                to = offsets.reduce((best,offset,i) =>
+                    Math.abs(offset-delta) < Math.abs(offsets[best]-delta) ? i : best,from);
                 items.forEach((item, i) => {
                     const shift = i > from && i <= to ? -step : i < from && i >= to ? step : 0;
-                    item.style.transform = 'translateY(' + (i === from ? delta : shift) + 'px)';
+                    item.style.transform = translate(i === from ? delta : shift);
                 });
             }
             // 拖入首尾图标的区域就滚动，无需瞄准列表的边线。
-            const edge = Math.min(36, bounds.height / 3);
+            const span = horizontal ? bounds.width : bounds.height;
+            const edge = Math.min(36, span / 3);
             function scrollEdge() {
-                const direction = y < bounds.top + edge ? -1 : y > bounds.bottom - edge ? 1 : 0;
-                const previous = list.scrollTop;
-                list.scrollTop += direction * 6;
-                if (list.scrollTop !== previous) layout();
+                const direction = pointer < bounds[axis] + edge ? -1 : pointer > bounds[axis] + span - edge ? 1 : 0;
+                const previous = list[scrollKey];
+                if (direction) list[scrollKey] += direction * 6;
+                if (list[scrollKey] !== previous) layout();
                 frame = requestAnimationFrame(scrollEdge);
             }
             if (overflow) frame = requestAnimationFrame(scrollEdge);
             return {
-                move(e) { y = e.clientY; layout(); },
+                move(e) { pointer = e[point]; layout(); },
                 finish(commit) {
                     cancelAnimationFrame(frame);
                     rail.classList.remove('reorder');
                     btn.classList.remove('sorting');
-                    const before = btn.getBoundingClientRect().top;
+                    const before = btn.getBoundingClientRect()[axis];
                     items.forEach(item => item.style.transform = '');
                     if (commit && from !== to) {
                         if (isGroup) {
@@ -456,9 +546,11 @@
                         } else reorder(from, to, true);
                         const item = list.querySelectorAll(selector)[to];
                         if (!item) return;
-                        const offset = before - item.getBoundingClientRect().top;
-                        if (offset && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                            item.animate([{ transform: 'translateY(' + offset + 'px)' }, { transform: 'none' }],
+                        const offset = before - item.getBoundingClientRect()[axis];
+                        if (offset && embedded && typeof UIMotion !== 'undefined') {
+                            if (UIMotion.enabled()) UIMotion.play(item, [{transform:translate(offset)},{transform:'none'}]);
+                        } else if (offset && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                            item.animate([{ transform: translate(offset) }, { transform: 'none' }],
                                 { duration: 150, easing: 'ease-out' });
                         }
                     }
@@ -482,8 +574,10 @@
     }
 
     function renderEngines() {
+        // 页面路由或其他标签页更新时，旧按钮移除后收不到 pointerup。
+        cancelDockGesture?.();
         const active = currentEngine()?.id;
-        const scroll = list.scrollTop;
+        const scroll = across(position?.side) ? list.scrollLeft : list.scrollTop;
         hideTip();
         list.replaceChildren(...visibleEngines().map((engine, i) => {
             const btn = el('button','engine');
@@ -506,7 +600,7 @@
                 const btn = el('button','engine rail-group');
                 btn.dataset.railGroup = group.id;
                 btn.setAttribute('aria-label','搜索组「'+group.name+'」');
-                btn.append(groupSymbol(group));
+                btn.append(groupSymbol(group),el('span','group-name crop',group.name));
                 hint(btn,() => group.name+' · '+group.ids.map(id => names.get(id)).filter(Boolean).join('、'));
                 btn.onclick = e => searchGroup(group,e);
                 btn.onpointerdown = e => sortIcon(btn,i,e,true);
@@ -514,8 +608,10 @@
                 list.append(btn);
             });
         }
-        list.scrollTop = scroll;
         place();
+        if (across(position?.side)) list.scrollLeft = scroll;
+        else list.scrollTop = scroll;
+        scrollState();
     }
 
     const darkMedia = matchMedia('(prefers-color-scheme: dark)');

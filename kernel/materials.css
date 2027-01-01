@@ -1,0 +1,40 @@
+/* Materials are paint-only. Components own their geometry, type and focus.
+   Controls inherit the palette from --accent, never from the wallpaper URL. */
+:root{
+ --ui-surface:#fff;
+ --ui-sheet:#f3f5f8;
+ --ui-flyout:#fff;
+ --ui-field:#fff;
+ --ui-edge:#dfe4ec;
+ --ui-blur:none;
+ --ui-shadow:0 8px 32px #17283e1a,0 1px 4px #17283e12
+}
+/* An opaque fallback also covers devices without backdrop compositing. */
+:root[data-ui=windows]{
+ --ui-sheet:linear-gradient(130deg,color-mix(in srgb,var(--theme-fill,#3269d9) 7%,#f1f5fb),#f6f7f9 68%);
+ --ui-edge:#ffffffb8;
+ --ui-shadow:0 14px 42px #101e3433,0 1px 6px #17283e17
+}
+@supports(backdrop-filter:blur(1px)){
+ :root[data-ui=windows]{
+  --ui-blur:blur(24px) saturate(125%);
+  --corner-blur:blur(4px);
+  --ui-sheet:linear-gradient(132deg,color-mix(in srgb,var(--theme-fill,#3269d9) 6%,#eff5fedb),#f1f4f7c4 56%,#ffffffe0);
+  --ui-surface:rgb(255 255 255 / 79%);
+  --ui-flyout:rgb(252 253 255 / 89%);
+  --ui-field:rgb(255 255 255 / 83%)
+ }
+}
+/* Some engines support blur but don't recognize the transparency query,
+   including its negation. Only opt out for an explicit system preference. */
+@media(prefers-reduced-transparency:reduce){
+ :root[data-ui]{
+  --ui-blur:none;--ui-sheet:#f3f5f8;--ui-surface:#fff;--ui-flyout:#fff;--ui-field:#fff
+ }
+}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){
+ :root[data-ui]{--corner-blur:none}
+}
+@media(forced-colors:active){
+ :root[data-ui]{--ui-blur:none;--ui-sheet:Canvas;--ui-surface:Canvas;--ui-flyout:Canvas;--ui-field:Field;--ui-edge:CanvasText;--ui-shadow:none}
+}

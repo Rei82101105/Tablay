@@ -129,8 +129,12 @@ def check(pw, target):
     for width,height in [(320,568),(480,800),(1152,680),(390,844)]:
         p.set_viewport_size(dict(width=width,height=height))
         p.wait_for_timeout(170)
-        expect(big).to_have_count(2)
+        expect(big).to_have_count(0)
+        expect(p.locator('#pages .app .stack')).to_have_count(2)
+        assert p.evaluate('current().items.filter(t=>t.largeFolder).length')==2
         layout_ok()
+    p.evaluate('()=>{state.snapGrid=true;draw()}')
+    expect(big).to_have_count(2)
     for style in ['glass','native','soft']:
         p.evaluate('style=>{state.iconStyle=style;draw()}',style)
         layout_ok()

@@ -128,7 +128,7 @@ def check(ctx, url):
     logos.first.click()
     on('directory')
     # Web navigation has its own slot. It must not edit either phone copy.
-    edit(logo, '手机桌面')
+    edit(logo, '桌面')
     logo.click()
     on('tablet')
     logos.last.click(button='right')

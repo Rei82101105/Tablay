@@ -63,6 +63,8 @@ def check(ctx,url):
         const start=rect(source.querySelector('.glyph'))
         source.click()
         assert(near(start,rect(tray)),'wrong folder origin')
+        const dimmer=layer.querySelector('.folderShade')
+        assert(dimmer&&dimmer.getAnimations().length&&getComputedStyle(layer).opacity==='1','folder contents inherit dimming')
         halfway(tray)
         const frame=rect(tray)
         $('#folderClose').click()

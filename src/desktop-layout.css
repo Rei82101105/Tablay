@@ -1,29 +1,34 @@
 #modeMenu{
- position:fixed;z-index:40;max-height:calc(100dvh - 16px);overflow:auto;
- background:#fffffffa;color:var(--ink);padding:6px;border-radius:17px;
- box-shadow:var(--float-shadow);
- width:min(218px,calc(100vw - 16px));font-size:13px;user-select:none
+ position:fixed;z-index:41;max-height:calc(100dvh - 16px);overflow:auto;
+ background:var(--ui-flyout);backdrop-filter:var(--ui-blur);color:var(--ink);padding:6px;border-radius:17px;
+ box-shadow:var(--ui-shadow);overscroll-behavior:contain;scrollbar-width:thin;
+ width:min(164px,calc(100vw - 16px));font-size:13px;user-select:none
 }
-#modeMenu{overscroll-behavior:contain;scrollbar-width:thin}
 #modeMenu button{width:100%;gap:10px;justify-content:flex-start;padding:0 11px;min-height:36px;border-radius:10px}
-#modeMenu button:is(:hover,:focus-visible,[aria-expanded=true]){background:#e9f4ff;color:#0067a7;outline:none}
-#modeMenu svg{width:16px;height:16px;color:#455971;stroke-width:var(--small-stroke)}
+#modeMenu button:is(:hover,[aria-expanded=true]){background:var(--hover);color:var(--ink)}
+#modeMenu button:focus-visible{background:var(--select-bg);color:var(--active-ink);outline:2px solid transparent;outline-offset:-2px;box-shadow:inset 0 0 0 2px var(--accent)}
+#modeMenu button:is([aria-checked=true],:focus-visible) svg{color:inherit}
+#modeMenu svg{width:16px;height:16px;color:#50565f;stroke-width:var(--small-stroke)}
 #deskModes svg+svg{margin-left:auto}
-#modeMenu{width:min(164px,calc(100vw - 16px));z-index:41}
 #modeMenu [aria-checked=false] svg+svg{visibility:hidden}
-#modeMenu svg+svg{margin-left:auto;color:#017cbc}
+#modeMenu svg+svg{margin-left:auto;color:var(--active-ink)}
+#modeMenu button[aria-checked=true],#deskMenu button[aria-checked=true]{color:var(--active-ink);font-weight:600}
+#deskMenu button[aria-checked=true] svg+svg{color:inherit}
 @media(pointer:coarse){#modeMenu button{min-height:43px}}
+@media(forced-colors:active){
+ #modeMenu{outline:1px solid CanvasText}
+ #modeMenu button:focus-visible{outline-color:Highlight}
+}
 #extras{display:none;opacity:0;position:absolute;inset:var(--desk-top,0px) 0 var(--desk-bottom,0px);flex-direction:column;color:white;padding-bottom:12px;user-select:none}
 /* The grid and the two fixed widgets share the entire viewport. */
 body.full #extras{display:flex;opacity:1}
 body:not(.full) #extras.parked{display:flex;visibility:hidden;pointer-events:none}
 .full #msg{bottom:calc(54px + env(safe-area-inset-bottom))}
 @media(prefers-reduced-motion:no-preference){
- .motion #extras{transition:opacity 95ms ease-out,display 95ms allow-discrete}
- .motion:not(.full) #extras.parked{transition:opacity 95ms ease-out,visibility 0s 95ms}
- .motion.full #extras{transition:opacity 155ms var(--ease)}
+ .motion #extras{transition:opacity var(--ui-tint) ease-out,display var(--ui-tint) allow-discrete}
+ .motion:not(.full) #extras.parked{transition:opacity var(--ui-tint) ease-out,visibility 0s var(--ui-tint)}
+ .motion.full #extras{transition:opacity var(--ui-move) var(--ui-flow)}
  @starting-style{.motion.full.switching #extras{opacity:0}}
- .motion #modeMenu{animation:revealSurface 155ms var(--ease)}
- .motion #modeMenu button{transition:background-color .14s,color .14s}
+ .motion #modeMenu button{transition:background-color var(--ui-tint),color var(--ui-tint)}
 }
 .full:not(.deskGrid) main :is(#brand,.miniBrand){z-index:2}

@@ -52,14 +52,22 @@ const WallpaperProjects=(()=>{
   const title=typeof meta.title==='string'&&meta.title.trim()||name
   const item={id:'dir:'+root+'/'+folder,folder:name,title:title.slice(0,180),kind,source:sourceOf(folder),
    stamp:String(config.lastModified),ready,cover:!!preview,preview,file,root,route:folder}
+  const workshop=meta.workshopid
+  if((typeof workshop==='string'||Number.isSafeInteger(workshop))&&/^[1-9]\d{0,19}$/.test(workshop))
+   item.workshop=String(workshop)
   if(kind==='scene'&&ready){
    // Some workshop packages declare scene.json but ship only a renamed .pkg.
    item.entry=file===scene?file.name:path
    item.meta={type:'scene',file:item.entry,general:{properties:meta.general?.properties||{}}}
+   if(meta.general?.supportsaudioprocessing===true)item.meta.general.supportsaudioprocessing=true
    item.asset=async key=>{
     const safe=relative(key)
-    if(!safe||safe.length>1024||!/\.(?:json|tex|png|jpe?g|bmp|gif|webp|avif|mp4|m4v|webm|mdl|model|vtx|vvd|anim|obj|glb|gltf|ttf|otf|woff2?|vert|frag|glsl|inc)$/i.test(safe))return null
-    return (await fileOf(await find(safe)))||null
+    if(!safe||safe.length>1024||!/\.(?:json|tex|png|jpe?g|bmp|gif|webp|avif|mp4|m4v|webm|wav|mp3|ogg|flac|m4a|aac|opus|mdl|model|vtx|vvd|anim|obj|glb|gltf|ttf|otf|woff2?|vert|frag|glsl|inc)$/i.test(safe))return null
+    const entry=await find(safe)
+    const limit=/\.(wav|mp3|ogg|flac|m4a|aac|opus)$/i.test(safe)?128*1024*1024:Infinity
+    if(entry?.size>limit)return null
+    const asset=await fileOf(entry)
+    return asset&&asset.size<=limit?asset:null
    }
   }
   return item

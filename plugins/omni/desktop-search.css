@@ -1,19 +1,46 @@
 .selecting #dock{display:flex;position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:6}
-#review{background:#0865cf;color:white;border-radius:22px;padding:0 17px;margin-right:8px;font-size:13px}
+#review{background:var(--primary-fill,var(--accent));color:white;border-radius:22px;padding:0 17px;margin-right:8px;font-size:13px}
+#review:enabled:hover{filter:brightness(.92)}
 .choice span,.query span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .searching .launch .glyph{position:relative}
-.searching .launch .glyph:after{content:'↗';display:grid;place-items:center;position:absolute;right:-4px;bottom:-3px;width:20px;height:20px;background:#0865dc;color:white;border-radius:50%;font-size:13px}
-.searching .launch[data-hint="仅可打开"] .glyph:after{content:'↗';background:#5d718b}
+.searching .launch .glyph:after{content:'↗';display:grid;place-items:center;position:absolute;right:-4px;bottom:-3px;width:20px;height:20px;background:var(--primary-fill,var(--accent));color:white;box-shadow:0 0 0 1.5px white;border-radius:50%;font-size:13px}
+.searching .launch[data-hint="仅可打开"] .glyph:after{background:#525a63}
 .searching .launch[data-hint="展开文件夹"] .glyph:after{content:'+'}
 .selecting .launch .glyph{outline:2px dashed #fff9;outline-offset:3px}
-.selecting .chosen .glyph{outline:4px solid #1f77ee;outline-offset:2px}
-.selecting .chosen.siteLink{background:#d7eaff}
-.query,.choice{background:#e8f2ff;color:#0762c8;padding:14px;border-radius:14px;display:flex;align-items:center;gap:10px;margin-bottom:8px}
-#choices{margin:14px 0;max-height:43vh;overflow:auto;scrollbar-width:thin}
-.choice{background:white;cursor:pointer;padding:12px 10px;font-size:13px}
-.choice:hover{background:#eaf1fc}
-.choice small{margin-left:auto}
-.skip{padding:5px 12px;color:#697e96}
-.choice{color:#20334c}
-.choice:has(input:not(:checked)){color:#758199}
+.selecting .chosen .glyph{outline:4px solid var(--marker);outline-offset:2px}
+.selecting .chosen.siteLink{background:var(--select-bg)}
+.query,.choice{color:var(--ink);padding:14px;border-radius:14px;display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.query{background:var(--select-bg)}
+.query>svg{color:var(--active-ink)}
+#modal:has(>#choices){display:flex;flex-direction:column;gap:10px}
+#modal>.query,#modal>.query~:is(.option,small,#run){flex:none;margin-block:0}
+#choices{min-height:0;max-height:43dvh;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#report:empty{display:none}
+#modal:has(>#choices) #report{max-height:16dvh;overflow:auto}
+.choice{background:var(--ui-surface,#fff);cursor:pointer;padding:12px 10px;font-size:13px}
+.choice input{accent-color:var(--primary-fill)}
+.choice:has(input:enabled):hover{background:var(--select-bg)}
+.choice:has(input:disabled){cursor:default;color:var(--muted)}
+.choice:has(input:focus-visible){background:var(--select-bg);outline:2px solid var(--active-ink);outline-offset:-2px}
+@media(prefers-reduced-motion:no-preference){
+ .motion .choice{transition:background-color var(--ui-tint),color var(--ui-tint)}
+}
+.choice small{margin:0 0 0 auto;white-space:nowrap;max-width:45%;overflow:hidden;text-overflow:ellipsis}
+.choice:last-child{margin-bottom:0}
+@media(max-width:500px){
+ .choice{display:grid;grid-template-columns:auto auto minmax(0,1fr);row-gap:0;padding-block:8px}
+ .choice :is(input,.mini,svg){grid-row:1/3}
+ .choice small{grid-column:3;margin:0;max-width:100%;line-height:1.4}
+}
+@media(max-height:480px){
+ dialog:has(#choices){padding:12px 16px;max-height:96dvh}
+ #modal:has(>#choices){max-height:calc(96dvh - 68px);margin-top:6px;gap:6px}
+ #modal:has(>#choices) .query{padding:7px 10px}
+ .choice{padding-block:6px;margin-bottom:3px}
+}
+@media(max-height:320px){
+ #choices+small{display:none}
+}
+.skip{padding:5px 12px;color:var(--muted)}
+.choice:has(input:not(:checked)){color:var(--muted)}
 .searching .launch[data-hint="仅可打开"] .caption::after{content:" · 打开";font-size:11px}

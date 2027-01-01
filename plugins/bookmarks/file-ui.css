@@ -1,0 +1,168 @@
+.bookSections{display:flex;align-items:center;gap:0;flex-wrap:wrap}
+#studioContent .bookmarkWorkspace>#originalList.bookSections{align-self:stretch}
+.bookSections button{font-size:13px;font-weight:500;padding:7px 13px;min-height:36px}
+.bookSections [aria-pressed]{
+ position:relative;isolation:isolate;background:var(--tab-track);color:var(--value);
+ border-radius:calc(var(--control-radius) + 3px)
+}
+.bookSections [aria-pressed]:has(+[aria-pressed]){border-top-right-radius:0;border-bottom-right-radius:0}
+.bookSections [aria-pressed]+[aria-pressed]{border-top-left-radius:0;border-bottom-left-radius:0}
+.bookSections [aria-pressed]::before{content:'';position:absolute;inset:3px;z-index:-1;border-radius:var(--control-radius)}
+.bookSections [aria-pressed=false]:hover::before{background:var(--hover)}
+.bookSections [aria-pressed=true]{color:var(--active-ink);font-weight:600}
+.bookSections [aria-pressed=true]::before{background:var(--ui-surface,white);box-shadow:var(--control-shadow)}
+.bookSections .soft{margin-left:auto}
+.bookSections svg,.bookHeading svg,.bookFooter svg,.bookScreen .bookmark svg{width:17px;height:17px;stroke-width:var(--small-stroke)}
+.bookDragging #bookmarkPanel{outline:2px dashed var(--accent);outline-offset:-3px}
+/* A long collection name must leave space for the desktop name on the left. */
+#studioContent .sourcePanel .sourceActions:has(option[value^="file-"]){min-width:0;max-width:100%}
+#studioContent .sourceActions select:has(option[value^="file-"]){text-overflow:ellipsis;overflow:hidden;justify-content:safe flex-end}
+#studioContent .sourceActions option[value^="file-"]{overflow-wrap:anywhere;white-space:normal;max-width:calc(100vw - 60px)}
+@container source-panel (min-width:243px){
+ #studioContent.view-bookmarks .bookmarkOptions .sourcePanel .sourceActions:has(option[value^="file-"]){max-width:calc(100% - 5.75em)}
+}
+@container source-panel (min-width:391px){
+ #studioContent:not(.view-bookmarks) .sourcePanel .sourceActions:has(option[value^="file-"]){max-width:52%}
+}
+#studioContent.view-bookmarks .bookmarkWorkspace>#bookmarkPanel:has(>.bookScreen){flex:1 1 0;min-height:330px;display:flex;flex-direction:column}
+dialog:has(>#modal>.bookScreen){width:min(620px,94vw)}
+#modal:has(>.bookScreen){height:min(560px,calc(90dvh - 112px));display:flex;flex-direction:column}
+:is(#modal,#bookmarkPanel) .bookScreen{display:flex;flex:1;flex-direction:column;min-width:0;min-height:0;margin:0;text-align:left;gap:10px;container:book-screen / inline-size;overflow-y:auto;scrollbar-width:thin}
+.bookScreen :is(.bookHeading,.bookTitle,.bookFooter,.bookCopyRow){min-width:0;display:flex;align-items:center;gap:8px}
+.bookScreen .bookTitle,.bookTitle>div,.bookList :is([data-open-book],.bookCopyRow)>span{flex:1;min-width:0}
+.bookScreen :is(.bookHeading,.bookFooter){flex-wrap:wrap}
+.bookScreen>.bookTitle{flex:none}
+.bookScreen .bookScope{
+ display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;
+ font-size:12px;line-height:1.55;color:var(--muted);overflow-wrap:anywhere
+}
+.bookScreen .bookScope span{flex:1 1 175px}
+:is(#modal,#bookmarkPanel) .bookScreen #bookSearch{
+ background:var(--select-bg);font-weight:550;min-height:32px;padding:5px 9px
+}
+:is(#modal,#bookmarkPanel) .bookScreen #bookSearch:enabled:hover{background:var(--theme-hover,var(--hover))}
+:is(#modal,#bookmarkPanel) .bookScreen #bookLimit:not([hidden]){display:block;color:var(--ink);margin:0}
+.bookTitle strong,.bookList span>strong,.bookList span>small,.bookTitle small{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.bookScreen strong{font-size:14px;font-weight:600}
+.bookTitle strong{font-size:15px}
+:is(#modal,#bookmarkPanel) .bookScreen small{line-height:1.55;color:var(--muted);margin:3px 0 0;font-size:12px}
+:is(#modal,#bookmarkPanel) .bookScreen .soft{background:transparent;font-size:13px;padding:7px 10px;color:var(--active-ink);border-radius:var(--control-radius,11px)}
+:is(#modal,#bookmarkPanel) .bookScreen .soft:enabled:hover{background:var(--hover)}
+:is(#modal,#bookmarkPanel) .bookScreen :is(.icon,.crumb button){border-radius:min(10px,var(--control-radius,10px))}
+:is(#modal,#bookmarkPanel) .bookScreen .icon{color:var(--muted)}
+:is(#modal,#bookmarkPanel) .bookScreen .bookmarkTools{margin:0}
+:is(#modal,#bookmarkPanel) .bookScreen #lookup{padding:10px 12px;background:var(--wash);font-size:13px;border-radius:var(--control-radius,12px)}
+:is(#modal,#bookmarkPanel) .bookScreen #lookup:focus{box-shadow:inset 0 0 0 1px var(--accent)}
+:is(#modal,#bookmarkPanel) .bookScreen .crumb{margin:0;gap:4px;min-width:0;font-size:12px;color:var(--muted)}
+:is(#modal,#bookmarkPanel) .bookScreen .crumb span{margin-right:auto;min-width:0}
+:is(#modal,#bookmarkPanel) .bookScreen .crumb button{font-size:12px;padding:4px 7px;gap:3px}
+:is(#modal,#bookmarkPanel) .bookScreen .shelf{overflow:auto;flex:1 1 0;min-height:112px;min-width:0;max-height:none;scrollbar-width:thin;overscroll-behavior:contain}
+:is(#modal,#bookmarkPanel) .bookScreen .shelf .bookmark{font-size:13px;padding:3px 4px;gap:6px;border-radius:min(10px,var(--control-radius,10px))}
+.bookScreen .bookmark .name{color:var(--ink);min-width:0;padding-inline:2px}
+.bookScreen .bookmark .name svg{color:var(--muted)}
+:is(#modal,#bookmarkPanel) .bookScreen .bookmark .name small{margin:0 0 0 auto;flex-shrink:0}
+:is(#modal,#bookmarkPanel) .bookScreen .bookMatch .name{display:grid;grid-template-columns:18px minmax(0,1fr);row-gap:2px}
+.bookMatch .name svg{grid-row:span 2}
+:is(#modal,#bookmarkPanel) .bookScreen .bookMatch .name small{display:block;text-align:left;margin:0;max-width:100%;line-height:1.45;direction:rtl;text-overflow:ellipsis;unicode-bidi:plaintext}
+:is(#modal,#bookmarkPanel) .bookScreen .shelf .bookmark:has(:checked){background:var(--select-bg)}
+.bookScreen .bookmark:has(:checked) .name svg{color:var(--active-ink)}
+.bookScreen input[type=checkbox]{width:16px;height:16px;flex:none;accent-color:var(--accent);cursor:pointer;margin:0 4px}
+:is(#modal,#bookmarkPanel) .bookScreen .bookFooter{margin-top:auto;border-top:1px solid var(--line,#25395714);padding-top:10px;justify-content:space-between;color:var(--muted)}
+.bookFooter label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
+#studioContent #bookmarkPanel .bookFooter select,.bookFooter select{width:auto;max-width:10em;min-width:6em;border-radius:min(10px,var(--control-radius,10px));min-height:32px;color:var(--ink);background-color:var(--wash);font-size:13px;margin:0}
+#modal .bookFooter select{padding:6px 9px}
+:is(#modal,#bookmarkPanel) .bookScreen .btn{font-size:13px;padding:8px 14px;min-height:34px;margin:0;border-radius:var(--control-radius,11px);font-weight:500;width:auto;flex:none}
+:is(#modal,#bookmarkPanel) .bookFooter .btn:only-child{margin-left:auto}
+:is(#modal,#bookmarkPanel) .bookScreen .btn.primary{background:var(--primary-fill);color:white}
+:is(#modal,#bookmarkPanel) .bookScreen #bookSend{color:var(--active-ink);background:var(--select-bg);font-variant-numeric:tabular-nums}
+:is(#modal,#bookmarkPanel) .bookScreen #bookSend:enabled:hover{filter:none;background:var(--theme-hover,var(--hover))}
+.bookScreen .btn:disabled{opacity:.5;cursor:default}
+.bookScreen .bookNote{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:12px;line-height:1.6;color:var(--muted);overflow-wrap:anywhere;max-height:5.5em;overflow-y:auto}
+.bookScreen .bookNote:empty{display:none}
+.bookScreen .bookNote:not(:empty){padding:6px 10px;background:var(--wash);border-radius:min(10px,var(--control-radius,10px))}
+/* Let a long summary wrap beside Undo without pushing the action below a
+   clipped status line. Parser diagnostics remain independently scrollable. */
+.bookScreen .bookNote:has(button){max-height:none;flex:none}
+.bookScreen .bookNote button{flex:none}
+.bookScreen .bookNote button:first-of-type{margin-left:auto}
+@container book-screen (min-width:371px){
+ .bookScreen .bookNote:has(button){display:grid;grid-template-columns:minmax(0,1fr) auto auto}
+}
+:is(#modal,#bookmarkPanel) .bookScreen :is(#bookRemove,#bookRemove svg,[data-remove-copy]:hover,.bookError){color:#b0293c}
+.bookScreen .bookNote.bookError{background:#fff0f2}
+.bookScreen .bookEmpty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:var(--muted);font-size:13px;text-align:center;min-height:170px;overflow-wrap:anywhere}
+.bookScreen .bookEmpty:has(#bookPick){min-height:210px}
+.bookEmpty strong{color:var(--ink);font-size:16px}
+.bookEmpty>svg{width:48px;height:48px;padding:11px;margin-bottom:8px;background:var(--select-bg);color:var(--active-ink);border-radius:var(--control-radius,14px)}
+:is(#modal,#bookmarkPanel) .bookEmpty .btn{margin-top:13px}
+.bookScreen .bookList :is([data-open-book],.bookCopyRow){display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-height:58px;padding:10px}
+.bookList [data-open-book]{border-radius:var(--control-radius,9px)}
+.bookList [data-open-book]:focus-visible{outline-offset:-2px}
+.bookList [data-open-book]>svg:first-child{color:var(--active-ink);background:var(--select-bg);width:36px;height:36px;padding:9px;border-radius:min(12px,var(--control-radius,12px))}
+.bookList [data-open-book]>svg:last-child{color:var(--muted);width:16px}
+.bookCopyRow+.bookCopyRow{border-top:1px solid var(--line,#25395714)}
+.bookOptions fieldset{padding:5px 12px 8px;border:1px solid var(--line,#25395714);border-radius:var(--control-radius,14px);margin:8px 0;min-width:0}
+:is(#modal,#bookmarkPanel) .bookOptions p{font-size:13px;line-height:1.65;color:var(--muted);margin:4px 0 10px;overflow-wrap:anywhere}
+.bookOptions label{display:flex;gap:8px;align-items:center;min-height:40px;font-size:13px;cursor:pointer}
+.bookOptions label input.field{flex:1;min-width:0;margin:3px 2px 8px 0;padding:10px 12px;background:var(--wash);border-radius:var(--control-radius,12px)}
+.bookOptions legend{font-size:13px;color:var(--muted);padding-inline:5px;font-weight:600}
+.bookOptions label+label{border-top:1px solid var(--line,#25395714)}
+.bookOptions label:has(:checked){color:var(--active-ink);font-weight:500}
+:is(#modal,#bookmarkPanel) .bookScreen .bookOptions label small{margin-left:auto}
+.bookOptions label+small{padding-left:32px}
+#fileBookLauncher{position:fixed;z-index:6;top:14px;right:16px;width:38px;height:38px;background:var(--ui-surface,white);border:1px solid #394d6112;color:var(--ink);border-radius:50%;box-shadow:0 2px 12px #18354c1a}
+#fileBookLauncher:is(:hover,:focus-visible){background:white;color:var(--active-ink)}
+#fileBookLauncher:focus-visible{outline:2px solid var(--primary-fill);outline-offset:-3px}
+#fileBookLauncher svg{width:19px;height:19px}
+body.managing #fileBookLauncher,body:not(.full) #fileBookLauncher{display:none}
+@container studio-body (max-width:819px){
+ #studioContent.view-bookmarks .bookmarkWorkspace>#bookmarkPanel:has(>.bookScreen){min-height:clamp(420px,62vh,600px)}
+}
+@container book-screen (max-width:370px){
+ .bookScreen .bookList [data-open-book]{padding-inline:3px;gap:7px}
+ .bookList [data-open-book]>svg:first-child{width:30px;height:30px;padding:6px}
+ .bookList [data-open-book] small{white-space:normal;overflow-wrap:anywhere}
+ .bookScreen .bookList .bookCopyRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding-inline:4px}
+ .bookCopyRow>span{grid-column:1/-1}
+ .bookCopyRow [data-use-copy]{justify-self:end}
+ .bookScreen .bookHeading .bookTitle{flex-basis:100%}
+ .bookScreen .bookHeading:has(#bookMount) .bookTitle{flex-basis:0}
+ .bookScreen .bookmark:not(.bookMatch) .name small{display:none}
+ .bookScreen .bookHeading{gap:0}
+ :is(#modal,#bookmarkPanel) .bookScreen .bookHeading .soft{font-size:12px;padding-inline:4px}
+ :is(#modal,#bookmarkPanel) .bookScreen .bookTitle small{white-space:normal}
+ :is(#modal,#bookmarkPanel) .bookScreen .btn{padding-inline:9px}
+ :is(#modal,#bookmarkPanel) .bookScreen .bookFooter{gap:4px}
+ .bookScreen .bookFooter label{flex:1}
+ .bookScreen .bookFooter label:has(#bookQuick){flex-wrap:wrap}
+ .bookScreen .bookScope span{flex-basis:100%}
+ .bookScreen .bookScope #bookSearch{margin-right:auto}
+}
+@container book-screen (max-width:260px){
+ :is(#modal,#bookmarkPanel) .bookScreen .bookHeading:has(#bookMount) .bookTitle{flex-basis:100%}
+ .bookScreen .bookHeading:has(#bookMount){justify-content:flex-end}
+ :is(#modal,#bookmarkPanel) .bookScreen .crumb{flex-wrap:wrap}
+ :is(#modal,#bookmarkPanel) .bookScreen .bookFooter #bookSend{width:100%}
+}
+@container studio-body (max-width:365px){
+ .bookSections{row-gap:4px}
+ #studioContent .bookSections button{padding-inline:6px;font-size:12px}
+ .bookSections button svg{display:none}
+ #studioContent.view-bookmarks .bookmarkWorkspace>#bookmarkPanel:has(>.bookScreen){min-height:clamp(500px,95dvh - 128px,560px)}
+}
+@media(max-height:650px){
+ :is(#modal,#bookmarkPanel) .bookScreen{gap:6px}
+ :is(#modal,#bookmarkPanel) .bookScreen .shelf{min-height:54px}
+ :is(#modal,#bookmarkPanel) .bookScreen .bookFooter{padding-top:6px}
+ .bookScreen:has(.bookNote button) .bookScope{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ .motion .bookSections [aria-pressed]::before{transition:background-color var(--ui-tint),box-shadow var(--ui-tint)}
+ /* A single checkbox can ease in. Select All should update even a long
+    collection in one paint, without starting a transition on every row. */
+ .motion :is(.bookScreen .bookmark:is(:hover,:focus-within),.bookOptions label){transition:background-color var(--ui-tint),color var(--ui-tint)}
+ .motion .bookScreen :is(.bookOptions,.bookNote:not(:empty)){--rise:4px;animation:revealSurface var(--ui-move) var(--ui-flow)}
+}
+@media(forced-colors:active){
+ .bookSections [aria-pressed=true]::before{outline:2px solid Highlight;outline-offset:-2px}
+}

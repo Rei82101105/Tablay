@@ -1,11 +1,14 @@
 // Bundled manifests are the only source of plugin IDs and desktop styles.
 const TablayPlugins=(()=>{
  const apiVersion=1
+ // Shared asset conditions in profile-features.js must never select a
+ // removed plugin's own script, even when another desktop is still active.
+ const profileGroup=id=>['workspace','catalog','folders','community','desktops','bar'].includes(id)
  function registry(list){
-  const ids=new Map(),layouts=new Set(['minimal']),keys=new Set(['full','layout','uninstalled','windowsSettings','installTokens','pages','page','custom','engine','engineOptions','brand','home','mode','minimal','initialized','schemaVersion','desktopStyle','sharedClockStyle','desktopPosition','desktopShortcut','returnLayout','widgetTargets','tileStartModes','tileStartDisabled','linkedBar','barOnly','clockDisplay','constructor','prototype'])
+  const ids=new Map(),layouts=new Set(['minimal']),keys=new Set(['full','layout','uninstalled','windowsSettings','uiAccent','installTokens','pages','page','custom','engine','engineOptions','brand','home','mode','minimal','initialized','schemaVersion','desktopStyle','sharedClockStyle','desktopPosition','desktopShortcut','returnLayout','widgetTargets','tileStartModes','tileStartDisabled','tileDesktopPinned','linkedBar','barOnly','clockDisplay','constructor','prototype'])
   for(const m of list){
    const {id,name,about,keywords,removal,symbol,tint,defaults,requires=[],layout}=m
-   if(typeof id!=='string'||!/^[a-z][a-z0-9-]{0,47}$/.test(id)||Object.hasOwn(Object.prototype,id)||ids.has(id)||
+   if(typeof id!=='string'||!/^[a-z][a-z0-9-]{0,47}$/.test(id)||Object.hasOwn(Object.prototype,id)||profileGroup(id)||ids.has(id)||
       ![name,about,keywords,removal,symbol,tint].every(s=>typeof s==='string'&&s.trim())||
       !['功能','界面'].includes(m.type)||![symbol,tint].every(s=>/^[a-z][a-zA-Z0-9-]*$/.test(s))||
       [name,about,keywords,removal].some(s=>s.length>300||/[<>&"]/.test(s))||
@@ -38,7 +41,7 @@ const TablayPlugins=(()=>{
  // registry is lazy so a custom build never reads an omitted manifest.
  if(typeof module!=='undefined'){
   let local
-  return Object.freeze({registry,apiVersion,get plugins(){
+  return Object.freeze({registry,apiVersion,profileGroup,get plugins(){
    return local??=registry(require('../plugins/builtins.json').map(id=>require('../plugins/'+id+'/manifest.json')))
   }})
  }

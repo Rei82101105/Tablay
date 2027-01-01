@@ -1,7 +1,7 @@
 """Offline Edge smoke tests for real, independently built desktop packages.
 
 python -B -X utf8 tests/plugin_profiles.py              # core, singles, common sets
-python -B -X utf8 tests/plugin_profiles.py --all        # exhaustive (512 profiles today)
+python -B -X utf8 tests/plugin_profiles.py --all        # all subsets of the current catalog
 python -B -X utf8 tests/plugin_profiles.py full+clock   # reproduce one selection
 """
 import argparse
@@ -19,11 +19,10 @@ from integration import ROOT, VIEW, desktop_menu, expect, isolated, leave_studio
 # These checks describe user-visible features independently of the builder's
 # script/style lists. Checking the lists alone cannot catch an omitted asset.
 PAGES = {
-    'full': '#gridControls',
+    'full': 'select[name=snapGrid]',
     'directory': '#navWidth',
     'tiles': 'select[aria-label=磁贴大小]',
     'clock': '#timeFont',
-    'music': '.bgm-modes',
     'bookmarks': '[data-toggle=enhanceIcons]',
     'omni': '#tablay-omnisearch #workspace[open]',
     'wallpaper': '#wallLib',
@@ -35,7 +34,7 @@ ELEMENTS = {
     'full': ['pages', 'pager', 'tidyDesktop', 'gridMode'],
     'directory': ['directory'], 'folders': ['folderLayer'],
     'bookmarks': ['bookmarks', 'importToolbar'], 'bar': ['connectToolbar'],
-    'clock': ['clock', 'date'], 'music': ['nowPlaying'], 'omni': ['multi', 'review'],
+    'clock': ['clock', 'date'], 'omni': ['multi', 'review'],
 }
 SHARED_SCRIPTS = {
     'workspace': ['desktop.js', 'desktop-actions.js', 'desk-context.js', 'site-icons.js'],
@@ -43,9 +42,9 @@ SHARED_SCRIPTS = {
     'community': ['desktop-host.js'], 'full': ['batch.js'], 'omni': ['omni/bridge.js'],
 }
 COMMON = [
-    ('full', 'clock'), ('full', 'music'), ('full', 'directory'), ('directory', 'bookmarks'),
+    ('full', 'clock'), ('full', 'directory'), ('directory', 'bookmarks'),
     ('full', 'bookmarks'), ('full', 'omni'), ('directory', 'omni'), ('tiles', 'clock'),
-    ('tiles', 'directory', 'full'), ('omni', 'bookmarks', 'directory'), ('clock', 'music', 'wallpaper'),
+    ('tiles', 'directory', 'full'), ('omni', 'bookmarks', 'directory'), ('clock', 'wallpaper'),
     ('wallpaper', 'wallengine'), ('full', 'wallengine'),
 ]
 BUILD = """
@@ -80,8 +79,12 @@ def selections(specs, args):
 
 def features(specs, selected):
     active = set(selected)
-    for key in selected:
-        active.update(specs[key]['requires'])
+    pending = list(active)
+    while pending:
+        for dependency in specs[pending.pop()]['requires']:
+            if dependency not in active:
+                active.add(dependency)
+                pending.append(dependency)
     layouts = {specs[k]['layout'] for k in active if specs[k].get('layout')}
     flags = set(active)
     if layouts:
@@ -122,8 +125,8 @@ def check_disk(folder, active, flags):
     if 'bookmarks' in active:
         expected.add('favicon')
     assert set(manifest['permissions']) == expected, ('permissions', manifest['permissions'])
-    assert manifest.get('optional_permissions', []) == [name for key, name in [('bookmarks','bookmarks'), ('wallengine','nativeMessaging')] if key in active]
-    assert ('background' in manifest) == bool(active & {'omni', 'wallengine'}), 'background worker'
+    assert manifest.get('optional_permissions', []) == (['bookmarks'] if 'bookmarks' in active else [])
+    assert manifest.get('background') == {'service_worker': 'wallpaper-worker.js' if 'wallengine' in active else 'omni/worker.js' if 'omni' in active else 'return-tab.js'}
     check('wallpaper-worker.js', 'wallengine' in active)
     assert ('https://*/*' in manifest['optional_host_permissions']) == ('omni' in active)
     assert ('file:///*' in manifest['optional_host_permissions']) == ('wallengine' in active and 'browser_specific_settings' not in manifest)
@@ -141,11 +144,12 @@ def check_assets(p, requested, active, flags):
             compiled:bundle?.plugins.map(m=>m.id)||[],
             modules:typeof moduleHandlers==='undefined'?[]:Object.keys(moduleHandlers),
             manifest:bundle?[...bundle.scripts,...bundle.styles]:[],
+            launch:bundle?.launch,
             core:!('plugins' in Core)&&!('installed' in Core)&&typeof RuntimeProfile==='undefined',
             globals:{full:typeof PrivacySpace!=='undefined'&&typeof DesktopWidgets!=='undefined',
                 directory:typeof Directory!=='undefined',omni:typeof TablayOmni!=='undefined',
                 bar:typeof LiveBar!=='undefined',wallpaper:typeof Wallpaper!=='undefined',
-                wallengine:typeof WallpaperEngine!=='undefined'&&typeof ProjectLibrary!=='undefined'},
+                wallengine:typeof ProjectPlayer!=='undefined'&&typeof ProjectLibrary!=='undefined'&&typeof SteamWallpapers!=='undefined'},
             ids:[...document.querySelectorAll('[id]')].map(el=>el.id)
         }
     }""")
@@ -155,6 +159,18 @@ def check_assets(p, requested, active, flags):
     scripts, styles = set(loaded['scripts']), set(loaded['styles'])
     assert len(scripts) == len(loaded['scripts']), 'duplicate script'
     assert len(styles) == len(loaded['styles']), 'duplicate stylesheet'
+    # Verify the physical requests before expanding them to check logical
+    # coverage. The launch files must replace rather than duplicate the inputs.
+    requested = set(requested)
+    if loaded.get('launch'):
+        for kind, actual in [('scripts', scripts), ('styles', styles)]:
+            for entry in loaded['launch'][kind]:
+                file = entry['file']
+                assert file in actual and file in requested, ('missing launch file', file)
+                parts = entry.get('sources', [])
+                assert not set(parts) & (requested | actual), ('duplicate launch inputs', file)
+                actual.update(parts)
+                requested.update(parts)
     for key, ids in ELEMENTS.items():
         for element in ids:
             assert (element in loaded['ids']) == (key in flags), ('DOM', element)
@@ -217,10 +233,28 @@ def settings_pages(p, active, layouts):
             nav.locator(f'#pluginNav [data-section={key}]').click()
             expect(p.locator('#studioPower input')).to_be_checked()
             expect(p.locator('#moduleBody ' + PAGES[key]).first).to_be_visible()
+            if key == 'full':
+                mode = p.locator('#moduleBody select[name=snapGrid]')
+                expect(mode.locator('option:checked')).to_have_text('Windows 桌面')
+                expect(p.locator('#gridControls')).to_have_count(0)
+                mode.select_option(label='手机桌面')
+                expect(p.locator('#gridControls summary')).to_be_visible()
+                mode.select_option(label='Windows 桌面')
+                expect(p.locator('#gridControls')).to_have_count(0)
             if key == 'omni':
                 expect(p.locator('#suggestTabs > div')).to_have_count(3)
     nav.locator('[data-section=home]').click()
     modes = p.locator('#layoutStyles [data-style]')
+    if 'tiles' in layouts:
+        # Full starts with an on-demand Start menu. Pin it before exercising
+        # it as a persistent desktop alongside the other installed layouts.
+        expect(p.locator('#layoutStyles [data-style=tiles]')).to_have_attribute('aria-pressed','false')
+        assert p.evaluate('tileMenuOnly()')
+        nav.locator('#pluginNav [data-section=tiles]').click()
+        menu = p.locator('#moduleBody input[aria-label="仅作为开始菜单"]')
+        expect(menu).to_be_checked()
+        menu.uncheck()
+        nav.locator('[data-section=home]').click()
     choices = set(modes.evaluate_all('buttons=>buttons.map(el=>el.dataset.style)'))
     assert choices == (layouts | {'minimal'} if layouts else set()), ('layouts', choices)
     if layouts:

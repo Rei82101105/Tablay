@@ -1,0 +1,552 @@
+{
+ "browser": "Chrome",
+ "note": "Actual viewports only. Container checks, light DOM. OmniSearch shadow controls excluded.",
+ "samples": [
+  {
+   "id": "home",
+   "size": [
+    1280,
+    800
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "search",
+   "size": [
+    1280,
+    800
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "omni",
+   "size": [
+    1280,
+    800
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "full",
+   "size": [
+    1280,
+    800
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "directory",
+   "size": [
+    1280,
+    800
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "tiles",
+   "size": [
+    1280,
+    800
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "bookmarks",
+   "size": [
+    1280,
+    800
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "wallpaper",
+   "size": [
+    1280,
+    800
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "wallengine",
+   "size": [
+    1280,
+    800
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "clock",
+   "size": [
+    1280,
+    800
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "menu",
+   "size": [
+    1280,
+    800
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "data",
+   "size": [
+    1280,
+    800
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "plugins",
+   "size": [
+    1280,
+    800
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "home",
+   "size": [
+    504,
+    844
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "search",
+   "size": [
+    504,
+    844
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "omni",
+   "size": [
+    504,
+    844
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "full",
+   "size": [
+    504,
+    844
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "directory",
+   "size": [
+    504,
+    844
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "tiles",
+   "size": [
+    504,
+    844
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "bookmarks",
+   "size": [
+    504,
+    844
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "wallpaper",
+   "size": [
+    504,
+    844
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "wallengine",
+   "size": [
+    504,
+    844
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "clock",
+   "size": [
+    504,
+    844
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "menu",
+   "size": [
+    504,
+    844
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "data",
+   "size": [
+    504,
+    844
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "plugins",
+   "size": [
+    504,
+    844
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "home",
+   "size": [
+    504,
+    625
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "search",
+   "size": [
+    504,
+    625
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "omni",
+   "size": [
+    504,
+    625
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "full",
+   "size": [
+    504,
+    625
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "directory",
+   "size": [
+    504,
+    625
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "tiles",
+   "size": [
+    504,
+    625
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "bookmarks",
+   "size": [
+    504,
+    625
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "wallpaper",
+   "size": [
+    504,
+    625
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "wallengine",
+   "size": [
+    504,
+    625
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "clock",
+   "size": [
+    504,
+    625
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "menu",
+   "size": [
+    504,
+    625
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "data",
+   "size": [
+    504,
+    625
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  },
+  {
+   "id": "plugins",
+   "size": [
+    504,
+    625
+   ],
+   "overflow": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": []
+  }
+ ]
+}

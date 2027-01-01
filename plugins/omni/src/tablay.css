@@ -3,28 +3,90 @@
 :host(.mounted) #omni.tablay {
     position:relative; height:100%; z-index:auto; pointer-events:auto; container:omni / inline-size
 }
+:host(#tablay-omnisearch) {--tablay-control:var(--accent,#3269d9)}
 #omni.tablay {
-    --paper:#fff; --ink:#282d3c; --sub:#656e7f; --quiet:#8a94a5;
-    --chrome:#eff0f7; --panel:#f4f5fa; --wash:#eff0f7; --line:#e4e7ef;
-    --accent:#087cc1; --strong:#087cc1; --tint:#e4f3ff; --soft:#edf7ff;
+    --paper:#fff; --ink:#000; --sub:#565f6b; --quiet:#626970;
+    --omni-surface:var(--ui-surface,var(--paper)); --omni-flyout:var(--ui-flyout,var(--paper));
+    --chrome:#f0f2f5; --panel:#f5f6f8; --wash:#f0f1f3; --line:#e4e7eb;
+    --accent:var(--ink); --strong:var(--primary-fill,var(--control)); --tint:var(--wash); --soft:#f5f6f8;
+    --control:var(--tablay-control,#3269d9); --focus:var(--control);
     --shadow:0 2px 10px #1320391c;
     font-size:13px
 }
 #omni.tablay.dark {
-    --paper:#252933; --ink:#f1f4fc; --sub:#bcc6d8; --quiet:#929eb1;
+    --paper:#252933; --ink:#f1f4fc; --sub:#bcc6d8; --quiet:#acb6c8;
+    --omni-surface:var(--paper); --omni-flyout:var(--omni-surface);
     --chrome:#1c2029; --panel:#303644; --wash:#363d4b; --line:#42495a;
-    --accent:#86cbff; --strong:#087cc1; --tint:#183e59; --soft:#26394d;
+    --tint:var(--wash); --soft:#343945;
+    --focus:color-mix(in srgb,var(--control),white);
+    --active-ink:color-mix(in srgb,var(--control),white 76%);
+    --select-bg:color-mix(in srgb,var(--focus) 20%,#292d36);
     --shadow:0 2px 12px #0003
 }
-#omni.tablay button,#omni.tablay .switch::before {transition:none}
+/* Keep the plugin's dark palette. Follow the host's opacity, with enough
+   cover for small labels even over a white desktop. Older engines stay solid. */
+@supports (color:rgb(from white 0 0 0 / max(.92,alpha))) {
+    #omni.tablay.dark {--omni-surface:rgb(from var(--ui-surface,white) 37 41 51 / max(.92,alpha))}
+}
+/* Reuse the host's selection palette only inside the mounted UI. A
+   standalone sidebar has its own palette and must not read site colours. */
+#omni.tablay :is([aria-pressed=true],[aria-current=true],.choice.selected,.library-select.filtered,.browse-trigger.filtered,.bundle-modes .line:has(:checked),.recommendations label:has(:checked)) {
+    --accent:var(--active-ink,#235bc1); --tint:var(--select-bg,#edf4ff)
+}
+#omni.tablay :is(input,.switch:checked) {--accent:var(--control); --strong:var(--control)}
+#omni.tablay :is(.findbox:focus-within,.query:focus-within,.field:focus,.g-before,.g-after) {--accent:var(--focus)}
+#omni.tablay input::placeholder {color:var(--sub);opacity:1}
+#omni.tablay input[type=search] {caret-color:var(--active-ink)}
+@media(forced-colors:none) {
+    #omni.tablay input[type=search]::-webkit-search-cancel-button {
+        appearance:none;cursor:pointer;width:1.25em;height:1.25em;margin:0 0 0 4px;
+        color:var(--active-ink);border-radius:50%;transform:rotate(45deg);background:var(--search-cross)
+    }
+    #omni.tablay input[type=search]::-webkit-search-cancel-button:hover {background-color:var(--select-bg)}
+}
+#omni.tablay .mini-paper::before {border-color:var(--focus)}
+#omni.tablay :focus-visible {outline-color:var(--focus)}
+#omni.tablay.dark :is(.btn.primary,.switch:checked) {box-shadow:inset 0 0 0 1px var(--focus)}
+#omni.tablay .sides .filter[aria-pressed=true] {background:var(--tint);color:var(--accent);font-weight:600}
+#omni.tablay section .soft:enabled:hover {background:var(--select-bg);color:var(--active-ink)}
+#omni.tablay button {transition:background-color var(--ui-tint,0ms),color var(--ui-tint,0ms)}
+#omni.tablay .switch::before {transition:transform var(--ui-move,0ms) var(--ui-settle,ease-out)}
 #omni.tablay .enter,#omni.tablay dialog[open] {animation:none}
+#omni.tablay #workspace nav {position:relative;isolation:isolate}
+#omni.tablay #workspace nav .selectionGlide {position:absolute;z-index:-1;pointer-events:none;transform-origin:0 0}
+#omni.tablay #workspace nav .page {transition:color var(--ui-tint,0ms)}
+#omni.tablay #workspace nav .page.gliding {background:transparent;box-shadow:none}
+@media(prefers-reduced-motion:no-preference) {
+    @keyframes quickEntry {from {opacity:0;scale:.974;translate:var(--ui-from-x,0px) var(--ui-from-y,0px)} 50% {opacity:1}}
+    #omni.tablay #quick[open] {animation:quickEntry var(--ui-open,0ms) var(--ui-flow,ease-out)}
+    @supports (overlay:auto) and (transition-behavior:allow-discrete) {
+        /* Keep the closing dialog in the top layer only for painting. Native
+           focus and the controls underneath are available immediately. */
+        #omni.tablay #quick[open] {animation:none}
+        #omni.tablay #quick,#omni.tablay #quick::backdrop {
+            --travel:var(--ui-exit,0ms); --fade:var(--ui-exit,0ms); --curve:cubic-bezier(.52,0,.74,.28);
+            transition:opacity var(--fade) var(--curve),scale var(--travel) var(--curve),
+                translate var(--travel) var(--curve),display var(--travel) allow-discrete,overlay var(--travel) allow-discrete
+        }
+        #omni.tablay #quick[open],#omni.tablay #quick[open]::backdrop {
+            --travel:var(--ui-open,0ms); --fade:var(--ui-tint,0ms); --curve:var(--ui-flow,ease-out)
+        }
+        #omni.tablay #quick:not([open]),#omni.tablay #quick:not([open])::backdrop {opacity:0; pointer-events:none}
+        #omni.tablay #quick:not([open]) {scale:.974;translate:var(--ui-from-x,0px) var(--ui-from-y,0px)}
+        @starting-style {
+            #omni.tablay #quick[open] {opacity:0;scale:.974;translate:var(--ui-from-x,0px) var(--ui-from-y,0px)}
+            #omni.tablay #quick[open]::backdrop {opacity:0}
+        }
+    }
+}
 #workspace:not([open]) {display:none}
+/* The studio already paints the sheet behind both panes. Leave its gap visible. */
 #workspace {
     display:grid; height:100%; grid-template-rows:auto minmax(0,1fr) auto; grid-template-columns:minmax(0,1fr);
-    overflow:hidden; accent-color:var(--accent); position:relative; background:var(--chrome); border-radius:12px
+    overflow:hidden; accent-color:var(--control); position:relative; border-radius:12px
 }
 #workspace nav {
-    display:flex; gap:3px; padding:4px; margin-bottom:12px; background:var(--paper);
+    display:flex; gap:3px; padding:4px; margin-bottom:12px; background:var(--omni-surface);
     border-radius:12px; overflow:auto; scrollbar-width:thin
 }
 #workspace nav .page {
@@ -34,7 +96,7 @@
 #workspace nav .page svg {height:16px; width:16px; color:inherit}
 #workspace nav .page:hover {background:var(--panel); color:var(--ink)}
 #workspace nav .page[aria-pressed=true] {color:var(--accent); background:var(--tint)}
-#workspace section {background:var(--paper); border-radius:12px; padding:20px}
+#workspace section {background:var(--omni-surface); border-radius:12px; padding:20px}
 #workspace section h2,#workspace .field.g-name {font-size:18px}
 #workspace section h3,#workspace .g-pane strong,#workspace .g-row strong,
 #workspace .backup-row strong,#workspace .backup-stats strong {font-size:14px}
@@ -44,7 +106,7 @@
 #workspace .group-feedback {
     grid-column:1; justify-self:center; width:fit-content; max-width:100%; min-width:0;
     min-height:38px; padding:3px 8px 3px 12px; gap:7px;
-    border:0; border-radius:10px; margin-top:8px; background:var(--paper)
+    border:0; border-radius:10px; margin-top:8px; background:var(--omni-surface)
 }
 #workspace .group-feedback .grow {min-width:0; max-width:36ch}
 #workspace .group-feedback .text {font-size:12px; padding-inline:6px}
@@ -52,8 +114,15 @@
 #workspace .findbox {border-radius:8px; height:34px}
 #workspace .browse-panel {box-shadow:var(--shadow)}
 #workspace .subtabs .filter[aria-pressed=true] {box-shadow:none}
-#workspace .primary:enabled:hover,#workspace .soft:enabled:hover {background:#0569a4; filter:none}
-#workspace slot {display:block}
+#workspace .primary:enabled:hover {background:color-mix(in srgb,var(--strong),black 9%); filter:none}
+/* The Tablay preference rows are light DOM. Their label, switch and select
+   rules use host variables, including the native select's floating picker. */
+#workspace slot {
+    display:block; --text:var(--ink); --value:var(--sub); --muted:var(--sub);
+    --accent:var(--focus); --blue:var(--control); --action:var(--active-ink);
+    --hover:var(--wash); --well:var(--wash); --tint:var(--select-bg);
+    --ui-flyout:var(--omni-flyout)
+}
 
 @container omni (max-width:815px) {
     #workspace nav .page svg {display:none}
@@ -67,10 +136,21 @@
     #workspace .btn {padding-inline:8px}
 }
 @container omni (max-width:350px) {
-    #workspace nav .page {font-size:11px}
+    #workspace nav {grid-template-columns:repeat(12,minmax(0,1fr))}
+    #workspace nav .page {font-size:11px; grid-column:span 3}
+    #workspace nav .page:nth-child(n+5) {grid-column:span 4}
     #workspace section {padding:10px}
     #workspace .subtabs {flex-wrap:wrap}
+    #workspace .page-head h2 {flex-basis:max-content}
     #workspace .page-head .findbox {min-width:130px}
+    #workspace .setting select.field {flex:1 1 130px}
+    #workspace .library-layout {min-height:285px}
+    #workspace .library-footer {flex-wrap:wrap; justify-content:center; gap:2px 8px}
+    #workspace .library-footer .grow {flex-basis:100%; text-align:center}
+    #workspace .join-menu {width:min(200px,100% - 10px)}
+    #workspace #presetCategory {max-width:65%}
+    #workspace .backup-action > .line {flex-wrap:wrap; margin-left:0; width:100%; gap:6px}
+    #workspace .backup-action .btn {min-width:0; flex:1 1 auto}
 }
 
 /* The quick dialog inherits the plugin theme even while detached from #workspace. */
@@ -78,9 +158,20 @@
     --panel:inherit; --chrome:inherit; --wash:inherit; --tint:inherit; --soft:inherit;
     position:fixed; inset:auto; margin:0; width:min(402px,calc(100vw - 28px));
     height:auto; max-height:calc(100dvh - 20px); border:0; padding:12px;
-    border-radius:14px; box-shadow:var(--shadow)
+    border-radius:14px; box-shadow:var(--ui-shadow,var(--shadow));
+    background:var(--omni-flyout); backdrop-filter:var(--ui-blur,none)
 }
 #omni.tablay #quick::backdrop {background:#10192840}
-#omni.tablay #quick .choice {height:40px; border-radius:8px}
+#omni.tablay #quick:not([open]) {display:none}
+#omni.tablay #quick .choice {height:40px; border-radius:8px; transition:color var(--ui-press,0ms)}
 #omni.tablay #quickHeader {font-size:14px}
 #omni.tablay #quick .choice small {font-size:12px}
+@media(forced-colors:active) {
+    #omni.tablay :is([aria-pressed=true],.choice.selected) {text-decoration:underline}
+    #omni.tablay :is(.findbox,.query):focus-within,
+    #omni.tablay .field:focus-visible {outline:2px solid Highlight; outline-offset:-2px}
+    #omni.tablay .switch {forced-color-adjust:none; background:Canvas; box-shadow:inset 0 0 0 1px ButtonText}
+    #omni.tablay .switch::before {background:ButtonText}
+    #omni.tablay .switch:checked {background:Highlight}
+    #omni.tablay .switch:checked::before {background:HighlightText}
+}

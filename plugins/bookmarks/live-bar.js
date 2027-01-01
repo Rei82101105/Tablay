@@ -1,6 +1,6 @@
 // A live view is session-only. Never serialize the browser tree into a Tablay backup.
 const LiveBar=(()=>{
- let root=null,folderId,epoch=0,watchers=[],timer,busy=false,dirty=false
+ let root=null,folderId,epoch=0,watchers,timer,busy=false,dirty=false
  const api=Platform.api
  // Bookmark IDs belong to this browser profile only. Never export them as layout preferences.
  const hideKey=storeKey+'.hiddenBar'
@@ -37,8 +37,8 @@ const LiveBar=(()=>{
   ++epoch
   dirty=false
   clearTimeout(timer)
-  for(const off of watchers)off()
-  watchers=[]
+  watchers?.dispose()
+  watchers=null
   root=null;folderId=null
  }
  function node(raw){
@@ -72,10 +72,28 @@ const LiveBar=(()=>{
   clearTimeout(timer)
   timer=setTimeout(refresh,70)
  }
+ function watch(){
+  const events=api.bookmarks
+  watchers=createPluginScope()
+  const {listen}=watchers
+  for(const ev of [events.onCreated,events.onRemoved,events.onMoved,events.onChanged,events.onChildrenReordered])listen(ev,schedule)
+  listen(api.permissions.onRemoved,p=>{if(p.permissions?.includes('bookmarks'))invalid()})
+ }
+ // The import has already been approved and saved. Display the locally read
+ // toolbar without running the interactive connect action or changing undo.
+ function showRestored(bar){
+  if(!available()||busy)return
+  leave()
+  try{
+   root=node(bar)
+   watch()
+   renderDirectory()
+  }catch{leave()}
+ }
  async function enter(resume=false){
   if(!supported()||busy)return
   if(root&&available()){folderId=null;await refresh();if(studio.open)closeAfterApply();return}
-  const id=++epoch
+  let id=++epoch
   try{
    if(resume===true){
     if(!available()||!await api.permissions.contains({permissions:['bookmarks']}))return
@@ -99,38 +117,48 @@ const LiveBar=(()=>{
    if(choosing)toggleSelect()
    organize(false)
    leave()
-   const read=++epoch
-   const events=api.bookmarks
-   const listen=(ev,fn)=>{
-    if(!ev)return
-    ev.addListener(fn)
-    watchers.push(()=>ev.removeListener(fn))
-   }
-   for(const ev of [events.onCreated,events.onRemoved,events.onMoved,events.onChanged,events.onChildrenReordered])listen(ev,schedule)
-   listen(api.permissions.onRemoved,p=>{if(p.permissions?.includes('bookmarks'))invalid()})
-   const [tree]=await events.getTree()
-   if(read!==epoch||!available())return
+   id=++epoch
+   watch()
+   const [tree]=await api.bookmarks.getTree()
+   if(id!==epoch)return
+   if(!available())return leave()
    const bar=Core.toolbar(tree)
    if(!bar)throw Error()
    root=node(bar)
    renderDirectory()
-  }catch{if(supported())invalid()}
+  }catch{
+   // A late failure from the previous toolbar cannot close its replacement.
+   if(id!==epoch)return
+   if(supported())invalid()
+   else leave()
+  }
  }
  function browse(p){folderId=p.uid;renderDirectory()}
  function parent(p){return all().find(x=>x.uid===p.raw.parentId)||root}
  function writable(x){return !x.raw.unmodifiable}
  // Compare against the actual nodes before writing. Never infer a deletion from
  // a missing desktop shortcut or from a partial/filtered browser subtree.
- async function change(base,items,fn){
+ async function change(base,items,fn,check){
   if(!root||busy||!available())return
   busy=true
   const error=dlg.open?box.querySelector('[data-browser-write]'):null
   try{
-   const nodes=await api.bookmarks.get([...new Set(items.map(x=>x.uid))])
+   // A folder's ID, index and title do not change when another tab adds a
+   // bookmark. Check the destination contents too, before any batch writes.
+   const [nodes,duplicate]=await Promise.all([
+    api.bookmarks.get([...new Set(items.map(x=>x.uid))]),
+    check&&originalRepeat(check.url,check.dirs.map(dir=>dir.uid))
+   ])
    if(root!==base||!available()||items.some(x=>!writable(x)||!nodes.some(n=>
      n.id===x.uid&&n.title===x.raw.title&&n.url===x.raw.url&&n.parentId===x.raw.parentId&&n.index===x.raw.index
    )))throw Error()
    if(error&&(!dlg.open||!error.isConnected))return
+   if(duplicate){
+    const note='此位置已有该网址'
+    if(error)error.textContent=note
+    else msg(note)
+    return
+   }
    const result=await fn()
    if(error?.isConnected&&dlg.open)dlg.close()
    await refresh()
@@ -166,14 +194,13 @@ const LiveBar=(()=>{
     }catch{return box.querySelector('[data-browser-write]').textContent='请输入有效网址'}
    }
    if(!fields.title)return $('#title').focus()
-   if(repeatBlocked(dest.items,fields.url,item,state.bookmarkRepeats))return box.querySelector('[data-browser-write]').textContent='此位置已有该网址'
    change(base,item?[item,dest]:[dest],async()=>{
     if(!item)return api.bookmarks.create({...fields,parentId:dest.uid})
     if(dest!==folder)await api.bookmarks.move(item.uid,{parentId:dest.uid})
     if(available()&&root&&(fields.title!==item.raw.title||fields.url!==item.raw.url))
      await api.bookmarks.update(item.uid,fields)
     return item.raw
-   })
+   },dest===folder&&item?.url===fields.url?null:{dirs:[dest],url:fields.url})
   }
  }
  function remove(item){
@@ -195,12 +222,13 @@ const LiveBar=(()=>{
     if(!completed)throw error
     msg('已添加到 '+completed+' 个文件夹，其余未完成')
    }
-  })
+  },{dirs,url:item.url})
  }
  function move(item,dest,before){
   const target={parentId:dest.uid}
   if(before)target.index=before.raw.index
-  return change(root,[item,dest,...(before?[before]:[])],()=>api.bookmarks.move(item.uid,target))
+  return change(root,[item,dest,...(before?[before]:[])],()=>api.bookmarks.move(item.uid,target),
+   dest.uid===item.raw.parentId?null:{dirs:[dest],url:item.url})
  }
- return {hidden,setHidden,rootFolder:()=>root,copy,all,supported,active,available,enter,resume:()=>enter(true),leave,edit,move,remove,currentFolder,parent,browse,writable,refresh,isRoot:x=>root===x}
+ return {hidden,setHidden,rootFolder:()=>root,copy,all,supported,active,available,enter,resume:()=>enter(true),showRestored,leave,edit,move,remove,currentFolder,parent,browse,writable,refresh,isRoot:x=>root===x}
 })()

@@ -3,16 +3,16 @@
   "version": "1.0.0",
   "author": "Tablay",
   "id": "full",
-  "name": "手机桌面",
+  "name": "桌面",
   "layout": "tablet",
-  "symbol": "phone",
+  "symbol": "desktopLayout",
   "tint": "indigo",
   "type": "界面",
-  "about": "分页图标、文件夹和桌面小组件。",
+  "about": "Windows 桌面和手机桌面，支持图标、文件夹和小组件。",
   "defaults": {
     "phoneEnabled": true
   },
-  "keywords": "翻页 横向 左右 上下 圆点 图标 宽度 间距 留白 居中 紧凑 网址 网格 列数 行数 行列 容量 对齐 自由拖动 桌面 文件夹 整理 隐藏",
+  "keywords": "翻页 横向 左右 上下 圆点 图标 间距 框选 自动排列 纵向 横向 换行 小组件 紧凑 网址 网格 列数 行数 行列 容量 对齐 交换 Windows 桌面 手机桌面 文件夹 整理 隐藏",
   "removal": "将切回极简模式。桌面、文件夹和排列会保留。",
   "requires": []
 }

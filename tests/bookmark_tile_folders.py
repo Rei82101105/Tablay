@@ -42,11 +42,12 @@ def run(ctx, url, capture):
         p.evaluate("()=>{document.activeElement?.blur(); content.scrollTop=0}")
         p.wait_for_function("document.querySelectorAll('#bookmarkPanel .shelf .bookmark').length>=16")
         p.locator('#studio').screenshot(path=str(ROOT/'dist'/'bookmarks-doc.png'))
-    p.evaluate("async()=>{if(studio.open)closeStudio();await view(true,'tiles')}")
+    p.evaluate("async()=>{if(studio.open)closeStudio();state.tileDesktopPinned=true;await view(true,'tiles')}")
     expect(pin(p,'GitHub')).to_be_visible()
     settle(p)
     rename(p,pin(p,'GitHub'),'代码托管')
-    start(p,'代码托管',center(pin(p,'MDN Web Docs')))
+    x,y=center(pin(p,'MDN Web Docs'))
+    start(p,'代码托管',(x+20,y+5))
     expect(p.locator('.t-board .t-pin.t-join')).to_have_count(1)
     expect(p.locator('.t-join-hint')).to_have_count(0)
     if capture:
@@ -69,7 +70,8 @@ def run(ctx, url, capture):
     p.reload()
     expect(pin(p,'开发参考')).to_be_visible()
     pin(p,'开发参考').click()
-    expect(p.locator('.t-content .t-pin .t-label')).to_have_text(['MDN Web Docs','代码托管'])
+    labels=p.locator('.t-content .t-pin :is(.t-label,.t-name)')
+    expect(labels).to_have_text(['MDN Web Docs','代码托管'])
     p.keyboard.press('Escape')
     assert tree(p)==original
     p.evaluate("()=>view(true,'tablet')")
@@ -80,13 +82,13 @@ def run(ctx, url, capture):
     p.evaluate("()=>view(true,'tiles')")
     expect(pin(p,'开发参考')).to_be_visible()
     pin(p,'开发参考').click()
-    expect(p.locator('.t-content .t-pin .t-label')).to_have_text(['文档中心','代码托管'])
+    expect(labels).to_have_text(['文档中心','代码托管'])
     p.keyboard.press('Escape')
     p.evaluate("id=>chrome.bookmarks.remove(id)",ids['MDN Web Docs'])
     expect(pin(p,'开发参考').locator('.is-folder i')).to_have_count(1)
     p.reload()
     pin(p,'开发参考').click()
-    expect(p.locator('.t-content .t-pin .t-label')).to_have_text(['代码托管'])
+    expect(labels).to_have_text(['代码托管'])
     # A bookmark event must not unmount either kind of inline name editor.
     before_edit=tree(p)
     def edit_during_sync(label,draft,source_title):
@@ -110,19 +112,26 @@ def run(ctx, url, capture):
     assert tree(p)==before_edit
     # A top-level bookmark moved only in Tiles survives deletion of its host
     # folder in the browser. Deleted browser children must not come back.
+    # Imported first-level folders start as groups. Folding the group back
+    # into a pin must preserve its link with the original folder.
+    header=p.locator('.t-head [aria-label="开发工具"]')
+    expect(header).to_be_visible()
+    expect(pin(p,'npm')).to_be_visible()
+    header.click(button='right')
+    p.locator('.t-menu [aria-label="转为文件夹"]').click()
     tools=pin(p,'开发工具')
     settle(p)
     start(p,'开发问答',center(tools))
-    expect(tools.locator('.t-join-preview > i')).to_have_count(2)
+    expect(p.locator('.t-join[aria-label="开发工具"]')).to_have_count(1)
     p.mouse.up()
-    expect(p.locator('.t-content .t-label')).to_have_text(['npm','开发问答'])
+    expect(labels).to_have_text(['npm','开发问答'])
     assert tree(p)==before_edit
     p.keyboard.press('Escape')
     p.evaluate("id=>chrome.bookmarks.removeTree(id)",ids['开发工具'])
     expect(tools.locator('.is-folder i')).to_have_count(1)
     p.reload()
     tools.click()
-    expect(p.locator('.t-content .t-label')).to_have_text(['开发问答'])
+    expect(labels).to_have_text(['开发问答'])
     assert p.evaluate("id=>chrome.bookmarks.get(id).then(([n])=>n.title)",ids['Stack Overflow'])=='Stack Overflow'
     assert not errors,errors
     print('OK — bookmark synchronization and independent tile folders, labels, rename and deletion')
@@ -130,6 +139,7 @@ def run(ctx, url, capture):
 if __name__=='__main__':
     with sync_playwright() as pw:
         for target in [v for v in sys.argv[1:] if not v.startswith('--')] or ['chrome','edge']:
+            if target=='extension':target='chrome'
             channel='msedge' if target=='edge' else 'chromium'
             with test_extension(pw,ROOT/'dist'/target,channel) as ctx:
                 run(ctx,target+'://newtab/','--capture' in sys.argv)

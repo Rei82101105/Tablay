@@ -1,12 +1,12 @@
 """Check Win10 tile group naming on desktop, with touch, and at 125% display scaling."""
 import sys
 from playwright.sync_api import expect, sync_playwright
-from integration import ROOT, isolated
+from integration import ROOT, arrange_tiles, isolated
 from directory import open_page
 
 
 def geometry(head, narrow=False):
-    # The native 515 x 55 px blue strip at 125% is 412 x 44 CSS px.
+    # The native 515 x 55 px selection strip at 125% is 412 x 44 CSS px.
     sizes = head.evaluate("""h=>{
         const input=h.querySelector('input'),grip=h.querySelector('.t-grip')
         const bar=h.getBoundingClientRect(),box=input.getBoundingClientRect(),handle=grip.getBoundingClientRect()
@@ -40,6 +40,7 @@ def check(ctx, url, touch):
         state.motion=false
         await view(true,'tablet')
         Core.setEnabled(state,'tiles',true)
+        state.tileDesktopPinned=true
         const items=Array.from({length:7},(_,i)=>({uid:Core.uid(),name:'站点'+i,url:'https://test.example/'+i}))
         state.pages=[{uid:Core.uid(),items}]
         state.page=0
@@ -55,6 +56,15 @@ def check(ctx, url, touch):
     }""")
     heads = p.locator('.t-section > .t-head')
     first, second = heads.first, heads.nth(1)
+    def color(token):
+        return first.evaluate("""(el,token)=>{
+        const span=document.createElement('span')
+        span.style.color='var('+token+')'
+        el.append(span)
+        const color=getComputedStyle(span).color
+        span.remove()
+        return color
+    }""",token)
     title = first.locator('.t-header')
     field = first.get_by_role('textbox', name='分组名称')
     def choose(el):
@@ -64,23 +74,26 @@ def check(ctx, url, touch):
     expect(pins).to_have_count(7)
     before = pins.first.bounding_box()
     original = p.evaluate('state.pages')
+    choose(first.locator('.t-grip'))
+    expect(field).to_have_count(0)
+    assert p.evaluate('state.pages') == original
     if touch:
         choose(title)
     else:
+        first.locator('.t-grip').press('Enter')
+        expect(p.locator('.t-menu [aria-label=重命名]')).to_be_visible()
+        p.keyboard.press('Escape')
+        expect(field).to_have_count(0)
         title.hover()
-        assert title.evaluate("""b=>{
-            const label=getComputedStyle(b,'::before').content
-            // Firefox reports attr(aria-label) instead of its resolved text.
-            return b.innerText.includes('命名组')||label.includes('命名组')||
-                label==='attr(aria-label)'&&b.getAttribute('aria-label')==='命名组'
-        }""")
+        expect(title).to_have_accessible_name('命名组')
+        assert title.locator('span').evaluate("el=>getComputedStyle(el,'::before').content.includes('未命名分组')")
         p.mouse.down()
-        expect(first).to_have_css('background-color', 'rgb(0, 120, 212)')
+        expect(title).to_have_css('color', color('--active-ink'))
         p.mouse.up()
     expect(field).to_be_focused()
     expect(field).to_have_value('')
     assert not field.get_attribute('placeholder')
-    expect(first).to_have_css('background-color', 'rgb(0, 120, 212)')
+    expect(first).to_have_css('background-color', color('--tile-title-fill'))
     geometry(first, touch)
     assert pins.first.bounding_box() == before
 
@@ -110,18 +123,18 @@ def check(ctx, url, touch):
     expect(heads.locator('input')).to_have_count(0)
 
     # Escape while naming must not also leave tile arrangement mode.
-    edit = p.locator('.t-rail [aria-label=整理磁贴]')
-    choose(edit)
+    done = arrange_tiles(p, touch)
     choose(title)
     field.fill('尚未提交')
     field.press('Escape')
-    expect(edit).to_have_attribute('aria-pressed', 'true')
+    expect(done).to_be_visible()
     expect(title).to_have_text('学习与工作')
-    choose(edit)
+    choose(done)
+    expect(done).to_be_hidden()
 
     p.set_viewport_size(dict(width=320, height=730))
     expect(p.locator('.t-board > .t-column')).to_have_count(1)
-    p.locator('.tileHome').evaluate("el=>el.style.setProperty('--tile-accent','#8037ac')")
+    p.evaluate("()=>{state.uiAccent={mode:'custom',color:'#8037AC'};draw()}")
     choose(title)
     expect(first).to_have_css('background-color', 'rgb(128, 55, 172)')
     field.fill('宽度测试' * 30)

@@ -1,0 +1,38 @@
+{
+  "before": {
+    "board": true,
+    "active": 25,
+    "total": 25,
+    "moving": 25,
+    "start": 2,
+    "reduce": false,
+    "current": "tiles"
+  },
+  "after": {
+    "board": true,
+    "active": 25,
+    "total": 25,
+    "moving": 25,
+    "start": 0,
+    "reduce": true,
+    "current": "tiles"
+  },
+  "settled": {
+    "board": true,
+    "active": 0,
+    "total": 0,
+    "moving": 0,
+    "start": 0,
+    "reduce": true,
+    "current": "tiles"
+  },
+  "openReduced": {
+    "board": true,
+    "active": 0,
+    "total": 0,
+    "moving": 0,
+    "start": 0,
+    "reduce": true,
+    "current": "tiles"
+  }
+}

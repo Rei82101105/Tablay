@@ -1,18 +1,12 @@
 // Local matches live only as long as this panel. Never feed their labels or URLs
 // into the completion provider, the search input or a favicon request.
-async function localResults(col,text,{button,highlight}){
- const key=text.toLowerCase(),hits=[],blockedUrls=new Set(),excluded=new Set()
- const current=()=>col.isConnected&&q.value.trim()===text&&!col.scrollTop&&!col.matches(':focus-within,:active')
- function rank(name,url){
-  const title=name.toLowerCase()
-  if(title===key)return 0
-  if(title.startsWith(key))return 1
-  if(title.includes(key))return 2
-  const address=key.includes('://')?url:url?.replace(/^https?:\/\//i,'')
-  return address?.toLowerCase().includes(key)?3:4
- }
- const eligible=score=>score<4&&(hits.length<3||score<hits[2].score)
- function add(name,url,kind,folder,path,score=rank(name,url)){
+async function localResults(col,text,{button,fit,whenStill,active=()=>!sug.hidden}){
+ const query=Core.localQuery(text),{rank}=query
+ const hits=[],blockedUrls=new Set(),excluded=new Set()
+ const current=()=>col.isConnected&&active()&&!document.hidden&&q.value.trim()===text&&!col.scrollTop&&!col.matches(':focus-within')
+ const eligible=score=>Number.isFinite(score)&&(hits.length<3||score<hits[2].score)
+ function add(name,url,kind,folder,path,score,description){
+  score??=rank(name,url,path,description)
   if(!eligible(score))return
   if(!folder){
    if(!Core.web(url))return
@@ -23,14 +17,15 @@ async function localResults(col,text,{button,highlight}){
     hits.splice(duplicate,1)
    }
   }
-  hits.push({name,url,kind,folder,path,score})
+  hits.push({name,url,kind,folder,path,score,description})
   hits.sort((a,b)=>a.score-b.score)
   if(hits.length>3)hits.pop()
  }
  const profile=localStorage.getItem(storeKey+'.bookmarkSource')
  const sameProfile=item=>!item.bookmarkSource||item.bookmarkSource===profile
  const layout=state.layout
- if(feature(Core.desktopFor(layout)?.id)&&Core.canView(state,layout)){
+ const fromFile=!!state.fileSources?.[Core.siteSource(state)]
+ if(feature(Core.desktopFor(layout)?.id)&&Core.canView(state,layout)&&(!fromFile||state.full)){
   // Yield during large imports. A newer query replaces the list and cancels this walk.
   const stack=state.pages.map(page=>({items:page.items,hidden:false,path:pageName(page)})).reverse()
   let count=0,start=performance.now()
@@ -43,7 +38,7 @@ async function localResults(col,text,{button,highlight}){
      if(item.bookmarkId&&sameProfile(item))excluded.add(item.bookmarkId)
      if(item.url)blockedUrls.add(new URL(item.url).href)
     }else if(item.items)add(item.name,null,'folder',item,parent.path)
-    else add(item.name,item.url,'globe')
+    else add(item.name,item.url,'globe',null,parent.path,undefined,item.description)
     if(++count%200===0&&performance.now()-start>3){
      await new Promise(resolve=>setTimeout(resolve,0))
      if(!current())return
@@ -52,30 +47,39 @@ async function localResults(col,text,{button,highlight}){
    }
   }
  }
- function paint(){
+ function paint(){whenStill(col,'local',renderHits)}
+ function renderHits(){
   const rows=document.createDocumentFragment()
   for(const hit of hits){
-   const {name,url,kind,folder,path}=hit
-   const source=kind==='book'?'书签':Core.desktopFor(layout).name
+   const {name,url,kind,folder,path,description}=hit
+   const source=kind==='fileBook'?'书签库':kind==='book'?'书签':Core.desktopFor(layout).name
    const host=url?new URL(url).host:''
    const label=name||host
-   const detail=folder?path:host!==label?host:''
-   const html=icon(folder?'folder':kind)+'<span>'+highlight(label)+'</span>'+
-    (detail?'<small>'+highlight(detail)+'</small>':'')+'<em>'+source+'</em>'
+   const context=query.contextual(hit.score),note=query.described(hit.score)?description:''
+   const detail=note||(folder||context||kind==='fileBook'?path:host!==label?host:'')
+   const mark=value=>query.mark(value,esc)
+   const html=icon(folder?'folder':kind==='fileBook'?'book':kind)+'<span>'+mark(label)+'</span>'+
+    (detail?'<small>'+mark(detail)+'</small>':'')+'<em>'+source+'</em>'
    button(rows,'result localHit',html,()=>{
     hidePanel()
     if(!folder)privateHost?privateHost.visit(url):location.assign(url)
-    else if(kind==='book'){
+    else if(kind==='fileBook'){
+     if(feature('bookmarks'))BookmarkFiles.show(null,{layout,id:folder.id,focusIndex:folder.index})
+    }else if(kind==='book'){
      if(feature('bookmarks')&&Core.active(state,'bookmarks'))openLibrary(false,null,folder.id)
     }
     else locateDesktopFolder(folder,layout)
-   }).title=folder?'打开文件夹 · '+[path,name].filter(Boolean).join(' / '):url
+   }).title=folder?'打开文件夹 · '+[path,name].filter(Boolean).join(' / '):
+    [context&&path,note,url].filter(Boolean).join('\n')
   }
   col.querySelectorAll('.localHit').forEach(row=>row.remove())
   col.prepend(rows)
+  if(active()&&col.isConnected)fit()
  }
  if(hits.length)paint()
- if(!feature('bookmarks')||!Platform.extension||!Core.active(state,'bookmarks')||!eligible(0))return
- return searchBookmarkResults({col,text,eligible,add,rank,paint,hits,blockedUrls,excluded,sameProfile,current})
+ if(!feature('bookmarks')||!eligible(0))return
+ await BookmarkFiles.search({layout,query,current,eligible,add,blockedUrls,paint})
+ if(!current()||!Platform.extension||!Core.active(state,'bookmarks')||fromFile&&state.full||!eligible(0))return
+ return searchBookmarkResults({text,query,eligible,add,paint,hits,blockedUrls,excluded,sameProfile,current})
 
 }

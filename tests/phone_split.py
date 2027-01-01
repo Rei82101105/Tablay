@@ -14,6 +14,7 @@ from directory import ROOT, expect, isolated, open_page, sync_playwright
 def seed(p, layout):
     p.evaluate("""async layout=>{
         await view(true,layout)
+        if(layout==='tablet')state.snapGrid=true
         state.motion=false
         state.page=0
         delete state.home

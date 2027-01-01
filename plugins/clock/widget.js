@@ -31,10 +31,11 @@
      if(el.name==='dateSize')el.closest('label').hidden=!options.date
     }
   },
-  controls({select,range,phone}){
+  controls({select,range,phone,draft}){
      if(phone){
       const display=state.clock?(state.date?'时间和日期':'仅时间'):'仅日期'
       select('clockDisplay','显示内容',[['','默认 · '+display],['both','时间和日期'],['clock','仅时间'],['date','仅日期']])
+      select('timeZone','时区',TablayBase.timeZones(draft.timeZone))
       select('use24','时间制式',[['',state.use24?'默认 · 24 小时':'默认 · 12 小时'],['1','24 小时'],['0','12 小时']])
       select('seconds','秒数',[['',state.seconds?'默认 · 显示':'默认 · 隐藏'],['1','显示'],['0','隐藏']])
      }

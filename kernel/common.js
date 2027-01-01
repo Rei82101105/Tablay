@@ -1,8 +1,12 @@
 const $=s=>document.querySelector(s),q=$('#q'),dlg=$('dialog'),box=$('#modal'),sug=$('#suggest')
 const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 
-const storeKey='tablay.config.v1'
-const readConfig=()=>localStorage.getItem(storeKey)
+const configStore=createConfigStore(()=>localStorage,raw=>PaperMedia.retire(raw))
+const {key:storeKey,read:readConfig}=configStore
+const configRepository=createConfigRepository(configStore,{
+ storage:()=>localStorage,database:createConfigDatabase(),model:ConfigBlocks,uid:Core.uid,enabled:!Platform.via,
+ maintenance:Platform.via?undefined:createConfigMaintenance()
+})
 const byId=Object.create(null),builtin=byId
 for(const item of BASIC)byId[item.id]=item
 let state=Core.initial(),ready=false,saved=null,notice,organizing=false
@@ -25,54 +29,6 @@ function msg(text,undo){
  }
  notice=setTimeout(()=>el.hidden=true,5200)
 }
-function pop(title,content){
- hidePanel();$('h2').textContent=title;box.innerHTML=content
- if(!dlg.open)dlg.showModal()
- box.scrollTop=0
-}
-// Keep the trigger and the affected item in place, even inside a scrolled list.
-function actionButton(trigger,label,detail,apply){
- const action=document.createElement('button')
- action.type='button'
- action.className='localAction'
- action.popover='auto'
- const note=document.createElement('small')
- note.textContent=detail
- action.append(Engines.symbol('trash'),label,note)
- action.setAttribute('aria-label',label)
- action.setAttribute('aria-description',detail)
- trigger.type='button'
- trigger.popoverTargetElement=action
- trigger.after(action)
- action.onbeforetoggle=e=>{
-  if(e.newState==='closed')return
-  action.style.visibility='hidden'
-  requestAnimationFrame(()=>{
-   if(!action.matches(':popover-open'))return
-   const r=trigger.getBoundingClientRect(),w=action.offsetWidth,h=action.offsetHeight
-   action.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+'px'
-   const y=r.bottom+h+14>innerHeight?r.top-h-6:r.bottom+6
-   action.style.top=Math.max(8,Math.min(innerHeight-h-8,y))+'px'
-   action.style.visibility='visible'
-   action.focus({preventScroll:true})
-  })
- }
- action.onkeydown=e=>{
-  if(e.key==='Escape'){
-   e.preventDefault()
-   e.stopPropagation()
-   action.hidePopover()
-   trigger.focus({preventScroll:true})
-  }
- }
- action.onclick=()=>{action.hidePopover();apply()}
- return action
-}
-function closeLocalAction(){
- document.querySelector('.localAction:popover-open')?.hidePopover()
-}
-window.addEventListener('resize',closeLocalAction)
-document.addEventListener('scroll',closeLocalAction,true)
 
 function organize(on){
  if(!on)Minimal.cancelGesture()

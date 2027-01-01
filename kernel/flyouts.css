@@ -1,0 +1,111 @@
+/* Both editions share these overlays. Keep paint changes independent of
+   hit areas and use the sheet's blur only once around embedded controls. */
+/* Tint the icon surround independently from its full input target. */
+body{
+ --corner-on-light:color-mix(in srgb,var(--active-ink) 72%,var(--ui-surface));
+ --corner-on-dark:color-mix(in srgb,var(--accent) 20%,var(--ui-surface));
+ --corner-tone:var(--corner-on-dark);--corner-icon:#f5f8ff;
+ --corner-active:color-mix(in srgb,var(--accent) 22%,white)
+}
+body:is(.darkInk,.paperDarkInk){
+ --corner-tone:var(--corner-on-light);
+ --corner-icon:#233756;--corner-active:var(--active-ink)
+}
+#cornerSettings,.cornerFeedback{
+ --corner-hover:color-mix(in srgb,var(--corner-tone) 13%,transparent);
+ --corner-down:color-mix(in srgb,var(--corner-tone) 21%,transparent)
+}
+#cornerSettings{
+ position:fixed;left:0;bottom:0;z-index:6;width:60px;height:60px;opacity:0;
+ color:var(--corner-icon);isolation:isolate
+}
+#cornerSettings svg{width:20px;height:20px;max-height:70%;pointer-events:none}
+#cornerSettings:is(:hover,:focus-visible,.pinned){opacity:1}
+#cornerSettings:is(:hover,:focus-visible){background:transparent;color:var(--corner-active)}
+#cornerSettings:focus-visible{outline:none}
+@media(pointer:coarse){#cornerSettings:not(.pinned){display:none}}
+#cornerSettings::before{
+ content:"";position:absolute;inset:0;margin:auto;width:34px;height:34px;max-height:90%;border-radius:9px;z-index:-1
+}
+#cornerSettings:is(:hover,:focus-visible)::before{background:var(--corner-hover);backdrop-filter:var(--corner-blur,none)}
+#cornerSettings:active::before{background:var(--corner-down)}
+#cornerSettings:focus-visible::before{outline:2px solid var(--accent);outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+ .motion #cornerSettings::before{transition:background-color var(--ui-tint)}
+}
+
+#deskMenu{
+ position:fixed;z-index:40;max-height:calc(100dvh - 16px);overflow:auto;
+ background:var(--ui-flyout,#fff);backdrop-filter:var(--ui-blur,none);color:var(--ink);padding:6px;border-radius:17px;
+ box-shadow:var(--ui-shadow);overscroll-behavior:contain;scrollbar-width:thin;
+ width:min(218px,calc(100vw - 16px));font-size:13px;user-select:none
+}
+#deskMenu button{width:100%;gap:10px;justify-content:flex-start;padding:0 11px;min-height:36px;border-radius:10px}
+#deskMenu button:hover{background:var(--hover)}
+#deskMenu button:is(:focus-visible,[aria-expanded=true]){background:var(--select-bg);color:var(--active-ink)}
+#deskMenu button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#deskMenu button:where(:enabled):active,#msg button:enabled:active{
+ background:var(--theme-hover,var(--select-bg));color:var(--active-ink)
+}
+#deskMenu button:is(:focus-visible,[aria-expanded=true],[aria-checked=true]) svg{color:inherit}
+#deskMenu svg{width:16px;height:16px;color:#50565f;stroke-width:var(--small-stroke)}
+@media(pointer:coarse){#deskMenu button{min-height:43px}}
+
+#dock{display:none}
+.managing #dock{display:flex;position:fixed;inset:clamp(4px,2vh,16px) 16px auto auto;z-index:6;gap:7px}
+#doneEditing{background:var(--primary-fill);color:white;border-radius:22px;height:38px;padding:0 24px;box-shadow:0 2px 10px #0b1e4426}
+.managing #deskMenu{width:max-content;max-width:calc(100vw - 16px)}
+#layoutActions .markPreview{height:23px;width:80px;object-fit:contain;object-position:left}
+.historyButton,#editWidgets{
+ width:38px;height:38px;color:var(--ink);border-radius:50%;box-shadow:0 2px 10px #0b1e4426;
+ background:var(--ui-flyout,#fff);backdrop-filter:var(--ui-blur,none)
+}
+#layoutRedo svg{transform:scaleX(-1)}
+#dock .historyButton:disabled{color:#84898f;cursor:default}
+#doneEditing:hover{filter:brightness(.94)}
+.historyButton:hover:enabled,#editWidgets:is(:hover,[aria-expanded=true]){background:var(--select-bg);color:var(--active-ink)}
+#layoutActions{min-width:164px;max-width:min(280px,calc(100vw - 26px))}
+#layoutActions button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#layoutActions button span+svg{margin-left:auto;color:var(--active-ink)}
+#layoutActions button[data-remove]{color:#b22c42}
+#layoutActions button[data-remove]:hover{background:#fff0f2}
+#layoutActions:not(:empty){border-bottom:1px solid #e3e6ea;margin-bottom:4px;padding-bottom:4px}
+@media(max-width:370px){
+ .managing #dock{right:6px;gap:4px}
+ .managing #dock #doneEditing{padding:0 9px;width:auto}
+}
+
+/* A pasted URL or folder name can occupy the entire confirmation title.
+   Let the dialog scroll as one document for text-only prompts. */
+dialog>.line>h2{min-width:0;overflow-wrap:anywhere}
+dialog>.line>#close{align-self:flex-start}
+#modal{overflow-y:auto;overflow-x:hidden;max-height:calc(90dvh - 108px);scrollbar-width:thin}
+#modal:has(>p:first-child){max-height:none}
+#modal :is(p,small){overflow-wrap:anywhere}
+#modal .btn:hover{filter:brightness(.96)}
+#modal :is(.field,.engineEditor input:not([type=checkbox])){
+ background:var(--ui-field,#fff);box-shadow:inset 0 0 0 1px var(--ui-edge)
+}
+#modal .field:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+
+/* Destructive actions retain their warning colour on both surfaces. */
+button.localAction:not(:popover-open){display:none}
+button.localAction:popover-open{
+ position:fixed;inset:auto;margin:0;padding:10px 12px;min-height:39px;gap:6px;
+ display:grid;grid-template-columns:16px minmax(0,1fr);text-align:left;white-space:normal;
+ width:min(148px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;
+ border:0;border-radius:10px;background:var(--ui-flyout,#fff);color:#b2293b;
+ backdrop-filter:var(--ui-blur,none);box-shadow:var(--ui-shadow);
+ font:500 13px "Segoe UI",system-ui,"Microsoft YaHei UI",sans-serif;
+}
+button.localAction:popover-open:hover{background:#fff1f2}
+button.localAction:popover-open:active{background:#ffe0e4}
+button.localAction:popover-open:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+button.localAction:popover-open small{display:block;grid-column:1/-1;margin:0;font-size:12px;font-weight:400;line-height:1.45;color:#5b6475;overflow-wrap:anywhere}
+button.localAction svg{width:16px;height:16px;stroke-width:var(--small-stroke);stroke-linecap:round;stroke-linejoin:round}
+
+@media(forced-colors:active){
+ #deskMenu,button.localAction:popover-open,dialog[open]{outline:1px solid CanvasText}
+ #modal :is(.btn,.soft):not(:focus-visible){outline:1px solid ButtonText;outline-offset:-1px}
+ #deskMenu button:focus-visible,button.localAction:popover-open:focus-visible{outline-color:Highlight}
+}

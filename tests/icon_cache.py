@@ -28,7 +28,7 @@ def check(pw,target):
             s.full=s.initialized=s.bookmarks=s.onlineIcons=true
             s.pages[0].items=Array.from({length:2},(_,i)=>({
                 name:'Example',uid:'a'+i,slot:i,bookmarkId:String(i),
-                url:'https://icon.invalid/private?id=local'
+                url:'https://icon.example/private?id=local'
             }))
             localStorage.setItem(storeKey,JSON.stringify(s))
         }""")
@@ -39,7 +39,7 @@ def check(pw,target):
             expect(images.first).to_have_js_property('naturalWidth',128)
             assert p.evaluate('document.readyState')=='complete'
         resolved()
-        assert requests==['https://icon.invalid/apple-touch-icon.png'],requests
+        assert requests==['https://icon.example/apple-touch-icon.png'],requests
         # Observe the first desktop frame. Checking the final image alone
         # also passes on builds that briefly display placeholder initials.
         first_tab=p
@@ -92,7 +92,7 @@ def check(pw,target):
             c.getContext('2d').fillRect(0,0,16,16)
             const u=new URL(chrome.runtime.getURL('/_favicon/'))
             // Different bookmarks with the same pixels share one enhancement.
-            current().items[1].url='https://icon.invalid/other'
+            current().items[1].url='https://icon.example/other'
             for(const item of current().items){
                 u.searchParams.set('pageUrl',item.url)
                 u.searchParams.set('size','128')

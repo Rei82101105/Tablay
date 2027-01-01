@@ -1,8 +1,11 @@
 function attachSearchModel(host){
   const {query}=host
-  function plan(items,word,catalog,recursive=false){
+  function plan(items,word,catalog,recursive=false,layout){
     const results=[],skipped=[],seen=new Set(),visited=new Set()
     function visit(item){
+      // Visibility belongs to a placement, not a URL. Filter before deduplication
+      // and before listing skipped folders, including their descendants.
+      if(layout&&host.tileHidden(item,layout))return
       if(item.items){
         if(!recursive||visited.has(item)){skipped.push({item,why:'子文件夹'});return}
         visited.add(item)

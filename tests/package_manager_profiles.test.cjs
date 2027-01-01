@@ -42,24 +42,31 @@ for (const browser of ['edge','chrome','firefox']) {
         'search', ...(!firefox && enabled('bookmarks') ? ['favicon'] : []),
         ...(enabled('omni') ? ['storage'] : []), ...(worker ? ['scripting'] : [])
       ]))
-      assert.deepEqual(manifest.optional_permissions || [], [enabled('bookmarks') && 'bookmarks', enabled('wallengine') && 'nativeMessaging'].filter(Boolean))
+      assert.deepEqual(manifest.optional_permissions || [], enabled('bookmarks') ? ['bookmarks'] : [])
+      assert.deepEqual(manifest.host_permissions, ['https://api.bing.com/*'])
       const hosts = new Set(worker
         ? ['http://*/*','https://*/*']
-        : ['https://api.bing.com/*','https://suggestqueries.google.com/*','https://suggestion.baidu.com/*',
+        : ['https://suggestqueries.google.com/*','https://suggestion.baidu.com/*',
             ...(enabled('wallpaper') ? origins : [])])
       if (enabled('wallengine') && !firefox) hosts.add('file:///*')
+      if (!worker && (enabled('full') || enabled('tiles'))) {
+        hosts.add('https://api.open-meteo.com/*')
+        hosts.add('https://geocoding-api.open-meteo.com/*')
+      }
       assert.deepEqual(new Set(manifest.optional_host_permissions), hosts)
       if (firefox) {
         const gecko = manifest.browser_specific_settings.gecko
         assert.equal(gecko.id, 'tablay@rei82101105.github.io')
         assert.deepEqual(gecko.data_collection_permissions.optional, enabled('bookmarks') ? ['bookmarksInfo'] : [])
       }
-      assert.equal(!!manifest.background, worker || enabled('wallengine') && !firefox)
+      assert.deepEqual(manifest.background, firefox ? {scripts:['return-tab.js']} :
+        {service_worker: enabled('wallengine') ? 'wallpaper-worker.js' : worker ? 'omni/worker.js' : 'return-tab.js'})
       assert.equal(exists('wallpaper-worker.js'), enabled('wallengine') && !firefox)
       assert.equal(!!manifest.web_accessible_resources, worker)
       assert.equal(exists('omni/worker.js'), worker)
       assert.equal(exists('omni/sites'), enabled('omni'))
-      assert.equal(exists('plugins/wallengine/channel.html'), enabled('wallengine'))
+      assert.equal(exists('plugins/wallengine/channel.html'), false)
+      assert.equal(exists('plugins/wallengine/scene.html'), enabled('wallengine'))
       assert.equal(exists('plugin-catalog.json'), !!plugins.length)
       assert.equal(exists('plugins.js'), !!plugins.length)
       for (const id of catalog) assert.equal(exists('plugins/'+id), enabled(id), id)
@@ -72,7 +79,7 @@ for (const browser of ['edge','chrome','firefox']) {
         const styles = bundle.styles.map(item => read(file(item.file))).join('\n')
         assert.equal(styles.includes('#tileStart'), enabled('tiles'))
         assert.equal(styles.includes('.clockFont'), enabled('clock'))
-        assert.equal(styles.includes('.bgm-panel'), enabled('music'))
+        assert.equal(styles.includes('.bgm-panel'), false)
         assert.equal(styles.includes('#dirLive'), enabled('directory') && enabled('bookmarks'))
       } else {
         for (const name of ['styles','plugins','omni','catalog.js','boot.js','startup.js']) assert.ok(!exists(name),name)
@@ -84,8 +91,8 @@ for (const browser of ['edge','chrome','firefox']) {
     for (let round = 0; round < 2; round++) {
       assert.equal(request('all').dir, dir)
       check(catalog)
-      request('uninstall', 'omni','music','tiles')
-      check(catalog.filter(id => !['omni','music','tiles'].includes(id)))
+      request('uninstall', 'omni','tiles')
+      check(catalog.filter(id => !['omni','tiles'].includes(id)))
       request('set', 'wallpaper')
       check(['wallpaper'])
       request('install', 'wallengine')
@@ -168,6 +175,65 @@ test('a missing dynamic script or style, or an unexpected packaged plugin, must 
   }
 })
 
+test('a staged Tiles profile needs the offline tools, but not Full WebDAV', t => {
+  const {root,manager} = isolated(t)
+  const active = manager.run({command:'core'})
+  const install = buildProfile => createManager({root,...builder,buildProfile})
+    .run({command:'install',args:['tiles']})
+  for (const tool of ['editors','workshop','descriptions']) {
+    const name = 'plugins/tiles/' + tool + '.js'
+    assert.throws(() => install(options => {
+      builder.buildProfile(options)
+      fs.unlinkSync(path.join(options.dir,name))
+    }), {message:'生成的扩展缺少资源 ' + name})
+    assert.deepEqual(manager.run({command:'list'}).plugins,[])
+    assert.ok(!fs.existsSync(path.join(active.dir,'plugins.js')))
+  }
+  assert.equal(install(builder.buildProfile).dir,active.dir)
+  assert.ok(!fs.existsSync(path.join(active.dir,'webdav.js')))
+})
+
+test('Full WebDAV needs both deferred assets before a distribution can replace the previous install', t => {
+  const {root} = isolated(t)
+  const {publishDistribution} = require('../tools/plugin-manager.cjs')
+  const publish = buildProfile => publishDistribution({root,browser:'edge',...builder,buildProfile})
+  const active = publish(builder.buildProfile)
+  const record = path.join(root,'dist','.edge.tablay.json')
+  const original = read(record)
+  for (const name of ['webdav.js','webdav.css']) {
+    assert.throws(() => publish(options => {
+      builder.buildProfile(options)
+      fs.unlinkSync(path.join(options.dir,name))
+    }), {message:'生成的扩展缺少资源 ' + name})
+    assert.equal(read(record),original)
+    assert.ok(fs.existsSync(path.join(active.dir,name)))
+  }
+})
+
+test('an older registered Full distribution without lazy editors or WebDAV upgrades at its original path', t => {
+  const {root,manager} = isolated(t)
+  const {publishDistribution} = require('../tools/plugin-manager.cjs')
+  const publish = () => publishDistribution({root,browser:'edge',...builder})
+  const {dir} = publish()
+  const record = path.join(root,'dist','.edge.tablay.json')
+  const file = name => path.join(dir,name)
+  // Simulate the receipt of a build before these modules existed.
+  const missing = new Set(['plugins/tiles/editors.js','webdav-boot.js','webdav.js','webdav.css'])
+  for (const name of missing) fs.unlinkSync(file(name))
+  const script = read(file('plugins.js'))
+  const bundle = JSON.parse(script.split('\n',1)[0].split('TablayBundle=')[1])
+  bundle.scripts = bundle.scripts.filter(item => !missing.has(item.file))
+  fs.writeFileSync(file('plugins.js'),'const TablayBundle='+JSON.stringify(bundle)+script.slice(script.indexOf('\n')))
+  const hash = value => require('node:crypto').createHash('sha256').update(value).digest('hex')
+  const {checksum,...info} = json(record)
+  info.files = info.files.filter(([name]) => !missing.has(name))
+  info.files.find(([name]) => name==='plugins.js')[1] = hash(read(file('plugins.js')))
+  fs.writeFileSync(record,JSON.stringify({...info,checksum:hash(JSON.stringify(info))}))
+  assert.deepEqual(manager.run({command:'list',inPlace:true}).plugins,catalog)
+  assert.equal(publish().dir,dir)
+  for (const name of missing) assert.ok(fs.existsSync(file(name)),name)
+})
+
 for (const browser of ['edge','chrome','firefox']) {
   test('an unregistered ' + browser + ' distribution archives obsolete assets and carries user files across normal builds', t => {
     const {root,manager} = isolated(t)
@@ -178,6 +244,7 @@ for (const browser of ['edge','chrome','firefox']) {
     const file = name => path.join(dir,name)
     fs.mkdirSync(dir,{recursive:true})
     builder.buildProfile({dir,browser,plugins:catalog})
+    fs.mkdirSync(file('plugins/music'),{recursive:true})
     const mine = {
       'user.txt':'personal',
       'personal.js':'// user code',
@@ -196,7 +263,10 @@ for (const browser of ['edge','chrome','firefox']) {
     if (browser === 'firefox') {
       mine['music.js'] = '// unrelated to the old player'
       fs.writeFileSync(file('music.js'),mine['music.js'])
-    } else fs.copyFileSync(file('plugins/music/player.js'),file('music.js'))
+    } else {
+      fs.writeFileSync(file('music.js'),'// linked old player')
+      fs.appendFileSync(file('index.html'),'<script src="music.js"></script>')
+    }
     assert.throws(() => run('core'),/build\.cjs --full/)
     const first = publish()
     assert.equal(first.mode,'distribution')

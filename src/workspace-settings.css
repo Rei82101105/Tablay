@@ -23,19 +23,33 @@
 #desktopShortcut button{font-size:13px;min-height:33px;padding:0 6px;color:var(--action)}
 #desktopShortcut button:disabled{color:#848c9b;cursor:default;background:transparent}
 #studioContent #recordShortcut{overflow-wrap:anywhere;min-width:112px;max-width:100%}
-#studioContent #recordShortcut[aria-pressed=true]{background:var(--blue);color:white}
+#studioContent #recordShortcut[aria-pressed=true]{background:var(--tint);color:var(--active-ink)}
 #studioContent #shortcutHint{width:100%;margin:0}
 @media(max-width:740px){
  body.full #extras{--foot:14px;padding-bottom:var(--foot)}
 }
-@media(max-width:365px){
+@media(max-width:400px){
  #modeMenu{width:min(149px,calc(100vw - 16px))}
  #modeMenu button{gap:6px;padding-inline:8px}
+ /* Leave space for the 149px mode list, its 3px gap and both 8px insets.
+    Long optional actions can wrap instead of pushing the flyout over them. */
+ body:not(.managing) #deskMenu:not(.compactMenu,[data-widget-kind]){
+  width:min(218px,calc(100vw - 16px),max(149px,100vw - 168px))
+ }
+ body:not(.managing) #deskMenu:not(.compactMenu,[data-widget-kind]) #layoutActions{min-width:0}
+ body:not(.managing) #deskMenu:not(.compactMenu,[data-widget-kind]) button{
+  gap:6px;padding-inline:6px;white-space:normal;text-align:left;line-height:1.32
+ }
 }
-#studio.winSettings #studioContent :is(#layoutStyles,#layoutStyles button){border-radius:var(--control-radius)}
-#studioContent #layoutStyles{display:flex;gap:4px;flex-wrap:wrap;padding:4px;background:#e6ecf3;border-radius:20px;box-shadow:none}
-#layoutStyles button{flex:1 1 auto;min-height:36px;padding:0 10px;color:#53606f;border-radius:16px;font-size:14px}
-#layoutStyles button[aria-pressed=true]{background:#fff;color:var(--action);font-weight:600;box-shadow:var(--control-shadow)}
+#studioContent #layoutStyles{position:relative;isolation:isolate;display:flex;gap:4px;flex-wrap:wrap;padding:4px;background:var(--tab-track);border-radius:calc(var(--control-radius) + 4px);box-shadow:none}
+#layoutStyles button{flex:1 1 auto;min-height:36px;padding:0 10px;color:var(--value);border-radius:var(--control-radius);font-size:14px}
+#layoutStyles button[aria-pressed=false]:hover{background:var(--hover);color:var(--ink)}
+#layoutStyles button[aria-pressed=true]{background:#fff;color:var(--active-ink);font-weight:600;box-shadow:var(--control-shadow)}
+#studioContent #homeChoiceTitle{margin-top:0}
+@container studio-body (max-width:500px){
+ #studioContent #layoutStyles:has(button:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.motion #layoutStyles button{transition:color var(--ui-tint)}
 @container studio-body (max-width:540px){
  #layoutStyles button{flex:1 1 70px;min-height:44px;padding:0 3px;font-size:12px;gap:4px}
  #layoutStyles button svg{width:16px;height:16px;stroke-width:var(--small-stroke)}

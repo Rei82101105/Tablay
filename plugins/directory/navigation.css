@@ -1,79 +1,102 @@
 .managing .siteLink{cursor:grab}
-#directory .merge{background:#cfe9ff;color:var(--ink);outline:2px solid var(--blue)}
+#directory .merge{background:var(--select-bg);color:var(--ink);outline:2px solid var(--accent)}
 #directory{
  width:min(1050px,92vw);margin:0 auto;flex:0 1 auto;min-height:0;max-height:100%;display:flex;flex-direction:column;
  position:relative;container-type:inline-size;max-width:calc(100vw - 24px);min-width:min(320px,100vw - 24px);
- overflow:clip;overflow-clip-margin:7px;text-align:left;color:#253248;--dirLine:#365f811e;--dirPaper:rgba(250,253,255,.94);
- background:var(--dirPaper);backdrop-filter:blur(22px) saturate(125%);border-radius:20px;
- box-shadow:0 12px 38px #0e1f3b21;padding:0 6px 10px 12px;font-size:14px
+ overflow:clip;overflow-clip-margin:7px;text-align:left;color:var(--ink);--dirLine:#365f811e;
+ --dirPaper:var(--ui-flyout,#fff);--dirMuted:color-mix(in srgb,var(--muted) 85%,var(--ink));
+ background:var(--dirPaper);backdrop-filter:var(--ui-blur,none);border-radius:20px;
+ box-shadow:var(--ui-shadow);padding:0 6px 10px 12px;font-size:14px
 }
 body:not(.managing) .dirResize{display:none}
 .dirResize{position:absolute;inset-block:16px;width:12px;z-index:2;cursor:ew-resize;touch-action:none;outline:none}
 .dirResize.left{left:-6px}
 .dirResize.right{right:-6px}
 .dirResize::after{content:'';position:absolute;top:50%;left:4px;transform:translateY(-50%);width:4px;height:min(44px,70%);border-radius:4px}
-.managing .dirResize::after{background:#4286d66b}
-.dirResize:hover::after,.dirResize:focus-visible::after,#directory.resizing .dirResize::after{background:#4286d6}
+.managing .dirResize::after{background:#2b333954}
+.dirResize:hover::after,.dirResize:focus-visible::after,#directory.resizing .dirResize::after{background:var(--accent)}
 #directory.resizing{cursor:ew-resize}
 @media(max-width:344px){.dirResize{display:none}}
 .dirBar,.dirBar nav,.dirBookmarks,.dirLabel,.dirLabel strong,.dirControls,.dirControls label{display:flex;align-items:center;min-width:0}
-.dirBar{flex:none;gap:5px;padding:10px 9px 10px 2px;color:#50627a;border-bottom:1px solid var(--dirLine)}
+.dirBar{flex:none;gap:5px;padding:10px 9px 10px 2px;color:var(--dirMuted);border-bottom:1px solid var(--dirLine)}
 .dirBar nav,.dirBookmarks{overflow:auto;scrollbar-width:none;position:relative;gap:3px}
 .dirBar button{font-weight:500;flex:none;border-radius:9px;height:33px;min-width:32px;gap:6px}
 .dirBar svg{width:16px;height:16px;stroke-width:var(--small-stroke)}
 .dirBar button{padding:0 12px}
-.dirBar .active{background:#e2efff;color:#095fc0;font-weight:600}
+.dirBar .active{background:var(--select-bg);color:var(--active-ink);font-weight:600}
 .dirBookmarks{flex-shrink:0;max-width:45%}
 .dirBookmarks:has(+nav:not(:empty))::after{content:'';height:16px;width:1px;background:#ced8e6;margin:0 5px}
 .dirControls{margin-left:auto;gap:3px;flex:none}
-.dirControls label{gap:7px;padding:0 10px;margin-right:3px;width:clamp(150px,17cqw,200px);height:32px;background:#789cbc09;border:1px solid #365f8126;border-radius:9px}
-.dirControls label:focus-within{background:white;border-color:#3985e2}
-.dirControls input{min-width:0;width:100%;font-size:13px;color:#1c354c;user-select:text}
+.dirControls label{
+ gap:7px;padding:0 10px;margin-right:3px;width:clamp(150px,17cqw,200px);height:32px;
+ background:color-mix(in srgb,var(--ui-field) 94%,#7692aa);border:1px solid #365f8126;border-radius:9px
+}
+.dirControls label:focus-within{background:var(--ui-field);border-color:var(--active-ink);outline:1px solid var(--accent);color:var(--active-ink)}
+#directory .dirControls input:focus-visible{outline:none}
+.dirControls input{min-width:0;width:100%;font-size:13px;color:var(--ink);user-select:text}
+.dirControls input::placeholder{color:var(--dirMuted)}
 .dirControls button{padding:0}
 .dirControls button:disabled,.dirFold:disabled{opacity:.35;cursor:default}
-#directory button:focus-visible,#directory a:focus-visible{outline:2px solid #58adff;outline-offset:-2px}
+#directory button:focus-visible,#directory a:focus-visible{outline:2px solid var(--active-ink);outline-offset:-2px}
+#directory .siteLink:focus-visible{color:var(--active-ink);background:var(--select-bg)}
 .dirList{min-height:0;flex:1;overscroll-behavior:contain;overflow:auto;scrollbar-width:thin;scrollbar-color:#7893b864 transparent;padding-right:6px}
 .groupLine{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;align-items:start;gap:4px;padding:10px 6px;position:relative;min-width:0}
 .groupLine:not([hidden])~.groupLine{border-top:1px solid var(--dirLine)}
 .dirLinks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(155px,100%),1fr));gap:3px 6px;min-width:0}
-.dirLabel{position:relative;color:#1a548e;gap:4px}
-.dirLabel small{font-size:12px;color:#62758a;margin-right:3px}
+.dirLabel{position:relative;color:var(--ink);gap:4px}
+.dirLabel small{font-size:12px;color:var(--dirMuted);margin-right:3px}
 .dirFold{width:30px;height:32px;margin-left:auto;flex:none}
-.dirFold svg{transition:transform .16s;color:#63758a}
+.dirFold svg{color:var(--dirMuted)}
+.dirFold:is(:focus-visible,:enabled:hover) svg{color:var(--active-ink)}
 .dirFold[aria-expanded=false] svg{transform:rotate(-90deg)}
+.motion .dirBar nav{isolation:isolate}
+/* Only the row the user toggled changes height. Filtering, bulk collapse
+   and the initial render of a long list stay immediate. */
+@media(prefers-reduced-motion:no-preference){
+ .motion .dirBar nav button{transition:color var(--ui-tint)}
+ .motion .dirControls label{transition:background-color var(--ui-tint),border-color var(--ui-tint),color var(--ui-tint)}
+ .motion .dirFold svg{transition:color var(--ui-tint)}
+ .motion .dirFold:focus svg{transition:transform var(--ui-move) var(--ui-flow),color var(--ui-tint)}
+ @supports (interpolate-size:allow-keywords) and (transition-behavior:allow-discrete){
+  .motion .groupLine:has(.dirFold:focus) .dirLinks{
+   interpolate-size:allow-keywords;min-height:0;overflow:clip;
+   transition:height var(--ui-move) var(--ui-flow),opacity var(--ui-tint),display var(--ui-move) allow-discrete
+  }
+  .motion .groupLine:has(.dirFold:focus) .dirLinks[hidden]{height:0;opacity:0;pointer-events:none}
+  @starting-style{.motion .groupLine:has(.dirFold:focus) .dirLinks:not([hidden]){height:0;opacity:0}}
+ }
+}
 .siteLink,.dirLabel strong{min-height:36px;min-width:0;gap:8px;justify-content:start;padding:0 9px;border-radius:8px}
 .siteLink{width:100%;position:relative}
 .dirLabel :is(.siteLink,strong){width:auto;font-weight:600;padding-right:4px}
-.dirLabel svg,.siteLink svg{width:16px;height:16px;stroke-width:var(--small-stroke);color:#2874bd}
+.dirLabel svg,.siteLink svg{width:16px;height:16px;stroke-width:var(--small-stroke);color:#50575f}
 .dirLinks .mini{width:19px;height:19px;object-fit:contain;flex:none}
-.dirLinks .siteLink:hover,.dirLabel button:enabled:hover,.dirControls button:enabled:hover{background:#1570dc10;color:#095fc0}
-.dirEmpty{grid-column:1/-1;margin:0;padding:40px 10px;color:#617487;text-align:center}
+.dirLinks .siteLink:hover,.dirLabel button:enabled:hover,.dirControls button:enabled:hover{background:var(--hover);color:var(--ink)}
+.dirEmpty{grid-column:1/-1;margin:0;padding:40px 10px;color:var(--dirMuted);text-align:center}
 #directory[data-style=rows] .groupLine{grid-template-columns:clamp(142px,16%,200px) minmax(0,1fr);gap:12px}
 #directory[data-style=rows] .dirLabel{gap:2px}
 #directory[data-style=rows] .dirLabel :is(.siteLink,strong){padding-left:3px}
-#directory[data-style=groups] .dirBar .active{border-radius:0;background:none;box-shadow:0 2px #146edb}
+#directory[data-style=groups] .dirBar .active{border-radius:0;box-shadow:inset 0 -2px var(--accent)}
 #directory[data-style=groups] .dirLinks .mini{width:22px;height:22px}
 #directory[data-style=groups] .dirLinks .siteLink{min-height:40px}
-#directory:not([data-style=rows]) .dirLabel{font-size:15px;color:#152e46}
+#directory:not([data-style=rows]) .dirLabel{font-size:15px;color:var(--ink)}
 #directory:is([data-style=cards],[data-style=icons]) .dirList{
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;align-content:start;column-gap:16px
 }
 #directory:is([data-style=cards],[data-style=icons]) .wideGroup{grid-column:1/-1}
 #directory[data-style=cards]{background:transparent;box-shadow:none;backdrop-filter:none;gap:10px;border-radius:0}
+/* Keep the scrolling grid free of per-group backdrop filters. */
 #directory[data-style=cards] :is(.dirBar,.groupLine,.dirEmpty){
- background:var(--dirPaper);backdrop-filter:blur(22px) saturate(125%);border:1px solid #ffffffa6;border-radius:15px
+ background:var(--dirPaper);border:1px solid var(--ui-edge);border-radius:15px
 }
-#directory[data-style=cards] .dirBar{padding-inline:10px;margin-right:6px}
-#directory[data-style=cards] .dirList{gap:10px}
+#directory[data-style=cards] .dirBar{padding-inline:10px;margin-right:6px;backdrop-filter:var(--ui-blur,none)}
+#directory[data-style=cards] .dirList{gap:10px;border-radius:15px;backdrop-filter:var(--ui-blur,none)}
 #directory[data-style=cards] .groupLine:has(.dirLinks:not([hidden])){align-self:stretch}
 #directory[data-style=cards] .groupLine{padding:10px}
 #directory[data-style=cards] .dirLinks{grid-template-columns:repeat(auto-fill,minmax(min(145px,100%),1fr))}
 #directory[data-style=cards] .dirLabel :is(.siteLink,strong) svg{
- width:26px;height:26px;padding:5px;border-radius:8px;color:var(--tint,#286ece);background:color-mix(in srgb,currentColor 10%,transparent)
+ width:26px;height:26px;padding:5px;border-radius:8px;color:var(--active-ink);background:var(--select-bg)
 }
-#directory[data-style=cards] .groupLine:nth-child(4n+1){--tint:#be7303}
-#directory[data-style=cards] .groupLine:nth-child(4n+3){--tint:#7555c4}
-#directory[data-style=cards] .groupLine:nth-child(4n){--tint:#087f73}
 #directory[data-style=icons] .dirLinks{grid-template-columns:repeat(auto-fill,minmax(min(78px,100%),1fr));gap:5px 4px}
 #directory[data-style=icons] .dirLinks .siteLink{min-height:81px;flex-direction:column;justify-content:center;gap:7px;padding:4px 3px;font-size:13px}
 #directory[data-style=icons] .dirLinks .siteLink>:is(.mini,svg){
@@ -82,8 +105,8 @@ body:not(.managing) .dirResize{display:none}
 #directory[data-style=icons] .dirLinks .siteLink span{max-width:100%}
 .siteLink span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .siteLink.moving{opacity:.35}
-#directory [data-drop=inside],.dirBar nav button[data-drop=inside]{background:#dceeff;color:#095fc0}
-[data-drop]:not([data-drop=inside])::after{content:"";position:absolute;border-radius:4px;background:#1573ed;pointer-events:none;z-index:1}
+#directory [data-drop=inside],.dirBar nav button[data-drop=inside]{background:var(--select-bg);color:var(--active-ink)}
+[data-drop]:not([data-drop=inside])::after{content:"";position:absolute;border-radius:4px;background:var(--accent);pointer-events:none;z-index:1}
 [data-drop=before]::after,[data-drop=after]::after{top:4px;bottom:4px;width:3px}
 [data-drop=before]::after{left:-2px}
 [data-drop=after]::after{right:-2px}
@@ -113,4 +136,11 @@ body:not(.managing) .dirResize{display:none}
 }
 @media(pointer:coarse){
  .siteLink{min-height:41px}
+}
+@media(forced-colors:active){
+ #directory:not([data-style=cards]),#directory .dirBar .active{
+  outline:1px solid CanvasText;outline-offset:-1px
+ }
+ #directory .dirBar .active{text-decoration:underline}
+ #directory .dirControls label:focus-within{outline-color:Highlight}
 }

@@ -30,7 +30,7 @@ test('legacy everywhere means one independent copy per existing desktop',()=>{
  s.brandEverywhere=s.searchEverywhere=s.music=true
  s.hiddenWidgets=['tablet.clock','minimal.search']
  const rows=Core.placements(s)
- assert.deepEqual(rows.map(x=>x.type),['search','search','brand','brand','music','music'])
+ assert.deepEqual(rows.map(x=>x.type),['search','search','brand','brand'])
  assert.equal(new Set(rows.map(x=>x.uid)).size,rows.length)
  assert.deepEqual(rows.filter(x=>x.type==='brand').map(x=>x.page),s.pages.map(p=>p.uid))
  rows[2].mode='google'
@@ -48,6 +48,8 @@ test('legacy hidden or disabled music does not create players, explicit removal 
  assert.deepEqual(Core.placements(s).map(x=>x.type),['clock','search'])
  const hidden=Core.initial()
  hidden.music=true
+ hidden.uninstalled=['music']
+ assert.deepEqual(restore(hidden).uninstalled,[])
  hidden.hiddenWidgets=['tablet.music','tablet.clock','tablet.brand','tablet.search']
  hidden.tabletBrand.mode='google'
  assert.deepEqual(Core.placements(hidden),[])
@@ -68,12 +70,12 @@ test('repeated widgets retain independent geometry even when a plugin is unavail
  ]
  Core.setInstalled(s,'clock',false)
  const saved=restore(s)
- assert.deepEqual(saved.placements,s.placements)
+ assert.deepEqual(saved.placements,s.placements.slice(0,-1))
  saved.placements[0].timeSize=39
  assert.equal(saved.placements[1].timeSize,180)
  assert.equal(s.placements[0].timeSize,32)
  s.placements.push({...base,type:'clock',uid:'seven',page:'deleted'})
- assert.deepEqual(restore(s).placements,s.placements.slice(0,-1))
+ assert.deepEqual(restore(s).placements,s.placements.slice(0,-2))
  s.placements=[]
  assert.deepEqual(Core.placements(restore(s)),[])
 })

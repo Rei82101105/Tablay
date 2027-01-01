@@ -1,9 +1,7 @@
-"""Inspect all published payloads. Never touches the current user's native host or Steam."""
+"""Check every release archive, its permissions, and its browser-only contents."""
 from pathlib import Path
-from tempfile import TemporaryDirectory
 import hashlib
 import json
-import subprocess
 import sys
 import zipfile
 
@@ -17,26 +15,26 @@ for name, digest in sums.items():
     assert hashlib.sha256(path.read_bytes()).hexdigest()==digest
     with zipfile.ZipFile(path) as z:
         assert not z.testzip()
+        for item in z.namelist():
+            assert not item.lower().endswith(('.exe','.bat','.dll','tablay-wallpaper.cmd')), (name,item)
+            assert 'tools/wallpaper-engine/' not in item and not item.endswith(('wallengine/channel.html','wallengine/engine.js')), (name,item)
+            if item.endswith(('.js','.cjs','.css','.html','.json','.md','.txt','.py','.cmd')):
+                data=z.read(item)
+                for text in ('nativeMessaging','connectNative','sendNativeMessage','io.tablay.wallpaper',
+                             'weConnect','weInstructions','weGuide','壁纸助手','重试连接','一键安装.exe','目录与连接'):
+                    assert text.encode() not in data, (name,item,text)
         if name.startswith(('Tablay-Full-', 'Tablay-Lite-')):
             assert 'manifest.json' in z.namelist() and 'index.html' in z.namelist(), name
             assert not any(n.startswith('Tablay/') for n in z.namelist())
             manifest=json.loads(z.read('manifest.json'))
             assert manifest['version']==version
+            assert 'nativeMessaging' not in manifest.get('permissions',[])+manifest.get('optional_permissions',[])
             assert 'file:///*' not in manifest.get('host_permissions',[])
             auto=name.startswith('Tablay-Full-') and not name.endswith('-firefox.zip')
             assert ('file:///*' in manifest.get('optional_host_permissions',[]))==auto
-        if not name.startswith('Tablay-Full-'):
-            assert not any(item.endswith('.exe') for item in z.namelist())
-            continue
-        assert [n for n in z.namelist() if n.lower().endswith(('.cmd','.ps1','.bat','.exe'))]==['一键安装.exe']
-        assert 'plugins/wallengine/channel.html' in z.namelist()
-        assert z.read('一键安装.exe')[:2]==b'MZ'
-        guide=z.read('使用说明.txt').decode('utf-8-sig')
-        assert '一键安装.exe' in guide and '目录与连接' in guide
-        assert ('自动查找壁纸' in guide)==auto
-        browser=path.stem.split('-')[-1]
-        with TemporaryDirectory(prefix='Tablay 测试 ') as scratch:
-            z.extractall(scratch)
-            subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass',
-                            '-File',str(root/'tests/full_installer.ps1'),'-Folder',scratch,'-Browser',browser],check=True)
-print('Nine release archives, all checksums and isolated installers OK')
+        if name.startswith('Tablay-Full-'):
+            assert not any(n.lower().endswith(('.cmd','.ps1')) for n in z.namelist())
+            guide=z.read('使用说明.txt').decode('utf-8-sig')
+            assert '一键安装' not in guide and '壁纸助手' not in guide and '管理目录' in guide
+            assert ('自动查找壁纸' in guide)==auto
+print('Nine release archives, checksums and browser-only payloads OK')

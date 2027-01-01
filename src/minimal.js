@@ -27,7 +27,7 @@ const Minimal=(()=>{
   const display=Widgets.visible('clock'),showSearch=Widgets.visible('search')
   const barWidth=Math.min(w-edge*2,style.searchWidth)
   const barHeight=Math.min(style.searchHeight,Math.max(38,h*.25))
-  const top=Math.min(72,h*.13),bottom=Widgets.visible('music')||!display?Math.min(83,h*.17):12
+  const top=Math.min(72,h*.13),bottom=!display?Math.min(83,h*.17):12
   const gap=Math.min(18,h*.035)
   const shared=showSearch
   const room=Math.max(1,h-top-bottom-(shared?barHeight+gap:0))
@@ -64,7 +64,6 @@ const Minimal=(()=>{
   const widgets=Widgets.visible('search')?[{...bar,id:'search'}]:[]
   if(brand)widgets.push({...rect(brand.left,brand.top,brand.width,brand.height),id:'brand'})
   if(Widgets.visible('clock'))widgets.push({...rect(cx,cy,cw,ch),id:'clock'})
-  if(Widgets.visible('music'))widgets.push({left:0,right:300,top:innerHeight-78,bottom:innerHeight})
   return widgets
  }
  function arrange(root,clock,search,desktop,style=styleFor(desktop),coords){
@@ -127,9 +126,18 @@ const Minimal=(()=>{
   // Self-managed tiles have no shared widget positions to interpolate.
   if(reveal){
    for(const el of root.querySelectorAll(':scope>:is(.miniClock,.miniSearch,.miniBrand):not([hidden],[inert])')){
-    motions.set(el,el.animate([{opacity:0},{opacity:1}],{duration:155,easing:motionEase}))
+    motions.set(el,UIMotion.play(el,[{opacity:0},{opacity:1}],{duration:UIMotion.time.exit}))
    }
    return
+  }
+  // A logo visible only on the incoming minimal page has no previous
+  // position to interpolate. Reveal it after the actual desktop fade,
+  // including a shortened reversal, while the shared search stays live.
+  if(root===$('main')&&!state.full&&!Brand.widget.hidden&&!nodes.includes(Brand.widget)){
+   const fade=$('#extras')?.getAnimations().find(a=>a.transitionProperty==='opacity')
+   const delay=fade?Math.max(0,fade.effect.getComputedTiming().endTime-(fade.currentTime||0)):0
+   motions.set(Brand.widget,UIMotion.play(Brand.widget,[{opacity:0},{opacity:1}],
+    {duration:UIMotion.time.tint,delay,fill:'backwards'}))
   }
   const zoom=root.getBoundingClientRect().width/innerWidth||1
   const after=nodes.map(el=>el.getBoundingClientRect())
@@ -149,11 +157,22 @@ const Minimal=(()=>{
     start.transform='translate(-50%,-50%) scale('+scale*a.width/b.width+','+scale*a.height/b.height+')'
     end.transform='translate(-50%,-50%) scale('+scale+','+scale+')'
    }
-   motions.set(el,el.animate([start,end],{duration:clamp(145+distance*.15,145,220),easing:motionEase}))
+   const {tint,move}=UIMotion.time
+   motions.set(el,UIMotion.play(el,[start,end],{duration:clamp(tint+distance*.18,tint,move)}))
   })
  }
  // Widget edits stay local to this tab until the pointer is released.
  let drag=null
+ function widgetWheel(e){
+  if(!drag?.startSheet)return false
+  e.preventDefault()
+  const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY
+  if(drag.moving&&drag.draft&&Math.abs(delta)>4&&performance.now()>(drag.wheelLock||0)){
+   drag.wheelLock=performance.now()+450
+   DesktopWidgets.turn(drag,Math.sign(delta))
+  }
+  return true
+ }
  function finish(commit=false){
   if(!drag)return
   const gesture=drag
@@ -198,7 +217,7 @@ const Minimal=(()=>{
   window.addEventListener('pointerdown',e=>{
    editPress=organizing
    if(organizing&&e.isPrimary&&!e.target.closest('dialog,#deskMenu,#modeMenu,#phoneTools,#dock')){
-    focusEdit(e.target.closest('.miniSearch,.miniClock,.miniBrand,.miniPlayer,.miniCalendar,.app'))
+    focusEdit(e.target.closest('.miniSearch,.miniClock,.miniBrand,.miniCalendar,.miniWeather,.app'))
    }
    if(drag?.id===e.pointerId)finish()
   },true)
@@ -252,10 +271,10 @@ const Minimal=(()=>{
    })
   }
   bindWidget=(widget,type)=>{
-   if(type==='clock'||type==='brand')widget.addEventListener('click',e=>{
+   if(type==='clock'||type==='brand'||type==='weather')widget.addEventListener('click',e=>{
     if(editPress&&e.detail)e.stopImmediatePropagation()
    },true)
-   if(type!=='music'&&type!=='calendar')
+   if(type!=='calendar'&&type!=='weather')
    for(const side of ['w','e','n','s','nw','ne','sw','se']){
     const edge=document.createElement('span')
     edge.className='sizeEdge '+side
@@ -288,9 +307,9 @@ const Minimal=(()=>{
      rect:feature('full')?PhoneEdit.rect(widget):widget.getBoundingClientRect(),
      initial:placement?{...state.desktopStyle,size:72,...placement,...(type==='clock'&&state.sharedClockStyle)}:sizeSource(widget),
      scale:Number(widget.style.getPropertyValue('--clock-scale'))||1}
-    if(placement&&moving){
+    if(placement){
      drag.startSheet=pages.children[sheetIndex]
-     drag.bounds=drag.startSheet.getBoundingClientRect()
+     if(moving)drag.bounds=drag.startSheet.getBoundingClientRect()
     }
     widget.classList.add(moving?'movingWidget':'sizing')
    }
@@ -313,5 +332,5 @@ const Minimal=(()=>{
   window.addEventListener('storage',e=>{if(e.key===storeKey)finish()})
  }
  window.addEventListener('resize',apply)
- return {apply,desktopWidgets,typography,transition,focusEdit,setupWidgets,bindWidget:(...args)=>bindWidget(...args),syncSize,cancelGesture:()=>finish()}
+ return {apply,desktopWidgets,typography,transition,focusEdit,setupWidgets,bindWidget:(...args)=>bindWidget(...args),syncSize,widgetWheel,cancelGesture:()=>finish()}
 })()

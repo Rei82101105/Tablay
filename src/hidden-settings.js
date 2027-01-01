@@ -69,7 +69,7 @@ function hiddenManager(layout){
  let entries=[],revert
  function collect(parent,path){
   for(const item of parent.items){
-   if(Core.tileHidden(item,layout))entries.push({parent,item,path:path+' · '+(layout==='tablet'?'手机桌面':'网页导航')})
+   if(Core.tileHidden(item,layout))entries.push({parent,item,path:path+' · '+(layout==='tablet'?'桌面':'网页导航')})
    if(item.items)collect(item,path+' › '+item.name)
   }
  }

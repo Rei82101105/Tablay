@@ -1,7 +1,9 @@
-#deskMenu #gridMode svg+svg{margin-left:auto;color:#017cbc}
-body.deskGrid #extras{inset:0;padding:0}
+#deskMenu #gridMode svg+svg{margin-left:auto;color:var(--active-ink)}
+body #extras:has(>#pages:not([hidden])){inset:0;padding:0}
 .deskGrid #pages{min-height:0;overflow-anchor:none}
 .deskGrid .sheet{overflow:clip}
+/* Leave a gutter between long labels even when two shortcuts touch. */
+body:not(.deskGrid) #pages .app:not(.largeFolder) .launch{max-width:calc(100% - 8px)}
 .deskGrid :is(#brand,.miniBrand){z-index:2}
 .deskGrid #pager{z-index:3;right:4px}
 #pager.atLeft{left:4px;right:auto}
@@ -23,7 +25,8 @@ body.dragging #pages,body.managing #pages.horizontal:has(>.sheet){touch-action:n
  .deskGrid #pager.atLeft{left:0}
 }
 #pages.horizontal:has(>.sheet:nth-child(2)){touch-action:pan-y pinch-zoom}
-#pages.panning{scroll-snap-type:none;overflow-anchor:none;cursor:grabbing}
+#pages.panning{scroll-snap-type:none;overflow-anchor:none}
+#pages.panning:not(.turning){cursor:grabbing}
 #pages.panning .app{pointer-events:none}
 .addSheet{align-items:center}
 .addSheet button{
@@ -31,33 +34,151 @@ body.dragging #pages,body.managing #pages.horizontal:has(>.sheet){touch-action:n
  background:#ffffff24;border:2px dashed #ffffffe0;color:white
 }
 .addSheet button svg{width:46%;height:46%;stroke-width:1.5}
-.darkInk .addSheet button{border-color:#35537980;color:#275982;background:#ffffff52}
-.addSheet button:is(:hover,:focus-visible){background:#ffffff60;box-shadow:0 5px 22px #1235581a}
+.darkInk .addSheet button{border-color:#34383d60;color:#42464c;background:#ffffff52}
+.addSheet button:is(:hover,:focus-visible){background:#ffffff60;box-shadow:0 5px 22px var(--hover)}
 #pager .addDot svg{width:15px;height:15px}
-#pager .addDot.current{background:#ffffff70;color:#086bb6}
+#pager .addDot.current{background:var(--select-bg);color:var(--active-ink)}
 main:has(#pages.addingPage:not([hidden],.panning)) :is([data-placement],:is(#brand,.miniBrand),form.miniSearch){visibility:hidden}
 .sheet{height:100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;justify-content:center}
 .plane{width:calc(100% - max(108px,7vw));position:relative;height:100%;flex:none}
-#pager{position:absolute;right:1.7vw;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;border-radius:40px;padding:5px 0;max-height:80%;overflow:auto;scrollbar-width:none}
+/* The layout chooses dots or numbers. Both share one composited surface. */
+#pager{
+ position:absolute;right:1.7vw;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;
+ border-radius:40px;padding:5px 0;max-height:80%;overflow:auto;scrollbar-width:none;
+ color:var(--ink);background:var(--ui-flyout);backdrop-filter:var(--ui-blur);
+ box-shadow:inset 0 0 0 1px #1423360e,0 2px 8px #0f182414
+}
 #pager button{width:30px;height:28px;flex:none}
 #pager:has(button:only-child){display:none}
-#pager b{width:7px;height:7px;border-radius:50%;background:#ffffff70;box-shadow:0 1px 4px #071a4180}
-#pager b.homeMark{background:#6fdcff}
-#pager button.current b{background:#fff}
+#pager b{width:7px;height:7px;border-radius:50%;background:#78839180}
+#pager button:not(.current) b.homeMark{background:var(--muted);outline:1px solid #78839180;outline-offset:2px}
+#pager button.current b{background:var(--accent)}
 #pager button:hover,#pager button.over{background:none}
-#pager button:is(:hover,.over) b{background:#bceeff}
+#pager button:not(.current):is(:hover,.over) b{background:var(--active-ink)}
+#pager button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
 @media(max-width:850px),(max-height:680px){#pager{right:1vw}#pager button{width:22px}.plane{width:86vw}}
 @media(max-width:550px){#pager button{width:22px}}
 @media(prefers-reduced-motion:no-preference){
- .motion :is(#phoneTools,#deskBatch){animation:revealSurface 180ms var(--ease)}
+ .motion :is(#phoneTools,#deskBatch){animation:revealSurface var(--ui-move) var(--ui-flow)}
  .motion :is(#phoneTools,#phoneWallSheet,#deskBatch) button{
-  transition:scale 115ms var(--ease),background-color 135ms,opacity 125ms
+  transition:scale var(--ui-move) var(--ui-settle),background-color var(--ui-tint),opacity var(--ui-tint)
  }
- .motion :is(#phoneTools,#phoneWallSheet,#deskBatch) button:enabled:active{scale:.95}
- .motion #pager b{transition:background-color 120ms,transform 165ms var(--ease)}
+ .motion :is(#phoneTools,#phoneWallSheet,#deskBatch) button:enabled:active{scale:.94;transition-duration:var(--ui-press)}
+ .motion #pager b{transition:background-color var(--ui-tint),transform var(--ui-move) var(--ui-settle)}
 }
-#pager{background:#152b4426}
-.darkInk #pager{background:#ffffff5c;color:#345371}
-.darkInk #pager .addDot{color:#345371}
 #pager .current b{border-radius:6px;transform:scaleY(1.65)}
 #pager.horizontal .current b{transform:scaleX(1.65)}
+
+/* A compact, fixed desktop footprint. The surrounding gutter belongs to
+   the selection marquee, not to the nearest link. */
+body.windowsDesktop{--glyph:48px;--tile:82px;--unit:84px}
+body.windowsDesktop.smallDesktopIcons{--glyph:32px;--tile:70px;--unit:68px}
+body.windowsDesktop.hideDesktopIcons #pages .app{visibility:hidden}
+body.windowsDesktop #pages .desktopCut{opacity:.46}
+body.windowsDesktop.large{--glyph:64px;--tile:98px;--unit:100px}
+@media(max-width:480px){
+ body.windowsDesktop{--glyph:40px;--tile:72px;--unit:73px}
+ body.windowsDesktop.large{--glyph:52px;--tile:85px;--unit:86px}
+}
+.windowsDesktop #pages.horizontal{
+ overflow-x:hidden;overflow-anchor:none;touch-action:pan-y pinch-zoom;min-height:0;user-select:none
+}
+/* This desktop never swipes pages. Keep vertical touch scrolling on the
+   empty canvas while editing and let shortcuts capture their own drags. */
+body.managing.windowsDesktop #extras #pages:not([hidden]){touch-action:pan-y}
+.windowsDesktop #pages .app{pointer-events:none}
+/* Keep every shortcut addressable. Only paint the contents of fixed-size
+   cells near the viewport. Always lay out an active rename field. */
+.windowsDesktop #pages .longDesktop .app:not(:has(.desktopRename)){
+ content-visibility:auto;overflow-clip-margin:12px
+}
+.windowsDesktop #pages .app .launch{pointer-events:auto}
+.windowsDesktop .app .launch{gap:4px;position:relative;border-radius:4px}
+.windowsDesktop #pages .launch:focus-visible{outline:2px solid var(--marker);outline-offset:2px;border-radius:4px}
+.windowsDesktop .app .caption{
+ font-size:12px;line-height:14px;white-space:normal;overflow-wrap:anywhere;
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-align:center
+}
+/* Keep the wallpaper's ink choice without drawing a plate under the name. */
+body.windowsDesktop :is(#pages,#dragItem) .caption{text-shadow:none}
+.windowsDesktop :is(#pages .app,#dragItem:not(.onTray)){align-items:flex-start;padding-top:4px}
+@media(max-width:480px){
+ .windowsDesktop .app .launch{gap:3px}
+ .windowsDesktop .app .caption{line-height:13px}
+}
+.windowsDesktop .app .glyph{flex:none}
+/* The bundled GitHub mark has a transparent cutout. Keep its original
+   dark silhouette and a white interior, even on dark or changing photos. */
+body.windowsDesktop[data-icon-style=native] :is(.glyph,.stack i)>img.darkMark{background:white;border-radius:50%}
+/* A shortcut without site artwork reads as a file, at every icon size.
+   The outer glyph still owns the same hit box when its favicon arrives. */
+.windowsDesktop .app .glyph:has(>.siteLetter,>.pendingIcon){
+ position:relative;background:none;box-shadow:none;font-size:calc(var(--glyph)*.43);
+ filter:drop-shadow(0 1px 1px #0b192633)
+}
+.windowsDesktop .app .glyph:has(>.siteLetter,>.pendingIcon)::before{
+ content:"";position:absolute;inset:5% 13%;border-radius:8%;
+ clip-path:polygon(0 0,72% 0,100% 23%,100% 100%,0 100%);
+ background:linear-gradient(155deg,#fff 48%,#e9edf2);
+ box-shadow:inset 0 0 0 1px #29395620
+}
+.windowsDesktop .app .glyph:has(>.siteLetter,>.pendingIcon)::after{
+ content:"";position:absolute;top:5%;right:13%;width:21%;height:21%;
+ border-bottom-left-radius:25%;background:linear-gradient(45deg,#c0c9d5 48%,#0000 51%)
+}
+.windowsDesktop .app .glyph>:is(.siteLetter,.pendingIcon){position:relative;top:4%;letter-spacing:0}
+.windowsDesktop .app:has(.desktopRename){z-index:4}
+.windowsDesktop .app:has(.desktopRename) .caption{visibility:hidden}
+.windowsDesktop #pages input.desktopRename{
+ position:absolute;top:calc(var(--glyph) + 6px);left:0;width:100%;min-width:0;
+ padding:3px 4px;pointer-events:auto;border-radius:4px;
+ font:12px/18px system-ui;text-align:center;outline:2px solid var(--accent);outline-offset:-2px;
+ color:var(--ink);background:var(--ui-field);user-select:text
+}
+.windowsDesktop #pages .app:is(.batchSelected,.inMarquee)::before{border-radius:4px}
+@media(hover:hover){
+ .windowsDesktop #pages .app:not(.merge,.batchSelected,.inMarquee):has(.launch:hover)::before{
+  content:"";position:absolute;inset:1px 2px;pointer-events:none;border-radius:4px;
+  background:color-mix(in srgb,var(--marker) 8%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--marker) 22%,transparent)
+ }
+}
+/* Same four-icon cover and tray as the phone layout, at desktop size. */
+.windowsDesktop .stack i{font-size:clamp(7px,calc(var(--glyph)*.22),13px)}
+.windowsDesktop #inside .launch:hover{background:var(--hover)}
+.windowsDesktop #inside:empty::after{content:"右键添加网址"}
+.windowsDesktop :is(#pages,#inside) .app.merge::before{
+ content:"";position:absolute;inset:1px 2px;border-radius:4px;
+ background:color-mix(in srgb,var(--marker) 18%,transparent);box-shadow:inset 0 0 0 2px var(--marker)
+}
+.windowsDesktop .app.exchanging{translate:var(--swap-return);opacity:.9}
+.windowsDesktop #pages .app.source.swapping,.windowsDesktop #inside .app.source.swapping{opacity:0}
+.windowsDesktop:not(.hideLabels) #dragItem:not(.overFolder) .launch:not([data-count]) .caption{visibility:visible}
+.windowsDesktop #dragItem.onTray .caption{color:var(--ink);text-shadow:none}
+/* Keep the folder name readable and make room for the incoming glyph. */
+.windowsDesktop .app.merge .stack{transform:scale(1.04);background:white;box-shadow:0 3px 12px #18385422}
+.windowsDesktop .app.merge .stack>*{opacity:.12}
+.windowsDesktop #dragItem.overFolder .glyph{transform:scale(.72)}
+.windowsDesktop #dragItem{opacity:.92;transform:none}
+.windowsDesktop #dragItem:not(.onTray) .launch{max-width:calc(100% - 8px)}
+.windowsDesktop :is(#pages,#inside) .gridPreview::before{
+ position:absolute;inset:1px 2px;transform:none;width:auto;aspect-ratio:auto;border-radius:4px;
+ box-shadow:none;background:none;border:1px dashed var(--marker)
+}
+.windowsDesktop #pages .gridPreview.blockedTarget::before,.windowsDesktop #pages .noRoom .gridPreview::before{
+ border:1px solid #cf3934;background:#e8474210;box-shadow:none
+}
+/* Explicit, numbered desktop switcher. A wheel never changes workspaces. */
+.windowsDesktop #pager.horizontal{z-index:3;bottom:7px;padding:3px;gap:2px;border-radius:9px}
+.windowsDesktop #pager.horizontal button{width:37px;height:26px;border-radius:6px;color:inherit;position:relative}
+.windowsDesktop #pager.horizontal button.namedDesktop{width:auto;min-width:37px;max-width:112px;padding-inline:10px}
+.windowsDesktop #pager.horizontal button b{
+ width:auto;height:auto;box-shadow:none;background:none;outline:0;transform:none;font:500 12px/18px system-ui;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:0
+}
+.windowsDesktop #pager.horizontal button:not(.current):is(:hover,.over) b{background:none}
+.windowsDesktop #pager.horizontal button:hover{background:var(--hover)}
+.windowsDesktop #pager.horizontal button:is(.current,.over){background:var(--select-bg);color:var(--active-ink)}
+.windowsDesktop #pager .current::after,.windowsDesktop #pager button.over::after{
+ content:"";position:absolute;bottom:1px;width:14px;height:3px;border-radius:2px;background:var(--accent)
+}

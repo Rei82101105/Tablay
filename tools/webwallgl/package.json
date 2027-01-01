@@ -1,0 +1,28 @@
+{
+  "name": "tablay-webwallgl-tools",
+  "version": "3.5.1",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "sources": "node fetch.mjs",
+    "stage": "node build.mjs --stage",
+    "verify": "node --test checks.mjs && node build.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "26.4.0",
+    "diff": "8.0.4",
+    "esbuild": "0.28.2",
+    "mediabunny": "1.56.0",
+    "rollup": "4.63.1",
+    "typescript": "5.8.2",
+    "vite": "6.4.3"
+  },
+  "overrides": {
+    "vite": {
+      "esbuild": "0.25.0"
+    }
+  }
+}

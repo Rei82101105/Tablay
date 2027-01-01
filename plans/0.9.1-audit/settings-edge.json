@@ -1,0 +1,1146 @@
+[
+  {
+    "size": [
+      390,
+      844
+    ],
+    "material": "solid",
+    "name": "主页外观",
+    "active": [
+      "home"
+    ],
+    "controls": 25,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "home"
+  },
+  {
+    "size": [
+      390,
+      844
+    ],
+    "material": "solid",
+    "name": "基础搜索",
+    "active": [
+      "search"
+    ],
+    "controls": 12,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "search"
+  },
+  {
+    "size": [
+      390,
+      844
+    ],
+    "material": "solid",
+    "name": "OmniSearch",
+    "active": [
+      "omni"
+    ],
+    "controls": 21,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "omni"
+  },
+  {
+    "size": [
+      390,
+      844
+    ],
+    "material": "solid",
+    "name": "桌面",
+    "active": [
+      "full"
+    ],
+    "controls": 8,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "full"
+  },
+  {
+    "size": [
+      390,
+      844
+    ],
+    "material": "solid",
+    "name": "网页导航",
+    "active": [
+      "directory"
+    ],
+    "controls": 7,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "directory"
+  },
+  {
+    "size": [
+      390,
+      844
+    ],
+    "material": "solid",
+    "name": "磁贴桌面",
+    "active": [
+      "tiles"
+    ],
+    "controls": 22,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "tiles"
+  },
+  {
+    "size": [
+      390,
+      844
+    ],
+    "material": "solid",
+    "name": "书签管理",
+    "active": [
+      "bookmarks"
+    ],
+    "controls": 13,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "bookmarks"
+  },
+  {
+    "size": [
+      390,
+      844
+    ],
+    "material": "solid",
+    "name": "在线壁纸库",
+    "active": [
+      "wallpaper"
+    ],
+    "controls": 16,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "wallpaper"
+  },
+  {
+    "size": [
+      390,
+      844
+    ],
+    "material": "solid",
+    "name": "壁纸引擎",
+    "active": [
+      "wallengine"
+    ],
+    "controls": 4,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "wallengine"
+  },
+  {
+    "size": [
+      390,
+      844
+    ],
+    "material": "solid",
+    "name": "时钟与日期",
+    "active": [
+      "clock"
+    ],
+    "controls": 9,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "clock"
+  },
+  {
+    "size": [
+      390,
+      844
+    ],
+    "material": "solid",
+    "name": "右键菜单",
+    "active": [
+      "menu"
+    ],
+    "controls": 15,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "menu"
+  },
+  {
+    "size": [
+      390,
+      844
+    ],
+    "material": "solid",
+    "name": "数据与备份",
+    "active": [
+      "data"
+    ],
+    "controls": 6,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "data"
+  },
+  {
+    "size": [
+      390,
+      844
+    ],
+    "material": "solid",
+    "name": "插件管理",
+    "active": [
+      "plugins"
+    ],
+    "controls": 31,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "plugins"
+  },
+  {
+    "size": [
+      320,
+      540
+    ],
+    "material": "solid",
+    "name": "主页外观",
+    "active": [
+      "home"
+    ],
+    "controls": 25,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "home"
+  },
+  {
+    "size": [
+      320,
+      540
+    ],
+    "material": "solid",
+    "name": "基础搜索",
+    "active": [
+      "search"
+    ],
+    "controls": 12,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "search"
+  },
+  {
+    "size": [
+      320,
+      540
+    ],
+    "material": "solid",
+    "name": "OmniSearch",
+    "active": [
+      "omni"
+    ],
+    "controls": 21,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "omni"
+  },
+  {
+    "size": [
+      320,
+      540
+    ],
+    "material": "solid",
+    "name": "桌面",
+    "active": [
+      "full"
+    ],
+    "controls": 8,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "full"
+  },
+  {
+    "size": [
+      320,
+      540
+    ],
+    "material": "solid",
+    "name": "网页导航",
+    "active": [
+      "directory"
+    ],
+    "controls": 7,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "directory"
+  },
+  {
+    "size": [
+      320,
+      540
+    ],
+    "material": "solid",
+    "name": "磁贴桌面",
+    "active": [
+      "tiles"
+    ],
+    "controls": 22,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "tiles"
+  },
+  {
+    "size": [
+      320,
+      540
+    ],
+    "material": "solid",
+    "name": "书签管理",
+    "active": [
+      "bookmarks"
+    ],
+    "controls": 13,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "bookmarks"
+  },
+  {
+    "size": [
+      320,
+      540
+    ],
+    "material": "solid",
+    "name": "在线壁纸库",
+    "active": [
+      "wallpaper"
+    ],
+    "controls": 16,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "wallpaper"
+  },
+  {
+    "size": [
+      320,
+      540
+    ],
+    "material": "solid",
+    "name": "壁纸引擎",
+    "active": [
+      "wallengine"
+    ],
+    "controls": 4,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "wallengine"
+  },
+  {
+    "size": [
+      320,
+      540
+    ],
+    "material": "solid",
+    "name": "时钟与日期",
+    "active": [
+      "clock"
+    ],
+    "controls": 9,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "clock"
+  },
+  {
+    "size": [
+      320,
+      540
+    ],
+    "material": "solid",
+    "name": "右键菜单",
+    "active": [
+      "menu"
+    ],
+    "controls": 15,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "menu"
+  },
+  {
+    "size": [
+      320,
+      540
+    ],
+    "material": "solid",
+    "name": "数据与备份",
+    "active": [
+      "data"
+    ],
+    "controls": 6,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "data"
+  },
+  {
+    "size": [
+      320,
+      540
+    ],
+    "material": "solid",
+    "name": "插件管理",
+    "active": [
+      "plugins"
+    ],
+    "controls": 31,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "plugins"
+  },
+  {
+    "size": [
+      390,
+      844
+    ],
+    "material": "windows",
+    "name": "主页外观",
+    "active": [
+      "home"
+    ],
+    "controls": 25,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "home"
+  },
+  {
+    "size": [
+      390,
+      844
+    ],
+    "material": "windows",
+    "name": "基础搜索",
+    "active": [
+      "search"
+    ],
+    "controls": 12,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "search"
+  },
+  {
+    "size": [
+      390,
+      844
+    ],
+    "material": "windows",
+    "name": "OmniSearch",
+    "active": [
+      "omni"
+    ],
+    "controls": 21,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "omni"
+  },
+  {
+    "size": [
+      390,
+      844
+    ],
+    "material": "windows",
+    "name": "桌面",
+    "active": [
+      "full"
+    ],
+    "controls": 8,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "full"
+  },
+  {
+    "size": [
+      390,
+      844
+    ],
+    "material": "windows",
+    "name": "网页导航",
+    "active": [
+      "directory"
+    ],
+    "controls": 7,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "directory"
+  },
+  {
+    "size": [
+      390,
+      844
+    ],
+    "material": "windows",
+    "name": "磁贴桌面",
+    "active": [
+      "tiles"
+    ],
+    "controls": 22,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "tiles"
+  },
+  {
+    "size": [
+      390,
+      844
+    ],
+    "material": "windows",
+    "name": "书签管理",
+    "active": [
+      "bookmarks"
+    ],
+    "controls": 13,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "bookmarks"
+  },
+  {
+    "size": [
+      390,
+      844
+    ],
+    "material": "windows",
+    "name": "在线壁纸库",
+    "active": [
+      "wallpaper"
+    ],
+    "controls": 16,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "wallpaper"
+  },
+  {
+    "size": [
+      390,
+      844
+    ],
+    "material": "windows",
+    "name": "壁纸引擎",
+    "active": [
+      "wallengine"
+    ],
+    "controls": 4,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "wallengine"
+  },
+  {
+    "size": [
+      390,
+      844
+    ],
+    "material": "windows",
+    "name": "时钟与日期",
+    "active": [
+      "clock"
+    ],
+    "controls": 9,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "clock"
+  },
+  {
+    "size": [
+      390,
+      844
+    ],
+    "material": "windows",
+    "name": "右键菜单",
+    "active": [
+      "menu"
+    ],
+    "controls": 15,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "menu"
+  },
+  {
+    "size": [
+      390,
+      844
+    ],
+    "material": "windows",
+    "name": "数据与备份",
+    "active": [
+      "data"
+    ],
+    "controls": 6,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "data"
+  },
+  {
+    "size": [
+      390,
+      844
+    ],
+    "material": "windows",
+    "name": "插件管理",
+    "active": [
+      "plugins"
+    ],
+    "controls": 31,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "plugins"
+  },
+  {
+    "size": [
+      1280,
+      720
+    ],
+    "material": "windows",
+    "name": "主页外观",
+    "active": [
+      "home"
+    ],
+    "controls": 47,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "home"
+  },
+  {
+    "size": [
+      1280,
+      720
+    ],
+    "material": "windows",
+    "name": "基础搜索",
+    "active": [
+      "search"
+    ],
+    "controls": 12,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "search"
+  },
+  {
+    "size": [
+      1280,
+      720
+    ],
+    "material": "windows",
+    "name": "OmniSearch",
+    "active": [
+      "omni"
+    ],
+    "controls": 25,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "omni"
+  },
+  {
+    "size": [
+      1280,
+      720
+    ],
+    "material": "windows",
+    "name": "桌面",
+    "active": [
+      "full"
+    ],
+    "controls": 8,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "full"
+  },
+  {
+    "size": [
+      1280,
+      720
+    ],
+    "material": "windows",
+    "name": "网页导航",
+    "active": [
+      "directory"
+    ],
+    "controls": 7,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "directory"
+  },
+  {
+    "size": [
+      1280,
+      720
+    ],
+    "material": "windows",
+    "name": "磁贴桌面",
+    "active": [
+      "tiles"
+    ],
+    "controls": 22,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "tiles"
+  },
+  {
+    "size": [
+      1280,
+      720
+    ],
+    "material": "windows",
+    "name": "书签管理",
+    "active": [
+      "bookmarks"
+    ],
+    "controls": 13,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "bookmarks"
+  },
+  {
+    "size": [
+      1280,
+      720
+    ],
+    "material": "windows",
+    "name": "在线壁纸库",
+    "active": [
+      "wallpaper"
+    ],
+    "controls": 16,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "wallpaper"
+  },
+  {
+    "size": [
+      1280,
+      720
+    ],
+    "material": "windows",
+    "name": "壁纸引擎",
+    "active": [
+      "wallengine"
+    ],
+    "controls": 4,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "wallengine"
+  },
+  {
+    "size": [
+      1280,
+      720
+    ],
+    "material": "windows",
+    "name": "时钟与日期",
+    "active": [
+      "clock"
+    ],
+    "controls": 9,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "clock"
+  },
+  {
+    "size": [
+      1280,
+      720
+    ],
+    "material": "windows",
+    "name": "右键菜单",
+    "active": [
+      "menu"
+    ],
+    "controls": 15,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "menu"
+  },
+  {
+    "size": [
+      1280,
+      720
+    ],
+    "material": "windows",
+    "name": "数据与备份",
+    "active": [
+      "data"
+    ],
+    "controls": 6,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "data"
+  },
+  {
+    "size": [
+      1280,
+      720
+    ],
+    "material": "windows",
+    "name": "插件管理",
+    "active": [
+      "plugins"
+    ],
+    "controls": 31,
+    "overflow": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "out": [],
+    "checkNames": [],
+    "shadow": true,
+    "key": "plugins"
+  }
+]

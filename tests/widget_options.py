@@ -9,7 +9,7 @@ def check(browser, target, width, height):
     ctx = browser.new_context(viewport=dict(width=width, height=height), is_mobile=touch,
                               has_touch=touch, reduced_motion='reduce', offline=True)
     p, errors = open_page(ctx, (ROOT / 'dist' / target / 'index.html').as_uri())
-    p.evaluate("async()=>{await view(true,'tablet');organize(true)}")
+    p.evaluate("async()=>{await view(true,'tablet');state.snapGrid=true;draw();organize(true)}")
     market, editor = p.locator('#widgetPicker'), p.locator('#widgetEditor')
 
     def press(button):

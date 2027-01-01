@@ -85,16 +85,76 @@ def check(browser, url):
         assert not re.search(r'OmniSearch|背景音乐|音乐播放器',studio.inner_text(),re.I),studio.inner_text()
         assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
 
+    def screens(grid):
+        pager = p.locator('#pager button')
+        expect(pager).to_have_count(2)
+        for page in (0, 1):
+            if page:
+                pager.nth(page).tap()
+            p.wait_for_function('i=>state.page===i', arg=page)
+            sheet = p.locator('#pages .sheet').nth(page)
+            expect(sheet).to_be_in_viewport(ratio=.98)
+            positions = sheet.locator('.app').evaluate_all("""tiles=>tiles.map(el=>{
+              const r=el.getBoundingClientRect(),button=el.querySelector('.launch')
+              const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)
+              return [r.left,r.top,r.right,r.bottom,button.contains(hit)]
+            })""")
+            assert len(positions) == p.evaluate('current().items.length') > 4
+            assert all(0 <= x < right <= 390 and 0 <= y < bottom <= 844 and hit
+                       for x,y,right,bottom,hit in positions), positions
+            for i, (x,y,right,bottom,_) in enumerate(positions):
+                assert all(x >= r or right <= a or y >= b or bottom <= t
+                           for a,t,r,b,_ in positions[:i]), positions
+            if grid:
+                assert sum(abs(rect[1]-positions[0][1]) < 1 for rect in positions) == 4
+            else:
+                # Windows places icons down the column before moving right.
+                origins = [rect[:2] for rect in positions]
+                assert positions[0][0] == positions[1][0]
+                assert origins == sorted(origins), origins
+                if not page:
+                    assert positions[-1][0] > positions[0][0]
+        pager.first.tap()
+        p.wait_for_function('state.page===0')
+
     try:
         p.goto(url)
         p.wait_for_function('typeof ready!=="undefined" && ready')
         assert p.evaluate("state.full && state.layout==='tablet' && state.horizontal")
         expect(p.locator('#pages .launch').first).to_be_visible()
         expect(p.locator('#nowPlaying:visible,.miniPlayer:visible,#multi:visible')).to_have_count(0)
-        assert p.evaluate("""()=>{
-          const tiles=Array.from(document.querySelectorAll('#pages .sheet:first-child .app'))
-          return tiles.filter(el=>Math.abs(el.offsetTop-tiles[0].offsetTop)<1).length===4
-        }""")
+        assert p.evaluate("!state.snapGrid && windowsDesktop()")
+        screens(False)
+        check_highlight('#pages .launch')
+        original = p.evaluate('state.pages')
+        shortcut = p.locator('#pages .launch').filter(has_text='B站').first
+        icon = shortcut.bounding_box()
+        x, y = icon['x']+icon['width']/2, icon['y']+icon['height']/2
+        for end in ('Cancel', 'End'):
+            # In free mode dragging starts directly, without a long press.
+            for phase, dx in [('Start', 0), ('Move', 152)]:
+                cdp.send('Input.dispatchTouchEvent', dict(type='touch'+phase, touchPoints=[dict(x=x+dx,y=y)]))
+            expect(p.locator('#dragItem')).to_be_visible()
+            cdp.send('Input.dispatchTouchEvent', dict(type='touch'+end, touchPoints=[]))
+            expect(p.locator('#dragItem')).to_have_count(0)
+            if end == 'End':
+                assert shortcut.bounding_box()['x'] > icon['x']+100
+                p.keyboard.press('Control+z')
+            assert shortcut.bounding_box() == icon
+            assert p.evaluate('state.pages') == original and p.url == url
+        p.locator('#pages .launch:has(.stack)').first.tap()
+        expect(p.locator('#inside .launch').first).to_be_visible()
+        p.locator('#folderClose').tap()
+        reload()
+        assert p.evaluate('!state.snapGrid && !opened')
+        p.evaluate("settings('full')")
+        mode = p.get_by_role('combobox', name='桌面风格', exact=True)
+        expect(mode.locator('option:checked')).to_have_text('Windows 桌面')
+        mode.select_option(label='手机桌面')
+        p.locator('#studioClose').tap()
+        reload()
+        assert p.evaluate('state.snapGrid && state.horizontal')
+        screens(True)
         icons = p.locator('#pages .sheet:first-child .launch img.mini')
         expect(icons.first).to_be_visible()
         p.wait_for_function("""()=>[...document.querySelectorAll('#pages .sheet:first-child .launch img.mini')]
@@ -102,13 +162,12 @@ def check(browser, url):
 
         check_highlight('#pages .launch')
         # A short stroke starting on an icon must not launch the link or enter edit mode.
-        icon = p.locator('#pages .launch').filter(has_text='B站').first.bounding_box()
+        icon = shortcut.bounding_box()
         x, y = icon['x']+icon['width']/2, icon['y']+icon['height']/2
         for action, delta in [('Start',0),('Move',12),('Move',30),('Move',48),('End',0)]:
             cdp.send('Input.dispatchTouchEvent',dict(type='touch'+action,
                 touchPoints=[] if action=='End' else [dict(x=x,y=y-delta)]))
         assert p.url == url and p.evaluate('!drag && !organizing && !opened')
-        shortcut=p.locator('#pages .launch').filter(has_text='B站').first
         hold(shortcut, drag=True)
         hold(shortcut)
         hold(shortcut, cross_page=True)
@@ -214,4 +273,4 @@ if __name__=='__main__':
             check(browser,isolated.as_uri())
         finally:
             browser.close()
-    print('Via standalone mobile: offline startup, search, folders, edit, styles, directory and JSON backup OK')
+    print('Via mobile free and grid layouts, search, folders, edits, styles, directory and JSON backup OK')

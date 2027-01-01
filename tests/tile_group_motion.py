@@ -17,6 +17,7 @@ def check(ctx, url):
     p.evaluate("""async()=>{
       await view(true,'tablet')
       Core.setEnabled(state,'tiles',true)
+      state.tileDesktopPinned=true
       state.motion=true
       const page={uid:Core.uid(),name:'Sites',items:[]}
       const group=(lane,name,letters)=>({lane,name,pins:[...letters].map(name=>{
@@ -59,6 +60,9 @@ def check(ctx, url):
     settled()
     before = {name: point(name) for lane in original for name in lane}
     source, target = before['Tools'], before['Work']
+    # The placeholder occupies one header and the responsive gap between groups.
+    gap = lanes.first.evaluate("el=>parseFloat(getComputedStyle(el).rowGap)")
+    shift = source['height'] + gap
     marker = p.locator('.t-drop-bar')
     ghost = p.locator('.t-group-ghost')
 
@@ -110,14 +114,14 @@ def check(ctx, url):
             assert max(abs(r - 145), abs(g - 72), abs(b - 203)) <= 2, colors
         assert 0 < colors[1][3] < colors[0][3] <= 255, colors
 
-        # The source group vanishes. Only a half-cell gap opens at the destination.
+        # The source group vanishes. Only a header slot opens at the destination.
         bottom, work = point('Bottom'), point('Work')
         assert abs(bottom['y'] - source['y']) < 1, (source, bottom)
-        assert abs(work['y'] - target['y'] - 52) <= 2, (target, work)
+        assert abs(work['y'] - target['y'] - shift) <= 2, (target, work)
         assert target['y'] - 1 <= bar['y'] <= work['y'] - bar['height'] + 1, bar
         assert point('Top') == before['Top'] and point('Media') == before['Media']
         frames = p.evaluate('window.dragFrames')
-        in_flight = [y for y in frames if source['y'] + 54 < y < before['Bottom']['y'] - 1]
+        in_flight = [y for y in frames if source['y'] + shift + 2 < y < before['Bottom']['y'] - 1]
         assert bool(in_flight) == animate, (animate, frames)
         assert p.evaluate('readDesktop()') == initial
 
@@ -137,12 +141,12 @@ def check(ctx, url):
     assert point('Work') == target
     p.mouse.move(x, before['Media']['y'] + 12, steps=5)
     settled()
-    assert abs(point('Media')['y'] - before['Media']['y'] - 52) <= 2
+    assert abs(point('Media')['y'] - before['Media']['y'] - shift) <= 2
     assert marker.bounding_box()['y'] < point('Media')['y']
     p.mouse.move(x, target['y'] + 15, steps=5)
     settled()
     assert point('Media') == before['Media']
-    assert abs(point('Work')['y'] - target['y'] - 52) <= 2
+    assert abs(point('Work')['y'] - target['y'] - shift) <= 2
     assert p.evaluate('readDesktop()') == initial
     p.keyboard.press('Escape')
     p.mouse.up()

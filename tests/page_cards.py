@@ -10,6 +10,7 @@ def check(pw,target):
     p.evaluate("""async()=>{
         await view(true,'tablet')
         state.motion=true
+        state.snapGrid=true
         state.pages=['a','b','c'].map(uid=>({uid,items:slots([site(uid,'https://'+uid+'.test')])}))
         delete state.home
         state.placements=state.placements.map(row=>({...row,page:'a',part:0}))
@@ -28,14 +29,44 @@ def check(pw,target):
     placed=p.evaluate("state.placements")
     assert {row['type'] for row in placed}=={'clock','search'}
     expect(p.locator('#pageGrip,.phonePeek')).to_have_count(0)
+    # Exercise the phone card gestures with both mouse and touch.
+    cdp=ctx.new_cdp_session(p)
+    cdp.send('Emulation.setTouchEmulationEnabled', {'enabled':True,'maxTouchPoints':2})
+    touch=None
+    pressed=False
+    def contact(action):
+        points=[] if action=='End' else [dict(x=touch[0], y=touch[1], id=1)]
+        cdp.send('Input.dispatchTouchEvent', dict(type='touch'+action, touchPoints=points))
+    def move_card(x,y,steps=1):
+        nonlocal touch
+        if mouse:
+            p.mouse.move(x,y,steps=steps)
+            return
+        touch=(x,y)
+        if pressed:
+            contact('Move')
+            p.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
+    def press_card():
+        nonlocal pressed
+        if mouse:
+            p.mouse.down()
+        else:
+            pressed=True
+            contact('Start')
+    def release_card():
+        nonlocal pressed
+        if mouse:
+            p.mouse.up()
+        else:
+            pressed=False
+            contact('End')
     for horizontal in (True,False):
-        for snap in (True,False):
-            p.evaluate("""([horizontal,snap])=>{
+        for mouse in (True,False):
+            p.evaluate("""horizontal=>{
                 state.horizontal=horizontal
-                state.snapGrid=snap
                 state.page=0
                 draw()
-            }""",[horizontal,snap])
+            }""",horizontal)
             p.wait_for_timeout(250)
             axis='x' if horizontal else 'y'
             def coords():
@@ -45,7 +76,7 @@ def check(pw,target):
                             $('#clock'),q.form].map(el=>el.getBoundingClientRect()[axis])
                 }""",axis)
             def point(d):
-                p.mouse.move(690+d*horizontal,570+d*(not horizontal),steps=5)
+                move_card(690+d*horizontal,570+d*(not horizontal),steps=5)
             start=coords()
             p.evaluate("""()=>{
                 const card=pages.children[1],next=card.nextElementSibling
@@ -57,19 +88,19 @@ def check(pw,target):
                 return badge.top>card.top+5 && Math.abs((badge.left+badge.right-card.left-card.right)/2)<1
             })""")
             point(0)
-            p.mouse.down()
+            press_card()
             point(-226)
             mid=coords()
-            assert all(abs(b-a+226)<2 for a,b in zip(start,mid)),(axis,snap,start,mid)
+            assert all(abs(b-a+226)<2 for a,b in zip(start,mid)),(axis,mouse,start,mid)
             point(-19)
             p.wait_for_timeout(115)
-            p.mouse.up()
+            release_card()
             p.wait_for_function('!pageSwipe.active()')
             assert p.evaluate('state.page===0')
             assert all(abs(a-b)<2 for a,b in zip(start,coords()))
             # A held card follows the pointer. Escape restores it without closing edit mode.
             point(0)
-            p.mouse.down()
+            press_card()
             p.wait_for_function('PhoneEdit.sorting()',timeout=1500)
             point(285)
             held=coords()
@@ -79,15 +110,15 @@ def check(pw,target):
             })""")
             assert all(abs(held[j]-start[j]-285)<2 for j in (0,1,4,5)),(start,held)
             p.keyboard.press('Escape')
-            p.mouse.up()
+            release_card()
             p.wait_for_timeout(260)
             assert p.evaluate("organizing&&!PhoneEdit.sorting()&&state.pages[0].uid==='a'")
             assert all(abs(a-b)<2 for a,b in zip(start,coords())),(start,coords())
             point(0)
-            p.mouse.down()
+            press_card()
             p.wait_for_function('PhoneEdit.sorting()',timeout=1500)
             point(285)
-            p.mouse.up()
+            release_card()
             p.wait_for_timeout(260)
             assert p.evaluate("[state.page,current().uid,homeIndex()]")==[1,'a',1]
             assert p.evaluate("state.placements")==placed
@@ -97,17 +128,33 @@ def check(pw,target):
                        dot===$('#pager').children[2]&&dot.matches('.current')&&dot.getAttribute('aria-label')==='第 2 屏，主屏'
             }"""), 'Reordering recreated desktop elements or lost the main screen'
             landed=p.evaluate("""axis=>[$('#clock'),q.form].map(el=>el.getBoundingClientRect()[axis])""",axis)
-            assert all(abs(a-b)<2 for a,b in zip(start[-2:],landed)),(axis,snap,start,landed)
+            assert all(abs(a-b)<2 for a,b in zip(start[-2:],landed)),(axis,mouse,start,landed)
             p.locator('#layoutUndo').click()
             assert p.evaluate("current().uid==='a'&&state.page===0")
+        # A mouse click on an exposed card stays available after touch gestures.
+        p.wait_for_timeout(260)
+        adjacent=p.evaluate("""horizontal=>{
+            const next=pages.children[sheetIndex+1]
+            const {left,top}=next.getBoundingClientRect()
+            for(let i=8;i<=150;i+=4){
+                const point=horizontal?[left+i,490]:[930,top+i]
+                if(document.elementFromPoint(...point)===next)return point
+            }
+        }""", horizontal)
+        assert adjacent,('no exposed card',horizontal)
+        p.mouse.click(*adjacent)
+        p.wait_for_function("state.page===1",timeout=1500)
+        p.evaluate('goPage(1,false)')
+        p.wait_for_timeout(250)
+        assert p.evaluate("state.page===0")
         # Stay near the edge to move several desktops without lifting.
-        p.mouse.move(1030,530)
-        p.mouse.down()
+        move_card(1030,530)
+        press_card()
         p.wait_for_function("PhoneEdit.sorting()")
-        p.mouse.move(*((1435,530) if horizontal else (1030,895)),steps=6)
+        move_card(*((1435,530) if horizontal else (1030,895)),steps=6)
         p.wait_for_function("$('#pager').children[3].matches('.current')",timeout=1800)
-        p.mouse.move(1030,530,steps=6)
-        p.mouse.up()
+        move_card(1030,530,steps=6)
+        release_card()
         p.wait_for_timeout(260)
         assert p.evaluate("state.pages.map(p=>p.uid).join('')==='abc'&&state.page===0")
         # The wrong pair of edges must not page while placing an icon.
@@ -201,4 +248,4 @@ if __name__=='__main__':
     with sync_playwright() as pw:
         for target in sys.argv[1:] or ['edge','chrome']:
             check(pw,target)
-            print(target,'wide screen, both axes, both layouts, direct manipulation OK')
+            print(target,'phone cards, both axes, mouse and touch manipulation OK')

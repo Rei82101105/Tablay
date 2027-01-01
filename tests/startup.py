@@ -30,6 +30,9 @@ def fixtures():
     let id = 0
     desktop.pages.forEach(function visit(x){ x.uid='site-'+(++id); x.items?.forEach(visit) })
     const thousand = initial()
+    // This fixture exercises deferred grid continuations. See free_scroll
+    // for the default, vertically scrollable arrangement.
+    thousand.snapGrid = true
     thousand.initialized = true
     thousand.custom = [{id:'local-search',name:'Local',url:'https://example.test/search?q=%s'}]
     thousand.pages[0].items = Array.from({length:1000}, (_,i)=>({
@@ -97,9 +100,12 @@ def measure(browser, url, config, count):
             page.keyboard.press('g')
             sample = page.evaluate('window.sample')
             assert sample.get('handled') and not errors, (sample, errors)
-            assert page.evaluate('[state.full,state.omni,state.pages[0].items.length]') == (
-                [config['full'], config['omni'], len(config['pages'][0]['items'])]
-                if config else [False, False, 0])
+            # The Full preset enables OmniSearch even on a fresh minimal tab.
+            # Derive that option from each tested build, not the Node fixture.
+            actual = page.evaluate('[state.full,state.omni,state.pages[0].items.length]')
+            expected = ([config['full'], config['omni'], len(config['pages'][0]['items'])]
+                        if config else [False, page.evaluate('Core.initial().omni'), 0])
+            assert actual == expected, (actual, expected)
             page.close()
             yield sample
 

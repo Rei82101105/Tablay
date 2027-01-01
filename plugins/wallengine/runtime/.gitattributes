@@ -1,0 +1,3 @@
+# Preserve the reviewed offline renderer and notices on all platforms.
+webwallgl.global.min.js -text -diff linguist-generated
+webwallgl-license.txt -text

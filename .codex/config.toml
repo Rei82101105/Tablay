@@ -1,0 +1,10 @@
+# Project-only, installed with npm --prefix .agents/tools ci --ignore-scripts.
+# Chrome starts on demand in a temporary profile, with no personal tabs.
+[mcp_servers.tablay-devtools]
+command = "node"
+args = [
+  ".agents/tools/node_modules/chrome-devtools-mcp/out/Default/gen/src/bin/chrome-devtools-mcp.js",
+  "--headless", "--isolated", "--categoryExtensions", "--memory-debugging", "--idle-timeout=120s",
+  "--filesystem-root=./dist", "--no-usage-statistics", "--no-performance-crux",
+]
+env = { CHROME_DEVTOOLS_MCP_NO_CONFIG_DISCOVERY = "1" }

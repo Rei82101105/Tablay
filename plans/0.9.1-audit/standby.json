@@ -1,0 +1,123 @@
+{
+  "browser": "159.0.4402.78",
+  "tabs": 2,
+  "tiles": true,
+  "video": false,
+  "version": "0.9.1",
+  "links": 5000,
+  "pins": 4702,
+  "icons": 3202,
+  "active": {
+    "private_MiB": 172.48,
+    "uss_MiB": 153.29,
+    "js_MiB": 17.42,
+    "nodes": 6688,
+    "listeners": 4333,
+    "processes": 1,
+    "hidden": 1,
+    "asleep": 0,
+    "clocks": 1,
+    "mounted": 389,
+    "media": 0
+  },
+  "hidden_0s": {
+    "private_MiB": 172.48,
+    "uss_MiB": 153.29,
+    "js_MiB": 17.43,
+    "nodes": 6688,
+    "listeners": 4333,
+    "processes": 1,
+    "hidden": 2,
+    "asleep": 0,
+    "clocks": 0,
+    "mounted": 389,
+    "media": 0,
+    "cpu_ms": 0
+  },
+  "hidden_5s": {
+    "private_MiB": 172.52,
+    "uss_MiB": 153.33,
+    "js_MiB": 17.43,
+    "nodes": 6688,
+    "listeners": 4333,
+    "processes": 1,
+    "hidden": 2,
+    "asleep": 0,
+    "clocks": 0,
+    "mounted": 389,
+    "media": 0,
+    "cpu_ms": 0
+  },
+  "hidden_15s": {
+    "private_MiB": 151.05,
+    "uss_MiB": 133.02,
+    "js_MiB": 17.56,
+    "nodes": 6688,
+    "listeners": 4333,
+    "processes": 1,
+    "hidden": 2,
+    "asleep": 2,
+    "clocks": 0,
+    "mounted": 247,
+    "media": 0,
+    "cpu_ms": 15.6
+  },
+  "hidden_18s": {
+    "private_MiB": 127.53,
+    "uss_MiB": 111.18,
+    "js_MiB": 15.55,
+    "nodes": 4401,
+    "listeners": 3347,
+    "processes": 1,
+    "hidden": 2,
+    "asleep": 2,
+    "clocks": 0,
+    "mounted": 247,
+    "media": 0,
+    "cpu_ms": 62.5
+  },
+  "return_two_frames_ms": [
+    23.4,
+    32.1
+  ],
+  "wake": [
+    {
+      "frame1": 5.4,
+      "frame2": 14.9,
+      "sites": 137,
+      "icons": 111
+    },
+    {
+      "frame1": 2,
+      "frame2": 15.2,
+      "sites": 106,
+      "icons": 85
+    }
+  ],
+  "returned": {
+    "private_MiB": 129.36,
+    "uss_MiB": 112.79,
+    "js_MiB": 16.17,
+    "nodes": 5913,
+    "listeners": 3775,
+    "processes": 1,
+    "hidden": 1,
+    "asleep": 0,
+    "clocks": 1,
+    "mounted": 389,
+    "media": 0
+  },
+  "settled": {
+    "private_MiB": 129.81,
+    "uss_MiB": 113.3,
+    "js_MiB": 16.18,
+    "nodes": 5913,
+    "listeners": 3775,
+    "processes": 1,
+    "hidden": 1,
+    "asleep": 0,
+    "clocks": 1,
+    "mounted": 389,
+    "media": 0
+  }
+}

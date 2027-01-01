@@ -4,10 +4,10 @@
 const DeskGrid=(()=>{
  // Let wide screens add columns gradually, without spreading a short row
  // across the monitor. The grid's physical pitch also drives drag snapping.
- function planeWidth(viewport,limitWidth=true){
+ function planeWidth(viewport){
   const margin=Math.min(86,Math.max(32,Math.round(viewport*.045)))
   const room=viewport-2*margin
-  return limitWidth?Math.min(room,1440,Math.round(1024+.36*Math.max(0,viewport-1120))):room
+  return Math.min(room,1440,Math.round(1024+.36*Math.max(0,viewport-1120)))
  }
  // Anchor automatic rows from the top so adding a row on taller phones
  // doesn't push the first icons a full row below the search bar.
@@ -16,11 +16,11 @@ const DeskGrid=(()=>{
   const top=Math.max(70,Math.round(height*.09)-6)
   return {pitch,top,rows:Math.min(10,1+Math.floor((height-34-top-h)/pitch))}
  }
- function measure({viewport,height,w,h,columns,rows,widgets,limitWidth,iconSpacing='balanced',horizontal=true}){
+ function measure({viewport,height,w,h,columns,rows,widgets,iconSpacing='balanced',horizontal=true}){
   // On phones reserve a narrow gutter, or space for the vertical pager.
   // Fit the label and hit area to the column without shrinking the glyph.
   const phone=viewport>=300&&viewport<=480
-  const region=phone?viewport-2*(horizontal?12:24):Math.max(w,planeWidth(viewport,limitWidth))
+  const region=phone?viewport-2*(horizontal?12:24):Math.max(w,planeWidth(viewport))
   const edge=Math.min(60,Math.round(height*.07))
   const room=Math.max(h,height-2*edge)
   const gap={compact:0,balanced:10,wide:28}[iconSpacing]

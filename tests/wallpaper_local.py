@@ -1,4 +1,4 @@
-"""Run only generated projects, without connecting a native host or using a real browser profile."""
+"""Play generated local projects in isolated browser profiles and restore older posters."""
 import base64
 import json
 from pathlib import Path
@@ -26,7 +26,8 @@ def wait(page,check,arg=None):
 def scene_files(folder, packed):
     folder.mkdir()
     name='Blue packet' if packed else 'Blue loose'
-    (folder/'project.json').write_text(json.dumps(dict(type='scene',title=name,file='scene.json')))
+    settings=dict(light=dict(type='slider',text='亮度',value=.5,min=0,max=1,step=.1))
+    (folder/'project.json').write_text(json.dumps(dict(type='scene',title=name,file='scene.json',general=dict(properties=settings))))
     body = json.dumps(dict(general=dict(orthogonalprojection=dict(width=640,height=360),
                                          clearenabled=True,clearcolor='0.04 0.25 0.78'),objects=[])).encode()
     if packed:
@@ -147,6 +148,33 @@ def movies(p,folder,target):
     p.evaluate("""()=>{[...document.querySelectorAll('.weTile')].find(c=>c.project.title==='Film B').click()
         studio.close()}""")
     wait(p,"PaperMedia.record?.label==='Film B'&&!document.querySelector('video.weOn')?.paused")
+    # Hold the poster while the saved handle restores. The video must stay
+    # invisible and then become the displayed element without opening again.
+    p.add_init_script("""(()=>{
+        if(window!==top || !sessionStorage.getItem('holdPoster'))return
+        sessionStorage.removeItem('holdPoster')
+        const decode=HTMLImageElement.prototype.decode
+        HTMLImageElement.prototype.decode=function(){
+            const ready=decode.call(this)
+            if(this.id!=='photo')return ready
+            HTMLImageElement.prototype.decode=decode
+            return new Promise((resolve,reject)=>{
+                const timer=setTimeout(()=>reject(Error('Poster gate timed out')),15000)
+                window.releasePoster=()=>{clearTimeout(timer);resolve(ready)}
+            })
+        }
+    })()""")
+    p.evaluate("sessionStorage.setItem('holdPoster','1')")
+    p.reload()
+    wait(p,"window.releasePoster&&document.querySelector('video.wePlayer')?.readyState>=2")
+    assert p.evaluate("""()=>{
+        window.firstPlayer=document.querySelector('video.wePlayer')
+        return !firstPlayer.classList.contains('weOn')&&getComputedStyle(firstPlayer).opacity==='0'
+    }""")
+    p.evaluate("releasePoster()")
+    wait(p,"PaperMedia.record?.label==='Film B'&&document.querySelector('video.weOn')?.paused===false")
+    assert p.evaluate("firstPlayer===document.querySelector('video.weOn')&&document.querySelectorAll('.wePlayer').length===1")
+    expect(p.locator('#paperIntro')).to_have_count(0)
     p.evaluate("settings('wallengine')")
     expect(p.locator('#weGrid .weTile')).to_have_count(3)
     p.select_option('#weOrder','used')
@@ -159,12 +187,53 @@ def movies(p,folder,target):
     expect(p.locator('.wePlayer')).to_have_count(0)
     assert p.evaluate("!state.wallengine&&!$('#photo').hidden")
 
+def late_frames(p):
+    assert p.evaluate("""()=>{
+        const veil=document.createElement('div')
+        veil.id='paperIntro'
+        document.body.append(veil)
+        const a=veil.animate([{opacity:1},{opacity:0}],{duration:300})
+        a.pause()
+        const at=t=>{a.currentTime=t;return ProjectPlayer.blendDuration()}
+        const result=at(0)===0 && at(30)===270 && at(240)===420
+        veil.remove()
+        return result
+    }"""),'expected one opening fade for early frames and an independent fade for late ones'
+
+def saved_covers(p):
+    # Upgrading must preserve the poster, without a player or a dead pause button.
+    for project in (dict(id='old',kind='web',live=True),
+                    dict(id='clip',kind='video',live=True,browser=True,native=True,stream=True,mime='video/mp4',movieSize=100),
+                    dict(id='package',kind='scene',live=True,browser=True,native=True,package=True)):
+        assert p.evaluate("""async project=>{
+            closeStudio()
+            const canvas=document.createElement('canvas')
+            canvas.width=24;canvas.height=12
+            const ctx=canvas.getContext('2d')
+            ctx.fillStyle='#355a90';ctx.fillRect(0,0,24,12)
+            const blob=await new Promise(resolve=>canvas.toBlob(resolve))
+            return PaperMedia.apply({blob,label:'Saved cover',project},PaperMedia.begin())
+        }""",project)
+        p.reload()
+        wait(p,"typeof ready!=='undefined'&&ready&&PaperMedia.record?.label==='Saved cover'&&$('#photo').naturalWidth===24")
+        p.evaluate("settings('wallengine')")
+        expect(p.locator('#wallKind')).to_contain_text('静态预览')
+        expect(p.locator('#wallPause')).to_be_hidden()
+        expect(p.locator('.wePlayer')).to_have_count(0)
+
 def check(pw, target, ext):
     with TemporaryDirectory() as temp:
         root=Path(temp)/'431960'
         root.mkdir()
         scene_files(root/'1',True)
         scene_files(root/'2',False)
+        for key,kind,entry in [('3','web','index.html'),('4','application','wall.exe'),('5','web','index.html')]:
+            folder=root/key
+            folder.mkdir()
+            (folder/'project.json').write_text(json.dumps(dict(type=kind,title='Cover '+key,file=entry)))
+            (folder/entry).write_bytes(b'not a playable project')
+            if key!='5':
+                (folder/'preview.png').write_bytes((ext/'128.png').read_bytes())
         browser='msedge' if target=='edge' else 'chromium'
         ctx=pw.chromium.launch_persistent_context('',channel=browser,headless=True,offline=True,
             viewport=dict(width=960,height=640),device_scale_factor=1.25,reduced_motion='no-preference',
@@ -179,20 +248,31 @@ def check(pw, target, ext):
             p.goto('edge://newtab/' if target=='edge' else 'chrome://newtab/')
             wait(p,"typeof ready!=='undefined'&&ready")
             p.evaluate("settings('wallengine')")
-            assert not p.evaluate("chrome.permissions.contains({permissions:['nativeMessaging']})")
+            assert p.evaluate("!chrome.runtime.getManifest().optional_permissions?.includes('nativeMessaging')")
             expect(p.locator('#wallProject')).to_be_visible()
             expect(p.locator('#weSearch')).to_be_hidden()
-            if p.evaluate("TablayBundle.storeEdition===true"):
-                expect(p.locator('#weExtras')).to_be_hidden()
-                p.click('#weManage')
-                p.click('#weGuide')
-                expect(p.locator('#weCode')).to_be_visible()
-                p.click('#weGuide')
-                p.click('#weManage')
+            expect(p.locator('#weConnect,#weInstructions,#weGuide,#weOriginal,.weConnect')).to_have_count(0)
+            expect(p.locator('#weManage')).to_be_hidden()
             p.set_input_files('#wallFolder',str(root))
-            expect(p.locator('#weGrid .weTile')).to_have_count(2)
+            expect(p.locator('#weGrid .weTile')).to_have_count(5)
             if p.evaluate('SteamWallpapers.supported()'):
                 expect(p.locator('.weToolbar #weAuto')).to_be_visible()
+            expect(p.locator('#weGrid .weTile').filter(has_text='Cover 5')).to_be_disabled()
+            p.fill('#weSearch','Cover')
+            for label in ('Cover 3','Cover 4'):
+                card=p.locator('#weGrid .weTile').filter(has_text=label)
+                expect(card).to_contain_text('封面')
+                if label=='Cover 3':
+                    card.click()
+                else:
+                    # Next can safely select an application poster and skip disabled entries.
+                    p.click('#weNext')
+                wait(p,"s=>PaperMedia.record?.label===s&&PaperMedia.record.project?.poster",arg=label)
+                expect(p.locator('#wallKind')).to_contain_text('仅封面')
+                expect(p.locator('#wallPause')).to_be_hidden()
+                expect(p.locator('#weSave')).to_be_hidden()
+                expect(p.locator('.wePlayer')).to_have_count(0)
+            p.fill('#weSearch','')
             for label in ('Blue packet','Blue loose'):
                 card=p.locator('#weGrid .weTile').filter(has_text=label)
                 if label=='Blue loose':
@@ -211,10 +291,51 @@ def check(pw, target, ext):
                 assert frame.evaluate("origin")=='null'
                 print(target,label,p.evaluate("devicePixelRatio"),frame.evaluate("devicePixelRatio"),frame.evaluate("Array.from(document.querySelectorAll('canvas'),c=>[c.width,c.height])"),flush=True)
                 assert frame.evaluate("([w,h])=>Array.from(document.querySelectorAll('canvas')).some(c=>c.width===w&&c.height===h)",p.evaluate("[Math.round(innerWidth*devicePixelRatio),Math.round(innerHeight*devicePixelRatio)]"))
+                if label=='Blue loose':
+                    # Even a paused renderer used to allocate a large synthetic
+                    # JPEG for an unrelated host benchmark two seconds later.
+                    frame.evaluate("""()=>{
+                        window.probeCanvases=0
+                        const encode=HTMLCanvasElement.prototype.toBlob
+                        HTMLCanvasElement.prototype.toBlob=function(...args){
+                            if(this.width===2048&&this.height===2048&&args[1]==='image/jpeg')probeCanvases++
+                            return encode.apply(this,args)
+                        }
+                    }""")
                 p.click('#wallPause')
                 expect(p.locator('#wallKind')).to_contain_text('已暂停')
+                if label=='Blue loose':
+                    frame.evaluate('()=>new Promise(done=>setTimeout(done,2600))')
+                    assert frame.evaluate('probeCanvases')==0, 'renderer ran an idle hardware benchmark'
                 p.click('#wallPause')
+            # A packet selected with the file input must remain editable without
+            # a directory handle. Re-applying changes must keep the saved file.
+            p.locator('#weGrid .weTile').filter(has_text='Blue packet').click()
+            wait(p,"PaperMedia.record?.label==='Blue packet'")
+            p.reload()
+            wait(p,"typeof ready!=='undefined'&&ready&&PaperMedia.record?.label==='Blue packet'&&!!$('iframe.weOn')")
+            p.evaluate("settings('wallengine')")
+            p.click('#weTune')
+            expect(p.locator('#weAuthor input[type=range]')).to_have_value('0.5')
+            p.evaluate('window.previousRecord=PaperMedia.record;void 0')
+            p.locator('#weAuthor input[type=range]').press('ArrowRight')
+            p.click('#weAuthor .weApply button')
+            wait(p,"PaperMedia.record!==previousRecord&&PaperMedia.record?.label==='Blue packet'")
+            assert p.evaluate("PaperMedia.record.project.file instanceof Blob&&!PaperMedia.record.project.ref")
+            p.reload()
+            wait(p,"typeof ready!=='undefined'&&ready&&PaperMedia.record?.label==='Blue packet'&&!!$('iframe.weOn')")
+            p.evaluate("settings('wallengine')")
+            p.click('#weTune')
+            expect(p.locator('#weAuthor input[type=range]')).to_have_value('0.6')
+            p.click('#weBrowse')
+            # File-input directories are intentionally session-only. Restore
+            # the transient listing for the mixed-source directory test.
+            p.set_input_files('#wallFolder',str(root))
+            expect(p.locator('#weGrid .weTile')).to_have_count(5)
             movies(p,root,target)
+            p.click('#studioPower input')
+            late_frames(p)
+            saved_covers(p)
             assert not requests,requests
             assert not errors,errors
             print(target,'rapid switches, pause, restore, cleanup OK',flush=True)

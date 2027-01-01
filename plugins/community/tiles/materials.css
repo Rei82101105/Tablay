@@ -1,0 +1,79 @@
+/* Paint only. In both modes every group shares the same grid and hit areas.
+   Set one backdrop on the board, never one blur layer per tile or group. */
+#extras .tileHome{
+ --tile-accent:var(--accent,#3269d9);
+ --tile-title-fill:var(--theme-primary,var(--tile-accent));
+ --tile-edge:color-mix(in srgb,var(--tile-title-fill) 46%,#dae1ea);
+ --tile-title:#131b24;
+ --tile-ink:#111820;
+ --tile-note:#485669;
+ --tile-wash:rgb(235 240 246 / var(--book-wash,80%));
+ /* Titles sit directly on the wash. As it fades out keep contrast over
+    arbitrary wallpaper, including video, without sampling each group. */
+ --tile-heading:rgb(248 251 254 / calc(70% - var(--book-wash,80%)));
+ --tile-heading-hot:color-mix(in srgb,var(--tile-accent) 7%,#f7faff);
+ --book-paper:#fff;
+ --paper:var(--book-paper);
+ --tile-hover:color-mix(in srgb,var(--tile-accent) 5%,#fff);
+ --book-shadow:none;
+ --tile-raised:inset 0 0 0 1.5px var(--tile-edge);
+ --tile-gallery:#edf2f8;
+ --tile-canvas:var(--tile-wash);--tile-filter:none;
+ background:var(--tile-canvas);backdrop-filter:var(--tile-filter)
+}
+@supports(backdrop-filter:blur(1px)){
+ :root[data-ui=windows] #extras .tileHome{
+  /* One blur for the entire board. As the wash fades, move contrast to
+     the cards and headings so dark wallpapers remain readable. */
+  --wash:var(--book-wash,80%);
+  --tile-heading:rgb(248 251 254 / calc(80% - var(--wash)));
+  --book-paper:rgb(255 255 255 / max(40%,83% - .64 * var(--wash)));
+  --tile-heading-hot:color-mix(in srgb,var(--tile-accent) 7%,var(--book-paper));
+  --tile-hover:color-mix(in srgb,var(--tile-accent) 4%,rgb(255 255 255 / max(63%,90% - .5 * var(--wash))));
+  --tile-gallery:rgb(235 242 250 / 66%);
+  --tile-note:#354152;
+  --tile-canvas:linear-gradient(135deg,rgb(239 243 248 / max(.86 * var(--wash),2 * var(--wash) - 100%)),
+    rgb(233 239 246 / max(.82 * var(--wash),2.5 * var(--wash) - 150%)));
+  --tile-filter:blur(calc(12 * var(--tile-soften,1.7px))) saturate(108%)
+ }
+ :root[data-ui=windows] #extras .tileHome[data-glass=clear]{
+  --book-paper:rgb(255 255 255 / max(32%,83% - .64 * var(--wash)));
+  --tile-canvas:linear-gradient(135deg,rgb(246 248 250 / max(.76 * var(--wash),2 * var(--wash) - 100%)),
+    rgb(240 243 246 / max(.72 * var(--wash),2.5 * var(--wash) - 150%)));
+  --tile-filter:blur(var(--tile-soften,1.7px)) saturate(104%)
+ }
+}
+/* The canvas and the card finish are independent. A flat canvas must
+   cover the wallpaper completely, even when the saved wash is zero. */
+:root[data-ui=modern] #extras .tileHome[data-tile-background=auto],
+:root[data-ui] #extras .tileHome[data-glass][data-tile-background=solid]{
+ --wash:80%;--tile-heading:transparent;
+ --tile-canvas:#ebf0f6;--tile-filter:none
+}
+/* Some engines support blur but don't recognize the transparency query,
+   including its negation. Only opt out for an explicit system preference. */
+@media(prefers-reduced-transparency:reduce){
+ :root[data-ui] #extras .tileHome[data-glass][data-tile-background]{
+  --book-paper:#fff;--tile-hover:color-mix(in srgb,var(--tile-accent) 5%,#fff);--tile-gallery:#edf2f8;
+  --tile-canvas:#ebf0f6;--tile-filter:none
+ }
+}
+@media(forced-colors:active){
+ :root[data-ui] #extras .tileHome[data-glass][data-tile-background]{
+  --tile-title-fill:Highlight;
+  --tile-ink:CanvasText;--tile-title:CanvasText;--tile-note:CanvasText;
+  --book-paper:Canvas;--tile-heading:Canvas;--tile-heading-hot:Canvas;
+  --tile-hover:Canvas;--tile-gallery:Canvas;
+  --tile-canvas:Canvas;--tile-filter:none
+ }
+ .tileHome :is(.t-head,.t-grid>.t-pin){outline:1px solid ButtonText;outline-offset:-1px}
+ .tileHome .t-head .t-header::after{forced-color-adjust:none}
+}
+
+/* Keep fixed menus, rename fields and drag ghosts in viewport coordinates
+   when the board has an inset. Only the decorative surface gets a filter. */
+#extras .tileHome[data-tile-frame=panel]{background:transparent;backdrop-filter:none}
+.tileHome[data-tile-frame=panel]:not(.t-live-open)::before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:var(--tile-canvas);backdrop-filter:var(--tile-filter)
+}

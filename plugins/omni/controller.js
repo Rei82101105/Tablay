@@ -33,7 +33,8 @@ function localShortcut(event) {
     const engine = digit && hasModifier(event) && visibleEngines()[Number(digit)-1];
     if (!group && !engine) return;
     event.preventDefault();
-    inputText=field?.value || '';
+    inputText=omniKeyword(field?.value);
+    if (field?.value && !inputText) return;
     if (group) searchGroup(group,event);
     else search(engine,event);
 }
@@ -77,6 +78,32 @@ return {
         return true;
     },
     quick:showQuick,
+    // Use the manager's existing parser for both the standalone file and
+    // Tablay's combined backup. History and browser grants stay on this device.
+    backupConfig(data) {
+        const config = backupConfig(data);
+        if (config.type !== 'config') throw Error('请选择完整的 OmniSearch 配置');
+        return config;
+    },
+    async exportBackup() {
+        if (!await flushSettings()) throw Error('OmniSearch 设置尚未保存');
+        return currentBackup();
+    },
+    async restoreBackup(data, expected, undo = false) {
+        const config = this.backupConfig(data);
+        const current = await this.exportBackup();
+        if (JSON.stringify(current) !== JSON.stringify(expected)) throw Error('OmniSearch 设置已变化');
+        if (JSON.stringify(config) === JSON.stringify(current)) return false;
+        if (!undo && !backupNow('导入 Tablay 前自动备份')) throw Error('无法保存原搜索组');
+        // This storage adapter coalesces synchronous writes into a single
+        // storage.local.set. Only known settings can enter that patch.
+        for (const key of Object.keys(current)) {
+            if (key !== 'version' && key !== 'type') write(key, config[key]);
+        }
+        if (!await flushSettings()) throw Error('无法保存 OmniSearch 配置');
+        reloadSettings();
+        return true;
+    },
     async get() {
         await flushSettings();
         const all = allEngines().map(e=>({...e, icon:e.logoFile ? chrome.runtime.getURL('omni/sites/'+e.logoFile) : e.icon}));

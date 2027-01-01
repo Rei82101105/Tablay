@@ -267,9 +267,9 @@
             results.append(btn);
         }
         menu.append(button('新建搜索组','plus',() => edit({...makeGroup(),ids:[engine.id]}),'join-item text'));
-        menu.onfocusout = e => {
+        menu.addEventListener('focusout', e => {
             if (!menu.contains(e.relatedTarget) && e.relatedTarget !== trigger) menu.remove();
-        };
+        });
         menu.onkeydown = e => {
             if (e.key === 'Escape') {
                 e.preventDefault();

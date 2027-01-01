@@ -3,10 +3,12 @@
 const DeskContext=(()=>{
  const menu=document.createElement('div')
  menu.id='dirMenu'
+ menu.className='uiMenu'
  menu.hidden=true
  menu.setAttribute('role','menu')
  document.body.append(menu)
  let origin
+ const shortcuts={desktopCut:'Control+X',copy:'Control+C',desktopName:'F2',trash:'Delete'}
  function button(label,symbol,fn,text=''){
   const b=document.createElement('button')
   b.type='button';b.title=label;b.setAttribute('aria-label',label)
@@ -15,7 +17,7 @@ const DeskContext=(()=>{
   return b
  }
  function close(focus=false){
-  menu.hidden=true
+  UIMotion.dismiss(menu)
   if(focus&&origin?.isConnected)origin.focus({preventScroll:true})
   origin=null
  }
@@ -24,19 +26,37 @@ const DeskContext=(()=>{
   hidePanel()
   origin=e.target.closest('button,a')
   menu.replaceChildren()
+  menu.setAttribute('aria-label',origin?.getAttribute('aria-label')||'桌面操作')
+  // Commands on the Windows workspace only. Folders, other layouts and
+  // browser bookmark originals have different keyboard behaviour.
+  const desktop=windowsDesktop()&&!opened&&origin?.closest('#pages .launch')
   for(const action of actions.filter(Boolean)){
    const [label,symbol,fn,danger]=action
-   const b=button(label,symbol,()=>{close(true);fn()},label)
+   const b=button(label,symbol,()=>{close(true);fn()})
+   const caption=document.createElement('span')
+   caption.textContent=label
+   b.append(caption)
    b.setAttribute('role','menuitem')
    if(danger)b.className='danger'
+   if((symbol==='desktopCut'||symbol==='minimal')&&menu.childElementCount)b.classList.add('menuBreak')
+   const key=desktop&&shortcuts[symbol]
+   if(key){
+    b.setAttribute('aria-keyshortcuts',key)
+    const hint=document.createElement('kbd')
+    hint.setAttribute('aria-hidden','true')
+    hint.textContent=key.replace('Control+','Ctrl + ')
+    b.append(hint)
+   }
    menu.append(b)
   }
   const r=origin?.getBoundingClientRect()
   const pointer=e.type==='contextmenu'&&(e.clientX||e.clientY)
-  menu.hidden=false
+  UIMotion.reveal(menu)
+  menu.scrollTop=0
   const x=pointer?e.clientX:r?.left??12,y=pointer?e.clientY:r?.bottom??12
   menu.style.left=Math.max(8,Math.min(x,innerWidth-menu.offsetWidth-8))+'px'
   menu.style.top=Math.max(8,Math.min(y+3,innerHeight-menu.offsetHeight-8))+'px'
+  UIMotion.anchor(menu,x,y)
   menu.firstChild?.focus({preventScroll:true})
  }
  function dismiss(){if(!menu.hidden)close()}
@@ -54,6 +74,11 @@ const DeskContext=(()=>{
  },true)
  menu.onkeydown=e=>{
   const buttons=[...menu.children],n=buttons.indexOf(e.target)
+  if(!e.defaultPrevented&&!e.altKey&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){
+   const key=e.ctrlKey||e.metaKey?'Control+'+e.code.slice(3):e.key
+   const action=buttons.find(b=>b.getAttribute('aria-keyshortcuts')===key)
+   if(action){e.preventDefault();e.stopPropagation();if(!e.repeat)action.click();return}
+  }
   const index={ArrowDown:n+1,ArrowUp:n-1,Home:0,End:buttons.length-1}[e.key]
   if(index!=null){e.preventDefault();buttons[(index+buttons.length)%buttons.length].focus()}
  }
@@ -85,7 +110,7 @@ const DeskContext=(()=>{
   for(const p of dirs){
    const label=document.createElement('label'),n=p.items.filter(x=>x.url===item.url).length
    label.innerHTML='<input type="checkbox">'+icon('folder')+'<span>'+esc(path(p))+'</span>'+(n?'<small>已有 '+n+' 份</small>':'')
-   label.firstChild.disabled=repeatBlocked(p.items,item.url)
+   label.firstChild.disabled=repeatBlocked(p.items,item.url,null,browser?state.bookmarkRepeats:state.allowRepeats)
    label.firstChild.onchange=e=>{if(e.target.checked)chosen.add(p);else chosen.delete(p);update()}
    list.append(label)
   }
@@ -121,6 +146,7 @@ const DeskContext=(()=>{
   return [
    ['添加网址','plus',()=>edit(p)],
    ['新建文件夹','folder',()=>edit(p,null,true)],
+   !browser&&p===opened&&windowsDesktop()&&feature('full')&&DeskClipboard.canPasteInto(p)&&['粘贴','paste',()=>DeskClipboard.pasteInto(p)],
    ['新建页','newScreen',newPage],
    !browser&&!isHomeScreen()&&['设为主屏','home',setCurrentHome],
    !browser&&pageRemoval(current())&&[pageRemoval(current()),'trash',()=>deleteDesktop(),true],
@@ -137,35 +163,45 @@ const DeskContext=(()=>{
   delete state.barOnly
   draw()
  }
- function itemActions(p,x){
-  const browser=activeDeskBar(),folder=!!x.items
-  const change=fn=>{
+ // Both context menus must apply the chosen action. An item may already
+ // be hidden on a different desktop, even while it is visible here.
+ function localActions(x){
+  function change(hide){
+   const parent=parentOf(x)
+   if(!parent||activeDeskBar())return
    const undo=snapshot()
-   fn()
-   if(draw())msg('已'+(x.hidden?'隐藏':'移除')+'「'+x.name+'」',undo)
+   if(hide){
+    freezeVisibleCells(parent)
+    Core.setTileHidden(x,state.layout,true)
+   }else removeDesktopItem(parent,x)
+   if(!hide&&x.items?.length)return finish('已移除文件夹',undo)
+   if(draw())msg((hide?'已隐藏':'已移除')+'「'+x.name+'」',undo)
   }
   return [
+   ['在此布局隐藏','minimal',()=>change(true)],
+   ['移除','trash',()=>{
+    if(!x.items?.length)return change(false)
+    pop('移除「'+x.name+'」？','<p>包含 '+x.items.length+' 项。使用同一来源的桌面也会移除这些网站，浏览器书签不受影响。</p><button class="btn warn" id="removeFolder">移除文件夹及内容</button>')
+    $('#removeFolder').onclick=()=>change(false)
+   },true]
+  ]
+ }
+ function itemActions(p,x){
+  const browser=activeDeskBar(),folder=!!x.items
+  return [
    x.url&&['在新标签页打开','right',()=>window.open(x.url,'_blank','noopener,noreferrer')],
+   ...(!browser&&windowsDesktop()&&feature('full')&&p===current()?WindowsDesk.itemMenu(x):[]),
    x.url&&['添加到其他文件夹','folder',()=>copyTo(x)],
    x.url&&['复制网址','book',async()=>{try{await navigator.clipboard.writeText(x.url)}catch{msg('无法复制网址')}}],
    !browser&&folder&&state.pages.includes(p)&&activePlane()?.folderAction(x),
    folder&&['添加网址','plus',()=>edit(x)],
    folder&&['新建子文件夹','folder',()=>edit(x,null,true)],
    (!browser||browser.writable(x))&&[folder?'编辑文件夹':'编辑网址','edit',()=>edit(p,x)],
-   !browser&&['在此布局隐藏','minimal',()=>change(()=>{
-    if(typeof freezeVisibleCells==='function')freezeVisibleCells(p)
-    Core.setTileHidden(x,state.layout,true)
-   })],
-   browser?browser.writable(x)&&(!folder||!x.raw.children.length)&&['从浏览器删除','trash',()=>browser.remove(x),true]:
-    ['移除','trash',()=>{
-     if(folder&&x.items.length){
-      pop('移除「'+x.name+'」？','<p>包含 '+x.items.length+' 项</p><button class="btn warn" id="removeFolder">移除文件夹及内容</button>')
-      $('#removeFolder').onclick=()=>{const undo=snapshot();removeFrom(p,x);finish('已移除文件夹',undo)}
-     }else change(()=>removeFrom(p,x))
-    },true]
+   ...(!browser?localActions(x):[]),
+   browser&&browser.writable(x)&&(!folder||!x.raw.children.length)&&['从浏览器删除','trash',()=>browser.remove(x),true]
   ]
  }
  function context(e,p,x){show(e,x?itemActions(p,x):actions(p))}
  function screenMenu(e,sheet){activePlane()?.screenMenu(e,sheet)}
- return {button,show,context,screenMenu,dismiss,newPage,disconnect}
+ return {button,show,context,screenMenu,dismiss,newPage,disconnect,localActions}
 })()

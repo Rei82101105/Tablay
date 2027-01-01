@@ -1,15 +1,13 @@
 /* Each sheet is a real card. Extra scrollport padding exposes its neighbours
    while preserving the same content box, hit coordinates and snap anchors. */
 .phoneEditing{
- --tool-ink:#182f48;--tool-bg:#ffffffe0;
+ --tool-ink:var(--ink);--tool-bg:var(--ui-flyout)
 }
 .phoneEditing.deskGrid #extras{padding:0}
 .phoneEditing.deskGrid #pages{--above:0px;--below:0px}
 .phoneEditing:not(.deskGrid) #pages{
  --above:var(--desk-top,0px);--below:calc(var(--desk-bottom,0px) + var(--foot,12px))
 }
-.phoneEditing[data-icon-style=glass]{--tool-bg:#ffffffbf}
-.phoneEditing[data-icon-style=native]{--tool-bg:#ffffffe8}
 .phoneEditing main{transform:translateY(-14px) scale(var(--phone-scale))}
 .phoneEditing #pages{
  --pt:calc(64px + var(--above));--pb:calc(64px + var(--below));
@@ -37,19 +35,20 @@
 .phoneEditing #pages .sheet:not(.editingCurrent){cursor:pointer}
 .phoneEditing #pages .heldPage{z-index:5;cursor:grabbing}
 .phoneEditing #pages .heldPage::before{
- outline:3px solid #57acff;box-shadow:0 16px 48px #051d4952;background:#344f7b
+ outline:3px solid var(--marker);box-shadow:0 16px 48px #12192040;background:#33383e
 }
-.phoneEditing.darkInk #pages .heldPage::before{background:#f7fbffed}
+.phoneEditing.darkInk #pages .heldPage::before{background:#f9fafbed}
 .phoneEditing #pages .heldPage>*{pointer-events:none}
 .phoneEditing.movingPage main :is(.miniClock,.miniSearch,:is(#brand,.miniBrand)):not(.carried){z-index:1}
 .phoneEditing.movingPage #pages{mask-image:none}
 .phoneEditing.movingPage main :is(:is(#clock,.miniClock),:is(#brand,.miniBrand),.miniSearch).carried{z-index:6}
 .phoneEditing.movingPage .pageTools{opacity:0}
-.phoneEditing.movingPage #pager .current b{background:#2983ff;transform:scale(1.4)}
+.phoneEditing.movingPage #pager .current b{transform:scale(1.4)}
 .phoneEditing #dock{inset:7px 10px auto auto;gap:5px}
 .phoneEditing #dock button{height:40px}
-.phoneEditing #dock #doneEditing{padding:0;width:40px;background:#2472e9;color:white}
-.phoneEditing #editWidgets,.phoneEditing #nowPlaying{display:none}
+.phoneEditing #dock #doneEditing{padding:0;width:40px;background:var(--primary-fill,var(--accent));color:white}
+.phoneEditing #dock #doneEditing:hover{filter:brightness(.92)}
+.phoneEditing #editWidgets{display:none}
 .phoneEditing #extras #pager.horizontal{
  left:50%;top:auto;bottom:-36px;transform:translateX(-50%) scale(1.16);max-width:82vw
 }
@@ -73,6 +72,7 @@
  background:var(--tool-bg);border-radius:50%;box-shadow:0 2px 12px #16334d13,inset 0 0 0 1px #ffffff90;
  width:46px;height:46px;padding:13px
 }
+#phoneTools button:enabled:is(:hover,:focus-visible) svg{color:var(--active-ink);background:var(--select-bg)}
 #phoneEditor button:active{opacity:.7}
 .pageTools{
  position:absolute;top:calc(8px - var(--above));gap:2px;transform-origin:top center;
@@ -81,12 +81,14 @@
 .pageTools button{width:40px;height:40px;padding:0;border-radius:50%;touch-action:none;background:none}
 .pageTools svg{
  width:30px;height:30px;padding:7px;border-radius:50%;stroke-width:var(--small-stroke);
- color:white;background:#17223857;box-shadow:0 1px 4px #14273e10
+ color:var(--tool-ink);background:var(--tool-bg);box-shadow:0 1px 4px #14273e16
 }
-.darkInk .pageTools svg{color:#415b76;background:#fff9}
-.pageTools button[aria-pressed=true] svg{background:#2876ed;color:white}
-.pageTools button:last-child svg{color:#c63b48;background:#fff9}
-.pageTools button:is(:hover,:focus-visible) svg{box-shadow:0 0 0 2px #549cff88}
+.pageTools button[aria-pressed=true] svg{background:var(--primary-fill);color:white}
+.pageTools button:last-child svg{color:#b22c42}
+.pageTools button:is(:hover,:focus-visible) svg{box-shadow:0 0 0 2px var(--marker)}
+@media(prefers-reduced-motion:no-preference){
+ .motion :is(#phoneTools,.pageTools) svg{transition:background-color var(--ui-tint),color var(--ui-tint),box-shadow var(--ui-tint)}
+}
 @media(max-height:720px){
  .pageTools{top:calc(3px - var(--above))}
  .pageTools svg{width:26px;height:26px;padding:5px}
@@ -135,8 +137,8 @@
  color:transparent;background:#28476755;border-radius:50%;border:2px solid white;
  box-shadow:0 1px 4px #0b284246
 }
-.folderSelect:is(:hover,:focus-visible) svg{background:#276897a6}
-.folderSelect[aria-pressed=true] svg{background:var(--blue);color:white}
+.folderSelect:is(:hover,:focus-visible) svg{background:#272b3142}
+.folderSelect[aria-pressed=true] svg{background:var(--primary-fill);color:white}
 #pages .batchSelected:has(.folderSelect) .launch::after{display:none}
 #tray #folderSize{grid-area:1/1}
 
@@ -153,7 +155,7 @@
  border-radius:15%
 }
 .app.largeFolder .glyph.stack{
- background:rgb(242 247 255 / 42%);backdrop-filter:blur(16px) saturate(145%);
+ background:var(--ui-sheet);
  box-shadow:inset 0 0 0 1px #ffffff7a,0 3px 12px #18385414
 }
 .app.largeFolder .glyph.stack>svg{grid-area:1/1/4/4;width:42%;height:42%}
@@ -163,7 +165,7 @@
  pointer-events:auto;touch-action:none;-webkit-touch-callout:none;
  border-radius:25%;background:none
 }
-.app.largeFolder .folderQuick>:hover{box-shadow:0 0 0 2px #5aabff}
+.app.largeFolder .folderQuick>:hover{box-shadow:0 0 0 2px var(--accent)}
 .app.largeFolder .folderMore{
  grid-area:3/3;display:grid;grid-template:100%/100%;place-items:center;width:100%;height:100%
 }

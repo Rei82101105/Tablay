@@ -16,6 +16,7 @@ def seed(p, nested=False, motion=False):
     p.evaluate("""async ([nested,motion])=>{
         await view(true,'tablet')
         Core.setEnabled(state,'tiles',true)
+        state.tileDesktopPinned=true
         state.motion=motion
         const site=name=>({name,id:'github',uid:Core.uid(),url:'https://github.com/example/'+name})
         const folder=(name,...items)=>({name,uid:Core.uid(),items})
@@ -39,7 +40,7 @@ def seed(p, nested=False, motion=False):
 def generated(p, motion):
     original = seed(p, motion=motion)
     start(p, 'B', center(pin(p, 'A')))
-    expect(p.locator('.t-join-preview > i')).to_have_count(2)
+    expect(p.locator('.t-join[aria-label="A"]')).to_have_count(1)
     p.mouse.up()
     folder = p.locator('.t-section > .t-grid > .t-pin[aria-expanded]')
     nested = p.locator('.t-content > .t-grid')
@@ -135,6 +136,42 @@ def generated(p, motion):
     assert p.evaluate('state.pages') == original
 
 
+def direct_transfer(p):
+    original = seed(p, motion=True)
+    # Move a child directly on top of a site in the next column. No need to
+    # park it in an empty board cell first, even with an expanded source.
+    start(p, 'B', center(pin(p, 'A')), 1)
+    p.mouse.up()
+    settle(p)
+    labels = p.locator('.t-content .t-label')
+    expect(labels).to_have_text(['A','B'])
+    saved = p.evaluate('readDesktop()')
+    start(p, 'B', center(pin(p,'E')), 1)
+    expect(p.locator('.t-join')).to_have_attribute('aria-label','E')
+    p.keyboard.press('Escape')
+    p.mouse.up()
+    settle(p)
+    assert p.evaluate('readDesktop()') == saved
+    start(p, 'B', center(pin(p,'E')), 1)
+    expect(p.locator('.t-join')).to_have_attribute('aria-label','E')
+    p.mouse.up()
+    settle(p)
+    expect(labels).to_have_text(['E','B'])
+    folders = p.locator('.t-board .t-pin[aria-expanded]')
+    expect(folders).to_have_count(2)
+    folders.first.click()
+    settle(p)
+    start(p, 'A', center(folders.last), 1)
+    p.mouse.up()
+    settle(p)
+    expect(folders).to_have_count(1)
+    expect(labels).to_have_text(['E','B','A'])
+    p.reload()
+    folders.first.click()
+    expect(labels).to_have_text(['E','B','A'])
+    assert p.evaluate('state.pages') == original
+
+
 def imported(p):
     original = seed(p, nested=True)
     for phase in (0, 1):
@@ -159,6 +196,7 @@ def check(ctx, url):
     p, errors = open_page(ctx, url)
     for motion in (False, True):
         generated(p, motion)
+    direct_transfer(p)
     imported(p)
     expect(p.locator('.t-moving,.t-ghost,.t-drop-bar,.t-spacer,.t-target,.t-join-preview')).to_have_count(0)
     assert not errors, errors

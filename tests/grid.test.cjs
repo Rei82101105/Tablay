@@ -47,21 +47,45 @@ test('manual drop survives temporary obstruction without overwriting free coordi
 })
 test('backup validates fixed dimensions and manual positions, tolerates legacy settings',()=>{
  const s=Core.initial()
- delete s.limitWidth
+ s.limitWidth=false
  delete s.iconSpacing
  delete s.gridRows
  delete s.gridColumns
  const data=Core.validate(s,{})
- assert.equal(data.limitWidth,true)
+ assert.equal('limitWidth' in data,false)
+ data.pages[0].autoArrange=true
+ data.pages[0].freeHeight=1600
+ for(const bad of [{autoArrange:'false'},{freeHeight:-1},{freeHeight:NaN}]){
+  const copy=structuredClone(data)
+  Object.assign(copy.pages[0],bad)
+  assert.throws(()=>Core.validate(copy,{}))
+ }
  assert.equal(data.iconSpacing,'balanced')
  assert.equal(data.gridRows,0)
  assert.equal(data.gridColumns,0)
- const item={uid:'example',name:'Site',url:'https://example.com',anchor:[10,6,50],slot:35}
+ const item={uid:'example',name:'Site',url:'https://example.com',anchor:[10,6,50],slot:35,pos:[.52,.76],posHeight:920,desktopCell:[4,8]}
  data.pages[0].items.push(item)
  Object.assign(data,{gridRows:6,gridColumns:10})
  assert.deepEqual(Core.validate(data,{}),data)
- for(const invalid of [{iconSpacing:'invalid'},{limitWidth:'true'},{gridRows:11},{gridColumns:3},{gridRows:4.5},{gridColumns:'8'}]){
+ for(const invalid of [{iconSpacing:'invalid'},{gridRows:11},{gridColumns:3},{gridRows:4.5},{gridColumns:'8'}]){
   assert.throws(()=>Core.validate({...data,...invalid},{}))
+ }
+ for(const posHeight of [-1,0,10.5,5000001,'1050',NaN]){
+  const copy=structuredClone(data)
+  copy.pages[0].items.at(-1).posHeight=posHeight
+  assert.throws(()=>Core.validate(copy,{}))
+ }
+ for(const desktopCell of [[0,-1],[1.5,0],[0,NaN],[20001,0],[0,40001],[0],[1,2,3],null]){
+  const copy=structuredClone(data)
+  copy.pages[0].items.at(-1).desktopCell=desktopCell
+  assert.throws(()=>Core.validate(copy,{}))
+ }
+ item.desktopCols=11
+ assert.deepEqual(Core.validate(data,{}),data)
+ for(const desktopCols of [0,4,5.4,'10',20002,null]){
+  const copy=structuredClone(data)
+  copy.pages[0].items.at(-1).desktopCols=desktopCols
+  assert.throws(()=>Core.validate(copy,{}))
  }
  item.anchor=[0,1,-1]
  assert.throws(()=>Core.validate(data,{}))
@@ -71,8 +95,7 @@ test('desktop gutters and icon pitch are independent of the monitor and manual c
   const limited=measure({viewport})
   const wide=measure({viewport,limitWidth:false})
   assert.ok(limited.width<=1440&&limited.width<=wide.width)
-  if(viewport<1120)assert.equal(limited.width,wide.width)
-  if(viewport>=2000)assert.ok(limited.width<wide.width)
+  assert.equal(limited.width,wide.width)
   for(const columns of [4,6,12]){
    const m=measure({viewport,columns,rows:3})
    assert.ok(m.width/m.cols<=118&&m.pitch<=117)

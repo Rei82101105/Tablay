@@ -167,7 +167,8 @@ const PrivacySpace=(()=>{
   if(readDesktop()!==saved||!current())return false
   function clean(x){
    const item={uid:Core.uid(),name:x.name}
-   if(x.items)item.items=x.items.map(clean)
+   // The sender can be a disposable iframe. Its .map() would keep that realm's Array prototype.
+   if(x.items)item.items=Array.from(x.items,clean)
    else{
     item.url=x.url
     if(x.id&&builtin[x.id])item.id=x.id
@@ -180,13 +181,41 @@ const PrivacySpace=(()=>{
   catch{removeFrom(dest,copy);return false}
   return draw()
  }
+ // An alternate layout stores folder names as well as shortcut positions.
+ // Retire every moved reference before publishing the public revision.
+ function forgetLayout(item){
+  const moved=new Map()
+  function collect(node){
+   moved.set(node.uid,node)
+   node.items?.forEach(collect)
+  }
+  collect(item)
+  Core.excludeBookmarkItems?.(state,moved)
+  if(!state.otherDesktop)return
+  function keep(node){
+   if(node.items)node.items=node.items.filter(keep)
+   if(!moved.has(node.uid))return true
+   if(!node.items?.length)return false
+   // The other layout may hold unrelated sites in the same folder. Keep
+   // their positions in a new folder without carrying over its identity.
+   node.uid=Core.uid()
+   node.name='文件夹'
+   delete node.bookmarkId
+   delete node.bookmarkSource
+   delete node.bookmarkFolder
+   return true
+  }
+  for(const page of state.otherDesktop.pages)page.items=page.items.filter(keep)
+ }
  function remove(uid,revision,publicSource=false){
   if(readDesktop()!==saved||revision!==saved)return false
   const parent=folders().find(folder=>folder.items.some(x=>x.uid===uid))
   if(!parent)return false
-  removeFrom(parent,parent.items.find(x=>x.uid===uid))
+  const item=parent.items.find(x=>x.uid===uid)
+  if(publicSource)forgetLayout(item)
+  removeFrom(parent,item)
   if(!draw())return false
-  if(publicSource)localStorage.removeItem(storeKey+'.previous')
+  if(publicSource)configRepository.forgetPrevious()
   return true
  }
  function transfers(outgoing=false){

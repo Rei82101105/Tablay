@@ -81,8 +81,9 @@ def check(ctx, url):
     p.locator('#deskBatch').get_by_role('button',name='复制').click()
     p.evaluate("()=>{current().items[1].items[0].name='changed';state.snapGrid=false;draw()}")
     screen(0)
-    paste.click()
-    paste.click()
+    expect(paste).to_be_hidden()
+    p.keyboard.press('Control+v')
+    p.keyboard.press('Control+v')
     assert p.evaluate("current().items.slice(-2).every(f=>f.items[0].name==='child')")
     assert p.evaluate("""()=>{
         const m=pages.children[sheetIndex].firstElementChild.metrics
@@ -92,8 +93,8 @@ def check(ctx, url):
     valid()
     p.mouse.click(212,545,button='right')
     action('粘贴')
-    pasted=p.locator('.editingCurrent .app').last.bounding_box()
-    assert abs(pasted['x']+pasted['width']/2-212)<3 and abs(pasted['y']+pasted['height']/2-545)<3,pasted
+    pasted=p.locator('#pages .sheet:first-child .app').last.bounding_box()
+    assert pasted['x']<212<pasted['x']+pasted['width'] and pasted['y']<545<pasted['y']+pasted['height'],pasted
 
     # A widget can also be pasted repeatedly on the same screen, then
     # pasted on a different desktop without moving earlier instances.

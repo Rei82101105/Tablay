@@ -2,14 +2,14 @@
 :is(#modal,#bookmarkPanel) .bookmark{display:flex;align-items:center;gap:4px}
 .bookmark .name{flex:1;min-width:0;padding:11px 6px;justify-content:start;text-align:left}
 .name span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-.name svg,.bookmark .icon{color:var(--blue)}
-:is(#modal,#bookmarkPanel) .crumb{display:flex;align-items:center;gap:7px;margin:5px 0 9px;color:#405574}
+.bookmark .name svg,.bookmark .icon{color:var(--muted)}
+:is(#modal,#bookmarkPanel) .crumb{display:flex;align-items:center;gap:7px;margin:5px 0 9px;color:var(--ink)}
 :is(#modal,#bookmarkPanel) .crumb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-:is(#modal,#bookmarkPanel) .crumb button{color:var(--blue);padding:6px}
-#bookmarkPanel .btn{background:#e6eefc}
-#bookmarkPanel .btn.primary{color:white;background:#0a66d9}
+:is(#modal,#bookmarkPanel) .crumb button{color:var(--ink);padding:6px}
+#bookmarkPanel .btn{background:var(--wash);color:var(--ink);border-radius:var(--control-radius)}
+#bookmarkPanel .btn.primary{color:white;background:var(--primary-fill,var(--accent))}
 #bookmarkPanel .btn.warn{background:#ffebee}
-#bookmarkPanel .btn:hover{filter:brightness(.96)}
+#bookmarkPanel .btn:enabled:hover{filter:brightness(.96)}
 #bookmarkPanel .line:has(>#ok){justify-content:flex-end;gap:6px}
 #bookmarkPanel .line:has(>#ok)>.btn{flex:none;width:auto;padding-inline:13px}
 #bookmarkPanel .line:has(>#ok)>.warn{margin-right:auto}

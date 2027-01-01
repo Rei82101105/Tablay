@@ -67,7 +67,7 @@ def check(ctx, url, touch=False):
             board = p.locator('.t-board').element_handle()
             mode.select_option('off')
             expect(start).to_have_count(0)
-            p.mouse.move(1, p.viewport_size['height']//2)
+            p.mouse.move(1, p.viewport_size['height']-10)
             expect(start).to_have_count(0)
             layout.select_option('minimal')
             mode.select_option('hide')

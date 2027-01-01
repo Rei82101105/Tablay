@@ -30,6 +30,9 @@ const RuntimeProfile=(()=>{
    else el.removeAttribute('data-component')
   }
  }
- return Object.freeze({has,needs,matches,prepare})
+ // A private desktop or an in-browser removal must not even request a
+ // combined file that contains an excluded module's code or styles.
+ const assets=!privateFrame&&loaded.size===plugins.length&&TablayBundle.launch||TablayBundle
+ return Object.freeze({has,needs,matches,prepare,assets})
 })()
 const feature=RuntimeProfile.has,workspace=RuntimeProfile.needs('workspace')

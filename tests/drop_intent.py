@@ -7,6 +7,7 @@ def check(ctx, url):
     p, errors = open_page(ctx, url)
     p.evaluate("()=>view(true,'tablet')")
     p.evaluate("""()=>{
+        state.snapGrid=true
         state.hiddenWidgets=['tablet.clock','tablet.search']
         state.pages=[{uid:Core.uid(),items:slots(['A','B','C'].map(
             name=>site(name,'https://'+name+'.example.org/')))}]
@@ -66,10 +67,13 @@ def check(ctx, url):
     expect(p.locator('#pages .app')).to_have_count(3)
     assert order()=='CAB'
 
-    # Free mode has no slots on the plane. Exchange the actual positions.
+    # Windows lends the source cell to the peer without changing saved slots.
     p.evaluate("()=>{state.snapGrid=false;draw()}")
+    original=p.evaluate('saved')
     start(0,1)
-    expect(p.locator('#pages .app[style*="translate:"]')).to_have_count(1)
+    expect(p.locator('#pages .gridPreview.swapTarget')).to_be_visible()
+    expect(p.locator('#pages .app.exchanging')).to_have_count(1)
+    assert p.evaluate('saved')==original
     p.mouse.up()
     assert p.evaluate("current().items.filter(item=>item.pos).length===2")
     p.keyboard.press('Control+z')

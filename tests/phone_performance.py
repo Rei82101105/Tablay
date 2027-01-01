@@ -10,6 +10,7 @@ def check(ctx, url):
     p.emulate_media(reduced_motion='no-preference')
     p.evaluate("""async()=>{
         await view(true,'tablet')
+        state.snapGrid=true
         state.motion=true
         state.omni=state.desktopSearch=true
         state.horizontal=true
@@ -21,6 +22,16 @@ def check(ctx, url):
     }""")
     p.wait_for_timeout(420)
     assert p.evaluate("pageWidgets.length===2&&pageWidgets.every(([id])=>widgetScreen(id)===pages.children[0])")
+    # A resize notification may arrive after the first edit-mode layout
+    # already used the final window size. Keep the actual hit targets alive.
+    p.evaluate("""()=>{
+        organize(true)
+        window.editTarget=pages.querySelector('.editingCurrent .glyph')
+        window.dispatchEvent(new Event('resize'))
+    }""")
+    p.wait_for_timeout(220)
+    assert p.evaluate("editTarget.isConnected && editTarget===pages.querySelector('.editingCurrent .glyph')"),'redundant editor rebuild'
+    p.evaluate('organize(false)')
     count=p.evaluate("pages.children[1].firstChild.metrics.items.length")
     expect(p.locator('#pages .sheet').nth(1).locator('.app')).to_have_count(count)
     assert p.evaluate("""()=>{

@@ -1,5 +1,9 @@
 const folders=()=>state.pages.flatMap(function walk(p){return [p,...foldersOn(p).flatMap(walk)]})
 const parentOf=x=>folders().find(p=>p.items.includes(x))
+function removeDesktopItem(parent,item){
+ removeFrom(parent,item)
+ pruneEmptyFolders(parent)
+}
 const enhanced=()=>feature('omni')&&state.omni&&state.desktopSearch&&!q.form.hidden&&!(feature('full')&&PrivacySpace.command(q.value))&&q.value.trim()
 function configure(button,item){
  button.member=item
@@ -48,18 +52,18 @@ function requestedStyleId(){
  return requestedFull===undefined?currentStyleId():requestedLayout
 }
 function switchView(){return view(!(requestedFull??state.full))}
-async function view(full,layout){
+async function view(full,layout,{asHome=false}={}){
  if(privateHost)return false
  layout=layout||state.layout
  if(full&&!Core.canView(state,layout))return
- const request=++viewRequest
+ const request=++viewRequest,owner=state
  requestedFull=full
  const next=requestedLayout=full?layout:'minimal'
  try{
-  if(currentStyleId()===next&&RuntimeProfile.needs('community')&&desktopSession?.reopen?.())return true
+  if(!asHome&&currentStyleId()===next&&RuntimeProfile.needs('community')&&desktopSession?.reopen?.())return true
   const warm=feature('full')&&layout==='tablet'&&parkedPhone?.model===state&&parkedPhone.hiddenVersion===saved&&
    parkedPhone.width===innerWidth&&parkedPhone.height===innerHeight
-  if(full&&!state.full&&!warm&&state.enhanceIcons&&state.bookmarks){
+  if(full&&!state.full&&!warm&&(layout==='tiles'||state.enhanceIcons)&&state.bookmarks){
    await Promise.all([ensureCatalog(),siteIcon.prime?.(state,current())])
   }else if(full&&!groups.length)await ensureCatalog()
   if(request===viewRequest&&currentStyleId()!==next&&!studio.open&&motionEnabled()){
@@ -69,14 +73,30 @@ async function view(full,layout){
  }finally{
   if(request===viewRequest)requestedFull=undefined
  }
- if(request!==viewRequest||full&&!Core.canView(state,layout))return
+ // A different tab may have supplied a newer home while the first catalog
+ // was loading. Never replay the pending preference on that new state.
+ if(request!==viewRequest||owner!==state||full&&!Core.canView(state,layout))return
  if(drag)cancelDrag()
  closeFolder();if(choosing)toggleSelect();organize(false)
  const previous=currentStyleId()
- const reveal=!full&&previous==='tiles'
+ const reveal=previous==='tiles'&&next!=='tiles'
+ // A settings choice commits a home. Ordinary Start, keyboard and menu
+ // transitions must not change whether the tiles are a temporary overlay.
+ if(asHome&&feature('tiles')){
+  if(next==='tiles')state.tileDesktopPinned=true
+  else delete state.tileDesktopPinned
+  if(previous===next)return commitView(syncTileStart)
+ }
  // Keep the return target with the current desktop so a reload or another
  // synchronized tab can close Start in exactly the same way.
  if(previous!==next){
+  if(feature('tiles')){
+   if(next==='tiles')tileBaseLayout=state.layout
+   if(previous==='tiles'&&!full&&tileMenuOnly()){
+    const base=underlyingLayout()
+    if(base)Core.switchLayout(state,base)
+   }
+  }
   if(next==='tiles'&&previous!=='minimal')state.returnLayout=previous
   else delete state.returnLayout
  }
@@ -90,6 +110,12 @@ async function view(full,layout){
   committed=draw()
   if(committed&&deskBar()?.available()&&state.barOnly&&!LiveBar.active())LiveBar.resume()
  },reveal)
+ // Full-to-full switches keep #extras mounted. Move just the incoming view,
+ // leaving the shared widgets, wallpaper, and Start target in their own planes.
+ if(committed&&motionEnabled()&&!studio.open&&previous!=='minimal'&&previous!==next){
+  if(next==='directory')UIMotion.shift($('#directory'),1,true)
+  if(next==='tablet')UIMotion.shift($('#pages'),-1,true)
+ }
  if(committed&&full&&layout!==previous&&!studio.open&&RuntimeProfile.needs('community'))desktopSession?.enter?.()
  return committed
 }
@@ -97,10 +123,11 @@ function addMenu(){
  const actions=[
   ['plus','网站',()=>editItem(current())],
   ['folder','文件夹',()=>editItem(current(),null,true)],
+  ...(windowsDesktop()&&state.pages.length<250?[['newScreen','新建桌面',()=>{dlg.close();createDesktop()}]]:[]),
   ['grid','从平台库中添加',()=>catalogPicker(false,addMenu)],
   ['group','从组预设添加',()=>catalogPicker(true,addMenu)]
  ]
- if(installed('bookmarks')&&hasDesktop())actions.push(['book','导入书签 HTML',()=>openLibrary(true)])
+ if(!privateHost&&installed('bookmarks')&&hasDesktop())actions.push(['book','本机书签库',()=>BookmarkFiles.show()])
  pop('添加到当前桌面',actions.map(([k,t])=>'<button class="action">'+icon(k)+t+'</button>').join(''))
  box.querySelectorAll('button').forEach((b,i)=>b.onclick=actions[i][2])
 }
@@ -173,11 +200,17 @@ function editItem(parent,item,isFolder=!!item?.items){
  exclude(item)
  const targets=folders().filter(p=>!blocked.has(p))
  const kind=isFolder?'文件夹':'网站'
+ const layout=currentStyleId(),source=Core.siteSource(state)
+ const trayPage=item&&opened===parent?current().uid:null
+ const hide=item&&Core.canHideSite(layout)
  pop((item?'编辑':'添加')+kind,'<label>名称<input class="field" id="title" maxlength="80" value="'+esc(item?.name||'')+'"></label>'+
  (isFolder?'':'<label>网址<input class="field" id="url" placeholder="https://example.com" value="'+esc(item?.url||'')+'"></label>'+
+ '<label>描述<input class="field" id="description" maxlength="256" placeholder="选填，留空时书签磁贴显示域名" value="'+esc(item?.description||'')+'"></label>'+
  '<label>站内搜索<select id="target" class="field"><option value="">仅导航</option>'+Object.values(byId).map(t=>'<option value="'+esc(t.id)+'" '+(item?.id===t.id?'selected':'')+'>'+esc(t.name)+'</option>').join('')+'</select></label>'+
  '<label class="option"><input id="include" type="checkbox" '+(item?.include===false?'':'checked')+'>参与文件夹搜索</label>')+
- '<label>位置<select id="dest" class="field">'+targets.map((t,i)=>'<option value="'+i+'" '+(t===parent?'selected':'')+'>'+esc(state.pages.includes(t)?pageLabel(t):'　↳ '+t.name)+'</option>').join('')+'</select></label><small id="error"></small><div class="line">'+(item?'<button class="btn warn" id="delete">删除</button><button class="btn" id="hide">此布局隐藏</button>':'')+'<button class="btn primary" id="ok">保存</button></div>')
+ '<label>位置<select id="dest" class="field">'+targets.map((t,i)=>'<option value="'+i+'" '+(t===parent?'selected':'')+'>'+esc(state.pages.includes(t)?pageLabel(t):'　↳ '+t.name)+'</option>').join('')+'</select></label><small id="error"></small><div class="line">'+
+ (item?'<button class="btn warn" id="delete">删除</button>':'')+
+ (hide?'<button class="btn" id="hide">此布局隐藏</button>':'')+'<button class="btn primary" id="ok">保存</button></div>')
  if(state.layout==='directory'&&!isFolder){
   const details=document.createElement('details')
   details.innerHTML='<summary>站内搜索</summary>'
@@ -206,16 +239,35 @@ function editItem(parent,item,isFolder=!!item?.items){
   return Object.fromEntries(Object.keys(v).sort().filter(k=>k!=='include'||v[k]===false).map(k=>[k,v[k]]))
  })
  const original=signature(item)
+ const ownsDialog=pop.owner()
+ const stale=()=>!dlg.open||!ownsDialog()
  const resolve=async action=>{
+  if(stale())return
   let latest
   try{latest=readDesktop()}catch{return reportSaveError('读取配置失败，请检查存储权限后重试。')}
   if(latest!==saved){
    if(!latest)return reportSaveError('其他页面已清除配置，请重新加载。')
-   try{await restore(latest)}catch{return reportSaveError('其他页面的配置无法读取，请先检查备份。')}
-   if(!dlg.open||saved!==latest||!state.full)return reportSaveError('其他页面已更改桌面，请重新选择。')
+   const pageId=current()?.uid
+   // This read can outlive the modal, even when the next editor reuses
+   // the same field IDs. Check ownership before accepting the new state.
+   try{await restore(latest,stale)}
+   catch{if(!stale())reportSaveError('其他页面的配置无法读取，请先检查备份。');return}
+   if(stale())return
+   if(saved!==latest)return reportSaveError('其他页面已更改桌面，请重新选择。')
+   // Restore opens the home page. A concurrent preference change should
+   // not move this edit, its filter or its undo snapshot to another page.
+   if(pageId&&state.full&&currentStyleId()===layout&&Core.siteSource(state)===source){
+    const index=state.pages.findIndex(page=>page.uid===pageId)
+    if(index>=0)state.page=index
+   }
    closeFolder()
-   paint()
+   if(typeof paintEditedPages==='function')paintEditedPages(false)
+   else paint()
+   if(stale())return
+   if(!state.full)return reportSaveError('其他页面已更改桌面，请重新选择。')
   }
+  if(currentStyleId()!==layout||Core.siteSource(state)!==source)
+   return reportSaveError('其他页面已更改网站来源，请重新选择。')
   const parents=folders()
   const container=parents.find(p=>p.uid===parent.uid)
   const existing=item&&container?.items.find(x=>x.uid===item.uid)
@@ -233,6 +285,25 @@ function editItem(parent,item,isFolder=!!item?.items){
   }
   action(container,existing,dest)
  }
+ function finishEdit(text,undo){
+  if(!trayPage||opened!==parent)return finish(text,undo)
+  const buttons=()=>[...inside.querySelectorAll('.launch')]
+  const matches=b=>b.member?.uid===item.uid
+  const index=buttons().findIndex(matches)
+  if(!finish(text,undo)||opened!==parent||index<0)return
+  // Repaint replaces the opener. For deletion or hiding, stay at the
+  // same position or go back one item. An empty tray still has a way out.
+  const path=openedPath,links=buttons()
+  const button=links.find(matches)||links[Math.min(index,links.length-1)]||
+   $(path.length>1?'#folderBack':'#folderClose')
+  UIMotion.afterClose(dlg,()=>{
+   // Even reopening the very same folder starts a new path.
+   if(!ownsDialog()||dlg.open||studio.open||openedPath!==path||!button.isConnected||
+      current()?.uid!==trayPage||currentStyleId()!==layout||Core.siteSource(state)!==source)return
+   const active=document.activeElement
+   if(active===document.body||dlg.contains(active))button.focus({preventScroll:true})
+  })
+ }
  $('#ok').onclick=()=>resolve((parent,item,dest)=>{
   const name=$('#title').value.trim()
   if(!canPlaceIn(dest,item)){$('#error').textContent='文件夹层级过深，请选择上一级位置';return}
@@ -244,6 +315,9 @@ function editItem(parent,item,isFolder=!!item?.items){
     const l=addr?site(name,addr):{name:name||byId[id].name,url:''}
     if(repeatBlocked(dest.items,l.url,item)){$('#error').textContent='此位置已有该网址';return}
     Object.assign(x,{name:l.name,url:l.url,id:id||undefined,include:$('#include').checked})
+    const description=$('#description').value.trim()
+    if(description)x.description=description
+    else delete x.description
    }catch{$('#error').textContent='请输入有效网址或选择搜索入口';return}
   }
   if(!item||parent!==dest){if(item)removeFrom(parent,x);insert(dest,x)}
@@ -251,18 +325,18 @@ function editItem(parent,item,isFolder=!!item?.items){
   while(!state.pages.includes(p))p=parentOf(p)
   state.page=state.pages.indexOf(p)
   if(opened!==dest&&opened!==item)closeFolder()
-  finish('已保存',undo)
+  finishEdit('已保存',undo)
   if(state.layout==='directory')Directory.reveal(x.uid)
  })
  if(item){
-  actionButton($('#delete'),item.items?'删除文件夹及内容':'删除快捷方式','删除「'+item.name+'」在所有布局中的副本，浏览器书签不受影响。',()=>resolve((parent,item)=>{
-   const undo=snapshot();removeFrom(parent,item);finish('已删除',undo)
+  actionButton($('#delete'),item.items?'删除文件夹及内容':'删除快捷方式','删除「'+item.name+'」后，使用同一来源的桌面也会移除对应网站，浏览器书签不受影响。',()=>resolve((parent,item)=>{
+   const undo=snapshot();removeDesktopItem(parent,item);finishEdit('已删除',undo)
   }))
-  $('#hide').onclick=()=>resolve((parent,item)=>{
+  if(hide)$('#hide').onclick=()=>resolve((parent,item)=>{
    const undo=snapshot()
    freezeVisibleCells(parent)
-   Core.setTileHidden(item,state.layout,true)
-   finish('已在当前布局隐藏，可在设置中恢复',undo)
+   Core.setTileHidden(item,layout,true)
+   finishEdit('已在当前布局隐藏，可在设置中恢复',undo)
   })
  }
 }

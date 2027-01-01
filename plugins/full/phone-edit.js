@@ -15,7 +15,7 @@ const PhoneEdit=(()=>{
  sizeButton.onclick=()=>{if(opened&&!sizeButton.hidden)resizeFolder(opened)}
  $('#folderTitle').before(sizeButton)
  function folderSize(item,root){
-  sizeButton.hidden=!root||currentStyleId()!=='tablet'
+  sizeButton.hidden=!root||currentStyleId()!=='tablet'||!state.snapGrid
   if(sizeButton.hidden)return
   sizeButton.innerHTML=icon(item.largeFolder?'shrinkFolder':'growFolder')
   sizeButton.title=folderSizeLabel(item)
@@ -78,7 +78,7 @@ const PhoneEdit=(()=>{
   return state.horizontal?size+18:innerHeight+46
  }
  function sync(index=sheetIndex){
-  const active=organizing&&currentStyleId()==='tablet'
+  const active=organizing&&state.snapGrid&&currentStyleId()==='tablet'
   if(active===controls.hidden){
    controls.hidden=!active
    body.classList.toggle('phoneEditing',active)
@@ -108,7 +108,12 @@ const PhoneEdit=(()=>{
   if(tools.parentElement!==host)host.append(tools)
   const primary=pages.children[homeSheet()]
   home.setAttribute('aria-pressed',String(sheet===primary))
-  remove.hidden=!editableEmptyPage()||index!==sheetIndex
+  const removable=index===sheetIndex&&editableEmptyPage()
+  remove.hidden=!removable
+  if(removable){
+   remove.title=blankPageLabel(removable)
+   remove.setAttribute('aria-label',remove.title)
+  }
   // Keep the neighbouring home badges attached during a swipe, including
   // the frame in which input ownership passes to the incoming sheet.
   for(const card of [sheet?.previousElementSibling,sheet?.nextElementSibling]){
@@ -120,7 +125,7 @@ const PhoneEdit=(()=>{
    for(const button of bar.children)button.removeAttribute('id')
    bar.firstElementChild.setAttribute('aria-pressed',String(card===primary))
    const model=state.pages[card.page]
-   bar.lastElementChild.hidden=!model||model.toolbar||model.items.length>0||DesktopWidgets.count(model)>0||state.pages.length<2
+   bar.lastElementChild.hidden=!blankPageLabel(model)
    previews.set(card,bar)
    card.append(bar)
   }
@@ -224,10 +229,10 @@ const PhoneEdit=(()=>{
    if(m.preview&&motionEnabled()){
     const dest=m.preview.style.translate
     const travel=-Math.sign(m.displacement)*Math.min(Math.abs(m.displacement),stride(innerWidth))
-    m.motion.push(m.preview.animate([{translate:translation(m.displacement+travel)},{translate:dest}],{duration:180,easing:motionEase}))
+    m.motion.push(UIMotion.play(m.preview,[{translate:translation(m.displacement+travel)},{translate:dest}]))
     for(const [id,el] of pageWidgets){
      if(m.preview===widgetScreen(id)&&!el.inert&&!el.hidden&&!m.carried.includes(el)){
-      m.motion.push(el.animate([{translate:translation(travel)},{translate:'0 0'}],{duration:180,easing:motionEase}))
+      m.motion.push(UIMotion.play(el,[{translate:translation(travel)},{translate:'0 0'}]))
      }
     }
    }
@@ -250,9 +255,8 @@ const PhoneEdit=(()=>{
   updateDock()
   syncPageWidgets()
   if(offset&&motionEnabled()&&activeSheet?.isConnected&&organizing){
-   const options={duration:190,easing:motionEase}
    const animations=[activeSheet,...carried].filter(el=>el&&!el.inert&&!el.hidden)
-    .map(el=>el.animate([{translate:translation(offset)},{translate:'0 0'}],options))
+    .map(el=>UIMotion.play(el,[{translate:translation(offset)},{translate:'0 0'}]))
    if(animations.length){
     const current=landing={sheet:activeSheet,animations}
     animations[0].finished.then(()=>{if(landing===current)settle()},()=>{})

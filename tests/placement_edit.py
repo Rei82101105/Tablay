@@ -8,7 +8,7 @@ def check(pw,target):
     ctx=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,offline=True)
     p,errors=open_page(ctx,(ROOT/'dist'/target/'index.html').as_uri())
     p.bring_to_front()
-    p.evaluate("async()=>{await view(true,'tablet');state.motion=false;draw();organize(true)}")
+    p.evaluate("async()=>{await view(true,'tablet');state.snapGrid=true;draw();state.motion=false;draw();organize(true)}")
     p.wait_for_timeout(260)
     p.locator('#clock').tap()
     p.locator('#layoutActions button').filter(has_text='复制').tap()

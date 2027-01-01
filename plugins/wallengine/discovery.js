@@ -219,7 +219,7 @@ const SteamWallpapers=(()=>{
   const {records}=await discover(()=>!signal.aborted,signal)
   signal.throwIfAborted()
   const record=records.find(r=>r.id===ref.root)
-  if(!record)throw Error('未找到此壁纸库，请重新扫描。')
+  if(!record)throw Error('未找到本机壁纸目录，请重新扫描。')
   return WallpaperProjects.resolve(record,ref.route)
  }
  return {supported,access,request,details,scan,restore,revoke,remove}

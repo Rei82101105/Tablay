@@ -67,6 +67,7 @@
         hide();
     }
     function onBlur() {
+        cancelDockGesture?.();
         releaseKeys();
         hideTip();
         hide();
@@ -86,6 +87,7 @@
     // 滚动条可在异步内容加载后出现，此时 window 不一定触发 resize。
     const boundsObserver = new ResizeObserver(() => { hideTip(); place(); });
     function detachUI() {
+        cancelDockGesture?.();
         boundsObserver.disconnect();
         document.removeEventListener('keydown',onKeyDown);
         document.removeEventListener('keyup',onKeyUp);

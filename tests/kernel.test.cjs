@@ -48,13 +48,19 @@ test('the kernel builds all browsers without a catalog, plugin host or add-ons',
       if (browser === 'firefox') assert.equal(manifest.browser_specific_settings.gecko.id,
         (lite ? 'tablay-lite' : 'tablay') + '@rei82101105.github.io')
       assert.deepEqual(manifest.permissions, ['search'])
+      assert.deepEqual(manifest.host_permissions, ['https://api.bing.com/*'])
       assert.deepEqual(manifest.optional_host_permissions.slice().sort(),
-        ['https://api.bing.com/*', 'https://suggestion.baidu.com/*', 'https://suggestqueries.google.com/*'])
-      for (const key of ['background', 'content_scripts', 'host_permissions', 'optional_permissions', 'web_accessible_resources'])
+        ['https://suggestion.baidu.com/*', 'https://suggestqueries.google.com/*'])
+      // Alt+S uses a single event handler, never a page content script.
+      assert.deepEqual(manifest.background, browser === 'firefox' ? { scripts: ['return-tab.js'] } : { service_worker: 'return-tab.js' })
+      assert.equal(manifest.commands['return-to-tablay'].suggested_key.default, 'Alt+S')
+      assert.equal(read('return-tab.js'), fs.readFileSync(path.join(isolated, 'kernel/return-tab.js'), 'utf8'))
+      for (const key of ['content_scripts', 'optional_permissions', 'web_accessible_resources'])
         assert.ok(!manifest[key], key)
       const html = read(manifest.chrome_url_overrides.newtab)
       assert.ok(html.includes(manifest.name + ' · 新标签页'))
       const refs = new Set([...html.matchAll(/\b(?:src|href)="([^"]+)"/g)].map(hit => hit[1]))
+      refs.add('return-tab.js')
       for (const name of [...refs, ...Object.values(manifest.icons)])
         assert.ok(fs.existsSync(path.join(folder, name)), name)
       for (const name of fs.readdirSync(folder)) {
@@ -117,7 +123,7 @@ test('unsafe imports cannot select URLs, alter UI ranges or opt into a local fil
     assert.throws(() => Core.validate({ ...custom, engineOptions: ['browser', { ...option, url }] }))
   }
   for (const invalid of [{ engine: 'unknown' }, { engineOptions: ['browser', 'browser'] },
-    { minimal: { searchX: 101 } }, { motion: 'true' }, { suggestRows: 10 }, { suggestSource: '__proto__' },
+    { minimal: { searchX: 101 } }, { motion: 'true' }, { paperEntrance: 'invalid' }, { suggestRows: 10 }, { suggestSource: '__proto__' },
     { brand: { ...data.brand, mode: '" onclick="alert(1)' } }, { shade: 71 }, { mode: '__proto__' }]) {
     assert.throws(() => Core.validate({ ...data, ...invalid }))
   }

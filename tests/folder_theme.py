@@ -11,6 +11,7 @@ def check(pw, target):
         p, errors = open_page(ctx,(ROOT/'dist'/target/'index.html').as_uri())
         p.evaluate("""async()=>{
             await view(true,'tablet')
+            state.snapGrid=true
             const sites=()=>slots([site('GitHub','github.com'),site('豆瓣','douban.com'),site('YouTube','youtube.com'),site('文档','docs.invalid')])
             const folder={uid:Core.uid(),name:'收藏',items:sites()}
             current().items=slots([folder,...sites()])

@@ -34,7 +34,7 @@ def check(p, url, target):
     content = p.locator('#studioContent')
     expect(content.locator('#gridControls')).to_have_count(0)
     expect(content.locator('#style,#gridLink')).to_have_count(0)
-    expect(content.locator('#layoutStyles [data-style]')).to_have_count(4)
+    expect(content.locator('#layoutStyles [data-style]')).to_have_text(['极简模式', '桌面', '网页导航', '磁贴桌面'])
     expect(p.locator('#studioNav [data-section=full],#studioNav [data-section=directory]')).to_have_count(2)
     expect(p.locator('#pluginNav')).to_be_visible()
     find.fill('12小时制')
@@ -53,12 +53,18 @@ def check(p, url, target):
         expect(period).to_be_focused()
     find.fill('')
     p.click('#studioNav [data-section=plugins]')
-    expect(p.locator('#pluginNav [data-section=full]')).to_have_text('手机桌面')
+    expect(p.locator('#pluginNav [data-section=full]')).to_have_text('桌面')
     p.click('#pluginNav [data-section=directory]')
     expect(content.locator('#navWidth')).to_be_visible()
     expect(content.locator('#gridControls,[data-style]')).to_have_count(0)
     p.click('#pluginNav [data-section=full]')
     expect(content.locator('#navWidth,[data-style]')).to_have_count(0)
+    choice=content.locator('select[name=snapGrid]')
+    expect(choice.locator('option:checked')).to_have_text('Windows 桌面')
+    hint=content.locator('.prefRow:has(select[name=snapGrid]) p')
+    expect(hint).to_contain_text(re.compile('Windows 桌面.*交换位置.*手机桌面.*合并为文件夹'))
+    choice.select_option(label='手机桌面')
+    expect(hint).to_contain_text(re.compile('Windows 桌面.*交换位置.*手机桌面.*合并为文件夹'))
     expect(content.locator('#iconSpacing')).to_be_hidden()
     expect(content.locator('#iconSpacing')).to_have_value('balanced')
     expect(content.locator('#gridSummary')).to_have_text(re.compile(r'^\d+ × \d+$'))
@@ -68,7 +74,7 @@ def check(p, url, target):
     content.locator('[data-toggle=full]').uncheck()
     p.click('#studioNav [data-section=home]')
     find.fill('间距')
-    expect(p.locator('#studioNav button:visible').first).to_contain_text('插件管理')
+    expect(p.get_by_role('option').filter(visible=True).first).to_contain_text('插件管理')
     find.press('Enter')
     expect(content.locator('[data-toggle=full]')).to_be_focused()
     expect(p.locator('#pluginNav [data-section=full]')).to_have_count(0)
@@ -82,7 +88,7 @@ def check(p, url, target):
     y = content.evaluate('el=>{el.scrollTop=100;return el.scrollTop}')
     assert y > 0
     find.fill('间距')
-    expect(p.locator('#studioNav button:visible').first).to_contain_text('手机桌面')
+    expect(p.get_by_role('option').filter(visible=True).first).to_contain_text('桌面')
     find.press('Enter')
     expect(p.locator('#iconSpacing')).to_be_focused()
     p.select_option('#iconSpacing', 'wide')
@@ -91,29 +97,31 @@ def check(p, url, target):
     assert abs(content.evaluate('el=>el.scrollTop') - y) <= 1
 
     p.set_viewport_size(dict(width=385, height=640))
-    # A tap on an expanded category should still land on that category
-    # after the search field loses focus. Labels remain available to screen readers.
+    # The label and icon stay put on hover, selection and keyboard focus.
     nav_search = p.locator('#studioNav [data-section=search]')
     expect(nav_search).to_have_attribute('aria-label', '基础搜索')
     p.set_viewport_size(dict(width=1440,height=700))
     rail=p.locator('.studioSide')
     p.mouse.move(0,0)
-    expect(rail).to_have_css('width','56px')
+    width=rail.bounding_box()['width']
+    assert width >= 184
+    expect(nav_search.locator('span')).to_have_css('opacity','1')
     body=p.locator('.studioBody').bounding_box()
     icon_x=nav_search.locator('svg').bounding_box()['x']
     nav_search.hover(position=dict(x=20,y=20))
-    expect(rail).to_have_css('width','184px')
+    assert rail.bounding_box()['width']==width
     expect(nav_search.locator('span')).to_have_css('opacity','1')
     nav_search.click()
-    expect(rail).to_have_css('width','184px')
+    assert rail.bounding_box()['width']==width
     p.click('#pluginNav [data-section=full]')
-    expect(rail).to_have_css('width','184px')
+    assert rail.bounding_box()['width']==width
     assert p.locator('.studioBody').bounding_box()==body
     assert nav_search.locator('svg').bounding_box()['x']==icon_x
     p.mouse.move(0,0)
-    expect(rail).to_have_css('width','56px')
+    assert rail.bounding_box()['width']==width
     p.set_viewport_size(dict(width=385,height=640))
-    expect(nav_search).to_have_css('font-size','0px')
+    expect(nav_search.locator('span')).to_be_visible()
+    assert nav_search.locator('span').evaluate("el=>parseFloat(getComputedStyle(el).fontSize)>=11")
     assert nav_search.evaluate("b=>b.offsetHeight>=44&&getComputedStyle(b,'::after').content==='none'")
     find.focus()
     nav_search.click()
@@ -127,10 +135,16 @@ def check(p, url, target):
     find.focus()
     find.fill('间距')
     assert content.bounding_box()['width'] > 250
-    p.locator('#studioNav.results button').first.click()
+    p.locator('#settingResults.results button').first.click()
     expect(p.locator('#iconSpacing')).to_be_focused()
+    # Picking a result folds the compact list. Refocus resumes the search
+    # at the same setting, while an explicit dismissal clears the query.
+    expect(find).to_have_value('间距')
+    expect(p.locator('#settingResults')).to_be_hidden()
+    find.focus()
+    expect(p.locator('#settingResults [aria-selected=true]')).to_contain_text('图标间距')
+    find.press('Escape')
     expect(find).to_have_value('')
-    expect(p.locator('#studioNav.results')).to_have_count(0)
     p.click('#studioNav [data-section=plugins]')
     # CSS viewport equivalents of browser zoom. Exercise short scrollable containers.
     for width in [385, 1366, 2560]:

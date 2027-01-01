@@ -3,7 +3,7 @@
 // Keep the same order and head/body boundaries in HTML and in the script.
 const fs = require('node:fs')
 const path = require('node:path')
-const { basicEngines, commonSource } = require('../kernel/build.cjs')
+const { basicEngines, commonSource, settingsSource } = require('../kernel/build.cjs')
 const root = path.dirname(__dirname)
 const read = file => fs.readFileSync(path.join(root, file), 'utf8')
 
@@ -32,7 +32,10 @@ module.exports = function kernelPage(version) {
     const script = line.match(/^<script src="([\w-]+\.js)"><\/script>$/)
     const sheet = line.match(/^<link rel="stylesheet" href="([\w-]+\.css)">$/)
     if (script) section.push(source(script[1]))
-    else if (sheet) markup.push('<style>', read('kernel/' + sheet[1]), '</style>')
+    else if (sheet) {
+      const css = read('kernel/' + sheet[1])
+      markup.push('<style>', sheet[1] === 'studio.css' ? settingsSource(css) : css, '</style>')
+    }
     else if (line === '</head>') {
       markup.push('{{head}}', line)
       section = scripts

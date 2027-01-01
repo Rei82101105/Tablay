@@ -7,6 +7,7 @@ const root = path.dirname(__dirname)
 const assets = path.join(root, 'assets')
 const browsers = ['edge', 'chrome', 'firefox']
 const scripts = [
+  'recovery.js',
   'base.js', 'core.js', 'land.js', 'platform.js', 'common.js', 'engines.js', 'paper-media.js',
   'controls.js', 'studio.js', 'brand.js', 'minimal.js', 'menu.js', 'completion.js', 'suggestions.js', 'app.js'
 ]
@@ -32,9 +33,10 @@ function build({ dir, browser, version = require('../package.json').version, lit
   const name = lite ? 'Tablay Lite' : 'Tablay'
   const manifest = {
     manifest_version: 3, name, version,
-    description: '极简新标签页，支持自定义搜索、壁纸和搜索引擎标志。',
+    description: '极简新标签页，支持自定义搜索和壁纸。新安装时默认将输入的关键词发给 Bing 获取联想，可改为本地联想。',
     permissions: ['search'],
-    optional_host_permissions: ['https://api.bing.com/*', 'https://suggestqueries.google.com/*', 'https://suggestion.baidu.com/*'],
+    host_permissions: ['https://api.bing.com/*'],
+    optional_host_permissions: ['https://suggestqueries.google.com/*', 'https://suggestion.baidu.com/*'],
     chrome_url_overrides: { newtab: 'index.html' },
     icons: { 16: '16.png', 32: '32.png', 48: '48.png', 128: '128.png' }
   }
@@ -53,12 +55,13 @@ function build({ dir, browser, version = require('../package.json').version, lit
   const copy = (from, to = from) => fs.copyFileSync(path.join(assets, from), path.join(dir, to))
   fs.mkdirSync(dir, { recursive: true })
   if (!fs.lstatSync(dir).isDirectory() || fs.readdirSync(dir).length) throw Error('Expected empty output directory')
+  addReturnShortcut(dir, manifest, browser)
   write('manifest.json', JSON.stringify(manifest, null, 2))
   write('index.html', html)
   write('basic.js', 'const BASIC = ' + JSON.stringify(basicEngines()) + '\n')
   for (const file of [...scripts, ...styles]) {
     const body = fs.readFileSync(path.join(__dirname, file), 'utf8')
-    const source = file === 'common.js' ? commonSource(body) : body
+    const source = file === 'common.js' ? commonSource(body) : file === 'studio.css' ? settingsSource(body) : body
     if (file.endsWith('.js')) new Script(source, { filename: file })
     write(file, source)
   }
@@ -67,12 +70,45 @@ function build({ dir, browser, version = require('../package.json').version, lit
   return manifest
 }
 
-// Both editions embed the same glyphs in common.js, without an extra request.
+// Both editions share the glyphs and backup workflow without extra requests.
 function commonSource(body) {
-  return fs.readFileSync(path.join(__dirname, 'symbols.js'), 'utf8') + '\n' + body
+  const read = file => fs.readFileSync(path.join(__dirname, file), 'utf8')
+  return [read('symbols.js'), read('page-standby.js'), read('wallpaper-palette.js'), read('accent.js'), read('config-store.js'),
+    read('config-blocks.js'), read('config-database.js'), read('config-repository.js'), read('config-records.js'), body,
+    read('motion.js'), read('modal.js'), read('local-action.js'), read('backup.js')].join('\n;\n')
+}
+
+function fieldsSource(body) {
+  return fs.readFileSync(path.join(__dirname, 'fields.css'), 'utf8') + '\n' + body
+}
+
+function settingsSource(body) {
+  const read = file => fs.readFileSync(path.join(__dirname, file), 'utf8')
+  return [read('materials.css'), fieldsSource(read('flyouts.css')), body, read('motion.css')].join('\n')
+}
+
+// Register at worker startup without requesting tabs or injecting page scripts.
+// Chromium allows a single worker. Firefox uses an event background script.
+function addReturnShortcut(dir, manifest, browser) {
+  const file = 'return-tab.js'
+  const source = fs.readFileSync(path.join(__dirname, file), 'utf8')
+  new Script(source, { filename: file })
+  manifest.commands = {
+    'return-to-tablay': { suggested_key: { default: 'Alt+S' }, description: '回到第一个 Tablay 新标签页，没有时新建' }
+  }
+  const worker = manifest.background?.service_worker
+  if (worker) {
+    fs.appendFileSync(path.join(dir, worker), '\n' + source)
+  } else {
+    fs.writeFileSync(path.join(dir, file), source)
+    manifest.background = browser === 'firefox' ? { scripts: [file] } : { service_worker: file }
+  }
 }
 
 module.exports = build
+module.exports.addReturnShortcut = addReturnShortcut
+module.exports.settingsSource = settingsSource
+module.exports.fieldsSource = fieldsSource
 module.exports.commonSource = commonSource
 module.exports.basicEngines = basicEngines
 if (require.main === module) {

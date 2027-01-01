@@ -1,14 +1,13 @@
 // A placement belongs to a desktop, never to "Home". The hosting plugin
 // supplies behavior, but each placement owns its own identity and geometry.
 const DesktopWidgets=(()=>{
- const roots={search:q.form,brand:Brand.widget,calendar:null}
+ const roots={search:q.form,brand:Brand.widget,calendar:null,weather:null}
  if($('#clock')&&typeof paintClock==='function')roots.clock=$('#clock')
- if(!Core.via&&$('#nowPlaying'))roots.music=null
- const supports=type=>Object.hasOwn(roots,type)&&
-  (!['clock','music'].includes(type)||typeof feature!=='function'||feature(type))
+ const supports=type=>Object.hasOwn(roots,type)&&(type!=='weather'||typeof WeatherWidget!=='undefined')&&
+  (type!=='clock'||typeof feature!=='function'||feature(type))
  const active=()=>state.full&&state.layout==='tablet'
  const nodes=new Map(),records=new Map(),queries=new Map()
- let regions=[],clockRows=[],selection,searchId
+ let regions=[],clockRows=[],selection,searchId,searchCount=0
  const item=target=>records.get(target?.closest?.('[data-placement]')?.dataset.placement)
  const selected=()=>records.get(selection)
  const count=page=>state.placements?.filter(p=>p.page===page.uid).length||0
@@ -60,19 +59,43 @@ const DesktopWidgets=(()=>{
    b.classList.toggle(name,yes)
   }
   b.querySelector('input').value=queries.get(searchId)||''
+  mirrorEngine(b)
   searchId=row.uid
+  Engines.renderButton()
   syncPageWidgets()
  }
+ function localSearches(){
+  return pageWidgets.filter(([id])=>records.get(id).type==='search'&&widgetScreen(id)===pages.children[sheetIndex])
+   .map(([id])=>records.get(id))
+ }
  function focusLocal(){
-  const pair=pageWidgets.find(([id])=>records.get(id).type==='search'&&widgetScreen(id)===pages.children[sheetIndex])
-  if(pair)activate(records.get(pair[0]))
+  const [first]=localSearches()
+  if(first)activate(first)
   return widgetScreen(searchId)
+ }
+ // The single unconfigured legacy bar still controls the default. With
+ // multiple bars, even the first picker change is local to its placement.
+ function searchOwner(){
+  const row=records.get(searchId)
+  if(row&&(searchCount>1||row.engine))return row
+ }
+ function remapEngine(from,to){
+  const changed=[]
+  for(const lib of [state,...Object.values(state.siteLibraries||{})]){
+   for(const desktop of [lib,lib.otherDesktop]){
+    for(const row of desktop?.placements||[]){
+     if(row.type!=='search'||row.engine!==from)continue
+     changed.push(row)
+     if(to)row.engine=to
+     else delete row.engine
+    }
+   }
+  }
+  return ()=>{for(const row of changed)row.engine=from}
  }
  function mirrorEngine(el){
   const button=el.querySelector('.engineCopy')
-  button.innerHTML=engineButton.innerHTML
-  button.title=engineButton.title
-  el.querySelector('input').placeholder=q.placeholder
+  Engines.renderButton(button,el.querySelector('input'),records.get(el.dataset.placement))
   el.querySelector('.goCopy').innerHTML=$('#go').innerHTML
  }
  function engines(){
@@ -107,20 +130,17 @@ const DesktopWidgets=(()=>{
    })
   }else if(type==='calendar'){
    el.className='miniCalendar'
-  }else if(type==='music'){
-   el.className='miniPlayer'
-   el.innerHTML='<button type="button" aria-label="音乐播放器">'+icon('music')+'</button>'
-   el.onclick=e=>{
-    if(organizing)return
-    const action=e.target.closest('[data-bgm]')?.dataset.bgm||'display'
-    $('#nowPlaying .bgm-pill [data-bgm="'+action+'"]')?.click()
-    const panel=$('#nowPlaying .bgm-panel')
-    if(panel){
-     const r=el.getBoundingClientRect()
-     panel.style.left=clamp(r.left,10,innerWidth-panel.offsetWidth-10)+'px'
-     panel.style.top=clamp(r.top>panel.offsetHeight+18?r.top-panel.offsetHeight-8:r.bottom+8,10,innerHeight-panel.offsetHeight-10)+'px'
-    }
+  }else if(type==='weather'){
+   el.className='miniWeather'
+   const button=document.createElement('button')
+   button.type='button'
+   button.inert=organizing
+   button.onclick=()=>{
+    const row=item(el)
+    if(!row||organizing||drag)return
+    WeatherWidget.edit(button,row.weather,next=>configure(row,{...row,weather:next}))
    }
+   el.append(button)
   }else{
    el.className=type==='clock'?'miniClock':'miniBrand'
    el.innerHTML=type==='clock'?'<time></time><div class="dateCopy"></div>':'<span></span>'
@@ -132,7 +152,20 @@ const DesktopWidgets=(()=>{
   $('#extras').before(el)
   return el
  }
+ const forecasts=new WeakMap()
+ function renderWeather(el,row){
+  const {name,lat,lon}=row.weather||{}
+  const previous=forecasts.get(el)
+  if(previous&&previous.name===name&&previous.lat===lat&&previous.lon===lon)return
+  previous?.release()
+  const button=el.firstElementChild
+  button.title=name?'更改天气地点 · '+name:'设置天气地点'
+  const release=WeatherWidget.render(button,row.weather,{preview:false})
+  forecasts.set(el,{name,lat,lon,release})
+ }
  function detach(el){
+  forecasts.get(el)?.release()
+  forecasts.delete(el)
   delete el.dataset.placement
   delete el.dataset.type
   el.style.translate=''
@@ -143,11 +176,12 @@ const DesktopWidgets=(()=>{
   document.body.classList.toggle('placedDesktop',active())
   if(searchId)queries.set(searchId,q.value)
   const rows=active()?Core.placements(state).filter(({type})=>supports(type)&&
-   (!['clock','music'].includes(type)||enabled(type))):[]
+   (type!=='clock'||enabled(type))):[]
   clearTimeout(calendarTimer)
   calendarTimer=null
   records.clear()
   clockRows=rows.filter(row=>row.type==='clock')
+  searchCount=rows.filter(row=>row.type==='search').length
   for(const row of rows)records.set(row.uid,row)
   for(const [id,el] of nodes)if(!records.has(id)){
    detach(el)
@@ -186,6 +220,7 @@ const DesktopWidgets=(()=>{
    el.dataset.type=type
    el.hidden=false
    if(type==='brand')Brand.drawLogo(el,row.mode)
+   if(type==='weather')renderWeather(el,row)
    if(type==='search'&&el!==q.form){
     mirrorEngine(el)
     el.querySelector('input').value=queries.get(uid)||''
@@ -193,7 +228,6 @@ const DesktopWidgets=(()=>{
    if(type==='clock'||type==='brand')WidgetSwitch.sync(el)
   }
   clocks()
-  players()
   if(first.has('calendar'))refreshCalendars()
  }
  // Day arithmetic uses the local calendar. Weeks crossing New Year or a
@@ -229,20 +263,6 @@ const DesktopWidgets=(()=>{
  document.addEventListener('visibilitychange',()=>{
   if(calendarTimer!=null&&!document.hidden)refreshCalendars()
  })
- // Phone copies follow the responsive player until the user explicitly
- // chooses a style. Even a full player needs one row of available space.
- function playerCompact(row){
-  return innerWidth<290||(row.compact??(innerWidth<=1130||$('#nowPlaying')?.classList.contains('bgm-compact')))
- }
- function players(){
-  const root=$('#nowPlaying'),pill=root?.querySelector('.bgm-pill')
-  if(!pill||!active())return
-  for(const [id,el] of nodes)if(records.get(id).type==='music'){
-   el.classList.toggle('bgm-running',root.classList.contains('bgm-running'))
-   el.classList.toggle('bgm-compact',playerCompact(records.get(id)))
-   if(el.firstElementChild?.outerHTML!==pill.outerHTML)el.replaceChildren(pill.cloneNode(true))
-  }
- }
  function renderClock(el,row,now=new Date()){
   return typeof paintClock==='function'&&paintClock(el,clockSettings(row),now)
  }
@@ -254,7 +274,7 @@ const DesktopWidgets=(()=>{
   return changed
  }
  const clamp=(n,a,b)=>Math.max(a,Math.min(n,b))
- const calendarSize=(row,scale=1)=>({width:288*scale,height:(row.mode==='month'?272:128)*scale})
+ const cardSize=(row,scale=1)=>({width:288*scale,height:(row.mode==='month'?272:128)*scale})
  // A copied or edited clock can have different text, visibility and fonts
  // from the live clock. Measure the draft without touching an existing copy.
  function clockProbe(row,style){
@@ -278,23 +298,23 @@ const DesktopWidgets=(()=>{
    return {width:width*scale,height:height*scale,scale}
   }
   if(type==='search')return {width:Math.min(w-2*Math.min(16,w*.035),s.searchWidth),height:Math.min(s.searchHeight,Math.max(38,h*.25))}
-  if(type==='calendar'){
-   const {width,height}=calendarSize(row)
+  if(type==='calendar'||type==='weather'){
+   const {width,height}=cardSize(row)
    const scale=Math.min(1,(w-2*Math.min(16,w*.035))/width,(h-Math.min(68,h*.1)-20)/height)
-   return calendarSize(row,Math.max(.01,scale))
+   return cardSize(row,Math.max(.01,scale))
   }
-  if(type==='brand')return Brand.dimensions(s.size||72,row.mode)
-  return {width:playerCompact(row)?46:268,height:48}
+  return Brand.dimensions(s.size||72,row.mode)
+
  }
  // Fit copies beside the source, then above or below. A full desktop
  // overflows into a new desktop rather than burying earlier copies.
  function fit(row,size,blocks){
   const normal=place(row,size,blocks)
-  if(normal||row.type!=='calendar'||!blocks.length)return normal
+  if(normal||!['calendar','weather'].includes(row.type)||!blocks.length)return normal
   // A shorter viewport can turn a previously valid month into an overlap.
   // Try compact sizes before abandoning the placement. Never store this scale.
   for(let i=19;i>=13;i--){
-   const compact=calendarSize(row,i/20)
+   const compact=cardSize(row,i/20)
    if(compact.width>=size.width)continue
    const box=place(row,compact,blocks)
    if(box)return box
@@ -323,9 +343,19 @@ const DesktopWidgets=(()=>{
   }
   return best
  }
- // Follow the same edge dwell as an icon. The original page and the two
- // add-page cards stay untouched until the pointer is released.
+ // Follow the intended destination even while smooth scrolling passes
+ // through an intermediate sheet. End caps stay temporary until release.
+ function turn(d,step){
+  clearTimeout(d.timer)
+  if(!organizing||!d.widget.isConnected||!d.handle.hasPointerCapture(d.id))return
+  const from=d.target||d.startSheet
+  const to=step>0?from.nextElementSibling:from.previousElementSibling
+  if(!to?.isConnected)return
+  d.target=to
+  goPage([...pages.children].indexOf(to))
+ }
  function hover(d,e){
+  if(!state.snapGrid)return
   const r=d.bounds
   const edge=state.horizontal?
    (e.clientX>r.right-24?1:e.clientX<r.left+24?-1:0):
@@ -333,32 +363,46 @@ const DesktopWidgets=(()=>{
   if(d.edge===edge)return
   clearTimeout(d.timer)
   d.edge=edge
-  if(!edge||pages.children[sheetIndex]?.page==null)return
-  const next=sheetIndex+edge
-  if(!pages.children[next])return
-  d.timer=setTimeout(()=>{
-   if(!organizing||!d.widget.isConnected||!d.handle.hasPointerCapture(d.id))return
-   d.target=pages.children[next]
-   goPage(next)
-  },380)
+  if(edge)d.timer=setTimeout(()=>turn(d,edge),380)
+ }
+ // Replay arrange() on the affected sheets without its small-viewport
+ // overlap fallback. A later calendar can grow when a neighbour moves.
+ function previewPlacement(row,next,sheet,size,shared){
+  const sheets=new Map([[sheet,[]],[widgetScreen(row.uid),[]]])
+  if(shared)for(const clock of clockRows)sheets.set(widgetScreen(clock.uid),[])
+  let spot
+  for(const peer of records.values()){
+   const blocks=sheets.get(peer===row?sheet:widgetScreen(peer.uid))
+   if(!blocks)continue
+   const node=shared&&peer.type==='clock'?null:nodes.get(peer.uid)
+   const box=peer===row?fit(next,size,blocks):fit(peer,measure(peer,node,shared),blocks)
+   if(!box)return
+   if(peer===row)spot=box
+   blocks.push(box)
+  }
+  if(state.snapGrid)for(const [host,blocks] of sheets){
+   const page=state.pages[host?.page]
+   if(page?.items.length&&!desktopGrid(blocks,page).capacity)return
+  }
+  return spot
  }
  function settle(d,commit){
   clearTimeout(d.timer)
-  const row=item(d.widget),target=d.target
-  if(!commit||!row||!d.draft||!state.placements.includes(row)||target&&!target.isConnected){
-   if(target&&d.startSheet.isConnected)goPage([...pages.children].indexOf(d.startSheet),false)
+  const row=item(d.widget),target=d.target===d.startSheet?null:d.target
+  if(!commit||!row||!d.draft||!state.placements.includes(row)||!d.startSheet.isConnected||target&&!target.isConnected){
+   if(d.target&&d.startSheet.isConnected)goPage([...pages.children].indexOf(d.startSheet),false)
    return false
   }
   const next={...row,...d.draft}
   const create=target&&target.page==null
   const sheet=target||d.startSheet
-  // Use the same order as arrange(). Later neighbours reflow around the
-  // drop without rewriting their stored coordinates.
-  const blocks=regions.slice(0,regions.findIndex(r=>r.uid===row.uid)).filter(r=>widgetScreen(r.uid)===sheet)
-  const box=fit(next,measure(next,d.widget),blocks)
+  const sizeStyle=!d.moving&&row.type==='clock'&&state.sharedClockStyle
+  const shared=sizeStyle?{...sizeStyle,...d.draft}:undefined
+  const size=measure(next,d.moving?d.widget:null,shared)
+  const box=previewPlacement(row,next,sheet,size,shared)
   if(!box){
    msg('这里放不下，请换个位置')
-   goPage([...pages.children].indexOf(d.startSheet),false)
+   if(d.target)goPage([...pages.children].indexOf(d.startSheet),false)
    return false
   }
   const undo=target?LayoutHistory.capture('session',d.startSheet.page,null,d.startSheet.screenPart):LayoutHistory.capture()
@@ -378,12 +422,8 @@ const DesktopWidgets=(()=>{
    row.page=current().uid
    row.part=target.screenPart||0
   }
-  const sizeStyle=!d.moving&&row.type==='clock'&&state.sharedClockStyle
   Object.assign(sizeStyle||row,d.draft)
-  if(d.moving){
-   row.x=clamp(box.x*100/innerWidth,0,100)
-   row.y=clamp(box.y*100/innerHeight,0,100)
-  }
+  if(d.moving)center(row,box)
   if(draw())LayoutHistory.record(undo)
   return true
  }
@@ -413,17 +453,7 @@ const DesktopWidgets=(()=>{
    const spot=fit(next,size,blocks)
    if(!spot)return false
    center(next,spot)
-   // A compact calendar may grow again when ordered layout runs. Replay
-   // that order before saving, without the resize-time overlap fallback.
-   const preview=[]
-   for(const peer of records.values()){
-    if(widgetScreen(peer.uid)!==sheet)continue
-    const node=shared&&peer.type==='clock'?null:nodes.get(peer.uid)
-    const box=peer===row?fit(next,size,preview):fit(peer,measure(peer,node,shared),preview)
-    if(!box)return false
-    preview.push(box)
-   }
-   if(state.snapGrid&&page.items.length&&!desktopGrid(preview,page).capacity)return false
+   if(!previewPlacement(row,next,sheet,size,shared))return false
   }
   const undo=LayoutHistory.capture(),previous={...row}
   function apply(data){
@@ -438,10 +468,10 @@ const DesktopWidgets=(()=>{
  }
  function add(source,x,y,shared){
   if(!active()||!organizing||!supports(source?.type)||pages.children[sheetIndex]?.page==null)return false
-  if(['music','clock'].includes(source.type)&&!enabled(source.type)){msg('请先启用对应插件');return false}
+  if(source.type==='clock'&&!enabled(source.type)){msg('请先启用对应插件');return false}
   if(state.placements.length>=10000){msg('组件数量已达上限');return false}
   const {type}=source
-  let row={x:50,y:type==='clock'?14:type==='search'?24:type==='music'?94:20,...source,uid:Core.uid(),page:current().uid,part:currentPart()}
+  let row={x:50,y:type==='clock'?14:type==='search'?24:20,...source,uid:Core.uid(),page:current().uid,part:currentPart()}
   if(type==='calendar')row.mode=source.mode==='month'?'month':'week'
   else if(type!=='brand')delete row.mode
   if(Number.isFinite(x)&&Number.isFinite(y)){
@@ -491,11 +521,10 @@ const DesktopWidgets=(()=>{
    el.classList.toggle('above',r.y>innerHeight*.5)
    el.classList.toggle('compactBar',size.width<450)
   }else{
-   if(row.type==='music')el.classList.toggle('bgm-compact',playerCompact(row))
    css.left=r.x+'px';css.top=r.y+'px'
-   if(row.type==='calendar'){
+   if(row.type==='calendar'||row.type==='weather'){
     css.width=(r.right-r.left)+'px';css.height=(r.bottom-r.top)+'px'
-    px('calendar-font',14*(r.right-r.left)/calendarSize(row).width)
+    px('calendar-font',14*(r.right-r.left)/cardSize(row).width)
    }
   }
  }
@@ -524,5 +553,5 @@ const DesktopWidgets=(()=>{
    regions.push({...box,id:row.type,uid:row.uid,mode:row.mode,target:{uid:row.page,part:row.part}})
   }
  }
- return {active,hover,settle,players,playerCompact,renderClock,renderCalendar,supports,prepare,sync,engines,clocks,arrange,item,selected,add,configure,remove,count,focusLocal,regions:()=>regions}
+ return {active,hover,turn,settle,renderClock,renderCalendar,supports,prepare,sync,engines,searchOwner,remapEngine,clocks,arrange,item,selected,add,configure,remove,count,focusLocal,localSearches,regions:()=>regions}
 })()

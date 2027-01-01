@@ -1,4 +1,7 @@
 :host { all:initial!important; }
+#omni { caret-color:transparent; }
+#omni :where(button,a[href],[role=button],[role=option],[role=tab]) { user-select:none; }
+#omni :where(input,textarea,[contenteditable]:not([contenteditable=false])) { caret-color:auto; }
 #omni {
     --cyan:#02ffff; --blue:#1688ed; --paper:#fff; --ink:#202124; --sub:#525861; --quiet:#868d96;
     --line:#e1e4e8; --wash:#f1f3f5; --accent:#075fc1; --tint:#e5f1ff;
@@ -49,6 +52,10 @@ kbd { font:12px/20px "Segoe UI",sans-serif; color:var(--sub); white-space:nowrap
 #rail { position:relative; display:flex; flex-direction:column; align-items:center; width:var(--rail-width); margin-left:var(--offset);
     padding:5px 0; touch-action:none; cursor:grab; max-height:calc(100dvh - 16px); transform:translateX(var(--out));
     opacity:0; visibility:hidden; pointer-events:none; transition:transform .26s cubic-bezier(.32,0,.32,1), opacity .2s,visibility 0s .26s }
+#dock.horizontal { width:max-content; max-width:calc(100% - 16px); height:calc(var(--rail-width) + var(--edge-gap)) }
+#dock[data-side=bottom] { --out:120%; --offset:0px }
+#dock.horizontal #rail { flex-direction:row; width:auto; height:var(--rail-width); max-height:none;
+    top:var(--offset); margin:0; padding:0 5px; transform:translateY(var(--out)) }
 #dock.open #rail { transform:none; visibility:visible; opacity:1; pointer-events:auto;
     transition:transform .29s cubic-bezier(.18,.9,.24,1),opacity .16s }
 #dock.open::before { content:""; position:absolute; inset:0; pointer-events:auto; cursor:grab; touch-action:none }
@@ -61,6 +68,12 @@ kbd { font:12px/20px "Segoe UI",sans-serif; color:var(--sub); white-space:nowrap
 .right #tab { left:auto; right:0; border-radius:9px 0 0 9px; border:1px solid var(--line); border-right:0 }
 .right.inset #tab { border:1px solid var(--line); border-radius:9px }
 #dock.open #tab { pointer-events:none; transform:translateX(var(--out)); opacity:0 }
+.horizontal #tab { top:0; left:50%; margin:0 0 0 -29px; border:1px solid var(--line); border-top:0;
+    border-radius:0 0 9px 9px; width:58px; height:16px; transition:transform .2s,opacity .2s,height .15s }
+.horizontal #tab::before { width:31px; height:4px; background:linear-gradient(100deg,var(--cyan),var(--blue) 68%,#1b45d9) }
+.horizontal #tab:hover { height:22px }
+[data-side=bottom] #tab { top:auto; bottom:0; border-width:1px 1px 0; border-radius:9px 9px 0 0 }
+#dock.horizontal.open #tab { transform:translateY(var(--out)) }
 .grip { cursor:grab; touch-action:none; color:var(--quiet) }
 .grip:hover { color:var(--accent) }
 #rail .engine { cursor:grab; touch-action:none }
@@ -74,6 +87,19 @@ kbd { font:12px/20px "Segoe UI",sans-serif; color:var(--sub); white-space:nowrap
 .divider { width:26px; height:1px; flex:none; background:var(--line); margin:5px 0 }
 #engines { display:flex; flex-direction:column; align-items:center; gap:2px; width:100%; padding:3px 0;
     overflow:auto; scrollbar-width:none; overscroll-behavior:contain; min-height:42px }
+.horizontal #engines { flex-direction:row; width:auto; min-width:0; height:100%; min-height:0;
+    padding:0 3px; scroll-padding-inline:3px; overflow-x:auto; overflow-y:hidden }
+.horizontal .divider { width:1px; height:24px; margin:0 5px }
+.horizontal #rail>.divider { position:relative }
+.horizontal #rail>.divider:has(.rail-arrow:not([hidden])) { background:transparent }
+#rail .rail-arrow { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    width:18px; height:32px; border-radius:5px; z-index:1 }
+#rail .rail-arrow svg { width:15px; height:15px; transform:rotate(-90deg) }
+.rail-group .group-name { display:none }
+.horizontal :is(#rail,.sample-rail) .rail-group { width:auto; max-width:clamp(116px,19vw,170px); gap:7px; padding:0 10px; color:var(--sub) }
+.horizontal .rail-group .group-name { display:block; font-size:13px; font-weight:500; color:var(--ink) }
+.horizontal :is(#rail,.sample-rail) .rail-group:is(:hover,:focus-visible) { color:var(--accent) }
+.horizontal .rail-group :is(svg,.group-photo) { width:18px; height:18px }
 .engine { position:relative; -webkit-touch-callout:none }
 .rail-group {color:var(--accent)}
 .rail-group svg,.rail-group .group-photo {width:20px; height:20px}
@@ -83,6 +109,8 @@ kbd { font:12px/20px "Segoe UI",sans-serif; color:var(--sub); white-space:nowrap
 .engine[aria-current=true]::before { content:""; position:absolute; width:3px; height:16px; border-radius:4px;
     background:var(--blue); left:-6px }
 .right .engine[aria-current=true]::before { left:auto; right:-6px }
+.horizontal .engine[aria-current=true]::before { width:16px; height:3px; left:10px; top:-6px }
+[data-side=bottom] .engine[aria-current=true]::before { top:auto; bottom:-6px }
 #rail .tool { height:32px }
 #pin[aria-pressed=true] { color:var(--accent) }
 .badges [data-number]::after { content:attr(data-number); position:absolute; top:-2px; right:-3px;
@@ -91,7 +119,7 @@ kbd { font:12px/20px "Segoe UI",sans-serif; color:var(--sub); white-space:nowrap
 .dragging #rail { border-color:var(--blue) }
 #dock.dragging #rail, #dock.dragging button { cursor:grabbing }
 #preview { position:absolute; width:var(--rail-width); border:1px dashed var(--blue);
-    border-radius:12px; background:color-mix(in srgb,var(--tint) 68%,transparent); transition:left .18s ease-out }
+    border-radius:12px; background:color-mix(in srgb,var(--tint) 68%,transparent) }
 #tooltip,#toast {
     position:absolute; color:#284354; font-size:12px; line-height:18px; border-radius:15px;
     background:linear-gradient(114deg,#e0f7f3f5,#f4fafff7 55%,#eaedfff5); border:1px solid #ffffffdb;

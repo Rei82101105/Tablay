@@ -18,20 +18,26 @@ def check(p,cdp):
 
     prompt=p.locator('#privatePrompt[open]')
     tools=p.locator('#phoneTools')
-    near=((150,633),(240,633))
-    far=((45,633),(345,633))
+    done=p.locator('#doneEditing')
     idle='!organizing && !drag && !pageSwipe.active()'
     p.wait_for_function('ready && currentStyleId()==="tablet"')
-    pinch(near,((70,633),(160,633)))
+    grid=p.evaluate('state.snapGrid')
+    y=633
+    near=((150,y),(240,y))
+    far=((45,y),(345,y))
+    pinch(near,((70,y),(160,y)))
     pinch(near,far,'Cancel')
-    pinch(near,((150,633),(335,633)))
+    pinch(near,((150,y),(335,y)))
     expect(prompt).to_have_count(0)
     assert p.evaluate(idle)
     pinch(far,near)
-    expect(tools).to_be_visible()
+    expect(done).to_be_visible()
+    expect(tools).to_be_visible(visible=grid)
+    assert p.evaluate('organizing')
     pinch(near,far)
     expect(prompt).to_have_count(0)
-    p.locator('#doneEditing').tap()
+    done.tap()
+    expect(done).to_be_hidden()
     expect(tools).to_be_hidden()
     pinch(near,far)
     expect(prompt).to_have_count(1)
@@ -40,14 +46,24 @@ def check(p,cdp):
 if __name__=='__main__':
     with sync_playwright() as pw:
         browser=pw.chromium.launch(channel='msedge',headless=True)
-        ctx=browser.new_context(offline=True,has_touch=True,is_mobile=True,
-            viewport=dict(width=390,height=844),reduced_motion='reduce')
-        p=ctx.new_page()
-        p.set_default_timeout(4000)
-        errors=[]
-        p.on('pageerror',lambda e:errors.append(str(e)))
-        p.goto(html.resolve().as_uri())
-        check(p,ctx.new_cdp_session(p))
-        assert not errors,errors
+        for grid in (False,True):
+            ctx=browser.new_context(offline=True,has_touch=True,is_mobile=True,
+                viewport=dict(width=390,height=844),reduced_motion='reduce')
+            p=ctx.new_page()
+            p.set_default_timeout(4000)
+            errors=[]
+            p.on('pageerror',lambda e:errors.append(str(e)))
+            p.goto(html.resolve().as_uri())
+            expect(p.locator('body.painted')).to_be_attached()
+            # Free space is essential on the Windows desktop. An icon
+            # under a finger correctly claims a drag ahead of the gesture.
+            assert p.evaluate("""grid=>{
+                state.snapGrid=grid
+                if(!grid)current().items=current().items.slice(0,4)
+                return draw()&&state.snapGrid===grid
+            }""",grid)
+            check(p,ctx.new_cdp_session(p))
+            assert not errors,errors
+            ctx.close()
         browser.close()
     print('Two-finger spread, pinch, edit protection and cancellation OK')

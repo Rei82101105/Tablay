@@ -38,10 +38,11 @@ const DesktopShortcut=(()=>{
  }
  function blocked(e,keys){
   if(!ready||drag||choosing||organizing||opened||Suggestions.composing||window.TablayOmni?.active?.())return true
-  if($('dialog[open],#deskMenu:not([hidden]),.t-menu:not([hidden]),#dirMenu:not([hidden]),.tileHome.editing,.t-moving'))return true
+  const desk=moduleHandlers[currentStyleId()]?.shortcuts
+  if($('dialog[open],#deskMenu:not([hidden]),#dirMenu:not([hidden])')||desk?.blocked())return true
   const field=e.target.closest?.('input,textarea,select,[contenteditable]')
   if(!field)return false
-  if(field!==q&&!field.matches('.t-query input,.t-tools input'))return true
+  if(field!==q&&!desk?.search(field))return true
   // Single letters and ordinary editing shortcuts must keep working in search.
   if(!keys.some(k=>['Meta','Control','Alt'].includes(k)))return !keys.some(k=>/^F\d+$/.test(k))
   return !keys.includes('Alt')&&keys.some(k=>/^Key[ACVXYZ]$/.test(k))

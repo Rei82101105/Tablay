@@ -36,13 +36,22 @@
         section.append(swatches,el('h3','pref-heading','侧栏'));
         if (embedded) section.append(el('slot'));
         selectSetting('显示范围','scope',scopes,() => syncVisibility());
-        const pos = el('div','line setting');
-        const sides = filters(['左侧','右侧'],label => {
-            position = {side:label==='右侧'?'right':'left',center:position?.center ?? 0.5};
+        const pos = el('div','line setting dock-setting');
+        const edges = Object.keys(dockSides);
+        const sides = filters(Object.values(dockSides),label => {
+            const side = edges.find(key => dockSides[key] === label);
+            const center = across(side) === across(position?.side) ? position?.center ?? .5 : .5;
+            position = {side,center};
             write('position',position);
             place(true);
         },'sides');
-        [...sides.children].forEach((btn,i) => btn.setAttribute('aria-pressed',String(i === (position?.side==='right'?1:0))));
+        sides.setAttribute('role','group');
+        sides.setAttribute('aria-label','停靠位置');
+        [...sides.children].forEach((btn,i) => {
+            btn.dataset.side = edges[i];
+            btn.prepend(icon('dock'));
+            btn.setAttribute('aria-pressed',String(edges[i] === (position?.side || 'left')));
+        });
         pos.append(caption('停靠位置'),
             button('居中','reset',() => {
                 position = {side:position?.side || 'left', center:.5};

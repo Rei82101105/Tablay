@@ -1,0 +1,114 @@
+/* Keep labels still while the selection background moves between them. */
+.motion :is(#studioNav,#paperEntrance,#suggest .panelHead){position:relative;isolation:isolate}
+/* Capture the destination fill, never the transparent first frame of a
+   generic button transition. The moving mark owns the fill until it lands. */
+.motion :is(#studioNav,#paperEntrance,#suggest .panelHead) button:is([aria-current],[aria-pressed]){
+ transition:color var(--ui-tint)
+}
+.selectionGlide{
+ position:absolute;z-index:-1;pointer-events:none;transform-origin:0 0;display:block
+}
+#studioNav .selectionGlide{width:100%!important;left:0!important}
+#studioNav button.gliding::before{visibility:hidden}
+button.gliding{background:transparent!important;box-shadow:none!important;transition:none!important}
+
+/* The direction sometimes becomes known only after measuring the panel.
+   Animate one distance, so flipping to the upper edge never reverses the
+   first frame or interpolates a crop diagonally through the results. */
+@property --panel-crop{syntax:"<length-percentage>";inherits:false;initial-value:-44px}
+@media(prefers-reduced-motion:no-preference){
+ /* A menu unfolds at the click. A joined panel grows away from the input
+    without scaling the input, moving results, or animating each keystroke. */
+ @keyframes revealSurface{from{opacity:0;translate:0 var(--rise,5px)}}
+ @keyframes unfoldMenu{from{opacity:0;scale:.946}48%{opacity:1}}
+ @keyframes liftPanel{from{opacity:0;scale:.974;translate:var(--ui-from-x,0px) var(--ui-from-y,0px)}50%{opacity:1}}
+ @keyframes fadeScrim{from{opacity:0}}
+ .motion .uiMenu,.motion button.localAction:popover-open{animation:unfoldMenu var(--ui-move) var(--ui-flow)}
+ @supports (transition-behavior:allow-discrete){
+  /* Keep the same anchor on both paths. The browser shortens an in-flight
+     reversal; the command underneath is usable as soon as dismissal begins. */
+  .motion .uiMenu{
+   animation:none;
+   transition:opacity var(--ui-press) var(--ui-flow),scale var(--ui-exit) var(--ui-flow)
+  }
+  .motion .uiMenu[hidden]{
+   display:var(--ui-menu-display,none)!important;pointer-events:none;opacity:0;scale:.97;
+   transition:opacity var(--ui-press),scale var(--ui-press),display var(--ui-press) allow-discrete
+  }
+  @starting-style{.motion .uiMenu:not([hidden]){opacity:0;scale:.97}}
+ }
+ .motion :is(#suggest,#engineBar){
+  --panel-crop:-44px;
+  clip-path:inset(0 min(0px,var(--panel-crop)) var(--panel-crop) round 0 0 22px 22px);
+  transition:--panel-crop var(--ui-move) var(--ui-flow)
+ }
+ .motion :is(#suggest,#engineBar).up{
+  clip-path:inset(var(--panel-crop) min(0px,var(--panel-crop)) 0 round 22px 22px 0 0)
+ }
+ @starting-style{.motion .miniSearch :is(#suggest,#engineBar){--panel-crop:100%}}
+ @supports (transition-behavior:allow-discrete){
+  /* Retain just the painted surface during dismissal. The live panel is
+     inert immediately. When panels replace each other, don't overlap. */
+  .motion .miniSearch:has(#suggest[hidden]):has(#engineRow[hidden]){
+   transition:opacity var(--ui-tint),box-shadow var(--ui-tint),border-radius var(--ui-press) var(--ui-flow) var(--ui-press)
+  }
+  .motion .miniSearch:has(#engineRow[hidden]) #suggest[hidden],
+  .motion .miniSearch:has(#suggest[hidden]) #engineBar[inert]{
+   pointer-events:none;--panel-crop:100%;
+   transition:--panel-crop var(--ui-tint) cubic-bezier(.4,0,.68,.3),display var(--ui-tint) allow-discrete
+  }
+  .motion .miniSearch:has(#suggest[hidden]) #engineRow[hidden]{transition:display var(--ui-tint) allow-discrete}
+ }
+ .motion #engine svg:last-child{transition:transform var(--ui-move) var(--ui-flow),color var(--ui-tint)}
+ .motion :is(#engine,#go) :is(svg:first-child,img){transition:scale var(--ui-move) var(--ui-settle),color var(--ui-tint)}
+ .motion :is(#engine,#go):active :is(svg:first-child,img){scale:.86;transition-duration:var(--ui-press)}
+ .motion :is(#cornerSettings,.miniSearch){transition:opacity var(--ui-tint),box-shadow var(--ui-tint)}
+ .motion #dock{--rise:-7px;animation:revealSurface var(--ui-move) var(--ui-flow)}
+ .motion #msg:not([hidden]){--rise:9px;animation:revealSurface var(--ui-move) var(--ui-flow)}
+ @supports (transition-behavior:allow-discrete){
+  .motion #msg[hidden]{
+   transition:opacity var(--ui-tint),translate var(--ui-tint),display var(--ui-tint) allow-discrete;
+   pointer-events:none;opacity:0;translate:0 5px
+  }
+ }
+ .motion :is(#deskMenu,#engineRow,.panelHead) button{transition:background-color var(--ui-tint),color var(--ui-tint)}
+ .motion #studioNav button:not([aria-current=page]):hover{transition:background-color var(--ui-tint),color var(--ui-tint)}
+ .motion #studioNav button:active{background:var(--hover)}
+ .motion #studio .settingFilter{transition:box-shadow var(--ui-tint),background-color var(--ui-tint)}
+ .motion #studio .settingMatches:not([hidden]){--rise:-4px;animation:revealSurface var(--ui-move) var(--ui-flow)}
+ .motion :is(#dock,.studioBar) button,.motion #close,.motion dialog :is(.btn,.soft){
+  transition:scale var(--ui-move) var(--ui-settle),background-color var(--ui-tint),color var(--ui-tint),opacity var(--ui-tint),box-shadow var(--ui-tint)
+ }
+ .motion :is(#dock,.studioBar) button:enabled:active,.motion #close:active,.motion dialog :is(.btn,.soft):enabled:active{
+  scale:.944;transition-duration:var(--ui-press);transition-timing-function:var(--ui-flow)
+ }
+
+ .motion dialog[open]:not(.wallPeeking){animation:liftPanel var(--ui-open) var(--ui-flow)}
+ .motion dialog[open]:not(.wallPeeking)::backdrop{animation:fadeScrim var(--ui-move) var(--ui-flow)}
+ /* Let native close() return focus and release the page immediately. Browsers
+    without a discrete top layer keep the entry above and close instantly. */
+ @supports (overlay:auto) and (transition-behavior:allow-discrete){
+  .motion :is(#studio,.uiSheet):not(.wallPeeking),.motion :is(#studio,.uiSheet):not(.wallPeeking)::backdrop{
+   animation:none;--travel:var(--ui-exit);--fade:var(--ui-exit);--curve:cubic-bezier(.52,0,.74,.28);
+   transition:opacity var(--fade) var(--curve),scale var(--travel) var(--curve),translate var(--travel) var(--curve),
+    display var(--travel) allow-discrete,overlay var(--travel) allow-discrete
+  }
+  .motion :is(#studio,.uiSheet):not(.wallPeeking)[open],.motion :is(#studio,.uiSheet):not(.wallPeeking)[open]::backdrop{
+   --travel:var(--ui-open);--fade:var(--ui-tint);--curve:var(--ui-flow)
+  }
+  .motion :is(#studio,.uiSheet):not([open]),.motion :is(#studio,.uiSheet):not([open])::backdrop{pointer-events:none;opacity:0}
+  .motion :is(#studio,.uiSheet):not([open]){
+   scale:.974;translate:var(--ui-from-x,0px) var(--ui-from-y,0px)
+  }
+  @starting-style{
+   .motion :is(#studio,.uiSheet)[open]{
+    opacity:0;scale:.974;translate:var(--ui-from-x,0px) var(--ui-from-y,0px)
+   }
+   .motion :is(#studio,.uiSheet)[open]::backdrop{opacity:0}
+  }
+ }
+}
+/* Custom properties also reach the embedded controls inside shadow roots. */
+body:not(.motion){--ui-press:0ms;--ui-tint:0ms;--ui-exit:0ms;--ui-move:0ms;--ui-open:0ms}
+body:not(.motion) *,body:not(.motion) *::before,body:not(.motion) *::after{transition:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}

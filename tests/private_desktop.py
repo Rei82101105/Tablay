@@ -23,12 +23,12 @@ def run(ctx,url,via):
    localStorage.setItem('tablay.suggestions.provider','bing')
    Platform.api.permissions.contains=async()=>true
    window.testFetch=[]
-   window.fetch=async url=>{testFetch.push(String(url));return new Response('["test",[]]')}
+   window.fetch=async url=>{testFetch.push(String(url));return new Response('{"AS":{"Results":[]}}')}
   }""")
   q=p.locator('#q')
   q.fill('test')
   p.wait_for_timeout(480)
-  assert p.evaluate("testFetch.some(url=>url.includes('query=test'))")
+  assert p.evaluate("testFetch.some(url=>url==='https://api.bing.com/qsonhs.aspx?mkt=zh-CN&q=test')")
   p.evaluate("testFetch.length=0")
   for text in [':','::','::private']:
    q.fill(text)

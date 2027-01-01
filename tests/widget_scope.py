@@ -34,7 +34,7 @@ def check(ctx,url):
     p.keyboard.press('Escape')
     dots.last.click()
     visible(False,False)
-    assert p.evaluate('pages.lastElementChild.firstElementChild.metrics.blocked.size===0')
+    assert p.evaluate('pages.lastElementChild.firstElementChild.metrics.widgets.size===0')
     p.keyboard.press('/')
     expect(search).to_be_focused()
     expect(search).to_have_value('保留输入')
@@ -67,7 +67,7 @@ def check(ctx,url):
     # Check both axes mid-drag. Measure the real nodes relative to the
     # sheet, not just the pagination dots or their final visibility.
     for horizontal in [False,True]:
-        p.evaluate('h=>{state.horizontal=h;draw()}',horizontal)
+        p.evaluate('h=>{state.snapGrid=true;state.horizontal=h;draw()}',horizontal)
         axis='x' if horizontal else 'y'
         before=[el.bounding_box()[axis] for el in [clock,search]]
         p.mouse.move(120,510)

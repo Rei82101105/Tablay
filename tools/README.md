@@ -10,5 +10,5 @@
 
 - 图形界面不可用时可双击 `Tablay-Plugins.cmd` 使用文字菜单。
 - 本地插件操作、备份、修复和卸载说明见 `docs/local-plugin-manager.md`。
-- 使用本机 Wallpaper Engine 时，连接与卸载说明见 `docs/wallpaper-engine.md`。
+- 本地 Wallpaper Engine 项目的查找与播放说明见 `docs/wallpaper-engine.md`。
 - [图文导览与使用手册](https://github.com/Rei82101105/Tablay#readme) · [下载预构建版本](https://github.com/Rei82101105/Tablay/releases/latest)

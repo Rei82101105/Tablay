@@ -1,0 +1,115 @@
+--- a/renderer/src/api/index.ts
++++ b/renderer/src/api/index.ts
+@@ -2,4 +2,5 @@
+ // npm 与 CDN 入口都指向本文件；只导出 §3 定稿的公共面。
+ export { mount, createScene } from "./mount";
++export { tex as textureCodec } from "../vendor";
+ export {
+   httpSource,
+--- a/renderer/src/scene/assets.ts
++++ b/renderer/src/scene/assets.ts
+@@ -463,4 +463,6 @@
+
+   const recomputeVisibility = () => scn.recomputeLayerVisibility(scene.layers);
++  SceneClock.attach(scene.layers, recomputeVisibility);
++  SceneMotion.attach(scene.layers, scene.general);
+   let visibilityDeferred = false;
+   let visibilityPending = false;
+--- a/renderer/src/scene/loop.ts
++++ b/renderer/src/scene/loop.ts
+@@ -1,5 +1,4 @@
+ // Stage 7: Quality/adaptive scaling, FrameGate render loop, occlusion & pause/resume lifecycle,
+ // WebGL context loss handler, prewarm completion, cover-peek bounds, and startup completion.
+-import { probeHostCaps } from "../host-caps";
+ import { occlusionFpsCap, roiWorldRects, type WorldRect } from "../occlusion";
+ import {
+@@ -558,4 +557,3 @@
+   }
+   reportDiag(rt, cfg, `renderer started: ${scene.layers.length} layers`, "info");
+-  void probeHostCaps().then((line) => reportDiag(rt, cfg, line, "info"));
+ }
+--- a/renderer/src/scene/scripts.ts
++++ b/renderer/src/scene/scripts.ts
+@@ -1105,4 +1105,8 @@
+     audio.refreshTimeOfDay(now);
+     const tod = audio.getTimeOfDay();
++    SceneClock.particles(particleSystemsByLayer);
++    SceneMotion.frame(
++      particleSystemsByLayer, animDt, audioSim.enabled ? activeAudioSnapshot() : null, scriptedTransformDirty,
++    );
+
+     for (const run of animLayerScriptRuns) {
+@@ -1277,6 +1281,6 @@
+       hostAudio.pump();
+       if (!hostAudio.active) {
+-        if (audioDriverRef.current) audioDriverRef.current.pump();
+-        else audio.simAudio.update(t);
++        // No synthetic signal in a silent scene. Keep the real host and soundtrack paths.
++        audioDriverRef.current?.pump();
+       }
+       const bgmBands = bgm.readBands();
+--- a/renderer/src/scene/textures.ts
++++ b/renderer/src/scene/textures.ts
+@@ -116,5 +116,4 @@
+     bridge,
+     hooksOn,
+-    pkgAbort,
+     source,
+     bakeEnabled,
+@@ -474,35 +473,10 @@
+   const propTexLoadedValue = new Map<string, string>();
+
+-  const loadWallpaperFile = async (relPath: string): Promise<any | null> => {
+-    const rel = String(relPath || "").replace(/^\/+/, "");
+-    if (!rel || /\.\.\//.test(rel)) return null;
+-    const url = `${source.key}/${rel.split("/").map(encodeURIComponent).join("/")}`;
+-    const isGif = /\.gif(\?|$)/i.test(rel);
++  const loadWallpaperFile = async (rel: string): Promise<any | null> => {
++    // Only user-selected blobs registered by images.js can supply a texture.
++    const blob = SceneImages.get(rel);
++    if (!blob) return null;
+     try {
+-      if (isGif) {
+-        const img = new Image();
+-        img.decoding = "async";
+-        const ready = new Promise<void>((resolve, reject) => {
+-          img.onload = () => resolve();
+-          img.onerror = () => reject(new Error("decode fail"));
+-        });
+-        img.src = url;
+-        await ready;
+-        const w = img.naturalWidth || 1;
+-        const h = img.naturalHeight || 1;
+-        const entry = {
+-          glTex: rnd.makeTexture(renderer.gl, new Uint8Array([0, 0, 0, 0]), 1, 1),
+-          width: w,
+-          height: h,
+-          rg88: false,
+-          animatedImage: img,
+-          generated: false,
+-        };
+-        reportDiag(rt, cfg, `user file tex '${rel}': ${w}x${h} (gif, animated)`, "info");
+-        return entry;
+-      }
+-      const res = await fetch(url, { signal: pkgAbort?.signal });
+-      if (!res.ok) return null;
+-      const bmp = await decodeTexImageBitmap(await res.blob(), null, 0, 0, 1);
++      const bmp = await decodeTexImageBitmap(blob, null, 0, 0, 1);
+       if (!bmp) return null;
+       const entry = {
+@@ -1349,5 +1323,8 @@
+         }
+       }
+-      const layerUts = (pass as { usertextures?: Array<string | { name?: string } | null> } | undefined)?.usertextures;
++      const layerUts = SceneImages.slots(
++        layer,
++        (pass as { usertextures?: Array<string | { name?: string } | null> } | undefined)?.usertextures,
++      );
+       const utNameAt = (i: number): string | null => {
+         const u = layerUts?.[i];
+@@ -1560,4 +1537,5 @@
+   }
+   await Promise.all(texJobsSettled);
++  SceneImages.apply(textures, propTexSlots);
+
+   const prewarmPrograms: Promise<void> | null =

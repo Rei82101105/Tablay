@@ -45,7 +45,7 @@ try {
     Assert-TablayUI ($ui.Root -eq $projectPath) 'UI must only use its own project.'
     Assert-TablayUI ($ui.Last.browser -eq 'edge' -and $ui.Last.inPlace -and $ui.Location.SelectedIndex -eq 1) 'Expected verified original on startup.'
     Assert-TablayUI (-not $ui.Last.added.Count -and -not $ui.Last.removed.Count) 'Startup must show the current selection.'
-    Set-TablayPreview -Plugins @($ui.Catalog.id | Where-Object { $_ -notin 'music','tiles' })
+    Set-TablayPreview -Plugins @($ui.Catalog.id | Where-Object { $_ -notin 'bookmarks','tiles' })
     Save-TablayPreview 'edge.png' 940 728
     $ui.Location.SelectedIndex = 0
     Set-TablayPreview -Plugins @('omni','full','clock')
@@ -64,16 +64,16 @@ try {
     Assert-TablayUI ($ui.Last.current.Count -eq 3) 'Installed plugin list is incorrect.'
     Assert-TablayUI ($ui.Last.plugins.Count -eq 4) $ui.Hint.Text
     Assert-TablayUI ($ui.Labels.clock.Text -eq '待卸载') 'Expected an uninstall indicator.'
-    Assert-TablayUI ($ui.Labels.music.Text -eq '待安装') 'Expected an install indicator.'
+    Assert-TablayUI ($ui.Labels.bookmarks.Text -eq '待安装') 'Expected an install indicator.'
     Save-TablayPreview 'selection.png' 940 742
     Save-TablayPreview 'compact.png' 750 530
     Assert-TablayUI ($ui.Scroll.ScrollableHeight -gt 0) 'Small windows must allow scrolling.'
 
     Invoke-TablayClick $ui.Reset
     Assert-TablayUI ($ui.Last.plugins.Count -eq 3 -and -not $ui.Recipe) 'Reset must discard the imported selection.'
-    $ui.Boxes.music.IsChecked = $true
-    Invoke-TablayClick $ui.Boxes.music
-    Assert-TablayUI ($ui.Last.added -contains 'music') $ui.Hint.Text
+    $ui.Boxes.bookmarks.IsChecked = $true
+    Invoke-TablayClick $ui.Boxes.bookmarks
+    Assert-TablayUI ($ui.Last.added -contains 'bookmarks') $ui.Hint.Text
     Invoke-TablayClick $ui.All
     Assert-TablayUI ($ui.Last.plugins.Count -eq $ui.Catalog.Count) $ui.Hint.Text
     Invoke-TablayClick $ui.Core

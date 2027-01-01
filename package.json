@@ -1,6 +1,6 @@
 {
   "name": "tablay",
-  "version": "0.7.4",
+  "version": "0.9.3",
   "private": true,
   "description": "可独立使用极简内核、按需安装插件的新标签页",
   "scripts": {
@@ -16,6 +16,17 @@
     "build:full": "node build.cjs --full",
     "build": "node build.cjs",
     "test": "node --test tests/*.test.cjs",
-    "check": "node build.cjs && node --test tests/*.test.cjs"
+    "typecheck": "tsc --project tsconfig.json",
+    "test:tab-memory": "python -B -X utf8 tests/tab_memory.py",
+    "test:tile-perf": "python -B -X utf8 tests/compare_tile_performance.py --synthetic --strict --summary --raw --warm-art --material modern --layout full",
+    "check": "npm run typecheck && node build.cjs && npm test",
+    "test:storage": "python -B -X utf8 tests/quality_gate.py storage",
+    "test:materials": "python -B -X utf8 tests/quality_gate.py materials",
+    "test:interaction": "python -B -X utf8 tests/quality_gate.py interaction",
+    "test:residency": "python -B -X utf8 tests/quality_gate.py residency",
+    "check:release": "npm run check && npm run test:storage && npm run test:materials && npm run test:interaction && npm run test:residency && npm run test:tile-perf -- --candidate dist/edge --runs 3"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
   }
 }

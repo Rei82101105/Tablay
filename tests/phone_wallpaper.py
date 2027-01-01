@@ -8,7 +8,7 @@ def check(ctx, url):
     p, errors = open_page(ctx, url)
     p.bring_to_front()
     p.set_viewport_size(dict(width=360, height=740))
-    p.evaluate("()=>view(true,'tablet')")
+    p.evaluate("()=>{state.snapGrid=true;return view(true,'tablet')}")
     p.evaluate('organize(true)')
     sheet = p.locator('#phoneWallSheet')
 

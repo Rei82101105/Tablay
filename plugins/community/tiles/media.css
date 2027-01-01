@@ -1,0 +1,204 @@
+/* Loaded only with the media and group editors. */
+.tileHome dialog.t-picture-editor{
+ width:min(536px,95vw);max-width:95vw;max-height:94dvh;overflow:auto;padding:20px 24px;
+ background:#fafbfc;color:var(--ink);border-radius:16px;scrollbar-width:thin
+}
+.t-picture-editor::backdrop{background:#0e1a2a40}
+.tileHome .t-picture-editor button{
+ height:34px;font-size:13px;padding-inline:12px;border-radius:7px;white-space:nowrap
+}
+.tileHome .t-picture-editor button:hover{background:var(--hover)}
+.tileHome .t-picture-editor button:disabled{opacity:.46;cursor:default}
+.tileHome .t-picture-editor button:focus-visible{outline-offset:1px}
+.t-photo-head,.t-photo-tools,.t-photo-actions,.t-picture-field,.t-fit{display:flex;align-items:center;gap:8px}
+.t-photo-head{margin-bottom:14px;justify-content:space-between}
+.t-photo-head h2{font-size:18px;font-weight:600;margin:0}
+.tileHome .t-photo-head .t-photo-close{width:32px;padding:0;margin-right:-5px}
+.t-photo-head svg{width:18px;height:18px}
+.t-photo-stage{
+ height:clamp(128px,29dvh,246px);background:#e9edf2;display:grid;place-items:center;
+ overflow:hidden;border-radius:10px;container-type:size
+}
+.tileHome .t-photo-stage .t-photo-pick{
+ width:100%;height:100%;flex-direction:column;gap:7px;font-weight:550;font-size:15px;color:var(--active-ink)
+}
+.t-photo-pick svg{width:36px;height:36px}
+.t-photo-pick small{margin:0;font-size:12px;font-weight:400;color:#5e6b79}
+.t-crop{
+ width:min(100cqw,calc(100cqh * var(--ratio)));background:#dce2e9;
+ overflow:hidden;outline-offset:-3px;box-shadow:0 1px 6px #1c2b3c1c
+}
+.t-crop:focus-visible{outline:2px solid var(--tile-accent)}
+.t-crop[data-fit=cover]{cursor:grab;touch-action:none}
+.t-crop[data-dragging]{cursor:grabbing}
+.t-crop img,.tileHome .t-crop video{display:block;width:100%;height:100%;pointer-events:none;max-width:none;max-height:none}
+.t-photo-tools{margin-top:10px;gap:2px}
+.t-fit{background:#e9edf2;border-radius:8px;gap:0;padding:2px;margin-right:auto}
+.tileHome .t-fit button{height:28px;padding-inline:10px;border-radius:6px}
+.tileHome .t-fit button[aria-pressed=true]{background:white;box-shadow:0 1px 2px #12233818;color:var(--active-ink)}
+.t-frames{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:16px 0}
+.tileHome .t-frames button{
+ display:grid;place-items:center;grid-template-rows:20px 18px;gap:4px;height:60px;
+ padding:8px 0;border:1px solid #dfe5eb;background:white;color:#475567;font-size:12px
+}
+.t-frames i{display:block;box-sizing:border-box;border:1.5px solid;border-radius:2px}
+.tileHome .t-frames button[aria-pressed=true]{
+ color:var(--active-ink);border-color:var(--tile-accent);background:var(--select-bg);font-weight:600
+}
+.t-frames [aria-pressed=true] i{background:color-mix(in srgb,var(--tile-accent) 15%,transparent)}
+.tileHome .t-picture-field{margin:10px 0;gap:14px;font-size:14px}
+.t-picture-field>span{flex:none}
+.tileHome .t-picture-field :is(select,input){
+ flex:1;min-width:0;max-width:100%;font-size:13px;line-height:1.5;padding:6px 10px;height:36px;
+ color:inherit;border:1px solid #d8dfe6;border-radius:7px;background:white
+}
+.tileHome .t-picture-field :focus{outline:2px solid var(--tile-accent);outline-offset:-1px}
+.tileHome .t-picture-field [aria-invalid=true]{outline-color:#b02438}
+.t-photo-note{color:#a32234;line-height:1.5}
+.t-photo-actions{margin-top:18px;justify-content:flex-end}
+.tileHome .t-photo-actions button{min-width:78px;background:#e9edf2}
+.tileHome .t-photo-actions .t-photo-save{color:white;background:var(--primary-fill)}
+.tileHome .t-photo-actions .t-photo-save:hover{filter:brightness(.96)}
+@media(max-width:480px){
+ .tileHome dialog.t-picture-editor{padding:14px}
+ .t-frames{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .tileHome .t-frames button{display:flex;height:36px;font-size:12px;gap:5px}
+ .tileHome .t-photo-tools button{padding-inline:6px;font-size:12px}
+}
+.tileHome .t-picture-editor{--media-track:color-mix(in srgb,var(--ink) 6%,transparent)}
+.tileHome .t-picture-editor [hidden]{display:none!important}
+.tileHome .t-picture-editor .t-photo-pick{
+ color:var(--ink);font-weight:600;line-height:1.5;white-space:normal;align-items:center
+}
+.tileHome .t-picture-editor .t-photo-pick svg{color:var(--tile-accent)}
+.tileHome .t-picture-editor .t-photo-pick small{font-weight:400;color:var(--muted,#5e6b79)}
+.t-crop.can-pan{cursor:grab;touch-action:none}
+.t-crop.can-pan[data-dragging]{cursor:grabbing}
+.t-media-controls{margin-top:10px}
+.t-media-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;min-width:0}
+.t-media-controls .t-media-line+.t-media-line{margin-top:6px}
+.t-media-line input[type=range]{
+ min-width:72px;flex:1;height:28px;accent-color:var(--tile-accent);margin:0;cursor:pointer
+}
+.t-media-line output,.t-slides-line>span,.t-video-line>span{font-variant-numeric:tabular-nums;text-align:center}
+.t-media-line output{min-width:42px}
+.tileHome .t-media-controls button{min-width:0;padding-inline:10px;height:30px;font-weight:500}
+.tileHome .t-media-controls .t-fit,.tileHome .t-picture-editor .t-photo-actions button:not(.t-photo-save){
+ background:var(--media-track)
+}
+.tileHome .t-media-controls .t-fit button[aria-pressed=true]{
+ background:var(--ui-surface,white);color:var(--active-ink)
+}
+.tileHome .t-photo-tools>button[aria-pressed=true]{background:var(--select-bg);color:var(--active-ink)}
+.tileHome .t-media-controls .t-fit button{height:27px}
+.tileHome .t-media-controls .t-photo-tools{display:flex;flex-wrap:wrap;gap:4px}
+.tileHome .t-media-controls .t-photo-tools:first-child{margin-top:0}
+.tileHome .t-media-controls .t-media-scale{margin-top:6px}
+.tileHome .t-media-controls .t-media-scale>span{padding-left:6px}
+.tileHome .t-media-controls .t-media-scale button,.tileHome .t-media-controls .t-slides-line button:last-child,
+.tileHome .t-media-controls .t-video-line button:last-of-type{background:var(--media-track)}
+.tileHome .t-media-controls .t-media-scale button:hover,.tileHome .t-media-controls .t-slides-line button:last-child:hover,
+.tileHome .t-media-controls .t-video-line button:last-of-type:hover{background:var(--hover)}
+.tileHome .t-media-controls .t-slides-line{gap:2px}
+.t-slides-line>button:last-child{margin-left:auto}
+.t-slides-line>span{min-width:42px}
+.t-video-line>span{min-width:72px;color:var(--muted,#5e6b79)}
+.tileHome .t-slide-interval{display:flex;gap:7px;align-items:center;font-size:13px}
+.tileHome .t-slide-interval input{
+ width:54px;min-height:29px;padding:3px 5px;box-sizing:border-box;font-size:13px;
+ border:1px solid color-mix(in srgb,var(--ink) 15%,transparent);border-radius:6px;
+ background:transparent;color:inherit
+}
+.tileHome .t-slide-interval input:focus-visible{outline:2px solid var(--tile-accent);outline-offset:-1px}
+.tileHome .t-picture-editor .t-photo-note:not(:empty){margin-top:8px;font-size:13px}
+@media(max-width:520px){
+ .tileHome .t-media-controls button{padding-inline:7px;font-size:12px}
+ .tileHome .t-media-controls .t-media-line{gap:5px;font-size:12px}
+ .tileHome .t-media-controls .t-slides-line{gap:0}
+}
+@media(max-height:730px){
+ .tileHome .t-picture-editor .t-photo-stage{height:clamp(112px,22dvh,160px)}
+ .tileHome .t-picture-editor .t-frames{margin:10px 0}
+ .tileHome .t-picture-editor .t-photo-actions{margin-top:12px}
+}
+
+/* Both material families use the same controls, spacing and focus order. */
+.tileHome dialog.t-live-editor{
+ width:min(480px,95vw);max-width:95vw;max-height:94dvh;overflow:auto;scrollbar-width:thin;
+ padding:0;color:var(--ink);font-size:14px;background:var(--ui-sheet);border-radius:16px;
+ border:1px solid var(--ui-edge);box-sizing:border-box
+}
+.tileHome .t-live-editor [hidden],.tileHome .t-live-editor :is(.t-live-notice:empty,.t-live-stop){display:none}
+.t-live-body{display:flex;flex-direction:column;max-height:calc(94dvh - 2px);--live-padding:22px}
+.t-live-scroll{overflow:auto;scrollbar-width:thin;padding:18px var(--live-padding) 0}
+.t-live-heading,.t-live-timing,.t-live-timing label,.t-live-info,.t-live-footer{display:flex;align-items:center;gap:8px}
+.t-live-heading{margin-bottom:12px;gap:12px}
+.t-live-heading h2{margin:0;font-size:18px;font-weight:600;white-space:nowrap}
+.t-live-heading span{font-size:13px;color:var(--muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.t-live-body h3{font-size:14px;font-weight:600;margin:16px 0 8px}
+.tileHome .t-live-editor button{
+ height:34px;padding:0 13px;gap:6px;border-radius:8px;white-space:nowrap;font-size:13px;
+ background:var(--ui-surface);color:var(--ink);font-weight:500
+}
+.tileHome .t-live-editor button:hover:enabled{background:var(--hover)}
+.tileHome .t-live-editor button:disabled{opacity:.54;cursor:default}
+.tileHome .t-live-editor button:focus-visible{outline-offset:1px}
+.tileHome .t-live-editor .t-live-close{margin-left:auto;margin-right:-4px;width:32px;padding:0;flex:none;background:none}
+.t-live-close svg{width:18px;height:18px}
+.t-live-options,.t-live-effects{display:grid;gap:6px}
+.t-live-options{grid-auto-flow:column;grid-auto-columns:1fr;padding:3px;gap:2px;border-radius:10px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.tileHome .t-live-options button{height:31px;background:none;padding:0 5px;color:var(--muted)}
+.tileHome .t-live-options button[aria-pressed=true]{
+ color:var(--active-ink);background:var(--ui-field);font-weight:600;box-shadow:0 1px 3px #152c4a15
+}
+.t-live-info{min-height:36px;margin-top:5px;justify-content:space-between}
+.t-live-info,.t-live-body p{font-size:12px;line-height:1.5;color:var(--muted)}
+.tileHome .t-live-info button{color:var(--active-ink);height:30px;flex:none}
+.t-live-effects{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tileHome .t-live-effects button{height:56px;padding:0;flex-direction:column;gap:3px;font-size:12px}
+.tileHome .t-live-effects svg{width:20px;height:20px}
+.tileHome .t-live-effects button[aria-pressed=true]{
+ color:var(--active-ink);background:var(--select-bg);box-shadow:inset 0 0 0 1.5px var(--tile-edge)
+}
+.t-live-timing{margin-top:16px;gap:16px;flex-wrap:wrap}
+.t-live-timing label{gap:6px;font-size:13px;font-variant-numeric:tabular-nums}
+.t-live-timing label:first-child{margin-right:auto}
+.t-live-timing input[type=number]{
+ width:65px;min-height:30px;box-sizing:border-box;padding:4px 6px;line-height:1.3;
+ color:inherit;font-size:13px;border:1px solid var(--ui-edge);border-radius:6px;background:var(--ui-field)
+}
+.t-live-timing input:focus-visible{outline:2px solid var(--tile-accent);outline-offset:1px}
+.t-live-body p{margin:10px 0 0}
+.t-live-body .t-live-notice{padding:0 var(--live-padding);color:var(--danger,#b52e35)}
+.t-live-footer{flex:none;padding:18px var(--live-padding) 20px;justify-content:flex-end;flex-wrap:wrap}
+.tileHome .t-live-footer .t-live-off{background:none;padding:0 5px;margin-right:auto}
+.tileHome .t-live-footer .t-live-save{background:var(--primary-fill);color:white;min-width:76px}
+.tileHome .t-live-footer .t-live-save:enabled:hover{background:var(--primary-fill);filter:brightness(.96)}
+/* Leave an open modal over the board during preview. Clicks never activate
+   a shortcut behind it. Escape returns to the existing draft. */
+.tileHome dialog.t-live-editor.t-live-preview{
+ inset:0;width:100%;max-width:none;max-height:none;height:100%;margin:0;
+ border:none;box-shadow:none;outline:none;backdrop-filter:none;background:none;
+ transition:none;animation:none
+}
+.tileHome dialog.t-live-preview::backdrop{background:transparent;backdrop-filter:none;transition:none;animation:none}
+.tileHome .t-live-preview .t-live-body{display:none}
+.tileHome .t-live-editor.t-live-preview .t-live-stop{
+ display:flex;position:absolute;left:50%;bottom:24px;transform:translateX(-50%);
+ background:var(--ui-flyout);box-shadow:var(--ui-shadow);border-radius:18px;padding-inline:20px
+}
+@media(prefers-reduced-motion:no-preference){
+ .motion .tileHome .t-live-editor button{transition:color var(--ui-tint),background-color var(--ui-tint),box-shadow var(--ui-tint)}
+}
+@media(max-width:440px){
+ .t-live-body{--live-padding:12px}
+ .t-live-scroll{padding-top:12px}
+ .t-live-footer{padding-block:12px}
+ .t-live-timing{gap:10px}
+ .tileHome .t-live-footer button{padding-inline:9px}
+ .tileHome .t-live-footer .t-live-save{min-width:56px}
+ .tileHome .t-live-footer .t-live-off{padding:0}
+}
+@media(forced-colors:active){
+ .tileHome .t-live-editor button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-2px}
+}

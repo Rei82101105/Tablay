@@ -6,21 +6,24 @@ body:has(dialog[open] #widgetEditor) :is(#phoneTools,.pageTools){visibility:hidd
 #widgetBrowse .widgetPreview{grid-column:1/-1;height:var(--market-preview)}
 .widgetToolbar{
  position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;
- gap:14px;padding:10px 0 22px;background:var(--widget-bg)
+ gap:14px;padding:10px 0 22px
 }
-.widgetTabs{display:flex;flex:none;align-items:center;padding:3px;background:#e8edf5;border-radius:14px}
-.widgetTabs button{padding:0 23px;flex:1;gap:7px;color:#50617c;font-size:15px}
-.widgetTabs button[aria-selected=true]{color:var(--widget-action);background:#fff;font-weight:600;box-shadow:0 2px 5px #26385214}
+.widgetTabs{display:flex;flex:none;align-items:center;padding:3px;background:#eaedf0;border-radius:14px}
+.widgetTabs button{padding:0 23px;flex:1;gap:7px;color:var(--muted);font-size:15px}
+.widgetTabs button[aria-selected=true]{color:var(--active-ink);background:#fff;font-weight:600;box-shadow:0 2px 5px #26385214}
+.motion .widgetTabs{position:relative;isolation:isolate}
+.motion .widgetTabs button{transition:color var(--ui-tint)}
 .widgetTabs button span{font-size:13px;font-variant-numeric:tabular-nums}
 .widgetToolbar label{
  flex:1;max-width:320px;display:flex;align-items:center;gap:9px;
- background:#fff;padding:0 14px;color:var(--widget-muted);border-radius:13px;
+ background:var(--ui-field);padding:0 14px;color:var(--widget-muted);border-radius:10px;
  box-shadow:0 0 0 1px var(--widget-line)
 }
-.widgetToolbar label:focus-within{box-shadow:0 0 0 2px #3583e4}
-.widgetToolbar input{width:100%;min-width:0;height:44px;padding:0;color:#243852;font-size:15px}
-.widgetToolbar input::placeholder{color:#79889a}
-#widgetResults h3{margin:26px 0 15px;font-size:17px;font-weight:600}
+.widgetToolbar label:focus-within{outline:2px solid var(--accent);color:var(--active-ink);box-shadow:none}
+#widgetPicker .widgetToolbar input:focus-visible{outline:none}
+.widgetToolbar input{width:100%;min-width:0;height:44px;padding:0;color:var(--ink);font-size:15px}
+.widgetToolbar input::placeholder{color:var(--muted)}
+#widgetResults h3{margin:26px 0 15px;font-size:17px;font-weight:600;color:var(--widget-ink)}
 #widgetResults>:first-child:is(h3){margin-top:0}
 .widgetOptions,.widgetMarks,#widgetResults:has(>.widgetInstance){
  display:grid;gap:var(--market-gap);grid-template-columns:repeat(4,minmax(0,1fr))
@@ -30,7 +33,7 @@ body:has(dialog[open] #widgetEditor) :is(#phoneTools,.pageTools){visibility:hidd
 }
 .widgetCard,.widgetInstance{
  position:relative;min-width:0;padding:9px 9px 5px;overflow:hidden;border-radius:18px;
- background:#fff;box-shadow:0 0 0 1px #142b4e0c,0 3px 8px #142b4e06
+ background:var(--ui-surface);box-shadow:0 0 0 1px #142b4e0c,0 3px 8px #142b4e06
 }
 #widgetPicker :is([data-widget],.widgetLocate){
  display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;grid-template-rows:auto 46px;
@@ -42,7 +45,7 @@ body:has(dialog[open] #widgetEditor) :is(#phoneTools,.pageTools){visibility:hidd
 }
 #widgetPicker [data-widget]>svg{
  grid-column:3;justify-self:center;width:32px;height:32px;padding:6px;border-radius:50%;
- color:var(--widget-action);background:#eaf2ff;stroke-width:2.2
+ color:var(--active-ink);background:var(--select-bg);stroke-width:2.2
 }
 #widgetPicker :is([data-configure],[data-copy],[data-remove]){
  position:absolute;right:53px;bottom:6px;width:44px;border-radius:12px;color:var(--widget-muted)
@@ -50,15 +53,15 @@ body:has(dialog[open] #widgetEditor) :is(#phoneTools,.pageTools){visibility:hidd
 #widgetPicker .widgetInstance [data-configure]{right:97px}
 #widgetPicker .widgetInstance [data-remove]{right:9px}
 #widgetPicker :is([data-configure],[data-copy],[data-remove]) svg{width:18px;height:18px}
-#widgetPicker :is([data-configure],[data-copy]):is(:hover,:focus-visible,:active){background:#edf4ff;color:var(--widget-action)}
+#widgetPicker :is([data-configure],[data-copy]):is(:hover,:focus-visible,:active){background:var(--select-bg);color:var(--active-ink)}
 #widgetPicker [data-remove]:is(:hover,:focus-visible,:active){background:#fff0f2;color:#bb3545}
 #widgetPicker :is([data-widget],.widgetLocate):is(:hover,:focus-visible)>svg{color:white;background:var(--widget-action)}
-.widgetCard:has([data-widget]:is(:hover,:focus-visible)),.widgetInstance:has(.widgetLocate:is(:hover,:focus-visible)){
- box-shadow:0 0 0 2px #76aff7,0 5px 16px #225fac10
+.widgetCard:has([data-widget]:hover),.widgetInstance:not(.selected):has(.widgetLocate:hover){
+ box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent),0 5px 16px #20283310
 }
 #widgetPicker .widgetLocate{grid-template-columns:minmax(0,1fr) repeat(3,44px)}
 #widgetPicker .widgetLocate .widgetLabel{font-size:14px}
-.widgetInstance.selected{box-shadow:0 0 0 2px #4e97f6}
+.widgetInstance.selected{box-shadow:0 0 0 2px var(--accent)}
 .widgetMarks .widgetCard{border-radius:15px;padding-block:14px}
 #widgetPicker [data-widget=brand]{grid-template-rows:56px}
 #widgetPicker .widgetMarks [data-configure]{bottom:calc(50% - 22px)}
@@ -71,9 +74,9 @@ body:has(dialog[open] #widgetEditor) :is(#phoneTools,.pageTools){visibility:hidd
  width:var(--cal-width);height:calc(var(--cal-width) * 128 / 288);flex:none
 }
 [data-calendar=month] .widgetCalendar{--cal-width:min(86cqw,91cqh,288px);height:calc(var(--cal-width) * 272 / 288)}
-.widgetEmpty{display:flex;flex-direction:column;align-items:center;gap:10px;margin:12% auto;color:#5d7089;font-size:14px}
-.widgetEmpty svg{width:36px;height:36px;color:#7e94ac}
-.widgetEmpty button{padding:0 18px;color:var(--widget-action);background:#e5efff}
+.widgetEmpty{display:flex;flex-direction:column;align-items:center;gap:10px;margin:12% auto;color:var(--muted);font-size:14px}
+.widgetEmpty svg{width:36px;height:36px;color:#777d83}
+.widgetEmpty button{padding:0 18px;color:var(--active-ink);background:var(--select-bg)}
 @media(max-width:1050px){
  .widgetOptions,.widgetMarks,#widgetResults:has(>.widgetInstance){grid-template-columns:repeat(3,minmax(0,1fr))}
 }
@@ -127,5 +130,6 @@ body:has(dialog[open] #widgetEditor) :is(#phoneTools,.pageTools){visibility:hidd
  #modal:has(#widgetBrowse:not([hidden])){scroll-padding-top:0}
 }
 @media(prefers-reduced-motion:no-preference){
- .motion .widgetCard,.motion .widgetInstance{transition:box-shadow .16s}
+ .motion .widgetCard,.motion .widgetInstance{transition:box-shadow var(--ui-tint),scale var(--ui-move) var(--ui-settle)}
+ .motion .widgetCard:active,.motion .widgetInstance:active{scale:.98;transition-duration:var(--ui-press)}
 }

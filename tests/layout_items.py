@@ -9,7 +9,10 @@ def check(ctx,url):
     lite=p.evaluate('Core.lite')
     def remove(locator,kind):
         locator.click(button='right')
-        p.click(f'#layoutActions [data-remove="{kind}"]')
+        if kind=='icon':
+            p.locator('#layoutActions').get_by_text('在此布局隐藏',exact=True).click()
+        else:
+            p.click(f'#layoutActions [data-remove="{kind}"]')
         expect(locator).to_be_hidden()
     def add(kind):
         p.click('#editWidgets')

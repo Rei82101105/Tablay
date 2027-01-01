@@ -20,23 +20,110 @@ function profile(t,ids,browser='edge',installTokens){
 test('zero plugins yields the independent engine with no plugin permissions or scripts',t=>{
  const {files,manifest,html}=profile(t,[])
  assert.deepEqual(manifest.permissions,['search'])
- for(const field of ['background','optional_permissions','web_accessible_resources','content_scripts'])assert.ok(!manifest[field])
+ assert.deepEqual(manifest.background,{service_worker:'return-tab.js'})
+ for(const field of ['optional_permissions','web_accessible_resources','content_scripts'])assert.ok(!manifest[field])
  assert.deepEqual(files.filter(f=>/plugin|omni|phone|grid|desktop|clock|music|bookmark|private|community|directory|startup|wallpaper/i.test(f)),[])
  assert.doesNotMatch(html,/插件|id="(extras|clock|pages|directory|nowPlaying|review|folderLayer|bookmarks)"/)
 })
 
+test('Full launch files preserve exact script and stylesheet order and standalone boundaries',t=>{
+ const ids=listPlugins().map(m=>m.id)
+ for(const name of ['edge','chrome','firefox']){
+  const {read}=profile(t,ids,name)
+  const bundle=JSON.parse(read('plugins.js').split('\n')[0].slice('const TablayBundle='.length))
+  for(const type of ['scripts','styles']){
+   const combined=bundle.launch[type],order=bundle[type].map(e=>e.file)
+   assert.deepEqual(combined.flatMap(e=>e.sources||e.file),order)
+   assert.ok(combined.length<order.length/4)
+   for(const {file,sources} of combined){
+    if(sources)assert.equal(read(file),sources.map(read).join(type==='scripts'?'\n;\n':'\n'))
+   }
+  }
+  assert.deepEqual(bundle.launch.scripts.filter(e=>!e.sources).map(e=>e.file),
+   ['omni/bridge.js'])
+ }
+ assert.ok(!profile(t,['clock']).files.some(file=>file.startsWith('launch')))
+})
+
+test('Firefox limits WebDAV grants to optional origins and data categories in Full',t=>{
+ const ids=listPlugins().map(m=>m.id)
+ const full=profile(t,ids,'firefox')
+ // The local installer can select all plugins without using Full defaults.
+ const custom=profile(t,ids,'firefox',{tiles:'a'.repeat(32)})
+ assert.ok(full.files.includes('webdav.js'))
+ assert.ok(!custom.files.includes('webdav.js'))
+ const extra=['https://*/*','http://localhost/*','http://127.0.0.1/*','http://[::1]/*']
+ const weather=['https://api.open-meteo.com/*','https://geocoding-api.open-meteo.com/*']
+ for(const host of weather)assert.ok(custom.manifest.optional_host_permissions.includes(host))
+ assert.deepEqual(new Set(full.manifest.optional_host_permissions),
+  new Set([...custom.manifest.optional_host_permissions.filter(host=>!weather.includes(host)),...extra]))
+ for(const origin of extra)assert.ok(!custom.manifest.optional_host_permissions.includes(origin))
+ for(const {manifest} of [full,custom]){
+  const gecko=manifest.browser_specific_settings.gecko
+  assert.equal(gecko.strict_min_version,'140.0')
+  assert.deepEqual(gecko.data_collection_permissions.required,['searchTerms'])
+  assert.deepEqual(gecko.data_collection_permissions.optional,manifest===full.manifest?
+   ['bookmarksInfo','authenticationInfo','websiteContent']:['bookmarksInfo'])
+  assert.deepEqual(manifest.host_permissions,['https://api.bing.com/*'])
+  assert.deepEqual(manifest.optional_permissions,['bookmarks'])
+  assert.deepEqual(manifest.permissions,['search','storage'])
+  assert.ok(!manifest.optional_host_permissions.includes('http://*/*'))
+ }
+})
+
+test('wallpaper projects only use browser sources in every desktop build',t=>{
+ for(const name of ['edge','chrome','firefox']){
+  const {read,manifest,files}=profile(t,['wallengine'],name)
+  assert.ok(![...manifest.permissions,...(manifest.optional_permissions||[])].includes('nativeMessaging'),name)
+  assert.equal(manifest.optional_host_permissions.includes('file:///*'),name!=='firefox')
+  assert.ok(!files.some(f=>/^(?:plugins\/wallengine\/(?:channel\.html|engine\.js)|.*\.exe)$/.test(f)),name)
+  const scripts=files.filter(f=>f.startsWith('plugins/wallengine/')&&f.endsWith('.js')&&!f.includes('/vendor/')).map(read).join('\n')
+  assert.doesNotMatch(scripts,/connectNative|sendNativeMessage|nativeMessaging|io\.tablay\.wallpaper|weConnect|weOriginal|weGuide|weCopy|壁纸助手|连接本机|一键安装/)
+  assert.match(scripts,/SteamWallpapers/)
+  assert.match(scripts,/showDirectoryPicker/)
+ }
+})
+
+test('desktop scene builds ship the reviewed renderer and isolated local assets',t=>{
+ const root='plugins/wallengine/'
+ const assets=['webwallgl.global.min.js','webwallgl-license.txt']
+ for(const browser of ['edge','chrome','firefox']){
+  const {read,manifest,files}=profile(t,['wallengine'],browser)
+  assert.deepEqual(files.filter(f=>f.includes('webwallgl')).sort(),assets.map(name=>root+'vendor/'+name).sort())
+  for(const name of assets){
+   const original=fs.readFileSync(path.join(__dirname,'..',root,'runtime',name),'utf8')
+   assert.ok(read(root+'vendor/'+name)===original,browser+' '+name+' changed during packaging')
+  }
+  assert.ok(!files.some(f=>f.includes('scene-adapter')||f.endsWith('.patch')))
+  for(const asset of ['scene.html','scene.js','clip.js','images.js','bank.js','clock.js','motion.js']){
+   const name=root+asset,source=read(name)
+   assert.ok(source.length&&source===fs.readFileSync(path.join(__dirname,'..',name),'utf8'),name)
+  }
+  const csp=browser==='firefox'?read(root+'scene.html'):manifest.content_security_policy.sandbox
+  assert.match(csp,/default-src 'none'/)
+  assert.doesNotMatch(csp,/worker-src|unsafe-eval|allow-same-origin/)
+  assert.match(read(root+'vendor/webwallgl-license.txt'),/MIT License/)
+ }
+})
+
 test('every independently installed plugin has only its own payload and permissions',t=>{
  const entries=listPlugins()
+ const requires=new Map(entries.map(m=>[m.id,m.requires]))
  assert.ok(entries.length>=8)
  for(const spec of entries){
   const {files,manifest,read}=profile(t,[spec.id])
   const bundled=JSON.parse(read('plugin-catalog.json')).plugins.map(p=>p.id)
-  assert.deepEqual(bundled,[...spec.requires,spec.id],spec.id)
+  const expected=new Set([spec.id])
+  for(const id of expected)for(const dep of requires.get(id))expected.add(dep)
+  assert.equal(bundled.length,expected.size,spec.id)
+  assert.deepEqual(new Set(bundled),expected,spec.id)
+  for(const id of bundled)for(const dep of requires.get(id))
+   assert.ok(bundled.indexOf(dep)<bundled.indexOf(id),dep+' must load before '+id)
   for(const {id} of entries){
    const present=bundled.includes(id)
    assert.equal(files.some(file=>file.startsWith('plugins/'+id+'/')),present,spec.id+' -> '+id)
   }
-  assert.equal(!!manifest.background,bundled.includes('omni')||bundled.includes('wallengine'))
+  assert.deepEqual(manifest.background,{service_worker:bundled.includes('wallengine')?'wallpaper-worker.js':bundled.includes('omni')?'omni/worker.js':'return-tab.js'})
   assert.equal(manifest.permissions.includes('scripting'),bundled.includes('omni'))
   assert.equal(manifest.permissions.includes('storage'),bundled.includes('omni'))
   assert.equal(!!manifest.optional_permissions?.includes('bookmarks'),bundled.includes('bookmarks'))
@@ -122,7 +209,8 @@ test('a single clock builds with every other plugin source directory physically 
   fs.mkdirSync(dir)
   const manifest=portable.buildProfile({dir,browser,plugins:['clock']})
   assert.deepEqual(manifest.permissions,['search'])
-  assert.ok(!manifest.optional_permissions&&!manifest.background)
+  assert.ok(!manifest.optional_permissions)
+  assert.deepEqual(manifest.background,browser==='firefox'?{scripts:['return-tab.js']}:{service_worker:'return-tab.js'})
   assert.deepEqual(fs.readdirSync(path.join(dir,'plugins')),['clock'])
   for(const file of fs.readdirSync(dir,{recursive:true})){
    if(!/\.(js|css|html|json)$/.test(file))continue
@@ -136,7 +224,7 @@ test('simple plugins omit the site directory and preserve website references in 
  const vm=require('node:vm')
  const all=require('../assets/targets.json')
  const large=all.find(e=>e.id==='mdn')
- for(const ids of [['clock'],['music'],['wallpaper'],['wallengine'],['wallengine','wallpaper'],['clock','music','wallpaper']]){
+ for(const ids of [['clock'],['wallpaper'],['wallengine'],['wallengine','wallpaper'],['clock','wallpaper']]){
   const {files,read}=profile(t,ids)
   assert.ok(!files.includes('catalog.js'),ids.join(','))
   const ctx=vm.createContext({crypto,URL,structuredClone})

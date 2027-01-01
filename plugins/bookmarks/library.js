@@ -2,6 +2,13 @@ const extensionMode=Platform.extension
 let importingBar=false
 // Explicitly copying the bar is independent of browsing live bookmarks.
 const canCopyBookmarks=()=>installed('bookmarks')&&hasDesktop()
+// The tree in an open editor is a snapshot. A second tab may already have
+// added or removed the same URL without changing the parent folder's title.
+async function originalRepeat(url,parents){
+ if(!url||state.bookmarkRepeats)return false
+ const lists=await Promise.all(parents.map(id=>Platform.api.bookmarks.getChildren(id)))
+ return lists.some(list=>list.some(n=>n.url===url))
+}
 function syncImportButton(){
  BookmarkSources.observe()
  const button=$('#importToolbar'),mode=$('#bookmarkIconMode')
@@ -23,6 +30,7 @@ function setupBookmarks(){
  button.title='选择要导入收藏夹栏的桌面和更新方式。不会改动浏览器收藏。'
  button.onclick=()=>BookmarkSources.choose()
  const row=document.createElement('div'),mode=document.createElement('button')
+ row.id='bookmarkImportActions'
  row.style.display='flex'
  mode.id='bookmarkIconMode'
  mode.onclick=()=>settings('bookmarks')
@@ -34,18 +42,15 @@ function setupBookmarks(){
 // their old source tags, but restoring a file never changes this browser's ID.
 function localBookmarkSource(){
  const key=storeKey+'.bookmarkSource'
- let id=localStorage.getItem(key)
- if(!id){
-  id=Core.uid()
-  localStorage.setItem(key,id)
- }
+ const stored=localStorage.getItem(key),id=Core.bookmarkProfile(stored)
+ if(id!==stored)localStorage.setItem(key,id)
  return id
 }
 function bookmarkCounts({links,folders,existing,conflicts,skipped}){
  return '新增 '+(links+folders)+'（网站 '+links+'、文件夹 '+folders+'）· 已有 '+existing+' · 冲突 '+conflicts+' · 无效 '+skipped
 }
 // Request access directly from the click so the browser can show its permission sheet.
-async function importBookmarks(){
+async function importBookmarks(review=false){
  if(importingBar||!extensionMode||!canCopyBookmarks())return
  const source=state
  const active=()=>state===source&&canCopyBookmarks()
@@ -62,16 +67,44 @@ async function importBookmarks(){
   let result,profile
   try{profile=localBookmarkSource()}catch{report('无法保存书签来源，请检查存储空间');return}
   try{result=Core.importToolbar(state,tree,builtin,profile)}catch(e){report(e.message);return}
-  if(!result.conflicts)return commit()
+  if(!result.conflicts&&!review)return commit()
+  const version=saved
   const describe=x=>esc(x.items?'文件夹「'+x.name+'」':x.name+' · '+x.url)
   const examples=result.preview.map(({previous,incoming})=>
    '<p>桌面已有　'+describe(previous)+'<br>本次导入　'+describe(incoming)+'</p>').join('')
-  pop('发现重复的书签编号','<p>这些编号可能来自不同浏览器。保留两份会将冲突项作为新增项复制到桌面，不改动原书签。</p>'+
+  pop(result.conflicts?'发现重复的书签编号':'确认追加收藏夹栏',
+   (result.conflicts?'<p>这些编号可能来自不同浏览器。保留两份会将冲突项作为新增项复制到桌面，不改动原书签。</p>':
+    '<p>收藏夹栏已重新读取。只追加缺少的项目，不改动原书签。</p>')+
    '<strong>'+bookmarkCounts(result)+'</strong><div style="overflow-wrap:anywhere;max-height:35vh;overflow:auto">'+examples+'</div>'+
    (result.conflicts>result.preview.length?'<small>仅显示前 '+result.preview.length+' 项冲突</small>':'')+
-   '<div class="line"><button class="btn" id="cancelImport">取消</button><button class="btn primary" id="keepBookmarks">保留两份并导入</button></div>')
+   '<small role="status" id="importStatus"></small><div class="line"><button class="btn" id="cancelImport">取消</button>'+
+   '<button class="btn primary" id="keepBookmarks">'+(result.conflicts?'保留两份并导入':'确认追加')+'</button></div>')
   $('#cancelImport').onclick=()=>dlg.close()
-  $('#keepBookmarks').onclick=commit
+  const keep=$('#keepBookmarks')
+  const reviewing=()=>active()&&dlg.open&&keep.isConnected
+  // A conflict can stay open while a second tab changes the desktop or the
+  // browser edits the bar. Never import items absent from the latest review.
+  keep.onclick=async()=>{
+   keep.disabled=true
+   let text='收藏夹栏已变化，请重新检查。'
+   try{
+    const [latest]=await Platform.api.bookmarks.getTree()
+    if(!reviewing())return
+    if(saved!==version||readDesktop()!==version){
+     dlg.close();report('桌面已更改，请重新选择导入位置。');return
+    }
+    if(localStorage.getItem(storeKey+'.bookmarkSource')===profile&&BookmarkSources.sameToolbar(latest,tree)){
+     keep.disabled=false
+     return commit()
+    }
+   }catch{text='无法读取收藏夹栏，请检查书签权限。'}
+   if(!reviewing())return
+   $('#importStatus').textContent=text
+   keep.disabled=false
+   keep.id='retryImport'
+   keep.textContent='重新检查'
+   keep.onclick=()=>{dlg.close();importBookmarks(true)}
+  }
   function commit(){
    if(!active())return
    state=result.state
@@ -104,14 +137,14 @@ function refreshLibraryIcons(){
 }
 async function openLibrary(importOnly=false,panel=null,initialFolderId){
  const source=state
- const live=extensionMode&&importOnly!==true
- let library=null,shown=false
+ if(importOnly===true||!extensionMode)return BookmarkFiles.show(panel)
+ let library=null,shown=false,indexed,all
+ const parents=new Map(),trail=[]
  // Ignore stale permission prompts, file reads and bookmark requests after
  // navigation or disabling the book manager. Copies need a destination.
- const active=()=>state===source&&installed('bookmarks')&&(live?state.bookmarks:hasDesktop())&&
+ const active=()=>state===source&&installed('bookmarks')&&state.bookmarks&&
   (panel?panel.isConnected:!shown||dlg.open)
  if(!active()){
-  if(!extensionMode&&!hasDesktop())msg('管理浏览器书签需要扩展版')
   return
  }
  const box=panel||document.querySelector('#modal')
@@ -124,34 +157,6 @@ async function openLibrary(importOnly=false,panel=null,initialFolderId){
  }
  return start()
  async function start(){
-  if(!live){
-   show('导入书签副本','<button class="btn primary" id="import">选择书签 HTML</button><input id="file" hidden type="file" accept=".html,.htm"><small role="status"></small><button id="examples" class="btn">查看示例</button>')
-   $('#examples').hidden=!current().items.length
-   $('#examples').onclick=()=>{
-    library={children:current().items.map(x=>({title:x.name,url:x.url,children:x.items?.map(y=>({title:y.name,url:y.url}))}))}
-    browse(library)
-   }
-   $('#import').onclick=()=>$('#file').click()
-   $('#file').onchange=async e=>{
-    const file=e.target.files[0];if(!file)return;if(file.size>5000000){box.querySelector('small').textContent='文件超过 5 MB';return}
-    const html=await file.text()
-    if(!active())return
-    const tpl=document.createElement('template');tpl.innerHTML=html
-    function parse(dl){
-     const items=[]
-     for(const dt of dl?.querySelectorAll(':scope > dt')||[]){
-      const a=dt.querySelector(':scope > a[href]'),h=dt.querySelector(':scope > h3')
-      if(a&&/^https?:\/\//i.test(a.getAttribute('href')))items.push({title:a.textContent,url:a.getAttribute('href')})
-      else if(h)items.push({title:h.textContent,children:parse(dt.querySelector(':scope > dl'))})
-     }
-     return items
-    }
-    library={children:parse(tpl.content.querySelector('dl'))}
-    if(!library.children.length){box.querySelector('small').textContent='未找到可导入的网页书签';return}
-    browse(library)
-   }
-   return
-  }
   try{
    if(await Platform.api.permissions.contains({permissions:['bookmarks']}))return loadLibrary(initialFolderId)
   }catch{ /* A permission prompt can be retried from an explicit click. */ }
@@ -167,7 +172,7 @@ async function openLibrary(importOnly=false,panel=null,initialFolderId){
  function flatten(node){return [node,...(node.children||[]).flatMap(flatten)]}
  async function loadLibrary(id,query=''){
   try{
-   if(!active()||!live)return
+   if(!active())return
    library=(await Platform.api.bookmarks.getTree())[0]
    if(!active())return
    const folder=id?flatten(library).find(n=>n.id===id&&n.children):Core.toolbar(library)
@@ -186,8 +191,13 @@ async function openLibrary(importOnly=false,panel=null,initialFolderId){
   if(!state.full)await view(true)
   if(!active()||!hasDesktop()||!state.full)return
   if(repeatBlocked(current().items,x.url)){$('#note').textContent='此位置已有该网址';return}
-  const undo=snapshot()
   if(!canPlaceIn(current(),x)){$('#note').textContent='文件夹层级过深';return}
+  // Check the complete destination, including pages and pre-existing items,
+  // before changing slots, history, or either of the two saved generations.
+  const pages=state.pages.map(p=>p===current()?{...p,items:[...p.items,x]}:p)
+  try{Core.validate({...state,pages},TARGET_INDEX)}
+  catch{$('#note').textContent='无法添加整项，请尝试添加较小的文件夹。原桌面已保留。';return}
+  const undo=snapshot()
   insert(current(),x)
   const text='已添加到当前桌面'
   if(!panel){finish(text,undo);return}
@@ -206,72 +216,113 @@ async function openLibrary(importOnly=false,panel=null,initialFolderId){
   }
   note.append(' ',revert)
  }
- function browse(node,query=''){
+ function folderPath(item){
+  const path=[]
+  for(let p=parents.get(item);p&&p!==library;p=parents.get(p))path.unshift(p.title||'未命名文件夹')
+  return path.join(' › ')
+ }
+ function browse(node,query='',restore=null,direction=0){
   if(!active())return
-  const all=flatten(library),root=node===library
-  const create=live&&!root&&!node.unmodifiable?
+  // Reuse the index while navigating. A refresh replaces all node references.
+  if(indexed!==library){
+   indexed=library
+   all=flatten(library)
+   trail.length=0
+   parents.clear()
+   for(const folder of all)for(const child of folder.children||[])parents.set(child,folder)
+  }
+  const root=node===library
+  const create=!root&&!node.unmodifiable?
    '<button class="btn" id="makeFolder">'+icon('folder')+'新建文件夹</button>'+
    '<button class="btn primary" id="makeMark">'+icon('plus')+'新建书签</button>':''
-  show(live?'书签管理':'导入书签副本',
+  show('书签管理',
    '<div class="bookmarkTools"><input class="field" type="search" id="lookup" autocomplete="off" aria-label="查找全部书签" placeholder="查找名称或网址">'+create+'</div>'+
    '<div class="crumb"><button id="back">'+icon('left')+'返回</button><span></span>'+
-   (live?'<button id="refreshLibrary" class="icon" title="刷新书签" aria-label="刷新书签">'+icon('restore')+'</button>':'')+'</div>'+
+   '<button id="refreshLibrary" class="icon" title="刷新书签" aria-label="刷新书签">'+icon('restore')+'</button></div>'+
    '<div class="shelf"></div><small role="status" id="note"></small>')
   const lookup=$('#lookup')
   lookup.value=query
-  if(live)$('#refreshLibrary').onclick=()=>loadLibrary(node.id,lookup.value)
+  $('#refreshLibrary').onclick=()=>loadLibrary(node.id,lookup.value)
   const heading=$('.crumb span')
-  const location=root?(live?'全部书签':'本地预览'):node.title||'未命名文件夹'
+  const location=root?'全部书签':node.title||'未命名文件夹'
   if($('#makeFolder')){
    $('#makeFolder').onclick=()=>editOriginal(node,null,true)
    $('#makeMark').onclick=()=>editOriginal(node,null,false)
   }
-  function filter(){
+  function filter(position){
    const key=lookup.value.trim().toLowerCase()
    const results=key?all.slice(1).filter(n=>(n.title+' '+(n.url||'')).toLowerCase().includes(key)):node.children
    heading.textContent=key?'全部书签 · '+results.length+' 项':location
    for(const button of box.querySelectorAll('.bookmarkTools button'))button.hidden=!!key
    $('#back').hidden=root&&!key
-   $('#back').onclick=key?()=>{lookup.value='';filter();lookup.focus()}:()=>browse(all.find(n=>n.children?.includes(node))||library)
+   $('#back').onclick=key?()=>{lookup.value='';filter();lookup.focus()}:()=>{
+    const last=trail.pop()
+    if(last)browse(last.node,last.query,last,-1)
+    else browse(parents.get(node)||library,'',null,-1)
+   }
    const shelf=$('.shelf');shelf.replaceChildren();shelf.scrollTop=0
    let count=0
-   function more(){
+   function more(size=60){
     shelf.querySelector('.more')?.remove()
-    for(const n of results.slice(count,count+60)){
+    for(const n of results.slice(count,count+size)){
      const row=document.createElement('div');row.className='bookmark'
      const safe=Core.web(n.url)
      const name=document.createElement(safe?'a':'button')
      if(safe){name.href=n.url;name.rel='noreferrer';if(panel)name.target='_blank'}
      name.className='name';name.title=n.url||n.title
-     if(safe)name.bookmarkIcon={name:n.title,url:n.url,bookmarkId:live?n.id:undefined}
+     if(safe)name.bookmarkIcon={name:n.title,url:n.url,bookmarkId:n.id}
      name.innerHTML=(n.children?icon('folder'):safe?siteIcon(name.bookmarkIcon):icon('globe'))+
       '<span>'+esc(n.title||n.url||'未命名')+'</span>'
+     // Identically titled results can be different browser originals.
+     const path=key&&folderPath(n)
+     if(path){
+      const location=document.createElement('small')
+      location.className='bookmarkLocation'
+      location.appendChild(document.createElement('bdi')).textContent=path
+      name.lastElementChild.append(location)
+      name.title+='\n'+path
+     }
      if(safe)name.appendChild(document.createElement('small')).textContent=new URL(n.url).hostname
      if(!safe&&!n.children)name.disabled=true
-     if(n.children)name.onclick=()=>browse(n)
+     if(n.children)name.onclick=()=>{
+      trail.push({node,query:lookup.value,count,top:shelf.scrollTop,folder:n})
+      browse(n,'',null,1)
+     }
      row.append(name)
      function action(k,title,fn){
       const b=document.createElement('button');b.className='icon';b.innerHTML=icon(k);b.title=title;b.setAttribute('aria-label',title);b.onclick=fn;row.append(b)
      }
      if(hasDesktop()&&(safe||n.children))action('plus','添加到桌面',()=>pin(n))
-     if(live&&!library.children.includes(n)&&!n.unmodifiable&&(safe||n.children))action('edit','编辑原书签',()=>editOriginal(node,n,!!n.children))
+     if(!library.children.includes(n)&&!n.unmodifiable&&(safe||n.children))action('edit','编辑原书签',()=>editOriginal(node,n,!!n.children))
      shelf.append(row)
+     if(position?.folder===n)name.focus({preventScroll:true})
     }
-    count+=60
+    count+=size
     if(count<results.length){
-     const b=document.createElement('button');b.className='btn more';b.textContent='查看更多';b.onclick=more;shelf.append(b)
+     const b=document.createElement('button');b.className='btn more';b.textContent='查看更多';b.onclick=()=>more();shelf.append(b)
     }
    }
-   more();if(!results.length)shelf.textContent=key?'未找到书签':'暂无书签'
+   more(position?.count)
+   if(position)shelf.scrollTop=position.top
+   if(!results.length){
+    const empty=document.createElement('p')
+    empty.textContent=key?'未找到书签':'暂无书签'
+    shelf.append(empty)
+   }
   }
-  lookup.oninput=filter;filter();if(!panel)lookup.focus()
+  lookup.oninput=()=>filter()
+  filter(restore)
+  if(direction){
+   if(!restore)($('#back').hidden?lookup:$('#back')).focus({preventScroll:true})
+   UIMotion.shift($('.shelf'),direction,true)
+  }else if(!panel&&!restore)lookup.focus()
  }
  function editOriginal(node,n,folder){
-  if(!active()||!live)return
+  if(!active())return
   const dirs=[],blocked=new Set(n?flatten(n):[])
   function walk(f,prefix){
    if(!f.children||f.unmodifiable||blocked.has(f))return
-   dirs.push({id:f.id,children:f.children,path:prefix+f.title})
+   dirs.push({id:f.id,path:prefix+f.title})
    for(const child of f.children)walk(child,prefix+f.title+' / ')
   }
   library.children.forEach(f=>walk(f,''))
@@ -286,7 +337,8 @@ async function openLibrary(importOnly=false,panel=null,initialFolderId){
   $(n||folder?'#title':'#url').focus()
   $('#cancel').onclick=()=>browse(node,query)
   let busy=false
-  async function change(fn){
+  const submit=$('#ok')
+  async function change(fn,url,parentId){
    if(!active()||busy)return
    busy=true
    box.querySelectorAll('button').forEach(b=>b.disabled=true)
@@ -297,7 +349,15 @@ async function openLibrary(importOnly=false,panel=null,initialFolderId){
      if(!latest||latest.unmodifiable||latest.title!==n.title||latest.url!==n.url||
       latest.parentId!==n.parentId)throw Error('stale')
     }
-    if(!active())return
+    const duplicate=await originalRepeat(url,[parentId])
+    if(!active()||!submit.isConnected)return
+    if(duplicate){
+     busy=false
+     box.querySelectorAll('button').forEach(b=>b.disabled=false)
+     $('#note').textContent='此位置已有该网址'
+     $('#url').focus()
+     return
+    }
     await fn()
     await loadLibrary(node.id,query)
    }catch{
@@ -321,14 +381,11 @@ async function openLibrary(importOnly=false,panel=null,initialFolderId){
     fields.title=link.name
    }catch{$('#note').textContent='请输入有效网页地址';$('#url').focus();return}
    if(!fields.title)return $('#title').focus()
-   if(repeatBlocked(dirs.find(f=>f.id===parentId)?.children||[],fields.url,n,state.bookmarkRepeats)){
-    $('#note').textContent='此位置已有该网址';return
-   }
    change(async()=>{
     if(!n)return Platform.api.bookmarks.create({...fields,parentId})
     if(parentId!==n.parentId)await Platform.api.bookmarks.move(n.id,{parentId})
     if(active()&&(fields.title!==n.title||fields.url!==n.url))await Platform.api.bookmarks.update(n.id,fields)
-   })
+   },n?.parentId===parentId&&n.url===fields.url?null:fields.url,parentId)
   }
  }
 }

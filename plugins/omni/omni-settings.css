@@ -9,4 +9,3 @@
 @container studio-body (max-width:540px){
  #suggestTabs button{min-height:38px;min-width:34px}
 }
-#omniBackup svg:last-child{margin-left:auto}

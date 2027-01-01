@@ -11,7 +11,7 @@ def check(pw, target):
     trigger = p.locator('#phoneWidgets')
     sheet = p.locator('#widgetPicker')
     dialog = p.locator('dialog:has(#widgetPicker)')
-    p.evaluate("()=>view(true,'tablet')")
+    p.evaluate("async()=>{await view(true,'tablet');state.snapGrid=true;draw()}")
     expect(trigger).to_be_hidden()
     p.evaluate("()=>organize(true)")
 
@@ -127,18 +127,14 @@ def check(pw, target):
     # Registered widgets are discovered on demand without a second hard-coded list.
     p.evaluate("""()=>{
         Widgets.register({id:'sample-item',symbol:'grid',name:'示例组件',selector:'#sampleItem'})
-        state.music=true;state.clock=state.date=false;draw()
+        state.clock=state.date=false;draw()
     }""")
     p.set_viewport_size(dict(width=320,height=500))
     show()
-    expect(sheet.locator('[data-widget=music]')).to_have_count(1)
+    expect(sheet.locator('[data-widget=music]')).to_have_count(0)
     expect(sheet.locator('[data-widget=clock]')).to_have_count(0)
     expect(sheet.locator('[data-widget=sample-item]')).to_have_count(1)
     assert p.eval_on_selector('#modal','e=>e.scrollHeight>e.clientHeight')
-    for count in (1,2):
-        sheet.locator('[data-widget=music]').tap()
-        expect(p.locator('[data-type=music][data-placement]')).to_have_count(count)
-        show()
     marks.last.tap()
     assert p.evaluate("state.placements.some(w=>w.type==='brand'&&w.page===current().uid&&w.mode===Object.keys(Brand.choices).at(-1))")
     show()

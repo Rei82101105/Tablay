@@ -49,7 +49,7 @@ function previewStorage() {
         },
         runtime:{
             getURL:path=>new URL(path,document.baseURI).href,
-            getManifest:()=>({version:'5.6.1'})
+            getManifest:()=>({version:'5.7.0'})
         }
     }
 }
@@ -116,20 +116,59 @@ async function enable(on, present=installed){
     }
     await load()
 }
+async function exportBackup(){
+    const ui=await load()
+    if(!ui||controller!==ui)return null
+    const config=await ui.exportBackup()
+    return {version:1,config,sidebar:await sidebar()}
+}
+async function restorePlan(data){
+    if(data?.version!==1||typeof data.sidebar!=='boolean')throw Error('OmniSearch 备份格式无效')
+    const ui=await load()
+    if(!ui||controller!==ui)return null
+    return {config:ui.backupConfig(data.config),sidebar:data.sidebar,previous:await exportBackup()}
+}
+// The host already requested access in the confirmation click. Only
+// restore the local consent marker after checking the actual browser grant.
+async function restoreSidebar(on){
+    if(!canSidebar)return false
+    const request=++sidebarRequest
+    if(on&&(!enabled||!await api.permissions.contains(originAccess)))return false
+    if(request!==sidebarRequest||!installed)return false
+    await api.storage.local.set({[sidebarKey]:on?sidebarConsent:false})
+    return on
+}
+async function restoreBackup(plan,granted){
+    const ui=await load()
+    if(!ui||ui!==controller||!plan.previous)throw Error('OmniSearch 不可用')
+    const changed=await ui.restoreBackup(plan.config,plan.previous.config)
+    const applied=await ui.exportBackup()
+    let actual,notice
+    try{
+        actual=await restoreSidebar(!!(plan.sidebar&&granted&&enabled))
+        if(plan.sidebar&&enabled&&!actual)notice='已恢复搜索组，网页侧栏未开启。'
+    }catch{notice='已恢复搜索组，侧栏设置未能更新。'}
+    return {notice,async undo(){
+        if(ui!==controller||!installed)throw Error('OmniSearch 已被移除')
+        if(changed)await ui.restoreBackup(plan.previous.config,applied,true)
+        if(actual!==undefined&&actual!==plan.previous.sidebar&&await sidebar()===actual)
+            await restoreSidebar(plan.previous.sidebar)
+    }}
+}
 globalThis.TablayOmni=Object.freeze({
-    enable, sidebar, setSidebar, canSidebar,
+    enable, sidebar, setSidebar, canSidebar, exportBackup, restorePlan, restoreBackup,
     active:()=>!!controller?.active(),
     connect:navigate=>{openPanel=navigate},
-    open:(page='favorites',keyword='')=>installed && openPanel(page,keyword),
+    open:(page='favorites',keyword='')=>installed && openPanel(page,omniKeyword(keyword)),
     async mount(container,page,keyword){
         const ui=controller || await load()
-        if(ui && ui===controller && container.isConnected)ui.mount(container,page,keyword)
+        if(ui && ui===controller && container.isConnected)ui.mount(container,page,omniKeyword(keyword))
     },
     unmount:()=>controller?.unmount() ?? true,
     async quick(keyword=''){
         if(!enabled)return
         const ui=await load()
-        if(enabled && ui && ui===controller)ui.quick(keyword)
+        if(enabled && ui && ui===controller)ui.quick(omniKeyword(keyword))
     },
     async get(){
         if(!enabled)return null

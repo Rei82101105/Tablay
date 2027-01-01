@@ -4,7 +4,7 @@ const {readFileSync}=require('node:fs')
 const {runInNewContext}=require('node:vm')
 const Core=require('../src/core')
 
-test('clock, calendar and player overrides survive backup without changing plugin defaults',()=>{
+test('clock and calendar overrides survive backup without changing plugin defaults',()=>{
  const state=Core.initial()
  const base={page:state.pages[0].uid,part:0,x:50,y:45}
  state.placements=[
@@ -14,7 +14,6 @@ test('clock, calendar and player overrides survive backup without changing plugi
   {...base,type:'clock',uid:'both',clockDisplay:'both'},
   {...base,type:'calendar',uid:'week',mode:'week',sundayStart:true},
   {...base,type:'calendar',uid:'month',mode:'month',sundayStart:false},
-  {...base,type:'music',uid:'music',compact:true}
  ]
  const restored=Core.validate(JSON.parse(Core.backupText(state)),{})
  assert.deepEqual(restored.placements,state.placements)
@@ -22,7 +21,7 @@ test('clock, calendar and player overrides survive backup without changing plugi
  for(const bad of [
   {type:'clock',clockDisplay:'unknown'},{type:'clock',clockDisplay:null},
   {type:'clock',use24:'12'},{type:'clock',seconds:0},
-  {type:'calendar',mode:'month',sundayStart:'false'},{type:'music',compact:1}
+  {type:'calendar',mode:'month',sundayStart:'false'}
  ])assert.throws(()=>Core.validatePlacements([{...base,uid:'test',...bad}],state.pages))
 })
 
@@ -114,4 +113,31 @@ test('changing the first weekday rerenders the same calendar without changing to
  assert.match(el.innerHTML,/<span>日<\/span>.*<span aria-current="date">4<\/span><span>5<\/span>/)
  widgets.renderCalendar(el,'week',now,false)
  assert.equal(el.innerHTML,monday)
+})
+
+test('hidden tabs stop the clock and catch up once on return, even after repaints',()=>{
+ const source=readFileSync(require.resolve('../plugins/clock/settings.js'),'utf8')
+ const document=new EventTarget(),timers=new Set()
+ let ticks=0
+ const sync=runInNewContext(source.slice(source.indexOf('let clockTimer'),source.indexOf("registerPlugin('clock'"))+'\nsyncClock',{
+  document,setInterval(fn){timers.add(fn);return fn},clearInterval(id){timers.delete(id)},
+  tick(){ticks++;return false}
+ })
+ const hidden=value=>{
+  document.hidden=value
+  document.dispatchEvent(new Event('visibilitychange'))
+ }
+ sync(true);sync(true)
+ assert.equal(timers.size,1)
+ hidden(true)
+ assert.equal(timers.size,0)
+ sync(true)
+ assert.equal(timers.size,0)
+ const before=ticks
+ hidden(false);hidden(false)
+ assert.equal(ticks,before+1)
+ assert.equal(timers.size,1)
+ hidden(true);sync(false);hidden(false)
+ assert.equal(timers.size,0)
+ assert.equal(ticks,before+1)
 })

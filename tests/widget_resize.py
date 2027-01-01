@@ -8,7 +8,7 @@ from integration import desktop_menu
 def start_edit(p):
     expect(p.locator('.sizeEdge:visible,.dirResize:visible,#doneEditing:visible')).to_have_count(0)
     desktop_menu(p)
-    expect(p.locator('#editMode')).to_have_text('编辑模式')
+    expect(p.locator('#editMode')).to_have_text('编辑小组件' if p.locator('body.windowsDesktop').count() else '编辑模式')
     p.click('#editMode')
     expect(p.locator('#doneEditing')).to_be_visible()
     expect(p.locator('form .sizeEdge.w')).to_be_visible()
@@ -78,7 +78,7 @@ def check_move(p):
     p.reload()
     p.wait_for_function('ready')
     assert p.evaluate('state.minimal') == minimal
-    p.evaluate("async()=>{state.motion=false;await view(true,'tablet')}")
+    p.evaluate("async()=>{state.motion=false;state.snapGrid=true;await view(true,'tablet')}")
     start_edit(p)
     desktop = p.evaluate('state.desktopPosition')
     move(p, '#clock', 465, 202)
@@ -101,7 +101,7 @@ def check_move(p):
     assert p.evaluate('organizing')
     assert p.evaluate('state.pages') == pages
     p.locator('#pages a.launch').first.click(button='right')
-    expect(p.locator('#deskMenu button:visible')).to_have_text(['复制','从桌面移除','退出编辑模式'])
+    expect(p.locator('#deskMenu button:visible')).to_have_text(['复制','在此布局隐藏','移除','退出编辑模式'])
     p.keyboard.press('Escape')
     p.keyboard.press('Escape')
     expect(p.locator('#doneEditing')).to_be_hidden()
@@ -196,6 +196,7 @@ def check(ctx, url):
     p.click('#clock')
     p.wait_for_function('!state.full')
     p.set_viewport_size(dict(width=1920, height=1080))
+    p.evaluate('state.snapGrid=true')
     p.evaluate("()=>view(true,'tablet')")
     expect(p.locator('#pages .plane').first).to_be_visible()
     start_edit(p)

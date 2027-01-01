@@ -1,10 +1,10 @@
 .installation{
  display:flex;align-items:center;gap:14px;margin:0 0 16px;padding:14px 16px;
- border-radius:var(--card-radius);background:white;font-size:14px
+ border-radius:var(--card-radius);background:var(--ui-surface);box-shadow:var(--card-shadow);font-size:14px
 }
-.installation>svg{flex:none;width:20px;height:20px;color:var(--muted)}
+.installation>svg{flex:none;width:20px;height:20px;color:var(--active-ink)}
 .installation>div{flex:1;min-width:0}
-.installation p{margin:4px 0 0;line-height:1.55;font-size:13px;color:#536883;overflow-wrap:anywhere}
+.installation p{margin:4px 0 0;line-height:1.55;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 .installation button{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .installation button svg{width:16px;height:16px}
 .installation+.filters{margin-bottom:14px}

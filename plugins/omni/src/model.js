@@ -3,6 +3,41 @@
         chat:'社区', star:'收藏', search:'搜索', translate:'翻译', image:'图片'
     };
 
+    const dockSides = {left:'左侧', right:'右侧', top:'顶部', bottom:'底部'};
+    const across = side => side === 'top' || side === 'bottom';
+    function validPosition(pos) {
+        return typeof pos?.side === 'string' && Object.hasOwn(dockSides,pos.side) &&
+            Number.isFinite(pos.center) && pos.center >= 0 && pos.center <= 1;
+    }
+
+    // 用指针到边的实际距离决定落点。靠近角落时，跨过分界一小段才换边。
+    function dockSide(view, current, x, y) {
+        const distances = {left:x, right:view.width-x, top:y, bottom:view.height-y};
+        let closest = current;
+        for (const side of Object.keys(distances)) {
+            if (distances[side] < distances[closest]) closest = side;
+        }
+        return distances[current] - distances[closest] > 16 ? closest : current;
+    }
+
+    // center 是沿当前边的相对位置。窗口变窄时只限制绘制位置，不回写偏好。
+    function dockPoint(view, side, center, width, height) {
+        const along = (span, size) => {
+            const space = Math.max(0, span-size), gap = Math.min(8,space/2);
+            return Math.round(clamp(center*span - size/2, gap, space-gap));
+        };
+        if (across(side)) return {
+            x:along(view.width,width), y:side === 'top' ? 0 : Math.max(0,view.height-height)
+        };
+        return {x:side === 'left' ? 0 : Math.max(0,view.width-width-view.rightGap), y:along(view.height,height)};
+    }
+
+    // 拖动项向前对齐目标的起点，向后对齐终点。横排组名长度不必相等。
+    function sortOffsets(items, from) {
+        const origin = items[from];
+        return items.map(({start,size},i) => start-origin.start + (i>from ? size-origin.size : 0));
+    }
+
     const searchIndex = new WeakMap();
     function matchesEngine(engine, text) {
         if (!text) return true;

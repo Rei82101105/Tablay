@@ -92,8 +92,7 @@
         }
         if (typeof collapsed !== 'boolean' || typeof newTab !== 'boolean' || typeof pinRecommendations !== 'boolean' ||
             !['3', '5', '10', 'off'].includes(limit) ||
-            (position !== null && (!['left', 'right'].includes(position.side) ||
-                !Number.isFinite(position.center) || position.center < 0 || position.center > 1))) throw Error();
+            (position !== null && !validPosition(position))) throw Error();
         const off = engineIds(hidden);
         const on = engineIds(enabledOptional);
         if (![...builtins, ...engines].some(e => isVisible(e, off, on))) throw Error();
@@ -114,7 +113,7 @@
             newTab: read('newTab', false), theme: read('theme', 'auto'), scope: read('scope', 'matched'),
             pinRecommendations: read('pinRecommendations', false),
             quickOrder: read('quickOrder','engines'), rightGap: read('rightGap', 'auto'), limit: read('limit', '5'),
-            position: savedPosition?.side ? savedPosition : position?.side ? position : null
+            position: validPosition(savedPosition) ? savedPosition : validPosition(position) ? position : null
         });
     }
 
@@ -215,12 +214,12 @@
                 catch { rolledBack = false; }
             }
             reloadSettings();
-            showPage('data');
+            showPage('data', !restore);
             return notify(rolledBack ? '写入失败，已保留原配置' : '写入失败，请从本地备份恢复');
         }
         if (!await flushSettings()) return;
         reloadSettings();
-        showPage('data');
+        showPage('data', !restore);
         notify(shared ? '已导入 ' + data.groups.length + ' 个搜索组' : '配置已' + action);
     }
 
@@ -238,16 +237,23 @@
         return bar;
     }
 
-    function previewBackup(raw, restore = false) {
+    function previewBackup(raw, restore = false, filename = '') {
         const data = backupConfig(raw);
         const shared = data.type === 'groups';
         const action = restore ? '恢复' : '导入';
-        const cancel = button('取消', null, () => showPage('data'), 'btn');
+        const cancel = button('取消', null, () => showPage('data', !restore), 'btn');
         const confirm = button('确认' + action, null, () => applyBackup(data, restore), 'btn primary');
         const controls = el('div', 'line');
         controls.append(cancel, confirm);
         section.replaceChildren();
         pageHead(action + '预览', controls);
+        if (filename) {
+            const source = el('div', 'muted backup-file', filename);
+            source.id = 'backupFilename';
+            source.dir = 'auto';
+            cancel.setAttribute('aria-describedby', source.id);
+            section.append(source);
+        }
         if (!shared) section.append(backupStats(data));
         const note = shared ? '仅添加搜索组和缺少的平台。相同网址会复用，原有常用引擎和快捷键保持不变。'
             : '将替换平台配置、搜索组、个人方案和偏好设置。';
@@ -286,22 +292,13 @@
             row.append(icon('settings'), caption('偏好设置', [themes[data.theme], scopes[data.scope],
                 data.collapsed ? '自动隐藏' : '固定侧栏', data.newTab ? '新标签页打开' : '当前页打开',
                 data.pinRecommendations ? '默认固定推荐引擎' : '推荐引擎按需固定',
-                data.position?.side === 'right' ? '右侧停靠' : '左侧停靠', '右侧留白 ' + rightGaps[data.rightGap],
+                dockSides[data.position?.side || 'left'] + '停靠', '右侧留白 ' + rightGaps[data.rightGap],
                 modifiers[data.modifier] + ' + 数字', data.limit === 'off' ? '关闭批量打开提醒' : '批量打开提醒阈值 ' + data.limit
             ].join(' · ')));
             section.append(row);
         }
         section.scrollTop = 0;
         cancel.focus({ preventScroll: true });
-    }
-
-    async function importConfig(file) {
-        if (file.size > 32 * 1024 * 1024) return notify('文件超过 32 MB，请选择 OmniSearch 导出的 JSON 文件');
-        const input = section.querySelector('input[type=file]');
-        try {
-            const data = JSON.parse(await file.text());
-            if (dialog.hasAttribute('open') && input?.isConnected) previewBackup(data);
-        } catch { notify('无法导入，请检查文件格式、搜索组和搜索网址'); }
     }
 
     function chooseBackupGroups() {
@@ -373,23 +370,42 @@
         return item;
     }
 
-    function dataPage() {
+    function dataPage(focusImport = false) {
         const config = { groups: getGroups(), engines: allEngines().filter(e => !e.builtin),
             hidden: readIds('hidden'), enabledOptional: readIds('enabledOptional') };
         const input = el('input');
         input.type = 'file';
         input.accept = '.json,application/json';
         input.hidden = true;
-        input.onchange = () => {
+        const pick = button('导入配置', null, () => input.click(), 'btn backup-import');
+        let selection = 0;
+        input.onchange = async () => {
             const [file] = input.files;
             input.value = '';
-            if (file) importConfig(file);
+            if (!file) return;
+            // A newer selection, even an invalid one, replaces any pending read.
+            const token = ++selection;
+            const current = () => token === selection && input.isConnected && dialog.hasAttribute('open');
+            if (!current()) return;
+            pick.setAttribute('aria-busy', 'true');
+            pick.textContent = '读取中…';
+            try {
+                if (file.size > 32 * 1024 * 1024) return notify('文件超过 32 MB，请选择 OmniSearch 导出的 JSON 文件');
+                const text = await file.text();
+                if (current()) previewBackup(JSON.parse(text), false, file.name);
+            } catch {
+                if (current()) notify('无法导入，请检查文件格式、搜索组和搜索网址');
+            } finally {
+                if (current()) {
+                    pick.removeAttribute('aria-busy');
+                    pick.textContent = pick.getAttribute('aria-label');
+                }
+            }
         };
         const full = el('div', 'line backup-row backup-action');
         const controls = el('div', 'line');
-        controls.append(button('导入配置', null, () => input.click(), 'btn backup-import'),
-            button('导出配置', null, exportConfig, 'btn primary'));
-        full.append(icon('download'), caption('完整配置'), controls);
+        controls.append(pick, button('导出配置', null, exportConfig, 'btn primary'));
+        full.append(icon('download'), caption(embedded ? '搜索配置' : '完整配置'), controls);
         const share = el('div', 'line backup-row backup-action');
         const choose = button('选择搜索组', null, () => {
             try { chooseBackupGroups(); }
@@ -405,7 +421,7 @@
             showPage('data');
             notify('已创建本地备份');
         }, 'text'));
-        pageHead('数据与备份');
+        pageHead(pages.data[0]);
         section.append(backupStats(config), input,
             el('h3', 'backup-title', '导入与导出'), full, share, local);
         const history = localBackups();
@@ -414,4 +430,5 @@
         const footer = el('div', 'line muted backup-footer');
         footer.append(icon('shield'), '备份仅保存在本机，保留最近 ' + backupCount + ' 份');
         section.append(footer);
+        if (focusImport) pick.focus();
     }
