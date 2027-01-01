@@ -20,7 +20,7 @@ Tablay 是 **Edge、Chrome 和 Firefox 的新标签页扩展**，也能作为 Vi
 
 ## 下载与安装
 
-源码预览版 **0.9.3** 支持[动态磁贴和分组拼图](docs/dynamic-tiles.md)、多关键词本地书签搜索，以及 Full 浏览器扩展中的[可选 WebDAV 同步](docs/webdav.md)。它保留 0.8.x 的本机分区存储、[后台资源回收](docs/performance.md#后台驻留)和[编辑时的图标复用](docs/performance.md#编辑时的图标与输入)。下表列出已发布的安装包，预览版尚未发布。试用源码构建前请先[导出配置](docs/user-guide.md#数据和权限)。装有插件的桌面扩展会尝试将大型工作区分区保存。退回 0.7.x 前请再次导出配置，该系列无法直接读取新版的本机分区。[升级和回退说明](docs/local-storage.md)
+源码预览版 **0.9.4** 支持[动态磁贴和分组拼图](docs/dynamic-tiles.md)、多关键词本地书签搜索，以及 Full 浏览器扩展中的[可选 WebDAV 同步](docs/webdav.md)。它保留 0.8.x 的本机分区存储、[后台资源回收](docs/performance.md#后台驻留)和[编辑时的图标复用](docs/performance.md#编辑时的图标与输入)。下表列出已发布的安装包，预览版尚未发布。试用源码构建前请先[导出配置](docs/user-guide.md#数据和权限)。装有插件的桌面扩展会尝试将大型工作区分区保存。退回 0.7.x 前请再次导出配置，该系列无法直接读取新版的本机分区。[升级和回退说明](docs/local-storage.md)
 
 第一次尝试推荐 **Full**。只需要搜索和壁纸，选 **Lite**。两个版本都能解压后直接加载，无需安装 Node.js。
 
@@ -34,7 +34,7 @@ Tablay 是 **Edge、Chrome 和 Firefox 的新标签页扩展**，也能作为 Vi
 - **Edge / Chrome**　把 ZIP 解压到长期保留的目录，打开 `edge://extensions/` 或 `chrome://extensions/`，开启开发者模式，点击「加载解压缩的扩展」。Full 和 Lite 都直接选择包含 `manifest.json` 的解压目录。
 - **Firefox**　在 `about:debugging#/runtime/this-firefox` 临时载入解压目录中的 `manifest.json`。浏览器重启后需重新载入。
 - **Via**　用 Via 打开 `Tablay.html`，复制地址并设为自定义主页。另附实验性用户脚本。[查看安装和收藏夹说明](via/README.md)
-- **本地壁纸**　Windows 版 Edge 和 Chrome 打开「设置 → 壁纸引擎 → 自动查找壁纸」，按提示授权即可扫描常见 Steam 库。也可以手动选目录。[自动查找与播放条件](docs/wallpaper-engine.md)
+- **本地壁纸**　Windows 和 macOS 上的 Edge 和 Chrome 打开「设置 → 壁纸引擎 → 自动查找壁纸」，按提示授权即可扫描已下载的本地项目。Windows 查找 Steam 库，macOS 查找 Wallpaper Machine 默认库；也可以手动选目录。[自动查找与播放条件](docs/wallpaper-engine.md)
 - **自选安装**　准备 Node.js 22 或更高版本。在 Windows 双击 `Tablay-Manager.cmd`，选浏览器和插件，点击「生成扩展」，再加载工具给出的目录。[管理器操作说明](docs/local-plugin-manager.md)
 
 > **升级前**，先在「设置 → 数据与备份」导出配置。将新版 ZIP 解压后的全部内容复制到浏览器已经加载的原目录，在扩展页点「重新加载」。从 v0.7.1 Full 升级时，原目录通常是旧包里的 `Tablay` 子目录。请保持 `manifest.json` 的路径不变，以免扩展 ID 改变。自选版用管理器更新原安装。GitHub 的 Source code 是源码。[查看全部文件和校验值](https://github.com/Rei82101105/Tablay/releases/tag/v0.7.4)
@@ -145,7 +145,7 @@ Full 默认把磁贴作为开始菜单。点左下角的开始图标或按 **Ctr
 | 让插件不再加载 | 点「⋯ → 移除插件」，之后可在「已移除」恢复。恢复后仍停用，点「启用并打开」即可使用 |
 | 真正删除插件文件 | 在本地管理器取消勾选并应用，重新加载扩展。选「纯内核」可移除全部插件 |
 
-**壁纸库**提供在线图库和必应每日图片。**壁纸引擎**是独立插件，随 Full 提供。Windows 版 Edge 和 Chrome 经授权后可自动列出本机 Steam 壁纸，点击缩略图即可切换。可收藏轮播和单独调整每张壁纸的原声音量。视频按需读取。
+**壁纸库**提供在线图库和必应每日图片。**壁纸引擎**是独立插件，随 Full 提供。Windows 和 macOS 上的 Edge 和 Chrome 经授权后可自动列出本机壁纸：Windows 查找 Steam 库，macOS 查找 Wallpaper Machine 默认库。点击缩略图即可切换。可收藏轮播和单独调整每张壁纸的原声音量。视频按需读取。
 
 只有桌面扩展的普通空间可用内置的 [WebWallGL](https://github.com/oneincase/webwallgl) 实时渲染兼容场景。在「调整壁纸」中可设置兼容场景的昼夜变化、鼠标互动和音乐响应。网页、应用和不兼容的场景可以使用项目封面。[播放范围与目录管理](docs/wallpaper-engine.md)
 

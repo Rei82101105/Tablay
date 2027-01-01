@@ -110,8 +110,9 @@ def desktop_files(root, src, target):
     load = ("在 about:debugging#/runtime/this-firefox 临时加载本目录中的 manifest.json。重启后需重新加载。"
             if target == "firefox" else f"打开 {target}://extensions/，开启开发者模式，点「加载解压缩的扩展」，选择本目录。")
     discover = ("" if target == "firefox" else
-                "Windows 中可点「自动查找壁纸」并授权。若提示打开扩展详情，先开启「允许访问文件 URL」。\n"
-                "允许访问本地文件后只查找 Steam 库配置和壁纸项目。可以通过「管理目录 → 关闭自动查找」撤销。\n")
+                "Windows 或 macOS 中可点「自动查找壁纸」并授权。若提示打开扩展详情，先开启「允许访问文件 URL」。\n"
+                "Windows 上只查找 Steam 库配置和壁纸项目；macOS 上只读取 /Users 下的目录名，查找 Wallpaper Machine 默认库。\n"
+                "有多个候选用户目录或壁纸库已搬迁时，请手动选择 Library 文件夹。可以通过「管理目录 → 关闭自动查找」撤销。\n")
     instructions.write_text(
         "Tablay Full  ·  " + target.title() + "\n\n"
         "将 ZIP 完整解压到固定目录。在这里就能看到 manifest.json。\n" + load + "\n"
