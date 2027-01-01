@@ -11,7 +11,8 @@
   <a href="#下载与安装">安装</a> ·
   <a href="#磁贴桌面">磁贴</a> ·
   <a href="docs/user-guide.md">手册</a> ·
-  <a href="docs/development.md">构建</a>
+  <a href="docs/development.md">构建</a> ·
+  <a href="README.en.md">English</a>
 </p>
 
 ![青岚壁纸上的桌面，时钟和搜索框下方放着两行网站与文件夹](docs/images/phone.png)
@@ -135,7 +136,7 @@ Full 默认把磁贴作为开始菜单。点左下角的开始图标或按 **Ctr
 
 ![插件管理中的八个插件](docs/images/plugins.png)
 
-新装 Full 默认开启全部八个插件。读取浏览器书签、自动查找 Steam 壁纸时分别请求授权。已有设置会保留。
+新装 Full 默认开启全部八个插件。读取浏览器书签、自动查找本机壁纸时分别请求授权。已有设置会保留。
 
 **网站缺图时**，打开「设置 → 书签管理 → 批量补全图标」，选择当前的网站来源。普通补全尝试向网站请求图标。Edge 和 Chrome Full 还可以临时授权读取网页声明的图标，第三方补全默认关闭。[图标获取、隐私和离线缓存](docs/user-guide.md#网站图标)
 
