@@ -7,7 +7,7 @@
 <p align="center">同一批网站，排成图标、目录或磁贴。想专注时，按 <kbd>Alt</kbd> + <kbd>M</kbd> 回到极简搜索。</p>
 
 <p align="center">
-  <a href="https://github.com/Rei82101105/Tablay/releases/tag/v0.7.4"><strong>下载 v0.7.4</strong></a> ·
+  <a href="https://github.com/Rei82101105/Tablay/releases/tag/v0.9.4"><strong>下载 v0.9.4</strong></a> ·
   <a href="#下载与安装">安装</a> ·
   <a href="#磁贴桌面">磁贴</a> ·
   <a href="docs/user-guide.md">手册</a> ·
@@ -20,16 +20,16 @@ Tablay 是 **Edge、Chrome 和 Firefox 的新标签页扩展**，也能作为 Vi
 
 ## 下载与安装
 
-源码预览版 **0.9.4** 支持[动态磁贴和分组拼图](docs/dynamic-tiles.md)、多关键词本地书签搜索，以及 Full 浏览器扩展中的[可选 WebDAV 同步](docs/webdav.md)。它保留 0.8.x 的本机分区存储、[后台资源回收](docs/performance.md#后台驻留)和[编辑时的图标复用](docs/performance.md#编辑时的图标与输入)。下表列出已发布的安装包，预览版尚未发布。试用源码构建前请先[导出配置](docs/user-guide.md#数据和权限)。装有插件的桌面扩展会尝试将大型工作区分区保存。退回 0.7.x 前请再次导出配置，该系列无法直接读取新版的本机分区。[升级和回退说明](docs/local-storage.md)
+当前版本 **0.9.4** 支持[动态磁贴和分组拼图](docs/dynamic-tiles.md)、多关键词本地书签搜索、Full 浏览器扩展中的[可选 WebDAV 同步](docs/webdav.md)，以及 Windows 和 macOS 上的本地壁纸自动查找。它保留 0.8.x 的本机分区存储、[后台资源回收](docs/performance.md#后台驻留)和[编辑时的图标复用](docs/performance.md#编辑时的图标与输入)。下表提供当前版本的安装包。试用源码构建前请先[导出配置](docs/user-guide.md#数据和权限)。装有插件的桌面扩展会尝试将大型工作区分区保存。退回 0.7.x 前请再次导出配置，该系列无法直接读取新版的本机分区。[升级和回退说明](docs/local-storage.md)
 
 第一次尝试推荐 **Full**。只需要搜索和壁纸，选 **Lite**。两个版本都能解压后直接加载，无需安装 Node.js。
 
-| 版本 | 适合谁 | v0.7.4 安装包 |
+| 版本 | 适合谁 | v0.9.4 安装包 |
 | --- | --- | --- |
-| **Full** 完整版 | 想切换桌面、摆放组件，或使用书签和搜索组 | [Edge](https://github.com/Rei82101105/Tablay/releases/download/v0.7.4/Tablay-Full-0.7.4-edge.zip) · [Chrome](https://github.com/Rei82101105/Tablay/releases/download/v0.7.4/Tablay-Full-0.7.4-chrome.zip) · [Firefox](https://github.com/Rei82101105/Tablay/releases/download/v0.7.4/Tablay-Full-0.7.4-firefox.zip) |
-| **Lite** 精简版 | 只保留基础搜索、联想、壁纸和外观，包内无插件 | [Edge](https://github.com/Rei82101105/Tablay/releases/download/v0.7.4/Tablay-Lite-0.7.4-edge.zip) · [Chrome](https://github.com/Rei82101105/Tablay/releases/download/v0.7.4/Tablay-Lite-0.7.4-chrome.zip) · [Firefox](https://github.com/Rei82101105/Tablay/releases/download/v0.7.4/Tablay-Lite-0.7.4-firefox.zip) |
-| **Via** 安卓主页 | 用本地 HTML 作为 Via 主页 | [标准版](https://github.com/Rei82101105/Tablay/releases/download/v0.7.4/Tablay-Via-0.7.4.zip) · [精简版](https://github.com/Rei82101105/Tablay/releases/download/v0.7.4/Tablay-Core-0.7.4-via.zip) |
-| **Local Kit** 本地工具包 | 按需安装插件或从磁盘卸载插件 | [本地工具包](https://github.com/Rei82101105/Tablay/releases/download/v0.7.4/Tablay-Local-Kit-0.7.4.zip) |
+| **Full** 完整版 | 想切换桌面、摆放组件，或使用书签和搜索组 | [Edge](https://github.com/Rei82101105/Tablay/releases/download/v0.9.4/Tablay-Full-0.9.4-edge.zip) · [Chrome](https://github.com/Rei82101105/Tablay/releases/download/v0.9.4/Tablay-Full-0.9.4-chrome.zip) · [Firefox](https://github.com/Rei82101105/Tablay/releases/download/v0.9.4/Tablay-Full-0.9.4-firefox.zip) |
+| **Lite** 精简版 | 只保留基础搜索、联想、壁纸和外观，包内无插件 | [Edge](https://github.com/Rei82101105/Tablay/releases/download/v0.9.4/Tablay-Lite-0.9.4-edge.zip) · [Chrome](https://github.com/Rei82101105/Tablay/releases/download/v0.9.4/Tablay-Lite-0.9.4-chrome.zip) · [Firefox](https://github.com/Rei82101105/Tablay/releases/download/v0.9.4/Tablay-Lite-0.9.4-firefox.zip) |
+| **Via** 安卓主页 | 用本地 HTML 作为 Via 主页 | [标准版](https://github.com/Rei82101105/Tablay/releases/download/v0.9.4/Tablay-Via-0.9.4.zip) · [精简版](https://github.com/Rei82101105/Tablay/releases/download/v0.9.4/Tablay-Core-0.9.4-via.zip) |
+| **Local Kit** 本地工具包 | 按需安装插件或从磁盘卸载插件 | [本地工具包](https://github.com/Rei82101105/Tablay/releases/download/v0.9.4/Tablay-Local-Kit-0.9.4.zip) |
 
 - **Edge / Chrome**　把 ZIP 解压到长期保留的目录，打开 `edge://extensions/` 或 `chrome://extensions/`，开启开发者模式，点击「加载解压缩的扩展」。Full 和 Lite 都直接选择包含 `manifest.json` 的解压目录。
 - **Firefox**　在 `about:debugging#/runtime/this-firefox` 临时载入解压目录中的 `manifest.json`。浏览器重启后需重新载入。
@@ -37,7 +37,7 @@ Tablay 是 **Edge、Chrome 和 Firefox 的新标签页扩展**，也能作为 Vi
 - **本地壁纸**　Windows 和 macOS 上的 Edge 和 Chrome 打开「设置 → 壁纸引擎 → 自动查找壁纸」，按提示授权即可扫描已下载的本地项目。Windows 查找 Steam 库，macOS 查找 Wallpaper Machine 默认库；也可以手动选目录。[自动查找与播放条件](docs/wallpaper-engine.md)
 - **自选安装**　准备 Node.js 22 或更高版本。在 Windows 双击 `Tablay-Manager.cmd`，选浏览器和插件，点击「生成扩展」，再加载工具给出的目录。[管理器操作说明](docs/local-plugin-manager.md)
 
-> **升级前**，先在「设置 → 数据与备份」导出配置。将新版 ZIP 解压后的全部内容复制到浏览器已经加载的原目录，在扩展页点「重新加载」。从 v0.7.1 Full 升级时，原目录通常是旧包里的 `Tablay` 子目录。请保持 `manifest.json` 的路径不变，以免扩展 ID 改变。自选版用管理器更新原安装。GitHub 的 Source code 是源码。[查看全部文件和校验值](https://github.com/Rei82101105/Tablay/releases/tag/v0.7.4)
+> **升级前**，先在「设置 → 数据与备份」导出配置。将新版 ZIP 解压后的全部内容复制到浏览器已经加载的原目录，在扩展页点「重新加载」。从 v0.7.1 Full 升级时，原目录通常是旧包里的 `Tablay` 子目录。请保持 `manifest.json` 的路径不变，以免扩展 ID 改变。自选版用管理器更新原安装。GitHub 的 Source code 是源码。[查看全部文件和校验值](https://github.com/Rei82101105/Tablay/releases/tag/v0.9.4)
 
 ## 磁贴桌面
 
