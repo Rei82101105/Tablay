@@ -2,6 +2,13 @@
 // Generated entries are machine-assisted; curated product terms override them.
 
 const TABLAY_EN_CURATED = {
+  "中文论文": "Chinese academic papers",
+  "使用同一来源的桌面共用网站。切换来源会保留原有布局。": "Desktops using the same source share sites. Switching sources keeps the existing layout.",
+  "增强低清图标": "Enhance low-resolution icons",
+  "批量补全图标": "Fill missing icons in bulk",
+  "补全图标": "Fill missing icons",
+  "点插件名称打开设置。关闭开关会停用插件，保留个人数据。": "Click a plugin to open its settings. Turning it off deactivates it while keeping your data.",
+  "编程开发": "Programming & development",
   "B站": "Bilibili",
   "Pixabay 视频 ↗": "Pixabay videos ↗",
   "Tablay Lite · 新标签页": "Tablay Lite · New tab",

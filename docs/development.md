@@ -56,6 +56,10 @@ Full ZIP 的根目录包含 `manifest.json` 和 `使用说明.txt`。所有浏�
 - OmniSearch 的网页侧栏和搜索浮层运行在独立的隔离环境与 Shadow DOM 中。主界面把语言偏好同步到 `chrome.storage.local` 的 `tablay.language`；`omni-build.cjs` 把同一套目录和运行时以 `TABLAY_I18N_SCOPED` 模式编入 `omni/content.js` 与 `omni/options.js`，只调用 `I18n.bind(shadowRoot)`，不扫描宿主网页。
 - `tests/i18n.test.cjs` 校验语言解析、日期名称、动态计数和配置往返；构建后运行 `python -B -X utf8 tests/language_switch.py`，用真实 Edge 和 Chromium 检查设置、系统默认、语言持久化、存储同步和 OmniSearch Shadow DOM。
 
+### README 截图
+
+在标准 Full 构建后运行 `python -B -X utf8 tests/readme_screenshots.py`。脚本从 v0.9.5 的实际界面生成 `docs/images/readme/en/` 和 `docs/images/readme/zh/` 两套截图，分别使用英文和中文界面，并配套对应的站点名、文件夹、搜索词、书签和时间。浏览器配置与时间固定在独立的离线演示环境中，不读取个人资料；测试夹具只为截图书签管理临时预授权书签权限。可加 `--language en --only tiles` 只重拍一张。
+
 ### 本机书签库回归
 
 备齐两版发布包后可运行 `python -B -X utf8 tests/upgrade_books.py dist/release-v0.8.0 dist/release-v0.8.1`。两个目录各需一份 `Tablay-Full-*-edge.zip` 和一份 `Tablay-Full-*-chrome.zip`。旧版需已支持独立书签库。测试在临时浏览器配置中导入示例并复制到三个桌面，原路径替换扩展后核对扩展 ID、原始库、三份副本、极简模式搜索和收藏夹权限。
