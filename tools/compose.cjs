@@ -136,6 +136,8 @@ function assemble({plugins:request,version,example=false,via=false,installTokens
   basicSource+='\nconst ViaWordmarks='+JSON.stringify(marks)
  }
  js('basic.js',null,()=>basicSource)
+ js('i18n-en.js',null,'kernel/i18n-en.js')
+ js('i18n.js',null,'kernel/i18n.js')
  js('platform.js')
  own('bookmarks','access.js')
  js('common.js',null,()=>require('../kernel/build.cjs').commonSource(['config-storage.js','config-index.js','common.js'].map(name=>read('src/'+name)).join('\n;\n'))+(via?'\n'+catalogSource:''))

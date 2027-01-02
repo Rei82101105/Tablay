@@ -4,7 +4,7 @@ const {readFileSync}=require('node:fs')
 const {runInNewContext}=require('node:vm')
 const source=file=>readFileSync(require.resolve('../'+file),'utf8')
 const {settingMatches,...paths}=runInNewContext(source('kernel/controls.js')+
- '\n;({settingMatches,appearancePaths,basicSearchPaths,backupPaths})',{Core:{palettes:new Map()}})
+ '\n;({settingMatches,appearancePaths,basicSearchPaths,backupPaths})',{Core:{palettes:new Map()},I18n:{text:value=>value}})
 const targets=(rows,word,meta={})=>Array.from(settingMatches(word,meta.name||'',rows,meta.keywords),hit=>hit[1])
 
 test('only a browser with the OmniSearch sidebar offers its settings shortcut',()=>{
@@ -42,7 +42,7 @@ test('Via Core offers video import in the HTML page but not the image-only user 
  const script=['via/kernel-platform.js','kernel/paper-media.js','kernel/studio.js'].map(source).join('\n;\n')
  for(const protocol of ['file:','about:']){
   const rows=runInNewContext(script+'\n;Platform.setup();controlPaths',{
-   ...paths,location:{protocol},ViaWordmarks:{},TablayBase:{},Engines:{dirty:noop},
+   ...paths,I18n:{text:value=>value},location:{protocol},ViaWordmarks:{},TablayBase:{},Engines:{dirty:noop},
    AbortController,reducedMotion:field,PageStandby:{watch:noop},devicePixelRatio:1,
    document:{createElement:()=>field,addEventListener:noop},window:field,
    $:selector=>selector==='#cornerSettings'?null:field,icon:noop,matchMedia:()=>field,

@@ -47,6 +47,15 @@ Full ZIP 的根目录包含 `manifest.json` 和 `使用说明.txt`。所有浏�
 
 发布前运行 `python -B -X utf8 tests/full_release.py` 校验九个包的内容、权限声明和文件摘要。运行 `python -B -X utf8 tests/full_package_browser.py` 用临时 Edge 和 Chromium 配置从 ZIP 加载扩展并核对 ID、首次打开的壁纸页和可选权限。桌面来源及增量更新另有 `tests/bookmark_sources.py`，使用隔离配置中的测试书签。
 
+### 界面语言
+
+- 配置字段 `language` 支持 `system`（默认）、`zh` 和 `en`。新安装和未设置过语言的配置跟随浏览器语言，也可以在 **设置 → 主页外观 → 界面语言** 中明确选择。读取、校验、保存和备份往返都沿用现有配置模型。
+- `kernel/controls.js` 的 `languageRow()` 是 Full 与 Lite 共用的设置控件；`kernel/app.js` 和 `src/app.js` 在每次重绘时调用 `I18n.apply(state.language)`。语言模块不修改站点、书签、文件夹、壁纸或用户输入。
+- `kernel/i18n.js` 只负责解析语言、查询目录、日期名称、动态计数规则和 DOM 本地化。界面源码继续使用中文文案，渲染后的文本和 `title`、`aria-label`、`placeholder` 等属性按英文目录替换；目录中不存在的文案保留原文。
+- `kernel/i18n-en.js` 是英文目录。`TABLAY_EN_CURATED` 保存校对过的产品术语，其余条目由界面文案生成。新增可见中文文案时补目录；带数量或用户值的句子在 `kernel/i18n.js` 的规则中处理。站点名称、文件夹名称、书签标题、壁纸项目标题等用户内容通过跳过选择器保持原样。
+- OmniSearch 的网页侧栏和搜索浮层运行在独立的隔离环境与 Shadow DOM 中。主界面把语言偏好同步到 `chrome.storage.local` 的 `tablay.language`；`omni-build.cjs` 把同一套目录和运行时以 `TABLAY_I18N_SCOPED` 模式编入 `omni/content.js` 与 `omni/options.js`，只调用 `I18n.bind(shadowRoot)`，不扫描宿主网页。
+- `tests/i18n.test.cjs` 校验语言解析、日期名称、动态计数和配置往返；构建后运行 `python -B -X utf8 tests/language_switch.py`，用真实 Edge 和 Chromium 检查设置、系统默认、语言持久化、存储同步和 OmniSearch Shadow DOM。
+
 ### 本机书签库回归
 
 备齐两版发布包后可运行 `python -B -X utf8 tests/upgrade_books.py dist/release-v0.8.0 dist/release-v0.8.1`。两个目录各需一份 `Tablay-Full-*-edge.zip` 和一份 `Tablay-Full-*-chrome.zip`。旧版需已支持独立书签库。测试在临时浏览器配置中导入示例并复制到三个桌面，原路径替换扩展后核对扩展 ID、原始库、三份副本、极简模式搜索和收藏夹权限。

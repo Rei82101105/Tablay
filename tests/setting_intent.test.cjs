@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const vm = require('node:vm')
-const controls = vm.createContext({})
+const controls = vm.createContext({I18n:{text:value=>value}})
 vm.runInContext(fs.readFileSync(path.join(__dirname,'../kernel/controls.js'),'utf8'), controls)
 const {settingMatches} = controls
 

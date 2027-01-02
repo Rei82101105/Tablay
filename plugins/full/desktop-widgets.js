@@ -240,26 +240,36 @@ const DesktopWidgets=(()=>{
   const anchor=month?1:today
   const first=anchor-(new Date(year,m,anchor).getDay()+(sundayStart?0:6))%7
   const last=month?new Date(year,m+1,0).getDate():first+6
-  const weekday=sundayStart?'日一二三四五六':'一二三四五六日',name='星期'+'日一二三四五六'[now.getDay()]
+  const english=I18n.language==='en'
+  const weekday=Array.from({length:7},(_,i)=>I18n.weekday(sundayStart?i:(i+1)%7,true))
+  const name=I18n.weekday(now.getDay())
   const count=7*Math.ceil((last-first+1)/7)
-  let days=Array.from(weekday,c=>'<span>'+c+'</span>').join('')
+  let days=weekday.map(c=>'<span>'+c+'</span>').join('')
   for(let i=0;i<count;i++){
    const date=new Date(year,m,first+i)
    const attr=first+i===today?' aria-current="date"':date.getMonth()!==m?' class="outside"':''
    days+='<span'+attr+'>'+date.getDate()+'</span>'
   }
-  el.innerHTML='<div class="calendarCard" role="img" aria-label="'+(month?'月历':'周历')+'，今天是'+year+'年'+(m+1)+'月'+today+'日'+name+'">'+
-   '<div class="calHead"><strong>'+(m+1)+'月</strong><span>'+year+'</span><span>'+name+'</span></div>'+
+  const monthLabel=I18n.month(m)
+  const label=english?
+   (month?'Month calendar':'Week calendar')+', today is '+new Intl.DateTimeFormat('en',{dateStyle:'full'}).format(now):
+   (month?'月历':'周历')+'，今天是'+year+'年'+(m+1)+'月'+today+'日'+name
+  el.innerHTML='<div class="calendarCard" role="img" aria-label="'+label+'">'+
+   '<div class="calHead"><strong>'+monthLabel+'</strong><span>'+year+'</span><span>'+name+'</span></div>'+
    '<div class="calDays"'+(sundayStart?' data-sunday-start':'')+'>'+days+'</div></div>'
  }
  let calendarTimer
  function refreshCalendars(){
   clearTimeout(calendarTimer)
   const now=new Date()
-  for(const [id,row] of records)if(row.type==='calendar')renderCalendar(nodes.get(id),row.mode,now,row.sundayStart)
+ for(const [id,row] of records)if(row.type==='calendar')renderCalendar(nodes.get(id),row.mode,now,row.sundayStart)
   const midnight=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1)
   calendarTimer=setTimeout(refreshCalendars,midnight-now+50)
  }
+ if(typeof window!=='undefined')window.addEventListener('tablay:language',()=>{
+  for(const [id,row] of records)if(row.type==='calendar')nodes.get(id)?.removeAttribute('data-calendar-date')
+  refreshCalendars()
+ })
  document.addEventListener('visibilitychange',()=>{
   if(calendarTimer!=null&&!document.hidden)refreshCalendars()
  })

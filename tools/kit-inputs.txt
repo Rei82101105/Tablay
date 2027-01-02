@@ -2,7 +2,7 @@
 . package.json package-lock.json tsconfig.json Tablay-Manager.cmd Tablay-Plugins.cmd build.cjs community-build.cjs omni-build.cjs via-build.cjs
 tools README.md scene-adapter.cjs compose.cjs styles.cjs plugin-manager.cjs plugin-ui.cjs plugin-ui.ps1 plugin-ui.xaml kit-inputs.txt package-kit.py store.py
 docs scene-adapter.md local-plugin-manager.md plugin-development.md wallpaper-engine.md
-kernel return-tab.js output.cjs app.js config-store.js config-blocks.js config-repository.js config-database.js config-records.js backup.js base.js basic.json brand.js build.cjs common.js completion.js core.js
+kernel return-tab.js output.cjs app.js config-store.js config-blocks.js config-repository.js config-database.js config-records.js backup.js base.js basic.json brand.js build.cjs common.js completion.js core.js i18n-en.js i18n.js
 kernel engines.js index.html land.js local-action.js menu.js minimal.css minimal.js motion.css motion.js modal.js page-standby.js paper-media.css paper-media.js recovery.js
 kernel materials.css fields.css flyouts.css symbols.js wallpaper-palette.js accent.js controls.js platform.js studio.css studio.js style.css suggestions.css suggestions.js
 src local-query.js webdav-boot.js webdav-rate.js webdav-transport.js webdav-history.js webdav-pack.js webdav-engine.js webdav-snapshot.js webdav-vault.js webdav-resources.js webdav-local.js webdav-sync.js webdav-ui.js webdav-main.js webdav.css

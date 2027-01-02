@@ -16,6 +16,7 @@ const Core = (() => {
     return {
       schemaVersion:1, kernelVersion:1, full:false, minimal:minimalDefaults(), brand:newBrand(),
       menuItems:['editMode'], hiddenWidgets:[], motion:true, paperEntrance:'soft', windowsSettings:false, pinSettings:lite, uiAccent:base.uiAccent(),
+      language:'system',
       engineOptions:[...defaults], engine:'browser', basicSuggestions:true,
       ...base.suggestionDefaults, mode:base.defaultWallpaper, shade:12
     }
@@ -42,6 +43,10 @@ const Core = (() => {
       if(data[key] === undefined) continue
       check(typeof data[key] === 'boolean')
       if(key !== 'full') out[key] = data[key]
+    }
+    if(data.language !== undefined){
+      check(['system','zh','en'].includes(data.language))
+      out.language = data.language
     }
     for(const key of ['menuItems','hiddenWidgets']){
       if(data[key] === undefined) continue

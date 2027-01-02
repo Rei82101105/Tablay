@@ -40,6 +40,7 @@ function commitView(render,previous,prepared){
 }
 function paint(){
  syncMaterial()
+ I18n.apply(state.language)
  TablayAccent.sync(state.uiAccent)
  UIMotion.sync()
  $('#cornerSettings')?.classList.toggle('pinned',state.pinSettings)

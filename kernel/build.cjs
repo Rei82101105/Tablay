@@ -8,7 +8,7 @@ const assets = path.join(root, 'assets')
 const browsers = ['edge', 'chrome', 'firefox']
 const scripts = [
   'recovery.js',
-  'base.js', 'core.js', 'land.js', 'platform.js', 'common.js', 'engines.js', 'paper-media.js',
+  'base.js', 'core.js', 'i18n-en.js', 'i18n.js', 'land.js', 'platform.js', 'common.js', 'engines.js', 'paper-media.js',
   'controls.js', 'studio.js', 'brand.js', 'minimal.js', 'menu.js', 'completion.js', 'suggestions.js', 'app.js'
 ]
 const styles = ['style.css', 'studio.css', 'paper-media.css', 'minimal.css', 'suggestions.css']

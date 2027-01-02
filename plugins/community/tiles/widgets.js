@@ -64,10 +64,12 @@ function weekCard(row,style){
  const box=make('span','t-week',row)
  box.dataset.skin=style
  const date=new Date(),today=(date.getDay()+6)%7
- const title=(date.getMonth()+1)+'月'+date.getDate()+'日 星期'+'一二三四五六日'[today]
- if(row.matches('button'))row.setAttribute('aria-label',title+'，周历样式')
+ const english=I18n.language==='en'
+ const title=english?I18n.month(date.getMonth(),true)+' '+date.getDate()+', '+I18n.weekday(date.getDay(),true):
+  (date.getMonth()+1)+'月'+date.getDate()+'日 '+I18n.weekday(date.getDay())
+ if(row.matches('button'))row.setAttribute('aria-label',title+(english?', week style':'，周历样式'))
  date.setDate(date.getDate()-today)
- for(const [i,label] of [...'一二三四五六日'].entries()){
+ for(const [i,label] of Array.from({length:7},(_,i)=>I18n.weekday((i+1)%7,true)).entries()){
   const day=make('span','',box)
   if(i===today)day.setAttribute('aria-current','date')
   make('small','',day).textContent=label
@@ -204,20 +206,22 @@ function desktopCards({board,groups,groupKey,clock,webSearch,icon,apply,signal,m
    if(!zones.has(zone))zones.set(zone,TablayBase.zoneParts(now,zone))
    const {hour:h,minute:m,second:s,month,day:dateOfMonth,weekday}=zones.get(zone)
    const time=pad(clock.use24?h:h%12||12)+':'+pad(m)
-   const date=month+'月'+dateOfMonth+'日'
-   const day='星期'+'日一二三四五六'[weekday]
+   const english=I18n.language==='en'
+   const date=english?I18n.month(month-1,true)+' '+dateOfMonth:month+'月'+dateOfMonth+'日'
+   const day=I18n.weekday(weekday)
    const set=(selector,text)=>{
     const node=el.querySelector(selector)
     if(node&&node.textContent!==text)node.textContent=text
    }
-   const label=(zone?TablayBase.zoneLabel(zone)+' ':'')+time+(clock.seconds?':'+pad(s):'')+' '+date+' '+day+'，切换卡片样式'
+   const label=(zone?TablayBase.zoneLabel(zone)+' ':'')+time+(clock.seconds?':'+pad(s):'')+' '+date+' '+day+
+    (english?', switch card style':'，切换卡片样式')
    if(el.parentElement.matches('button')&&el.parentElement.getAttribute('aria-label')!==label)el.parentElement.setAttribute('aria-label',label)
    set('.t-digits',time)
    set('.t-secs',pad(s))
-   set('.t-period',h<12?'上午':'下午')
+   set('.t-period',english?(h<12?'AM':'PM'):(h<12?'上午':'下午'))
    set('.t-day',day)
    set('.t-date',date)
-   set('.t-month',month+'月')
+   set('.t-month',I18n.month(month-1,true))
    set('.t-num',String(dateOfMonth))
    const dial=el.querySelector('.t-dial')
    if(dial){
@@ -231,6 +235,7 @@ function desktopCards({board,groups,groupKey,clock,webSearch,icon,apply,signal,m
   else if(area.querySelector('[data-daily]'))timer=setTimeout(tick,60000-now.getTime()%60000+12)
  }
  document.addEventListener('visibilitychange',tick,{signal})
+ window.addEventListener('tablay:language',tick,{signal})
  signal.addEventListener('abort',()=>clearTimeout(timer),{once:true})
  function searchCard(row,style,p){
   const preview=!p

@@ -102,6 +102,7 @@ function applyIconStyle(){
 }
 function paint(){
  syncMaterial()
+ I18n.apply(state.language)
  TablayAccent.sync(state.uiAccent)
  // The departing desktop is still painted while #extras fades. Keep its
  // actual glyph sizes and artwork until clearPhone releases the old cells.

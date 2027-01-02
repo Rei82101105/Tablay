@@ -57,7 +57,7 @@ function settings(page='home',target,keyword=q.value){
 }
 if(feature('omni'))TablayOmni.connect((target,keyword)=>settings('omni',target,keyword))
 const settingsKeywords={
- home:'背景 壁纸 纯色 青岚 雾蓝 渐变 纯白 纯黑 无壁纸 浅色 深色 明亮 预设 图片 遮罩 动画 动效 过渡'+(hasDesktop()?' 极简 切换':'')+(Core.via?'':' 左下角 设置按钮 常驻'),
+ home:'背景 壁纸 纯色 青岚 雾蓝 渐变 纯白 纯黑 无壁纸 浅色 深色 明亮 预设 图片 遮罩 动画 动效 过渡 语言 界面语言 英文 English 中文 简体中文 跟随系统 system'+(hasDesktop()?' 极简 切换':'')+(Core.via?'':' 左下角 设置按钮 常驻'),
  search:'默认搜索 搜索引擎 回车 添加 备选 自定义 百度 必应 bing google 联想词 关联词 搜索建议 面板 高度',
  menu:'右键菜单管理 长按 空白处 快捷操作 上下文菜单',
  plugins:'安装 重装 卸载 启用 停用 模块',
@@ -81,6 +81,7 @@ const finder=bindSettingFinder(findSetting,$('#studioNav'),compactStudio,studioN
 const controlPaths={
  home:[
   ['桌面模式','#layoutStyles','默认主页 默认桌面 新标签页打开 首页 切换桌面 桌面切换 切换布局 主页模式 主页 极简 '+Core.desktops.filter(m=>installed(m.id)).map(m=>m.name).join(' ')],
+  ['界面语言','[name=language]','语言 英文 English 中文 简体中文 跟随系统 system'],
   ...appearancePaths(!Core.via&&!privateHost,!!privateHost)
  ],
  search:[...basicSearchPaths(!Core.via),
@@ -444,7 +445,7 @@ function bindSettings(){
  for(const input of content.querySelectorAll('select.prefSelect')){
   input.onchange=()=>{
    const key=input.name,y=content.scrollTop
-   state[key]=['iconStyle','iconSpacing','desktopIconSize'].includes(key)?input.value:input.value==='1'
+   state[key]=['iconStyle','iconSpacing','desktopIconSize','language'].includes(key)?input.value:input.value==='1'
    const expanded=content.querySelector('#gridControls')?.open
    const saved=applyPreference(key)
    if(!saved||key==='horizontal'||key==='snapGrid'){
@@ -637,6 +638,7 @@ function homePage(){
  const material=materialRow(start?'<button type="button" id="tileMaterialLink" data-setting-link>磁贴外观</button>':'')
  content.innerHTML=selector+
   '<div class="surface appearanceSummary">'+material+TablayAccent.row()+'</div>'+
+  '<div class="sectionTitle">语言</div><div class="surface">'+languageRow()+'</div>'+
   PaperMedia.settingsHTML(paperRows)+
  '<div class="sectionTitle">显示与操作</div><div class="surface">'+
  (Core.via||privateHost?'':choiceRow('pinSettings','设置按钮',{[matchMedia('(pointer:coarse)').matches?'隐藏':'悬停显示']:false,始终显示:true}))+UIMotion.preference()+start+

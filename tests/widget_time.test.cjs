@@ -54,6 +54,8 @@ function fixture(){
  const desktop=readFileSync(require.resolve('../plugins/full/desktop-widgets.js'),'utf8')
  const widgets=runInNewContext(settings.split('function clockPage(')[0]+desktop+'\nDesktopWidgets',{
   Core,state,pageWidgets,document:doc,clearTimeout,enabled:id=>Core.active(state,id),
+  I18n:{language:'zh',text:value=>value,month:m=>(m+1)+'月',
+   weekday:(d,short=false)=>short?'日一二三四五六'[d]:'星期'+'日一二三四五六'[d]},
   $:s=>s==='#clock'?root:{querySelector(){return null},before(){}},
   q:{form:{}},Brand:{widget:{}},Minimal:{bindWidget(){}},WidgetSwitch:{sync(){}}
  })

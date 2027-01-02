@@ -41,7 +41,10 @@ function paintClock(el,{clock,date,use24,seconds,timeZone},t){
   }
  }
  if(date){
-  const value=(zoned?.month??t.getMonth()+1)+'月'+(zoned?.day??t.getDate())+'日'+'　星期'+'日一二三四五六'[zoned?.weekday??t.getDay()]
+  const month=zoned?.month??t.getMonth()+1,day=zoned?.day??t.getDate(),weekday=zoned?.weekday??t.getDay()
+  const value=I18n.language==='en'
+   ?I18n.month(month-1,true)+' '+day+' · '+I18n.weekday(weekday,true)
+   :month+'月'+day+'日'+'　星期'+'日一二三四五六'[weekday]
   if(label.textContent!==value){label.textContent=value;changed=true}
  }
  return changed

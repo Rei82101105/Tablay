@@ -69,7 +69,10 @@ test('the kernel builds all browsers without a catalog, plugin host or add-ons',
         if (/\.(?:js|css)$/.test(name)) assert.ok(refs.has(name), name)
         if (!/\.(?:js|html|css|json)$/.test(name)) continue
         const source = read(name).replace(/data:image\/[\w+.-]+;base64,[\w+/=]+/g, '')
-        assert.doesNotMatch(source, /plugin|desktop|phoneEdit|miniClock|#clock|bookmark|OmniSearch|TablayOmni|nowPlaying|miniPlayer|wallStop|tileStart|privateHost|TARGET_INDEX|installed\(/i)
+        // The English catalog is inert display data; only executable kernel
+        // code must not know about plugins or the host application.
+        if (!['i18n-en.js','i18n.js'].includes(name))
+          assert.doesNotMatch(source, /plugin|desktop|phoneEdit|miniClock|#clock|bookmark|OmniSearch|TablayOmni|nowPlaying|miniPlayer|wallStop|tileStart|privateHost|TARGET_INDEX|installed\(/i)
       }
     }
   }

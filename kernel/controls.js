@@ -157,10 +157,11 @@ function settingMatches(word,label,paths,keywords=''){
  const normalize=s=>s.normalize('NFKC').toLowerCase().trim()
  const parts=normalize(word).split(/[\s+]+/).filter(Boolean)
  if(!parts.length)return []
- const key=parts.join(''),category=normalize(label)
+ const key=parts.join(''),category=normalize(I18n.text(label))
+ const keywordText=normalize(I18n.text(keywords))
  const hits=[]
  for(const [title,selector,terms='',target] of paths){
-  const name=normalize(title).replace(/\s/g,''),aliases=normalize(terms).split(/\s+/)
+  const name=normalize(I18n.text(title)).replace(/\s/g,''),aliases=normalize(I18n.text(terms)).split(/\s+/)
   const tokens=[name,...aliases]
   const rank=name===key?0:aliases.includes(key)?1:name.includes(key)?2:
    aliases.some(alias=>alias.includes(key))?3:joinedSettingTerms(key,tokens)?4:
@@ -168,7 +169,7 @@ function settingMatches(word,label,paths,keywords=''){
     parts.every(part=>part===category||tokens.some(token=>token.includes(part)))?5:null
   if(rank!==null)hits.push([title,selector,rank,target])
  }
- if(!hits.length&&parts.every(part=>(category+' '+normalize(keywords)).includes(part)))hits.push(['',null,category===key?0:6])
+ if(!hits.length&&parts.every(part=>(category+' '+keywordText).includes(part)))hits.push(['',null,category===key?0:6])
  return hits
 }
 function railEdges(nav){
@@ -450,6 +451,16 @@ function choiceRow(key,title,choices,desc=''){
   '<option value="'+(typeof value==='boolean'?Number(value):esc(value))+'"'+(state[key]===value?' selected':'')+'>'+esc(text)+'</option>'
  ).join('')
  return row(title,desc,'<select class="prefSelect" name="'+key+'" aria-label="'+esc(title)+'">'+options+'</select>')
+}
+
+// Language names stay in their own language so the picker remains usable
+// while the surrounding interface switches.
+function languageRow(){
+ const option=(value,label,native=false)=>'<option value="'+value+'"'+(native?' translate="no"':'')+
+  (state.language===value?' selected':'')+'>'+label+'</option>'
+ return row('界面语言','选择设置和主界面使用的语言。',
+  '<select class="prefSelect" name="language" aria-label="界面语言">'+option('system','跟随系统')+
+  option('zh','简体中文',true)+option('en','English',true)+'</select>')
 }
 
 // A click on the text or empty space of a single-choice setting opens the

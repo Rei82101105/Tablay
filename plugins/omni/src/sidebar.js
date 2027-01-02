@@ -137,6 +137,11 @@
     if (embedded) app.classList.add('tablay');
     app.lang = 'zh-CN';
     root.append(el('style', '', styles), app);
+    if (typeof I18n !== 'undefined') {
+        app.lang = I18n.language === 'en' ? 'en' : 'zh-CN';
+        I18n.bind(root);
+        window.addEventListener('tablay:language', () => { app.lang = I18n.language === 'en' ? 'en' : 'zh-CN'; });
+    }
 
     function part(id, parent = app, cls = '') {
         const node = el('div', cls);

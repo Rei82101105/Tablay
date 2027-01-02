@@ -9,6 +9,9 @@ module.exports = function buildOmni(dir, manifest, browser, installToken) {
   const read = name => fs.readFileSync(path.join(modulePath, name), 'utf8').trimEnd()
   const src = name => read('src/' + name + '.js')
   const ext = name => read('extension/' + name + '.js')
+  const shared = name => fs.readFileSync(path.join(__dirname, 'kernel', name), 'utf8')
+  const scopedI18n = ['const TABLAY_I18N_SCOPED = true;', shared('i18n-en.js'), shared('i18n.js')]
+  const readLanguage = 'I18n.apply((await chrome.storage.local.get("tablay.language"))["tablay.language"] || "system");'
   const emit = (file, code) => {
     const text = code.join('\n') + '\n'
     new Script(text, { filename: file })
@@ -98,7 +101,10 @@ module.exports = function buildOmni(dir, manifest, browser, installToken) {
     ext('gate'),end])
   emit('content.js',["(async () => { 'use strict';",consent,
     'if (globalThis.omniSidebar || window !== top) return; globalThis.omniSidebar = true;',
+    ...scopedI18n,readLanguage,
+    "chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&Object.hasOwn(changes,'tablay.language'))I18n.apply(changes['tablay.language'].newValue||'system')});",
     ...ui(false,false),end])
   emit('options.js',[start,'async function startManager(initialPage) {',
+    ...scopedI18n,readLanguage,
     ...ui(true,false),'}',ext('manager'),end])
 }
